@@ -232,6 +232,7 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
   propsRef.current = props;
   const viewability = React.useRef<{now: Set<string>, reported: Set<string>, timer: ?TimeoutID}>({now: new Set(), reported: new Set(), timer: null});
   const anchorRef = React.useRef<any>(null);
+  const stickyKey = props.stickyHeaderIndices != null ? props.stickyHeaderIndices.join(',') : null;
 
   // Keys, key ids, types and flags of the data, once per data version (the cells look items up by key id).
   const rows = React.useMemo(() => {
@@ -239,11 +240,12 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
     const keyIds = new Array(keys.length);
     const types = new Array(keys.length);
     const flags = new Array(keys.length);
-    const getType = props.getItemType;
-    const getSpan = props.getItemSpan;
-    const isSticky = props.isStickyItem;
+    const current = propsRef.current;
+    const getType = current.getItemType;
+    const getSpan = current.getItemSpan;
+    const isSticky = current.isStickyItem;
     // FlatList's `stickyHeaderIndices` count rows as the scroll view's children: ListHeaderComponent is 0.
-    const stickyIndices = props.stickyHeaderIndices != null ? new Set(props.stickyHeaderIndices) : null;
+    const stickyIndices = current.stickyHeaderIndices != null ? new Set(current.stickyHeaderIndices) : null;
     for (let i = 0; i < keys.length; i++) {
       const row: any = data[i];
       keyIds[i] = controller.interner.intern(keys[i]);
@@ -273,9 +275,10 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
       flags[i] = flag;
     }
     return {keys, keyIds, types, flags};
-    // keyExtractor identity is ignored on purpose (an inline arrow is new on every render).
+    // The callbacks' identity is ignored on purpose (an inline arrow is new on every render): they are read when
+    // `data` changes, like keyExtractor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, props.getItemType, props.getItemSpan, props.isStickyItem, props.stickyHeaderIndices, flat, controller]);
+  }, [data, stickyKey, flat, controller]);
 
   const onEvent = React.useCallback(
     (event: any) => {
