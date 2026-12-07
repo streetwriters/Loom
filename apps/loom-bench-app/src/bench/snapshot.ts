@@ -13,6 +13,11 @@ export function captureSnapshot(routeKey: string) {
     LoomSnapshot.clearAll();
     return;
   }
+  // A snapshot is stored under the launch URL, so only the screen this launch was for may capture: another
+  // screen mounted on the way (the restored tab) would be replayed, and mismatch, on the next launch of this URL.
+  if (launchConfig.screen && launchConfig.screen !== routeKey) {
+    return;
+  }
   if (SNAPSHOT_ROUTES.has(routeKey)) {
     LoomSnapshot.capture(routeKey);
   }
