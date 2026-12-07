@@ -276,9 +276,9 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
     }
     return {keys, keyIds, types, flags};
     // The callbacks' identity is ignored on purpose (an inline arrow is new on every render): they are read when
-    // `data` changes, like keyExtractor.
+    // `data` or `extraData` changes, like keyExtractor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, stickyKey, flat, controller]);
+  }, [data, props.extraData, stickyKey, flat, controller]);
 
   const onEvent = React.useCallback(
     (event: any) => {
