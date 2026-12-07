@@ -5,13 +5,13 @@ import React, {startTransition, useEffect, useRef, useState, ViewTransition} fro
 import {Animated, Easing, Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useScreenReady} from '../components/common';
 
-const BG = '#14161a';
-const CARD = '#1f2329';
-const CYAN = '#61dafb';
+const BG = '#fcfcfc';
+const CARD = '#eef0f3';
+const CYAN = '#0b87a8';
 const ORANGE = '#f0883e';
-const PURPLE = '#b392f0';
-const TEXT = '#ececf1';
-const SUB = '#98989f';
+const PURPLE = '#7c5cdb';
+const TEXT = '#1b1b1f';
+const SUB = '#6b6b73';
 
 function useLoop(steps: Array<[number, () => void]>, period: number) {
   useEffect(() => {
@@ -26,9 +26,8 @@ function useLoop(steps: Array<[number, () => void]>, period: number) {
   }, []);
 }
 
-function loop(value: Animated.Value, duration: number, from: number, to: number) {
-  const config = {duration, easing: Easing.inOut(Easing.quad), useNativeDriver: false};
-  return Animated.loop(Animated.sequence([Animated.timing(value, {...config, toValue: to}), Animated.timing(value, {...config, toValue: from})]));
+function loop(value: Animated.Value, duration: number) {
+  return Animated.loop(Animated.timing(value, {toValue: 1, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: false}));
 }
 
 export function PostBlockScreen() {
@@ -38,9 +37,9 @@ export function PostBlockScreen() {
   const slide = useRef(new Animated.Value(0)).current;
   const [ticks, setTicks] = useState(0);
   useEffect(() => {
-    const a = loop(width, 900, 0, 1);
+    const a = loop(width, 1500);
     const b = Animated.loop(Animated.timing(spin, {toValue: 1, duration: 1400, easing: Easing.linear, useNativeDriver: false}));
-    const c = loop(slide, 700, 0, 1);
+    const c = loop(slide, 1100);
     a.start();
     b.start();
     c.start();
@@ -64,7 +63,7 @@ export function PostBlockScreen() {
       <Text style={s.clock}>{String(ticks).padStart(5, '0')}</Text>
       <Text style={s.label}>width, useNativeDriver: false</Text>
       <View style={s.track}>
-        <Animated.View style={[s.bar, {width: width.interpolate({inputRange: [0, 1], outputRange: ['8%', '100%']})}]} />
+        <Animated.View style={[s.bar, {width: width.interpolate({inputRange: [0, 1], outputRange: [24, 320]})}]} />
       </View>
       <Text style={s.label}>translateX, useNativeDriver: false</Text>
       <View style={s.track}>
@@ -78,36 +77,59 @@ export function PostBlockScreen() {
 
 const LOGO = require('../../assets/bootsplash/logo.png');
 
-export function PostAnyScreen() {
-  useScreenReady('post-any', true);
+function useCycle() {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const a = Animated.loop(Animated.timing(t, {toValue: 1, duration: 2400, easing: Easing.inOut(Easing.cubic), useNativeDriver: false}));
     a.start();
     return () => a.stop();
   }, [t]);
+  return t;
+}
+
+// A: transform on a plain View. B: opacity and translateX on an Image. C: width and backgroundColor on a plain View.
+export function PostAnyAScreen() {
+  useScreenReady('post-any-a', true);
+  const t = useCycle();
   const rotate = t.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']});
   const scale = t.interpolate({inputRange: [0, 0.5, 1], outputRange: [1, 1.4, 1]});
-  const slide = t.interpolate({inputRange: [0, 0.5, 1], outputRange: [-90, 90, -90]});
-  const fade = t.interpolate({inputRange: [0, 0.5, 1], outputRange: [1, 0.25, 1]});
   return (
     <View style={s.root}>
       <Text style={s.label}>{'<View style={{transform: [{rotate}, {scale}]}} />'}</Text>
       <View style={s.stage}>
         <View style={[s.square, {transform: [{rotate}, {scale}]}]} />
       </View>
+      <Text style={s.label}>{'<View style={{width, backgroundColor}} />'}</Text>
+      <View style={s.track}>
+        <View style={[s.bar, {width: t.interpolate({inputRange: [0, 1], outputRange: [32, 320]}), backgroundColor: t.interpolate({inputRange: [0, 1], outputRange: [CYAN, PURPLE]})}]} />
+      </View>
+    </View>
+  );
+}
+
+export function PostAnyBScreen() {
+  useScreenReady('post-any-b', true);
+  const t = useCycle();
+  const slide = t.interpolate({inputRange: [0, 0.5, 1], outputRange: [-90, 90, -90]});
+  const fade = t.interpolate({inputRange: [0, 0.5, 1], outputRange: [1, 0.25, 1]});
+  return (
+    <View style={s.root}>
       <Text style={s.label}>{'<Image style={{opacity, transform: [{translateX}]}} />'}</Text>
       <View style={s.stage}>
         <Image source={LOGO} resizeMode="contain" style={[s.logo, {opacity: fade, transform: [{translateX: slide}]}]} />
       </View>
+    </View>
+  );
+}
+
+export function PostAnyCScreen() {
+  useScreenReady('post-any-c', true);
+  const t = useCycle();
+  return (
+    <View style={s.root}>
       <Text style={s.label}>{'<View style={{width, backgroundColor}} />'}</Text>
       <View style={s.track}>
-        <View
-          style={[
-            s.bar,
-            {width: t.interpolate({inputRange: [0, 1], outputRange: ['10%', '100%']}), backgroundColor: t.interpolate({inputRange: [0, 1], outputRange: [CYAN, PURPLE]})},
-          ]}
-        />
+        <View style={[s.bar, {width: t.interpolate({inputRange: [0, 1], outputRange: [32, 320]}), backgroundColor: t.interpolate({inputRange: [0, 1], outputRange: [CYAN, PURPLE]})}]} />
       </View>
     </View>
   );
@@ -231,7 +253,7 @@ const s = StyleSheet.create({
   pill: {height: 56, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginTop: 8},
   pillText: {color: '#fff', fontSize: 18, fontWeight: '700'},
   faq: {marginTop: 18, borderRadius: 16, backgroundColor: CARD, padding: 14},
-  faqItem: {paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#3a3f47'},
+  faqItem: {paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#d4d7dc'},
   q: {fontSize: 17, fontWeight: '700'},
   a: {color: SUB, fontSize: 15, paddingTop: 8, lineHeight: 21},
   footer: {color: SUB, fontSize: 14, paddingTop: 14},

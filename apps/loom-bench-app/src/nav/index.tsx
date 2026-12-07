@@ -1,3 +1,9 @@
+import {AccessibilityScreen} from '../screens/accessibility';
+import {BindingsScreen} from '../screens/bindings';
+import {BindingsCutoffScreen} from '../screens/bindingsCutoff';
+import {BindingsCheckNativeScreen, BindingsCheckScreen} from '../screens/bindingsCheck';
+import {RtlHorizontalScreen} from '../screens/rtlHorizontal';
+import {RtlLayoutsScreen} from '../screens/rtlLayouts';
 import React, {useState} from 'react';
 import {JankTestScreen, SourceLayoutScreen} from '../screens/jankTest';
 import {FlatList, Pressable, StyleSheet, Text, View} from 'react-native';
@@ -33,10 +39,13 @@ import {MicroBenchScreen} from '../screens/microBench';
 import {MountBenchScreen, MountHooksLoop, MountNativeLoop, MountNoTrackLoop, MountDeriveLoop, MountOneLoop, MountPlainLoop, MountSignalLoop, MountStateLoop} from '../screens/mountBench';
 import {ReactiveScreen} from '../screens/reactive';
 import {AnimatedCheckScreen} from '../screens/animatedCheck';
-import {PostAnyScreen, PostBlockScreen, PostStyleScreen, PostVtScreen} from '../screens/animPost';
+import {PostHomeScreen, PostOrbitScreen, PostPlayerJsScreen, PostPlayerScreen, PostShopScreen, PostWalletJsScreen, PostWalletScreen} from '../screens/paintPost';
+import {PostAnyAScreen, PostAnyBScreen, PostAnyCScreen, PostBlockScreen, PostStyleScreen, PostVtScreen} from '../screens/animPost';
 import {AnimLayoutScreen, AnimPaintScreen} from '../screens/animStress';
 import {CommitHeavyScreen} from '../screens/commitHeavy';
 import {AnimReanimatedScreen} from '../screens/animReanimated';
+import {AnimBallsScreen} from '../screens/animBalls';
+import {AnimBallsCoreScreen} from '../screens/animBallsCore';
 import {ReaLabScreen} from '../screens/reaLab';
 import {ReaLayoutScreen} from '../screens/reaLayout';
 import {LayoutAnimScreen} from '../screens/layoutAnim';
@@ -84,6 +93,10 @@ import {
   LoomListMasonry,
   LoomListOne,
   LoomListReorder,
+  LoomListReorderGrid,
+  LoomListReorderMasonry,
+  LoomListReorderLists,
+  LoomListReorderNested,
   LoomListSections,
   LoomListSelfTest,
   LoomListSnapItems,
@@ -187,13 +200,24 @@ const PROFILE_SCREENS: [string, () => React.ComponentType<any>][] = [
   ['reactive', () => ReactiveScreen],
   ['animated', () => AnimatedCheckScreen],
   ['post-block', () => PostBlockScreen],
-  ['post-any', () => PostAnyScreen],
+  ['post-wallet', () => PostWalletScreen],
+  ['post-wallet-js', () => PostWalletJsScreen],
+  ['post-player', () => PostPlayerScreen],
+  ['post-home', () => PostHomeScreen],
+  ['post-player-js', () => PostPlayerJsScreen],
+  ['post-shop', () => PostShopScreen],
+  ['post-orbit', () => PostOrbitScreen],
+  ['post-any-a', () => PostAnyAScreen],
+  ['post-any-b', () => PostAnyBScreen],
+  ['post-any-c', () => PostAnyCScreen],
   ['post-style', () => PostStyleScreen],
   ['post-vt', () => PostVtScreen],
   ['anim-paint', () => AnimPaintScreen],
   ['anim-layout', () => AnimLayoutScreen],
   ['commit-heavy', () => CommitHeavyScreen],
   ['anim-reanimated', () => AnimReanimatedScreen],
+  ['anim-balls', () => AnimBallsScreen],
+  ['anim-balls-core', () => AnimBallsCoreScreen],
   ['anim-loom-api', () => AnimLoomApiScreen],
   ['anim-text', () => AnimTextScreen],
   ['input-format', () => InputFormatScreen],
@@ -291,6 +315,17 @@ const PROFILE_SCREENS: [string, () => React.ComponentType<any>][] = [
   ['loomlist-masonry', () => LoomListMasonry],
   ['loomlist-sections', () => LoomListSections],
   ['loomlist-reorder', () => LoomListReorder],
+  ['loomlist-reorder-grid', () => LoomListReorderGrid],
+  ['loomlist-reorder-masonry', () => LoomListReorderMasonry],
+  ['loomlist-reorder-lists', () => LoomListReorderLists],
+  ['a11y', () => AccessibilityScreen],
+  ['bindings', () => BindingsScreen],
+  ['bindcut', () => BindingsCutoffScreen],
+  ['bindcheck', () => BindingsCheckScreen],
+  ['bindcheckn', () => BindingsCheckNativeScreen],
+  ['rtlh', () => RtlHorizontalScreen],
+  ['rtlx', () => RtlLayoutsScreen],
+  ['loomlist-reorder-nested', () => LoomListReorderNested],
   ['loomlist-carousels', () => LoomListCarousels],
   ['loomlist-empty', () => LoomListEmpty],
   ['loomlist-one', () => LoomListOne],
