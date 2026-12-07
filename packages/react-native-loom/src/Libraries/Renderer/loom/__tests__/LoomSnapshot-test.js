@@ -356,6 +356,31 @@ describe('LoomSnapshot', () => {
     expect(LoomBuffer.writeOp.mock.calls.filter(call => call[0] === 11)).toEqual([]);
   });
 
+  it('a LoomShell root fades its placeholder layer out through the view transition exit', () => {
+    const container = {containerTag: 1, publicInstance: null};
+    container.hydratable = createHydratable([[2, 'RCTView', '', 0, null, [], [4]]], container);
+    const root = container.hydratable.first;
+    root.hydrated = true;
+    const saved = global.nativeFabricUIManager;
+    const begin = jest.fn();
+    const end = jest.fn();
+    global.nativeFabricUIManager = {loomViewTransitionBegin: begin, loomViewTransitionEnd: end};
+    try {
+      hostConfig.prepareForCommit(container);
+      const child = hostConfig.createInstance('RCTView', {}, container, {isInAParentText: false}, null);
+      hostConfig.appendChild(root, child);
+      expect(begin).toHaveBeenCalledTimes(1);
+      expect(begin.mock.calls[0][0]).toBe(1);
+      expect(begin.mock.calls[0][1]).toEqual([['loom-placeholder-4', 4, null, [180, 0, 0, 0, 1, 1]]]);
+      expect(end).toHaveBeenCalledWith(1, []);
+      // A second child fades nothing again.
+      hostConfig.appendChild(root, hostConfig.createInstance('RCTView', {}, container, {isInAParentText: false}, null));
+      expect(begin).toHaveBeenCalledTimes(1);
+    } finally {
+      global.nativeFabricUIManager = saved;
+    }
+  });
+
   it('removes the root-level replay nodes when the client-render fallback runs', () => {
     const container = {containerTag: 1, publicInstance: null};
     container.hydratable = createHydratable(mirrorTree(1), container);

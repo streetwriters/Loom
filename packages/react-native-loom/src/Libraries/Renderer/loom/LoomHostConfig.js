@@ -277,6 +277,9 @@ function dropStaleMirror(parent) {
   if (parent.shellPlaceholders != null) {
     const placeholders = parent.shellPlaceholders;
     parent.shellPlaceholders = null;
+    if (parent.shellFade === true) {
+      fadeOutShellPlaceholders(placeholders);
+    }
     for (let i = 0; i < placeholders.length; i++) {
       writeOp(OP_REMOVE, parent.nativeTag, placeholders[i]);
     }
@@ -571,12 +574,14 @@ function createHydratable(tree, container) {
     node.firstHydratable = null;
     // A LoomShell root: [.., children, placeholderTags]; React claims none of them.
     node.shellPlaceholders = entry.length > 6 && entry[6].length > 0 ? entry[6] : null;
+    node.shellFade = node.shellPlaceholders !== null;
     if (entry[2] === LIST_HOST_TYPE || jsType === LIST_HOST_TYPE) {
       // A LoomList host: its replayed cells show the items native bound into them, which React's render of a cell
       // does not reproduce. They stay on screen as placeholders until the list mounts its cells (LoomList renders
       // none while hydrating), like a LoomShell region's.
       if (children.length > 0) {
         node.shellPlaceholders = children.map(child => child[0]);
+        node.shellFade = false;
       }
       // A boundary that ends on the list's last row ends on the host now: none of the rows is hydrated.
       let closedInside = 0;
@@ -1138,6 +1143,32 @@ let ttiReported = false;
 let viewTransitionOld = [];
 let viewTransitionNew = null;
 
+// A LoomShell's placeholders dissolve instead of vanishing: before the batch that removes the placeholder layer the
+// platform snapshots it, and afterwards fades the picture out over the new content (the exit animation of a view
+// transition, without a React boundary). 120 ms, ease-out; reduced motion turns it off natively. Skipped while a
+// React transition owns this commit.
+const SHELL_FADE_TIMING = [180, 0, 0, 0, 1, 1];
+let committingSurface = 0;
+
+function fadeOutShellPlaceholders(placeholders) {
+  const ui = global.nativeFabricUIManager;
+  if (
+    ui == null ||
+    typeof ui.loomViewTransitionBegin !== 'function' ||
+    committingSurface === 0 ||
+    viewTransitionNew !== null ||
+    viewTransitionOld.length > 0
+  ) {
+    return;
+  }
+  const old = [];
+  for (let i = 0; i < placeholders.length; i++) {
+    old.push(['loom-placeholder-' + placeholders[i], placeholders[i], null, SHELL_FADE_TIMING]);
+  }
+  ui.loomViewTransitionBegin(committingSurface, old);
+  ui.loomViewTransitionEnd(committingSurface, []);
+}
+
 function applyViewTransitionName(instance, name, className) {
   const classes = className == null ? null : String(className);
   const entry = [name, instance.nativeTag, classes, timingOfClass(classes)];
@@ -1194,6 +1225,7 @@ const screenSnapshotCalls = [];
 // `LoomPerformance` profiling: the commit's duration (mutation through the native commit), only while recording.
 let commitStartedAt = 0;
 function prepareForCommit(container) {
+  committingSurface = containerTag(container);
   if (__DEV__) {
     committingContainer = container;
   }
