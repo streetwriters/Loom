@@ -84,6 +84,8 @@ const GROUPS: Group[] = [
     items: [
       {id: 'live-market', title: 'Market', text: '800 live prices, up to 1,600 updates per frame', icon: 'gauge'},
       {id: 'live-ranks', title: 'Ranks', text: 'A leaderboard re-sorting every 250 ms', icon: 'list'},
+      {id: 'anim-balls', title: 'Bouncing circles', text: '300 circles animated with Reanimated', icon: 'gauge'},
+      {id: 'anim-balls-core', title: 'Bouncing circles (Animated)', text: 'The same 300 circles with React Native Animated', icon: 'gauge'},
     ],
   },
   {

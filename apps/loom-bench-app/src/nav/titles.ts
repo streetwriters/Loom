@@ -64,6 +64,8 @@ export const SCREEN_TITLES: Record<string, string> = {
   'anim-paint': 'Paint animations',
   'anim-layout': 'Layout animations',
   'anim-reanimated': 'Reanimated',
+  'anim-balls': 'Bouncing circles',
+  'anim-balls-core': 'Bouncing circles (Animated)',
   'anim-loom-api': 'Loom animation API',
   'anim-text': 'Animated text',
   'live-market': 'Market',

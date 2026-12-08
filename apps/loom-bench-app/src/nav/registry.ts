@@ -66,6 +66,8 @@ export const SCREEN_TAB: Record<string, TabName> = {
   'anim-layout': 'ProfileTab',
   'commit-heavy': 'ProfileTab',
   'anim-reanimated': 'ProfileTab',
+  'anim-balls': 'ProfileTab',
+  'anim-balls-core': 'ProfileTab',
   'anim-loom-api': 'ProfileTab',
   'anim-text': 'ProfileTab',
   'input-format': 'ProfileTab',

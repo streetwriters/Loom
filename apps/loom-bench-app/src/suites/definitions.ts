@@ -414,6 +414,26 @@ export const SUITES: Record<string, Suite> = {
     ],
   },
 
+  'balls-reanimated': {
+    id: 'balls-reanimated',
+    description: '300 bouncing circles animated with Reanimated: settle, then 10 s of frame and CPU measurement.',
+    start: 'anim-balls',
+    steps: [
+      {action: 'wait', ms: 3000},
+      {action: 'wait', ms: 10_000, measure: {frames: true}, name: 'live-10s'},
+    ],
+  },
+
+  'balls-core': {
+    id: 'balls-core',
+    description: 'The same 300 circles animated with React Native Animated (native driver): settle, then 10 s of measurement.',
+    start: 'anim-balls-core',
+    steps: [
+      {action: 'wait', ms: 3000},
+      {action: 'wait', ms: 10_000, measure: {frames: true}, name: 'live-10s'},
+    ],
+  },
+
   theme: {
     id: 'theme',
     description: 'Toggle dark mode 10 times on settings and on home.',
