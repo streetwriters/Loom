@@ -1,8 +1,9 @@
 // Text stress screen (`loombench://screen/glyphs`): ~1,200 absolute monospace Text leaves mounted once; every frame a
-// requestAnimationFrame loop rewrites a few hundred of them (glyph, color, opacity) and only those leaves re-render.
+// requestAnimationFrame loop rewrites a few hundred of them (glyph, color, opacity) through each leaf's own useState,
+// so only those leaves re-render.
 // Plain React Native, so stock Fabric runs it as is. After a warm-up, one probe window of 6 s records frames and
 // per-thread CPU (`frames label=glyphs`, `cpu label=glyphs`), then the screen logs `[glyphs] done`.
-import React, {memo, useEffect, useSyncExternalStore} from 'react';
+import React, {memo, useEffect, useState} from 'react';
 import {StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {log, windowStart, windowStop} from '../bench/probe';
 
@@ -18,13 +19,13 @@ type Cell = {char: string; color: number; opacity: number};
 
 function makeStore(count: number) {
   const cells: Cell[] = Array.from({length: count}, (_, i) => ({char: CHARS[i % CHARS.length], color: i % COLORS.length, opacity: 0.2}));
-  const listeners: Array<(() => void) | undefined> = new Array(count);
+  const setters: Array<((cell: Cell) => void) | undefined> = new Array(count);
   return {
     cells,
-    subscribe: (index: number, listener: () => void) => {
-      listeners[index] = listener;
+    register: (index: number, setter: (cell: Cell) => void) => {
+      setters[index] = setter;
       return () => {
-        listeners[index] = undefined;
+        setters[index] = undefined;
       };
     },
     write(index: number, next: Cell) {
@@ -33,17 +34,15 @@ function makeStore(count: number) {
         return;
       }
       cells[index] = next;
-      listeners[index]?.();
+      setters[index]?.(next);
     },
   };
 }
 type Store = ReturnType<typeof makeStore>;
 
 const Glyph = memo(function Glyph({store, index, left, top}: {store: Store; index: number; left: number; top: number}) {
-  const cell = useSyncExternalStore(
-    listener => store.subscribe(index, listener),
-    () => store.cells[index],
-  );
+  const [cell, setCell] = useState(() => store.cells[index]);
+  useEffect(() => store.register(index, setCell), [store, index]);
   return (
     <Text numberOfLines={1} style={[styles.glyph, {left, top, color: COLORS[cell.color], opacity: cell.opacity}]}>
       {cell.char}
@@ -68,7 +67,16 @@ export function Glyphs() {
     const heads = Array.from({length: cols}, () => Math.floor(random() * rows));
     let start = 0;
     let phase: 'warmup' | 'window' | 'done' = 'warmup';
-    let raf = requestAnimationFrame(function tick(now) {
+    let raf = 0;
+    const begin = setTimeout(() => {
+      raf = requestAnimationFrame(tick);
+    }, 100);
+    try {
+      // The native splash is up until JS hides it; the rain starts a tick later so the first frame shows.
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      require('react-native-bootsplash').hide({fade: false});
+    } catch {}
+    function tick(now: number) {
       if (start === 0) {
         start = now;
       }
@@ -101,8 +109,11 @@ export function Glyphs() {
         writes++;
       }
       raf = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(raf);
+    }
+    return () => {
+      clearTimeout(begin);
+      cancelAnimationFrame(raf);
+    };
   }, [store, cols, rows, count]);
 
   const glyphs = [];
