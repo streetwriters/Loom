@@ -1,3 +1,5 @@
+import {launchConfig} from '../bench/probe';
+
 // The name of every screen, for headers, the sidebar and the Explore list.
 export const SCREEN_TITLES: Record<string, string> = {
   home: 'Feed',
@@ -180,7 +182,14 @@ export const SCREEN_TITLES: Record<string, string> = {
   'loomlist-masonry-flash': 'Masonry: FlashList',
 };
 
-export const screenTitle = (id: string): string => SCREEN_TITLES[id] ?? id[0].toUpperCase() + id.slice(1).replace(/-/g, ' ');
+export const screenTitle = (id: string): string => {
+  if (id === 'll-feed' || id === 'll-chat') {
+    // The list benchmark screens render the list the launch asked for.
+    const list = String(launchConfig.listArm ?? '').startsWith('loom') ? 'LoomList' : 'Legend List';
+    return `${list}: ${id === 'll-feed' ? 'feed' : 'chat'}`;
+  }
+  return SCREEN_TITLES[id] ?? id[0].toUpperCase() + id.slice(1).replace(/-/g, ' ');
+};
 
 /** The Explore list a screen not featured on the home page goes under. */
 export function screenGroup(id: string): string {
