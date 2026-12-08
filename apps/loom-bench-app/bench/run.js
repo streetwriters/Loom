@@ -230,6 +230,15 @@ async function main() {
     }
   }
 
+  // Every measured build is the compiled one a store delivers, also with --no-install.
+  const compile = {};
+  if (args.platform === 'android') {
+    for (const v of new Set(args.variants.map(buildOf))) {
+      compile[v] = dev.ensureCompiled(v);
+      console.log(`${v}: compiled as ${compile[v]}`);
+    }
+  }
+
   const cases = expandCases(args.suites);
   // Each screen's first launch fills the persisted query cache (the app is local-first); the measured
   // cold starts then draw their first viewport from it. `tti-net` cases clear it instead.
@@ -243,7 +252,7 @@ async function main() {
   }
 
   const out = args.out || path.join(OUT_DIR, `${args.device.replace(/[^\w.-]/g, '_')}-${new Date().toISOString().slice(0, 10)}.jsonl`);
-  const meta = {...gitInfo(), device: dev.describe(), platform: args.platform, network: args.network, server: await server.state(args.port)};
+  const meta = {...gitInfo(), device: dev.describe(), compile, platform: args.platform, network: args.network, server: await server.state(args.port)};
   const invalid = {};
   for (let round = 0; round < args.rounds; round++) {
     // Rotate the variant order every round: A B C, B C A, C A B ...

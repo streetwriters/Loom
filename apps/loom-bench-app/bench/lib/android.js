@@ -57,6 +57,34 @@ class AndroidDevice {
     this.adb(300_000, 'shell', `cmd package compile -f -m ${process.env.COMPILE_MODE || 'speed-profile'} ${this.pkg(variant)}`);
   }
 
+  compileMode() {
+    return process.env.COMPILE_MODE || 'speed-profile';
+  }
+
+  /** The ART compilation status of a variant's install (`verify`, `speed-profile`, ...), or null. */
+  compileStatus(variant) {
+    const out = this.trySh('dumpsys package dexopt') || '';
+    const m = out.match(new RegExp(`\\[${this.pkg(variant).replace(/\./g, '\\.')}\\]\\s+path:[^\\n]*\\n\\s+\\w+: \\[status=([\\w-]+)\\]`));
+    return m ? m[1] : null;
+  }
+
+  /**
+   * A measurement must run on the compiled build a store delivers. An install made by hand (adb install,
+   * a gradle run) is only verified, so this compiles it with the baseline profile when it is not, and
+   * throws when it still is not in the wanted mode.
+   */
+  ensureCompiled(variant) {
+    const want = this.compileMode();
+    if (this.compileStatus(variant) === want) return want;
+    this.trySh(`am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n ${this.pkg(variant)}/androidx.profileinstaller.ProfileInstallReceiver`);
+    sleep(1500);
+    this.sh(`am force-stop ${this.pkg(variant)}`);
+    this.adb(300_000, 'shell', `cmd package compile -f -m ${want} ${this.pkg(variant)}`);
+    const got = this.compileStatus(variant);
+    if (got !== want) throw new Error(`${this.pkg(variant)} is compiled as ${got}, not ${want}`);
+    return got;
+  }
+
   // adb reverse makes the Mac's server reachable as localhost on the device.
   reverse(port) {
     this.adb(30_000, 'reverse', `tcp:${port}`, `tcp:${port}`);
