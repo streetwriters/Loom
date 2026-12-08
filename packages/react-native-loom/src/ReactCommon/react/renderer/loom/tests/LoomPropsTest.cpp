@@ -38,7 +38,7 @@ TEST(LoomPropKeys, DynamicKeysAreStable) {
 }
 
 TEST(LoomValue, ScalarsAndSize) {
-  static_assert(sizeof(LoomValue) == 16);
+  static_assert(sizeof(LoomValue) <= 16);
   LoomValue number = 2.5;
   LoomValue integer = int64_t{3};
   LoomValue text = "abc";

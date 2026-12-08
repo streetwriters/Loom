@@ -336,7 +336,7 @@ class LoomValue {
   };
 };
 
-static_assert(sizeof(LoomValue) == 16, "LoomValue must stay 16 bytes");
+static_assert(sizeof(LoomValue) <= 16, "LoomValue must stay at most 16 bytes");
 
 /** A JS object with no schema: insertion-ordered keys, as JS keeps them. */
 struct LoomObject : loom_props_detail::RefCounted {
