@@ -20,10 +20,50 @@ export function LoomMark({size = 44, tile = true}: {size?: number; tile?: boolea
     </G>
   );
   if (tile) {
+    // The app icon, drawn as on the website: bars pass over and under the columns.
+    const cut = '#20232A';
+    const bar = '#E6EDF5';
+    const accent = '#61DAFB';
+    const stroke = (x1: number, y1: number, x2: number, y2: number, color: string, width: number, key: string) => (
+      <Line key={key} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={width} />
+    );
+    const weaveTile = (
+      <>
+        <G strokeLinecap="round" fill="none">
+          {ROWS.map(y => stroke(6, y, 44, y, bar, 4, `l${y}`))}
+          {COLS.map(x => (
+            <React.Fragment key={x}>
+              {stroke(x, 22, x, 74, cut, 14, `c${x}`)}
+              {stroke(x, 22, x, 74, accent, 8, `a${x}`)}
+            </React.Fragment>
+          ))}
+          {ROWS.map(y => (
+            <React.Fragment key={y}>
+              {stroke(44, y, 88, y, cut, 14, `rc${y}`)}
+              {stroke(44, y, 88, y, bar, 8, `ra${y}`)}
+            </React.Fragment>
+          ))}
+        </G>
+        <G strokeLinecap="butt" fill="none">
+          {[
+            [54, 26, 42],
+            [82, 26, 42],
+            [68, 40, 56],
+            [54, 54, 70],
+            [82, 54, 70],
+          ].map(([x, y1, y2]) => (
+            <React.Fragment key={`${x}-${y1}`}>
+              {stroke(x, y1, x, y2, cut, 14, `o${x}${y1}`)}
+              {stroke(x, y1, x, y2, accent, 8, `p${x}${y1}`)}
+            </React.Fragment>
+          ))}
+        </G>
+      </>
+    );
     return (
       <Svg width={size} height={size} viewBox="0 0 128 128">
         <Rect x="0.75" y="0.75" width="126.5" height="126.5" rx="28" fill="#20232A" stroke="#3A3F4B" strokeWidth="1.5" />
-        <G transform="translate(16 16)">{weave}</G>
+        <G transform="translate(16 16)">{weaveTile}</G>
       </Svg>
     );
   }

@@ -12,11 +12,11 @@ export function Splash() {
   }
   return (
     <View style={styles.splash} pointerEvents="auto">
-      <LoomMark size={120} tile={false} />
+      <LoomMark size={96} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  splash: {...StyleSheet.absoluteFill, backgroundColor: '#20232A', alignItems: 'center', justifyContent: 'center', zIndex: 100},
+  splash: {...StyleSheet.absoluteFill, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 100},
 });
