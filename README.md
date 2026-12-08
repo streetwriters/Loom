@@ -28,7 +28,7 @@ Nothing in your code changes. Components, libraries and Reanimated work unchange
 
 Loom does less work in every commit: it updates the nodes React changed in place and emits one batch of view operations, with no clone-and-diff step. JavaScript can run on the main thread, so a tap's result is drawn in the frame a native app would draw it in, or on its own thread, so heavy JavaScript never blocks a frame.
 
-Fresh [benchmarks](website/benchmarks.md) against stock React Native are coming soon.
+On a low-end Android phone (Infinix X6516), Loom launches 34% faster than stock React Native on average across 20 screens, and uses less CPU per frame when scrolling lists and running animations. The method and every number are in the [benchmarks](website/benchmarks.md).
 
 ## Install
 
