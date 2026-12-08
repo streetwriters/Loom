@@ -7,7 +7,7 @@
 
 # Loom
 
-**The renderer React Native should have shipped with.**
+**A faster renderer for React Native.**
 
 <a href="website/guide/start/what-is-loom.md">Documentation</a> ·
 <a href="website/guide/start/getting-started.md">Getting started</a> ·
