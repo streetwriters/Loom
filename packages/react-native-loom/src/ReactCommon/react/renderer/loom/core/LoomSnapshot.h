@@ -184,12 +184,9 @@ struct BundledSnapshot {
  *
  * Policy (blueprint S7), all in this class:
  * - Mismatch fallback: a mismatched snapshot is never replayed again: `recordMismatch` deletes its
- *   file at once, and the next replay needs two identical captures in a row. Twice without a
+ *   file at once and the next normal launch captures a new one. Twice without a
  *   `recordHydrated` between disables that variant (the other variants of the route are untouched);
  *   a disabled variant never loads and is never captured again until a new app version, build or bundle.
- * - Stability: a capture replays only after a second capture of the same environment hashed alike
- *   (`VariantInfo::confirmed`), so a first render that changes between launches (a restored tab, a
- *   clock, cached against fresh data) never reaches a replay, and so never mismatches.
  * - Privacy: capture is refused for `sensitive` screens by the JS API before it gets here, and the
  *   environment has no personal data in it. There is no string setting type, so no native deny list:
  *   the JS `sensitive` flag is the whole policy.
@@ -309,13 +306,6 @@ class LoomSnapshotStore {
     std::string appVersion; // so a capture under a new version drops the older ones
     std::string buildNumber;
     int mismatches{0};
-    /** What the capture's structure hashes to: types, texts and child counts, never props, tags or geometry. */
-    uint64_t digest{0};
-    /**
-     * Two captures in a row hashed alike, so the screen's first render is stable and a launch may replay
-     * it. A file from before this field counts as confirmed until the next capture replaces it.
-     */
-    bool confirmed{true};
     int64_t lastUsedMs{0};
     /** The bundle identity noted when the variant was last saved or seen (see `noteBundle`). */
     std::string bundle;

@@ -503,6 +503,7 @@ public class FabricUIManager
    */
   public static void loomPrefetchSnapshot(android.content.Context context) {
     try {
+      sLoomLaunchActivity = new java.lang.ref.WeakReference<>(loomActivityOf(context));
       final String config = loomSnapshotConfigFor(context);
       if (config != null) {
         loomPrefetchSnapshotNative(config, loomMetaDataIntFor(context, "loom.snapshot", Integer.MIN_VALUE));
@@ -561,13 +562,18 @@ public class FabricUIManager
     }
   }
 
+  /** The Activity the surface started in: the React context only has one once it resumed. */
+  private static volatile java.lang.ref.WeakReference<android.app.Activity> sLoomLaunchActivity;
+
   private static android.app.Activity loomActivityOf(android.content.Context context) {
     while (context instanceof android.content.ContextWrapper) {
       if (context instanceof android.app.Activity) {
         return (android.app.Activity) context;
       }
       if (context instanceof ReactApplicationContext) {
-        return ((ReactApplicationContext) context).getCurrentActivity();
+        android.app.Activity current = ((ReactApplicationContext) context).getCurrentActivity();
+        java.lang.ref.WeakReference<android.app.Activity> launch = sLoomLaunchActivity;
+        return current != null || launch == null ? current : launch.get();
       }
       context = ((android.content.ContextWrapper) context).getBaseContext();
     }

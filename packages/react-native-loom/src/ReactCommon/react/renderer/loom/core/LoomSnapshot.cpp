@@ -39,44 +39,6 @@ uint32_t hashAppend(uint32_t hash, const std::string& text) {
 
 /** What a first render must reproduce to hydrate: component and host types, texts, boundaries and child counts. A
  * differing prop is not a mismatch (the replayed view is adopted and the prop written), so props are not hashed. */
-uint64_t structureDigest(const Snapshot& snapshot) {
-  uint64_t hash = 14695981039346656037ull; // FNV-1a, 64 bit
-  const auto byte = [&hash](uint8_t value) {
-    hash ^= value;
-    hash *= 1099511628211ull;
-  };
-  const auto text = [&](const std::string& value) {
-    for (const char c : value) {
-      byte(static_cast<uint8_t>(c));
-    }
-    byte(0xff);
-  };
-  const auto number = [&](uint64_t value) {
-    for (int shift = 0; shift < 64; shift += 8) {
-      byte(static_cast<uint8_t>(value >> shift));
-    }
-  };
-  for (const auto& node : snapshot.nodes) {
-    text(node.componentName);
-    text(node.jsType);
-    text(node.nativeType);
-    text(node.text);
-    text(node.shellId);
-    number(node.isText ? 1 : 0);
-    number(node.placeholder ? 1 : 0);
-    number(node.boundaryOpen);
-    number(node.boundaryClose);
-    number(node.children.size());
-  }
-  return hash == 0 ? 1 : hash;
-}
-
-std::string digestHex(uint64_t digest) {
-  char out[24];
-  std::snprintf(out, sizeof(out), "%016llx", static_cast<unsigned long long>(digest));
-  return out;
-}
-
 std::string hexHash(uint32_t hash) {
   char out[16];
   std::snprintf(out, sizeof(out), "%08x", hash);
@@ -517,12 +479,6 @@ void LoomSnapshotStore::readIndexLocked() {
             intField(item, "mismatches", mismatches);
             intField(item, "lastUsedMs", variantInfo.lastUsedMs);
             variantInfo.mismatches = static_cast<int>(mismatches);
-            std::string digestText;
-            stringField(item, "digest", digestText);
-            variantInfo.digest = digestText.empty() ? 0 : std::strtoull(digestText.c_str(), nullptr, 16);
-            if (const auto* confirmed = fieldOf(item, "confirmed"); confirmed != nullptr && confirmed->isBool()) {
-              variantInfo.confirmed = confirmed->asBool();
-            }
             info.variants.push_back(std::move(variantInfo));
           }
         }
@@ -694,8 +650,7 @@ void LoomSnapshotStore::writeIndexLocked() {
           "mismatches", variant.mismatches)("disabled", variant.disabled)(
           "disabledAtVersion", variant.disabledAtVersion)(
           "disabledAtBuild", variant.disabledAtBuild)("lastUsedMs", variant.lastUsedMs)(
-          "bundle", variant.bundle)("digest", digestHex(variant.digest))(
-          "confirmed", variant.confirmed));
+          "bundle", variant.bundle));
     }
     routes[entry.first] = folly::dynamic::object("disabled", entry.second.disabled)(
         "disabledAtVersion", entry.second.disabledAtVersion)(
@@ -917,10 +872,6 @@ std::optional<Snapshot> LoomSnapshotStore::loadRuntimeLocked(
   if (variant->disabled) {
     return std::nullopt;
   }
-  lastLaunch_.outcome = "unconfirmed";
-  if (!variant->confirmed) {
-    return std::nullopt; // captured once, not yet seen again: this launch is normal and captures again
-  }
   lastLaunch_.outcome = "no-file-for-this-environment";
   const auto name = fileNameFor(routeKey, env);
   const auto path = filePath(name);
@@ -1124,9 +1075,6 @@ void LoomSnapshotStore::save(const Snapshot& snapshot, const std::string& launch
     existing->buildNumber = stored.buildNumber;
   }
   bundledLoaded_.erase(stored.routeKey + "|" + envKey);
-  const auto digest = structureDigest(stored);
-  existing->confirmed = existing->digest != 0 && existing->digest == digest;
-  existing->digest = digest;
   existing->file = name;
   existing->lastUsedMs = nowMs();
   existing->bundle = bundle_;
@@ -1180,8 +1128,6 @@ void LoomSnapshotStore::recordMismatch(const std::string& routeKey) {
   LoomMarks::trace("snapshot dropped", routeKey + " mismatches=" + std::to_string(variant->mismatches));
   eraseFileLocked(variant->file);
   variant->file.clear();
-  variant->confirmed = false;
-  variant->digest = 0;
   if (variant->mismatches >= 2) {
     // Two failed hydrations in a row: this environment's snapshot is wrong for the current JS, so
     // the environment goes back to a normal launch for good (a capture cannot revive it). The route's
@@ -1292,7 +1238,6 @@ folly::dynamic LoomSnapshotStore::describe() {
       for (const auto& variant : info.variants) {
         folly::dynamic entry = folly::dynamic::object("file", variant.file)("envKey", variant.envKey)(
             "mismatches", variant.mismatches)("disabled", variant.disabled)(
-            "confirmed", variant.confirmed)(
             "ageMs", variant.lastUsedMs > 0 ? nowMs() - variant.lastUsedMs : 0);
         if (!variant.file.empty()) {
           std::error_code error;

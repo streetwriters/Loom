@@ -83,12 +83,6 @@ Snapshot sampleSnapshot(const std::string& routeKey = "home") {
   return snapshot;
 }
 
-/** Two identical captures in a row: the store replays a snapshot only once it has seen the same tree twice. */
-void saveStable(LoomSnapshotStore& store, const Snapshot& snapshot, const std::string& launchKey) {
-  store.save(snapshot, launchKey);
-  store.save(snapshot, launchKey);
-}
-
 /** A minimal but valid snapshot: one view with one raw-text child, root-level. */
 Snapshot source_snapshot() {
   return sampleSnapshot();
@@ -172,7 +166,7 @@ TEST(LoomSnapshotTest, StoreLoadsOnlyInTheSameEnvironment) {
   freshDirectory("env");
   auto& store = LoomSnapshotStore::shared();
   store.setLaunchKey("home");
-  saveStable(store, sampleSnapshot(), "home");
+  store.save(sampleSnapshot(), "home");
 
   const auto hit = store.load("home", sampleEnv());
   ASSERT_TRUE(hit.has_value());
@@ -189,7 +183,7 @@ TEST(LoomSnapshotTest, StoreLoadsOnlyInTheSameEnvironment) {
   EXPECT_FALSE(store.load("home", otherVersion).has_value());
   EXPECT_FALSE(store.load("unknown-launch", sampleEnv()).has_value());
 
-  saveStable(store, sampleSnapshot(), "home");
+  store.save(sampleSnapshot(), "home");
   auto otherBuild = sampleEnv();
   otherBuild.buildNumber = "2";
   EXPECT_FALSE(store.load("home", otherBuild).has_value()); // a new native build recaptures
@@ -200,7 +194,7 @@ TEST(LoomSnapshotTest, DescribeListsTheFilesAndTheLastLaunchOutcome) {
   auto& store = LoomSnapshotStore::shared();
   store.setLaunchKey("home");
   store.setEnv(sampleEnv());
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
 
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
   auto described = store.describe();
@@ -225,11 +219,11 @@ TEST(LoomSnapshotTest, DescribeListsTheFilesAndTheLastLaunchOutcome) {
 TEST(LoomSnapshotTest, RemoveDeletesTheFileButKeepsTheRouteEnabled) {
   freshDirectory("remove");
   auto& store = LoomSnapshotStore::shared();
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   store.remove("home");
   EXPECT_FALSE(store.load("home", sampleEnv()).has_value());
   EXPECT_FALSE(store.disabled("home"));
-  saveStable(store, sampleSnapshot("home"), "home"); // a later capture writes it again
+  store.save(sampleSnapshot("home"), "home"); // a later capture writes it again
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
   EXPECT_EQ(store.describe()["routes"][0]["variants"][0]["file"].isString(), true);
 }
@@ -239,7 +233,7 @@ TEST(LoomSnapshotTest, AnOlderSnapshotVersionIsAMiss) {
   auto& store = LoomSnapshotStore::shared();
   auto snapshot = sampleSnapshot("home");
   snapshot.version = 1; // written by the capture before the JS-number merge fix
-  saveStable(store, snapshot, "home");
+  store.save(snapshot, "home");
   EXPECT_FALSE(store.load("home", sampleEnv()).has_value());
 }
 
@@ -249,7 +243,7 @@ TEST(LoomSnapshotTest, StoreMissesAStaleSnapshot) {
   auto snapshot = sampleSnapshot("notes");
   snapshot.capturedAtMs = snapshotNowMs() - 10'000;
   snapshot.maxAgeMs = 1;
-  saveStable(store, snapshot, "notes");
+  store.save(snapshot, "notes");
   EXPECT_FALSE(store.load("notes", sampleEnv()).has_value());
 }
 
@@ -258,7 +252,7 @@ TEST(LoomSnapshotTest, StoreKeepsAtMostSixteenSnapshots) {
   auto& store = LoomSnapshotStore::shared();
   for (int i = 0; i < 17; i++) {
     auto snapshot = sampleSnapshot("route-" + std::to_string(i));
-    saveStable(store, snapshot, "route-" + std::to_string(i));
+    store.save(snapshot, "route-" + std::to_string(i));
   }
   int files = 0;
   for (const auto& entry : std::filesystem::directory_iterator(directory)) {
@@ -273,22 +267,22 @@ TEST(LoomSnapshotTest, TwoMismatchesDisableTheRouteAndHydrationResetsTheStreak) 
   freshDirectory("mismatch");
   auto& store = LoomSnapshotStore::shared();
   store.setEnv(sampleEnv());
-  saveStable(store, sampleSnapshot("shop"), "shop");
+  store.save(sampleSnapshot("shop"), "shop");
   store.recordMismatch("shop");
   // The mismatched snapshot is gone at once, and the route is not disabled by one.
   EXPECT_FALSE(store.load("shop", sampleEnv()).has_value());
   EXPECT_FALSE(store.disabled("shop"));
-  saveStable(store, sampleSnapshot("shop"), "shop");
+  store.save(sampleSnapshot("shop"), "shop");
   store.recordHydrated("shop"); // a success resets the streak
   store.recordMismatch("shop");
   EXPECT_FALSE(store.load("shop", sampleEnv()).has_value());
   EXPECT_FALSE(store.disabled("shop"));
-  saveStable(store, sampleSnapshot("shop"), "shop");
+  store.save(sampleSnapshot("shop"), "shop");
   store.recordMismatch("shop");
   EXPECT_FALSE(store.load("shop", sampleEnv()).has_value());
   EXPECT_TRUE(store.disabled("shop"));
   // A capture does not revive a disabled route.
-  saveStable(store, sampleSnapshot("shop"), "shop");
+  store.save(sampleSnapshot("shop"), "shop");
   EXPECT_FALSE(store.load("shop", sampleEnv()).has_value());
 }
 
@@ -297,7 +291,7 @@ TEST(LoomSnapshotTest, ANewAppVersionReEnablesADisabledRoute) {
   auto& store = LoomSnapshotStore::shared();
   auto env = sampleEnv(); // app version 1.0
   store.setEnv(env);
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   store.recordMismatch("home");
   store.recordMismatch("home");
   EXPECT_TRUE(store.disabled("home"));
@@ -312,7 +306,7 @@ TEST(LoomSnapshotTest, ANewAppVersionReEnablesADisabledRoute) {
   // A capture under the new version stores a snapshot that loads.
   auto snapshot = sampleSnapshot("home");
   snapshot.appVersion = "2.0";
-  saveStable(store, snapshot, "home");
+  store.save(snapshot, "home");
   const auto loaded = store.load("home", next);
   ASSERT_TRUE(loaded.has_value());
   EXPECT_EQ(loaded->appVersion, "2.0");
@@ -655,7 +649,7 @@ TEST(LoomSnapshotTest, AMismatchThenAHydratedLaunchResetsTheStreak) {
   freshDirectory("streak");
   auto& store = LoomSnapshotStore::shared();
   store.setEnv(sampleEnv());
-  saveStable(store, sampleSnapshot("a"), "a");
+  store.save(sampleSnapshot("a"), "a");
   store.recordMismatch("a");
   store.recordHydrated("a");
   store.recordMismatch("a");
@@ -669,7 +663,7 @@ TEST(LoomSnapshotTest, ANewBuildNumberReEnablesADisabledRoute) {
   freshDirectory("build");
   auto& store = LoomSnapshotStore::shared();
   store.setEnv(sampleEnv());
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   store.disable("home");
   EXPECT_TRUE(store.disabled("home"));
   auto next = sampleEnv();
@@ -684,7 +678,7 @@ TEST(LoomSnapshotTest, ANewBundleIdentityReEnablesADisabledRouteAndASameOneDoesN
   auto& store = LoomSnapshotStore::shared();
   store.setEnv(sampleEnv());
   store.noteBundle("file:a:1:1");
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   store.recordMismatch("home");
   store.recordMismatch("home");
   ASSERT_TRUE(store.disabled("home"));
@@ -693,11 +687,11 @@ TEST(LoomSnapshotTest, ANewBundleIdentityReEnablesADisabledRouteAndASameOneDoesN
   store.noteBundle("file:a:2:2");
   EXPECT_FALSE(store.disabled("home"));
   // The streak restarted: one mismatch does not disable again.
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   store.recordMismatch("home");
   EXPECT_FALSE(store.disabled("home"));
   // A bundle change never invalidates a healthy snapshot.
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   store.noteBundle("file:a:3:3");
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
 }
@@ -705,13 +699,13 @@ TEST(LoomSnapshotTest, ANewBundleIdentityReEnablesADisabledRouteAndASameOneDoesN
 TEST(LoomSnapshotTest, ClearAllForgetsEverythingAndInvalidateDoesToo) {
   const auto directory = freshDirectory("clear");
   auto& store = LoomSnapshotStore::shared();
-  saveStable(store, sampleSnapshot("a"), "a");
-  saveStable(store, sampleSnapshot("b"), "b");
+  store.save(sampleSnapshot("a"), "a");
+  store.save(sampleSnapshot("b"), "b");
   store.clearAll();
   EXPECT_FALSE(store.load("a", sampleEnv()).has_value());
   EXPECT_EQ(store.describe()["routes"].size(), 0u);
   EXPECT_EQ(snapshotFileOf(directory), std::filesystem::path{});
-  saveStable(store, sampleSnapshot("a"), "a");
+  store.save(sampleSnapshot("a"), "a");
   EXPECT_TRUE(store.load("a", sampleEnv()).has_value());
   store.invalidate("logout");
   EXPECT_FALSE(store.load("a", sampleEnv()).has_value());
@@ -720,7 +714,7 @@ TEST(LoomSnapshotTest, ClearAllForgetsEverythingAndInvalidateDoesToo) {
 TEST(LoomSnapshotTest, AppKeyPersistsAndAV3FileIsAMiss) {
   const auto directory = freshDirectory("appkey");
   auto& store = LoomSnapshotStore::shared();
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   const auto loaded = store.load("home", sampleEnv());
   ASSERT_TRUE(loaded.has_value());
   EXPECT_EQ(loaded->appKey, "App");
@@ -735,7 +729,7 @@ TEST(LoomSnapshotTest, CorruptAndHostileFilesAreAMiss) {
   const auto directory = freshDirectory("hostile");
   auto& store = LoomSnapshotStore::shared();
   const auto reload = [&](const folly::dynamic& edit) {
-    saveStable(store, sampleSnapshot("home"), "home");
+    store.save(sampleSnapshot("home"), "home");
     auto file = snapshotFileOf(directory);
     auto value = folly::parseJson(readAll(file));
     for (const auto& item : edit.items()) {
@@ -745,7 +739,7 @@ TEST(LoomSnapshotTest, CorruptAndHostileFilesAreAMiss) {
     return store.load("home", sampleEnv());
   };
   // Truncated file.
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   auto file = snapshotFileOf(directory);
   auto text = readAll(file);
   writeAll(file, text.substr(0, text.size() / 2));
@@ -773,7 +767,7 @@ TEST(LoomSnapshotTest, CorruptAndHostileFilesAreAMiss) {
   huge[0]["children"] = many;
   EXPECT_FALSE(reload(folly::dynamic::object("nodes", huge)).has_value());
   // An untouched save still loads afterwards.
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
 }
 
@@ -783,7 +777,7 @@ TEST(LoomSnapshotTest, ACorruptIndexStartsEmptyAndWorks) {
   writeAll(directory / "index.json", std::string("\x01\xff garbage {{{", 16));
   auto& store = LoomSnapshotStore::shared();
   EXPECT_FALSE(store.load("home", sampleEnv()).has_value());
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
 }
 
@@ -793,19 +787,19 @@ TEST(LoomSnapshotTest, AnUnwritableDirectoryAndAFailedTempWriteLeaveNothingBroke
   }
   const auto directory = freshDirectory("unwritable");
   auto& store = LoomSnapshotStore::shared();
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   const auto file = snapshotFileOf(directory);
   ASSERT_FALSE(file.empty());
   // The temp path is taken by a directory: the write fails quietly and the old file survives.
   std::filesystem::create_directories(file.string() + ".tmp");
   auto changed = sampleSnapshot("home");
   changed.rootChildren = {2};
-  saveStable(store, changed, "home");
+  store.save(changed, "home");
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
   std::filesystem::remove_all(file.string() + ".tmp");
   // Read-only directory: save fails quietly, load still hits what exists, and a new route misses.
   std::filesystem::permissions(directory, std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec);
-  saveStable(store, sampleSnapshot("other"), "other");
+  store.save(sampleSnapshot("other"), "other");
   EXPECT_FALSE(store.load("other", sampleEnv()).has_value());
   std::filesystem::permissions(directory, std::filesystem::perms::owner_all);
 }
@@ -948,8 +942,8 @@ int snapshotFiles(const std::filesystem::path& directory) {
 TEST(LoomSnapshotTest, LightAndDarkCapturesCoexistAndEachLoadsInItsEnvironment) {
   const auto directory = freshDirectory("light-dark");
   auto& store = LoomSnapshotStore::shared();
-  saveStable(store, snapshotIn(sampleEnv()), "home");
-  saveStable(store, snapshotIn(darkEnv()), "home");
+  store.save(snapshotIn(sampleEnv()), "home");
+  store.save(snapshotIn(darkEnv()), "home");
   EXPECT_EQ(snapshotFiles(directory), 2);
   EXPECT_EQ(store.load("home", sampleEnv())->scheme, "light");
   EXPECT_EQ(store.load("home", darkEnv())->scheme, "dark");
@@ -959,8 +953,8 @@ TEST(LoomSnapshotTest, LightAndDarkCapturesCoexistAndEachLoadsInItsEnvironment) 
 TEST(LoomSnapshotTest, ADarkMismatchStreakDoesNotDisableLight) {
   freshDirectory("dark-streak");
   auto& store = LoomSnapshotStore::shared();
-  saveStable(store, snapshotIn(sampleEnv()), "home");
-  saveStable(store, snapshotIn(darkEnv()), "home");
+  store.save(snapshotIn(sampleEnv()), "home");
+  store.save(snapshotIn(darkEnv()), "home");
   store.setEnv(darkEnv());
   store.recordMismatch("home");
   store.recordMismatch("home");
@@ -970,7 +964,7 @@ TEST(LoomSnapshotTest, ADarkMismatchStreakDoesNotDisableLight) {
   EXPECT_FALSE(store.disabled("home"));
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
   // A capture does not revive the disabled dark environment.
-  saveStable(store, snapshotIn(darkEnv()), "home");
+  store.save(snapshotIn(darkEnv()), "home");
   EXPECT_FALSE(store.load("home", darkEnv()).has_value());
 }
 
@@ -980,7 +974,7 @@ TEST(LoomSnapshotTest, AtMostFourVariantsPerRouteAndTheLeastRecentlyUsedGoes) {
   for (int i = 0; i < 5; i++) {
     auto env = sampleEnv();
     env.variant = "v" + std::to_string(i);
-    saveStable(store, snapshotIn(env), "home");
+    store.save(snapshotIn(env), "home");
     std::this_thread::sleep_for(std::chrono::milliseconds(2)); // distinct last-used times
   }
   EXPECT_EQ(snapshotFiles(directory), 4);
@@ -995,11 +989,11 @@ TEST(LoomSnapshotTest, AtMostFourVariantsPerRouteAndTheLeastRecentlyUsedGoes) {
 TEST(LoomSnapshotTest, TheVariantKeySeparatesFilesAndThePersistedOneAppliesAtTheNextLaunch) {
   const auto directory = freshDirectory("variant");
   auto& store = LoomSnapshotStore::shared();
-  saveStable(store, snapshotIn(sampleEnv()), "home"); // no variant
+  store.save(snapshotIn(sampleEnv()), "home"); // no variant
   store.setVariant("pro");
   auto pro = sampleEnv();
   pro.variant = "pro";
-  saveStable(store, snapshotIn(pro), "home");
+  store.save(snapshotIn(pro), "home");
   EXPECT_EQ(snapshotFiles(directory), 2);
   EXPECT_EQ(store.load("home", sampleEnv())->variant, "pro"); // the app's variant fills the env in
   // The next launch: a fresh store over the same directory reads the persisted variant.
@@ -1018,7 +1012,7 @@ TEST(LoomSnapshotTest, TheNativeVariantWinsOverThePersistedOne) {
   EXPECT_EQ(store.effectiveVariant(), "team");
   auto team = sampleEnv();
   team.variant = "team";
-  saveStable(store, snapshotIn(team), "home");
+  store.save(snapshotIn(team), "home");
   EXPECT_EQ(store.load("home", sampleEnv())->variant, "team");
   store.setNativeVariant("");
   EXPECT_EQ(store.effectiveVariant(), "pro");
@@ -1029,8 +1023,8 @@ TEST(LoomSnapshotTest, IgnoringTheSystemSchemeLetsLightAndDarkShareOneFile) {
   auto& store = LoomSnapshotStore::shared();
   auto env = sampleEnv();
   env.scheme = ""; // what the platform configures when the app ignores the system scheme
-  saveStable(store, snapshotIn(env), "home");
-  saveStable(store, snapshotIn(env), "home");
+  store.save(snapshotIn(env), "home");
+  store.save(snapshotIn(env), "home");
   EXPECT_EQ(snapshotFiles(directory), 1);
   EXPECT_TRUE(store.load("home", env).has_value());
 }
@@ -1038,14 +1032,14 @@ TEST(LoomSnapshotTest, IgnoringTheSystemSchemeLetsLightAndDarkShareOneFile) {
 TEST(LoomSnapshotTest, AnIndexOfTheOldShapeIsDiscardedWithItsFiles) {
   const auto directory = freshDirectory("old-index");
   auto& store = LoomSnapshotStore::shared();
-  saveStable(store, snapshotIn(sampleEnv()), "home");
+  store.save(snapshotIn(sampleEnv()), "home");
   auto index = folly::parseJson(readAll(directory / "index.json"));
   index.erase("version");
   writeAll(directory / "index.json", folly::toJson(index));
   restartOver(directory);
   EXPECT_FALSE(store.load("home", sampleEnv()).has_value());
   EXPECT_EQ(snapshotFiles(directory), 0);
-  saveStable(store, snapshotIn(sampleEnv()), "home");
+  store.save(snapshotIn(sampleEnv()), "home");
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
 }
 
@@ -1084,7 +1078,7 @@ TEST(LoomSnapshotTest, ARuntimeSnapshotBeatsABundledOneAndABundledOneFillsTheGap
   const auto first = store.load("home", sampleEnv());
   ASSERT_TRUE(first.has_value());
   EXPECT_EQ(store.lastOutcome(), "bundled-hit");
-  saveStable(store, snapshotIn(sampleEnv()), "home"); // this device's own capture
+  store.save(snapshotIn(sampleEnv()), "home"); // this device's own capture
   ASSERT_TRUE(store.load("home", sampleEnv()).has_value());
   EXPECT_EQ(store.lastOutcome(), "hit");
 }
@@ -1166,7 +1160,7 @@ TEST(LoomSnapshotTest, ABundledMismatchDisablesBundledLookupUntilANewBuild) {
   EXPECT_TRUE(store.load("home", next).has_value());
   EXPECT_EQ(store.lastOutcome(), "bundled-hit");
   // A runtime capture for the environment then wins from now on.
-  saveStable(store, snapshotIn(next), "home");
+  store.save(snapshotIn(next), "home");
   EXPECT_TRUE(store.load("home", next).has_value());
   EXPECT_EQ(store.lastOutcome(), "hit");
 }
@@ -1175,7 +1169,7 @@ TEST(LoomSnapshotTest, AnOsUpdateIsANewEnvironmentNotAMismatch) {
   const auto directory = freshDirectory("os-update");
   auto& store = LoomSnapshotStore::shared();
   store.setEnv(sampleEnv());
-  saveStable(store, snapshotIn(sampleEnv()), "home");
+  store.save(snapshotIn(sampleEnv()), "home");
   ASSERT_TRUE(store.load("home", sampleEnv()).has_value());
   // Libraries render per OS version: the old capture is a miss, and the next capture is kept.
   auto updated = sampleEnv();
@@ -1183,7 +1177,7 @@ TEST(LoomSnapshotTest, AnOsUpdateIsANewEnvironmentNotAMismatch) {
   store.setEnv(updated);
   EXPECT_FALSE(store.load("home", updated).has_value());
   EXPECT_EQ(store.lastOutcome(), "no-file-for-this-environment");
-  saveStable(store, snapshotIn(updated), "home");
+  store.save(snapshotIn(updated), "home");
   EXPECT_TRUE(store.load("home", updated).has_value());
 }
 
@@ -1263,46 +1257,15 @@ TEST(LoomSnapshotTest, DynamicColorsStayObjectsThroughExportAndReplay) {
 }
 
 
-TEST(LoomSnapshotTest, AFirstCaptureIsNotReplayedUntilASecondOneMatches) {
-  freshDirectory("confirm");
-  auto& store = LoomSnapshotStore::shared();
-  store.setLaunchKey("home");
-  store.setEnv(sampleEnv());
-  store.save(sampleSnapshot("home"), "home");
-  EXPECT_FALSE(store.load("home", sampleEnv()).has_value());
-  EXPECT_EQ(store.describe()["lastLaunch"]["outcome"].asString(), "unconfirmed");
-  store.save(sampleSnapshot("home"), "home");
-  EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
-}
-
-TEST(LoomSnapshotTest, ACaptureThatChangedBetweenLaunchesStaysUnconfirmed) {
-  freshDirectory("unstable");
-  auto& store = LoomSnapshotStore::shared();
-  store.setLaunchKey("home");
-  store.setEnv(sampleEnv());
-  auto first = sampleSnapshot("home");
-  auto second = sampleSnapshot("home");
-  ASSERT_FALSE(second.nodes.empty());
-  second.nodes.front().text = "a different first render";
-  store.save(first, "home");
-  store.save(second, "home");
-  EXPECT_FALSE(store.load("home", sampleEnv()).has_value());
-  store.save(second, "home");
-  EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
-}
-
-TEST(LoomSnapshotTest, AMismatchDeletesTheSnapshotAtOnceAndItIsNotReplayedAgain) {
+TEST(LoomSnapshotTest, AMismatchDeletesTheSnapshotAtOnceAndTheNextCaptureReplaysAgain) {
   freshDirectory("mismatch-once");
   auto& store = LoomSnapshotStore::shared();
   store.setLaunchKey("home");
   store.setEnv(sampleEnv());
-  saveStable(store, sampleSnapshot("home"), "home");
+  store.save(sampleSnapshot("home"), "home");
   ASSERT_TRUE(store.load("home", sampleEnv()).has_value());
   store.recordMismatch("home");
   EXPECT_FALSE(store.disabled("home"));
-  EXPECT_FALSE(store.load("home", sampleEnv()).has_value());
-  // One capture is not enough after a mismatch: it must be seen twice alike.
-  store.save(sampleSnapshot("home"), "home");
   EXPECT_FALSE(store.load("home", sampleEnv()).has_value());
   store.save(sampleSnapshot("home"), "home");
   EXPECT_TRUE(store.load("home", sampleEnv()).has_value());
