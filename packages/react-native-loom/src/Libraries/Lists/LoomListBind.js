@@ -911,23 +911,81 @@ function getterOut(G: any, index: number, item: any, read: any): any {
 }
 
 /** The binding names of one site's props: style keys one by one, the text, every other data prop. */
-function siteNames(site: any, out: Set<string>, flatStyle?: any): void {
+function siteNames(site: any, out: Set<string>): void {
   if (site == null) {
     return;
   }
   for (const name in site) {
-    const value = site[name];
     if (name === 'style') {
-      const style = flatStyle !== undefined ? flatStyle : flatten(value);
-      for (const key in style) {
-        if (isData(style[key])) {
-          out.add('style.' + key);
-        }
-      }
-    } else if (boundProp(name, value)) {
+      addStyleNames(site.style, out, null);
+    } else if (!out.has(name) && boundProp(name, site[name])) {
       out.add(name);
     }
   }
+}
+
+const styleNames: Map<string, string> = new Map();
+function styleName(key: string): string {
+  let name = styleNames.get(key);
+  if (name === undefined) {
+    name = 'style.' + key;
+    styleNames.set(key, name);
+  }
+  return name;
+}
+
+/**
+ * The `style.<key>` names of the data keys of `flatten(style)`, without building it: entries are read last to first, so
+ * a key's first sighting is its flattened value; `rejected` holds the keys whose flattened value is not data.
+ */
+function addStyleNames(style: any, out: Set<string>, rejected: ?Set<string>): ?Set<string> {
+  if (Array.isArray(style)) {
+    for (let i = style.length - 1; i >= 0; i--) {
+      rejected = addStyleNames(style[i], out, rejected);
+    }
+    return rejected;
+  }
+  const flat = typeof style === 'number' ? flatten(style) : style;
+  if (flat == null || typeof flat !== 'object') {
+    return rejected;
+  }
+  for (const key in flat) {
+    const name = styleName(key);
+    if (out.has(name) || (rejected != null && rejected.has(key))) {
+      continue;
+    }
+    if (isData(flat[key])) {
+      out.add(name);
+    } else {
+      if (rejected == null) {
+        rejected = new Set();
+      }
+      rejected.add(key);
+    }
+  }
+  return rejected;
+}
+
+const NO_STYLE_VALUE = {};
+
+/** `flatten(style)[key]`, without building the flattened style. */
+function styleValue(style: any, key: string): any {
+  const value = lastStyleValue(style, key);
+  return value === NO_STYLE_VALUE ? undefined : value;
+}
+
+function lastStyleValue(style: any, key: string): any {
+  if (Array.isArray(style)) {
+    for (let i = style.length - 1; i >= 0; i--) {
+      const value = lastStyleValue(style[i], key);
+      if (value !== NO_STYLE_VALUE) {
+        return value;
+      }
+    }
+    return NO_STYLE_VALUE;
+  }
+  const flat = typeof style === 'number' ? flatten(style) : style;
+  return flat != null && typeof flat === 'object' && key in flat ? flat[key] : NO_STYLE_VALUE;
 }
 
 /**
@@ -1255,6 +1313,7 @@ module.exports = {
   glp,
   getterOut,
   siteNames,
+  styleValue,
   siteProgram,
   flatten,
   isData,

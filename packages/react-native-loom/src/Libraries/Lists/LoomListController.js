@@ -27,7 +27,7 @@ const {
 const {nativeValue} = require('../Renderer/loom/LoomBind');
 const ListHost = require('../Renderer/loom/LoomListHost');
 const {styleTable, resolveKey, resolveStyleKey} = require('../Renderer/loom/LoomBuffer');
-const {Unbindable, processorOf, evaluateFor, programKey, getterOut, renderedOut, siteNames, siteProgram, flatten} = require('./LoomListBind');
+const {Unbindable, processorOf, evaluateFor, programKey, getterOut, renderedOut, siteNames, siteProgram, flatten, styleValue} = require('./LoomListBind');
 const {KeyInterner, diffData} = require('./LoomListDiff');
 
 // Row flags, as in LoomListTypes.h.
@@ -388,7 +388,7 @@ class LoomListController {
   /** Props getters by key (LoomListBind.js `getter`): the latest render's instance of each. */
   getters: Map<string, any> = new Map();
   /** `key|site` -> the binding names its items have shown so far (a name new for an item rebinds the cells). */
-  getterSiteNames: Map<string, Set<string>> = new Map();
+  getterSiteNames: Map<string, Array<Set<string>>> = new Map();
 
   /** type -> the root choices of its row function (`choice`), each checked for every item of the type. */
   rootChoices: Map<number, Array<any>> = new Map();
@@ -697,11 +697,15 @@ class LoomListController {
   }
 
   getterNames(key: string, k: number): Set<string> {
-    const id = key + '|' + k;
-    let names = this.getterSiteNames.get(id);
+    let sites = this.getterSiteNames.get(key);
+    if (sites === undefined) {
+      sites = [];
+      this.getterSiteNames.set(key, sites);
+    }
+    let names = sites[k];
     if (names === undefined) {
       names = new Set();
-      this.getterSiteNames.set(id, names);
+      sites[k] = names;
     }
     return names;
   }
@@ -720,18 +724,8 @@ class LoomListController {
 
   reader: any = null;
   readerIndex: number = -1;
-  /** Getter sites already checked for new props, and their flattened styles (each getter run makes new sites). */
+  /** Getter sites already checked for new props (each getter run makes new sites). */
   discoveredSites: WeakSet<any> = new WeakSet();
-  flatStyles: WeakMap<any, any> = new WeakMap();
-
-  _flatStyleOf(site: any): any {
-    let style = this.flatStyles.get(site);
-    if (style === undefined) {
-      style = flatten(site.style);
-      this.flatStyles.set(site, style);
-    }
-    return style;
-  }
 
   /** `['gt', key, site, name, styleKey?]` for the item at `index`: run the getter for the item (cached per item). */
   _getterValue(node: any, index: number): any {
@@ -764,7 +758,7 @@ class LoomListController {
       return null;
     }
     if (name === 'style' && node.length > 4) {
-      return this._flatStyleOf(site)[node[4]]; // one key of the style; the whole style (an argument) is read below
+      return styleValue(site.style, node[4]); // one key of the style; the whole style (an argument) is read below
     }
     return site[name];
   }
@@ -773,7 +767,7 @@ class LoomListController {
   _discover(key: string, k: number, site: any): void {
     const names = this.getterNames(key, k);
     const before = names.size;
-    siteNames(site, names, site.style !== undefined ? this._flatStyleOf(site) : undefined);
+    siteNames(site, names);
     if (names.size === before) {
       return;
     }
