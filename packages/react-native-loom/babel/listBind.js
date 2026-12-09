@@ -2522,6 +2522,13 @@ module.exports = function listBindFeature(api) {
       const functions = [];
       path.traverse({
         Function(fn) {
+          // expo-widgets turns a 'widget' function into its source text, run in the widget's own runtime: it must stay
+          // as written.
+          const body = fn.node.body;
+          if (body.type === 'BlockStatement' && body.directives.some(d => d.value.value === 'widget')) {
+            fn.skip();
+            return;
+          }
           functions.push(fn);
         },
       });
