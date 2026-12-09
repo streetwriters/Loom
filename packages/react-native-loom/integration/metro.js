@@ -124,9 +124,9 @@ function withLoom(config, projectRoot, options = {}) {
     require('../lib/reconcilerPatch').patchedReconcilerDir(projectRoot, require('../lib/jsRenderer').resolveReconcilerDir()),
   );
   const reconcilerDir = () => reconcilerRoot;
-  // scheduler as react-reconciler's own dependency: a strictly isolated install (Bun, pnpm) gives it only to the
-  // reconciler, so an app that does not depend on scheduler itself cannot resolve it (the patched copy above sits
-  // outside that install). Resolving from the installed reconciler finds that copy.
+  // scheduler as react-reconciler's own dependency: a strictly isolated install (Bun, pnpm) gives it only to its
+  // dependents, so an app that does not depend on scheduler itself cannot resolve it from the materialized tree or
+  // the patched reconciler, both outside those installs. Resolving from the installed reconciler finds its copy.
   const reconcilerSchedulerOrigin = path.join(require('fs').realpathSync(require('../lib/jsRenderer').resolveReconcilerDir()), 'index.js');
   const reconcilerSchedulerDir = (() => {
     try {
@@ -221,10 +221,13 @@ function withLoom(config, projectRoot, options = {}) {
           }
           return resolved;
         }
-        if (moduleName === 'scheduler' && (fromRenderer || context.originModulePath.startsWith(reconcilerDir() + path.sep))) {
-          // The app's own scheduler, as for react: Metro does not look next to the reconciler. The renderer
-          // itself orders its bound commits behind React's queued render with it (LoomBind.js), so both
-          // must be the same module.
+        if (
+          moduleName === 'scheduler' &&
+          (context.originModulePath.startsWith(rnDir + path.sep) || context.originModulePath.startsWith(reconcilerDir() + path.sep))
+        ) {
+          // The app's own scheduler, as for react: Metro does not look next to the reconciler, nor next to React Native
+          // for the materialized tree. The renderer itself orders its bound commits behind React's queued render with it
+          // (LoomBind.js), so every copy of the tree and the reconciler must get the same module.
           let resolved;
           try {
             resolved = resolve({...context, originModulePath: path.join(projectRoot, 'index.js')}, moduleName, platform);
