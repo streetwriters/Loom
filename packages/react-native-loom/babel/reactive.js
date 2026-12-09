@@ -441,6 +441,11 @@ module.exports = function reactiveFeature(api) {
       }
 
       program.traverse({
+        Function(fn) {
+          if (flow.isWidgetFunction(fn)) {
+            fn.skip();
+          }
+        },
         JSXElement(element) {
           rewriteElement(ctx, element);
         },
@@ -449,6 +454,10 @@ module.exports = function reactiveFeature(api) {
       const untracked = [];
       program.traverse({
         Function(fn) {
+          if (flow.isWidgetFunction(fn)) {
+            fn.skip();
+            return;
+          }
           const info = ctx.model.fnInfo(fn);
           if (info === null || info === undefined || (info.kind !== 'component' && info.kind !== 'hook')) {
             return;

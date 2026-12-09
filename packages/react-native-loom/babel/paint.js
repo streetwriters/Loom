@@ -21,6 +21,7 @@
  */
 const nodePath = require('path');
 const {runtime, evaluate} = require('./paintEval');
+const {isWidgetFunction} = require('./flow');
 
 const ITEMS = new Set(['bleed', 'above', 'group', 'rect', 'roundRect', 'circle', 'oval', 'line', 'arc', 'path', 'text', 'svg']);
 const VALUES = new Set(['linear', 'radial', 'sweep', 'color', 'noise', 'clock', 'size', 'parsePathData']);
@@ -578,6 +579,11 @@ module.exports = function paintFeature(api, options) {
     // Before anything else changes the code (the preset turns `const` into `var`, for one), in a pass of its own.
     programEnter(path, state) {
       path.traverse({
+        Function(fn) {
+          if (isWidgetFunction(fn)) {
+            fn.skip();
+          }
+        },
         CallExpression(call) {
           visitCall(call, state);
         },

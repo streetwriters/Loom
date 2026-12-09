@@ -293,8 +293,17 @@ function runsOutsideRender(fn) {
       return true;
     }
   }
+  return hasDirective(fn, 'worklet') || isWidgetFunction(fn);
+}
+
+function hasDirective(fn, name) {
   const body = fn.node.body;
-  return body.type === 'BlockStatement' && body.directives.some(d => d.value.value === 'worklet');
+  return body.type === 'BlockStatement' && body.directives.some(d => d.value.value === name);
+}
+
+/** An expo-widgets `'widget'` function: compiled to its source text and run in the widget's own runtime, so left as written. */
+function isWidgetFunction(fn) {
+  return hasDirective(fn, 'widget');
 }
 
 /** A function passed as a prop (a render prop): it runs in the render of the component it is passed to. */
@@ -1626,6 +1635,7 @@ module.exports = {
   summarizeFile,
   resolverFor,
   runsOutsideRender,
+  isWidgetFunction,
   isSharedValue,
   isWriteTarget,
   isUntrackedMethod,
