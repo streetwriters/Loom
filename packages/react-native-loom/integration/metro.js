@@ -124,6 +124,17 @@ function withLoom(config, projectRoot, options = {}) {
     require('../lib/reconcilerPatch').patchedReconcilerDir(projectRoot, require('../lib/jsRenderer').resolveReconcilerDir()),
   );
   const reconcilerDir = () => reconcilerRoot;
+  // scheduler as react-reconciler's own dependency: a strictly isolated install (Bun, pnpm) gives it only to the
+  // reconciler, so an app that does not depend on scheduler itself cannot resolve it (the patched copy above sits
+  // outside that install). Resolving from the installed reconciler finds that copy.
+  const reconcilerSchedulerOrigin = path.join(require('fs').realpathSync(require('../lib/jsRenderer').resolveReconcilerDir()), 'index.js');
+  const reconcilerSchedulerDir = (() => {
+    try {
+      return path.dirname(require('fs').realpathSync(require.resolve('scheduler/package.json', {paths: [path.dirname(reconcilerSchedulerOrigin)]})));
+    } catch {
+      return null;
+    }
+  })();
   // Loom's own package (real path, with a trailing separator).
   const loomRoot = require('fs').realpathSync(path.join(__dirname, '..')) + path.sep;
   const appReactDir = path.dirname(require.resolve('react/package.json', {paths: [projectRoot]}));
@@ -214,7 +225,15 @@ function withLoom(config, projectRoot, options = {}) {
           // The app's own scheduler, as for react: Metro does not look next to the reconciler. The renderer
           // itself orders its bound commits behind React's queued render with it (LoomBind.js), so both
           // must be the same module.
-          const resolved = resolve({...context, originModulePath: path.join(projectRoot, 'index.js')}, moduleName, platform);
+          let resolved;
+          try {
+            resolved = resolve({...context, originModulePath: path.join(projectRoot, 'index.js')}, moduleName, platform);
+          } catch (error) {
+            if (reconcilerSchedulerDir === null) {
+              throw error;
+            }
+            resolved = resolve({...context, originModulePath: reconcilerSchedulerOrigin}, moduleName, platform);
+          }
           if (resolved.type === 'sourceFile' && !resolved.filePath.endsWith('index.native.js')) {
             throw new Error(`Loom's JS renderer needs scheduler's native runtime (index.native.js), but it resolved to ${resolved.filePath}.`);
           }
@@ -279,7 +298,7 @@ function withLoom(config, projectRoot, options = {}) {
         ).map(modulePath => retargetReactNativePath(modulePath, rnDir)),
     },
     // Loom's own package too: linked into an app (a workspace, `file:`), it lives outside the app's folders.
-    watchFolders: [...(config.watchFolders || []), rnDir, reconcilerRoot, loomRoot.slice(0, -1)],
+    watchFolders: [...(config.watchFolders || []), rnDir, reconcilerRoot, loomRoot.slice(0, -1), ...(reconcilerSchedulerDir ? [reconcilerSchedulerDir] : [])],
   }, projectRoot);
 }
 
