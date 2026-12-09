@@ -28,6 +28,11 @@ const upstream = upstreamModule.__esModule === true && 'default' in upstreamModu
 const lazyImports = process.env.LOOM_LAZY_IMPORTS !== '0';
 const eagerDirs = (process.env.LOOM_EAGER_IMPORT_DIRS || '').split(path.delimiter).filter(Boolean);
 
+// Direct imports (lib/directImports.js): the map's path, or empty when `withLoom`'s `directImports` is off.
+const directMapFile = process.env.LOOM_DIRECT_IMPORTS || '';
+const directMap = directMapFile ? JSON.parse(fs.readFileSync(directMapFile, 'utf8')) : null;
+const directSources = directMap ? Object.keys(directMap) : [];
+
 const EAGER_SOURCES = ['react', 'react-native', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-compiler-runtime'];
 
 let plugins = null;
@@ -46,6 +51,41 @@ function presetPlugins(projectRoot) {
 }
 
 async function transform(args) {
+  const result = await lazyTransform(args);
+  return directImports(args, result);
+}
+
+/** Rewrites reads of a barrel's exports to the modules behind them, on the module's finished CommonJS output. */
+function directImports(args, result) {
+  if (
+    directMap === null ||
+    args.options.platform === 'web' ||
+    result == null ||
+    result.ast == null ||
+    // Codegen's view configs require `react-native` without the source naming it.
+    (!directSources.some(source => args.src.includes(`'${source}'`) || args.src.includes(`"${source}"`)) &&
+      !args.src.includes('codegenNativeComponent'))
+  ) {
+    return result;
+  }
+  const options = args.options;
+  const own = presetPlugins(options.projectRoot || process.cwd());
+  const out = own.babel.transformFromAstSync(result.ast, null, {
+    ast: true,
+    code: false,
+    babelrc: false,
+    configFile: false,
+    cloneInputAst: true, // fresh scopes: the earlier passes' cached bindings predate the CommonJS output
+    compact: false,
+    comments: false,
+    filename: args.filename,
+    cwd: options.projectRoot,
+    plugins: [[require('../lib/directImports').plugin, {map: directMap}]],
+  });
+  return {...result, ast: out.ast};
+}
+
+async function lazyTransform(args) {
   const {filename, options} = args;
   if (!lazyImports || options.experimentalImportSupport === true) {
     return upstream.transform(args);
@@ -104,6 +144,8 @@ function getCacheKey() {
     .update(fs.readFileSync(__filename))
     .update(String(lazyImports))
     .update(eagerDirs.join(path.delimiter))
+    .update(directMapFile ? fs.readFileSync(directMapFile) : '')
+    .update(fs.readFileSync(require.resolve('../lib/directImports')))
     .digest('hex');
   return [typeof upstream.getCacheKey === 'function' ? upstream.getCacheKey() : '', own].join('$');
 }
