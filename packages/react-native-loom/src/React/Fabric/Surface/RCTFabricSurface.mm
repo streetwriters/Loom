@@ -54,6 +54,9 @@ using namespace facebook::react;
   // To make the API easy to use, we check the status of the surface before calling `start` or `stop`,
   // and we need this mutex to prevent races.
   std::mutex _surfaceMutex;
+  // The root component view is attached to `_view` (set on the main thread when the view is created, so a start on
+  // the JS thread needs no main-thread hop before the app runs).
+  std::atomic<bool> _rootAttached;
   // A snapshot replay is mounted on the root view before the surface has started.
   std::atomic<bool> _replayMounted;
 
@@ -94,6 +97,7 @@ using namespace facebook::react;
 - (void)resetWithSurfacePresenter:(RCTSurfacePresenter *)surfacePresenter
 {
   _view = nil;
+  _rootAttached = false;
   _surfacePresenter = surfacePresenter;
   [_surfacePresenter registerSurface:self];
 }
@@ -113,11 +117,29 @@ using namespace facebook::react;
     return;
   }
 
+  if (!RCTIsMainQueue() && _rootAttached) {
+    _surfaceHandler->start();
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self->_surfacePresenter setupAnimationDriverWithSurfaceHandler:*self->_surfaceHandler];
+      [self _propagateStageChange];
+#if LOOM_RENDERER
+      if ([self->_surfacePresenter respondsToSelector:@selector(loomFlushDirectBatchesAwaitingRootForSurface:)]) {
+        [self->_surfacePresenter loomFlushDirectBatchesAwaitingRootForSurface:self->_surfaceHandler->getSurfaceId()];
+      }
+#endif
+    });
+    return;
+  }
+
   // We need to register a root view component here synchronously because right after
   // we start a surface, it can initiate an update that can query the root component.
   RCTExecuteOnMainQueue(^{
-    [self->_surfacePresenter.mountingManager attachSurfaceToView:self.view
-                                                       surfaceId:self->_surfaceHandler->getSurfaceId()];
+    RCTSurfaceView *view = self.view;
+    if (!self->_rootAttached) {
+      [self->_surfacePresenter.mountingManager attachSurfaceToView:view
+                                                         surfaceId:self->_surfaceHandler->getSurfaceId()];
+      self->_rootAttached = true;
+    }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
       self->_surfaceHandler->start();
       [self _propagateStageChange];
@@ -153,6 +175,7 @@ using namespace facebook::react;
   RCTExecuteOnMainQueue(^{
     [self->_surfacePresenter.mountingManager detachSurfaceFromView:self.view
                                                          surfaceId:self->_surfaceHandler->getSurfaceId()];
+    self->_rootAttached = false;
   });
 }
 
@@ -176,6 +199,11 @@ using namespace facebook::react;
     _touchHandler = [RCTSurfaceTouchHandler new];
     [_touchHandler attachToView:_view];
 #endif
+    if (!_rootAttached && _surfacePresenter != nil &&
+        _surfaceHandler->getStatus() == SurfaceHandler::Status::Registered) {
+      [_surfacePresenter.mountingManager attachSurfaceToView:_view surfaceId:_surfaceHandler->getSurfaceId()];
+      _rootAttached = true;
+    }
   }
 
   return _view;

@@ -2105,6 +2105,20 @@
     },
     {
       "type": "patch",
+      "file": "ReactCommon/react/runtime/platform/ios/ReactCommon/RCTHermesInstance.mm",
+      "area": "startup",
+      "baseHash": "a3c7a7bb953f26b85239d3defb818dde55e1e7944b77d6a1485e33413bb2b7c8",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/runtime/platform/ios/ReactCommon/RCTHost.mm",
+      "area": "startup",
+      "baseHash": "22b754ebd40650bc5514016ea802f2c8a50252a36c9727a472e505bcf773e9cc",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
       "file": "ReactCommon/react/runtime/platform/ios/ReactCommon/RCTInstance.mm",
       "area": "misc",
       "layer": "ios",

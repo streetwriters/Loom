@@ -48,6 +48,7 @@ void RCTLoomRunAfterFirstMount(dispatch_block_t block);
 #import <react/utils/ManagedObjectWrapper.h>
 
 #import "ObjCTimerRegistry.h"
+#include <react/renderer/runtimescheduler/LoomFrameMonitor.h>
 
 #if LOOM_RENDERER_IOS
 #import <QuartzCore/QuartzCore.h>
@@ -67,6 +68,79 @@ void RCTLoomRunAfterFirstMount(dispatch_block_t block);
 
 using namespace facebook;
 using namespace facebook::react;
+
+// Main-queue-setup modules the last launch created, so this one creates them on the main thread while the bundle
+// loads instead of the JS thread waiting on a busy main thread for each.
+static NSString *RCTLoomLaunchModulesPath()
+{
+  NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+  return [caches stringByAppendingPathComponent:@"Loom/launch-modules.plist"];
+}
+
+static NSString *RCTLoomLaunchModulesConfiguration()
+{
+  NSBundle *bundle = [NSBundle mainBundle];
+  return [NSString stringWithFormat:@"%@|%@|%@",
+                                    [NSProcessInfo processInfo].operatingSystemVersionString,
+                                    bundle.infoDictionary[@"CFBundleShortVersionString"],
+                                    bundle.infoDictionary[@"CFBundleVersion"]];
+}
+
+static void RCTLoomPrepareLaunchModules(RCTModuleRegistry *registry, NSArray<NSString *> *warmedAfterMount)
+{
+  static BOOL taken;
+  if (taken) {
+    return; // the first instance of the process only: a reload keeps its modules
+  }
+  taken = YES;
+
+  NSMutableOrderedSet<NSString *> *created = [NSMutableOrderedSet new];
+  __block id observer = [[NSNotificationCenter defaultCenter]
+      addObserverForName:RCTDidInitializeModuleNotification
+                  object:nil
+                   queue:nil
+              usingBlock:^(NSNotification *note) {
+                id module = note.userInfo[RCTDidInitializeModuleNotificationModuleKey];
+                Class moduleClass = [module class];
+                if ([NSThread isMainThread] && [moduleClass respondsToSelector:@selector(requiresMainQueueSetup)] &&
+                    [moduleClass requiresMainQueueSetup]) {
+                  NSString *name = RCTBridgeModuleNameForClass(moduleClass);
+                  if (![warmedAfterMount containsObject:name]) {
+                    [created addObject:name];
+                  }
+                }
+              }];
+  RCTLoomRunAfterFirstMount(^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+      [[NSNotificationCenter defaultCenter] removeObserver:observer];
+      NSArray<NSString *> *names = created.array;
+      dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSDictionary *saved = @{@"config" : RCTLoomLaunchModulesConfiguration(), @"modules" : names};
+        NSString *path = RCTLoomLaunchModulesPath();
+        if (![[NSDictionary dictionaryWithContentsOfFile:path] isEqual:saved]) {
+          [[NSFileManager defaultManager] createDirectoryAtPath:[path stringByDeletingLastPathComponent]
+                                    withIntermediateDirectories:YES
+                                                     attributes:nil
+                                                          error:nil];
+          [saved writeToFile:path atomically:YES];
+        }
+      });
+    });
+  });
+
+  // Created here, before the bundle runs: the JS thread asks for the first of them within a millisecond of starting,
+  // while the main thread is still presenting the window.
+  NSDictionary *saved = [NSDictionary dictionaryWithContentsOfFile:RCTLoomLaunchModulesPath()];
+  if ([saved[@"config"] isEqual:RCTLoomLaunchModulesConfiguration()]) {
+    LoomLaunchTimings::record("launch_modules_start");
+    for (NSString *name in saved[@"modules"]) {
+      if ([name isKindOfClass:[NSString class]]) {
+        [registry moduleForName:name.UTF8String];
+      }
+    }
+    LoomLaunchTimings::record("launch_modules_end");
+  }
+}
 
 static NSString *sRuntimeDiagnosticFlags = nil;
 NSString *RCTInstanceRuntimeDiagnosticFlags(void)
@@ -504,6 +578,8 @@ extern "C" __attribute__((visibility("default"))) void LoomSetJavaScriptOnUIThre
 
     return [strongSurfacePresenter findComponentViewWithTag_DO_NOT_USE_DEPRECATED:reactTag.integerValue];
   }];
+
+  RCTLoomPrepareLaunchModules(_bridgeModuleDecorator.moduleRegistry, modulesRequiringMainQueueSetup);
 
   // DisplayLink is used to call timer callbacks.
   _displayLink = [RCTDisplayLink new];

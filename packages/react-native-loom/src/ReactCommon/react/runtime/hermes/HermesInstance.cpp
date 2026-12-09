@@ -8,7 +8,10 @@
 #include "HermesInstance.h"
 
 #include <algorithm>
+#include <condition_variable>
 #include <map>
+#include <mutex>
+#include <thread>
 #include <variant>
 #include <vector>
 #include <hermes/inspector-modern/chrome/HermesRuntimeTargetDelegate.h>
@@ -290,12 +293,12 @@ class HermesJSRuntime : public JSRuntime {
       targetDelegate_;
 };
 
-std::unique_ptr<JSRuntime> HermesInstance::createJSRuntime(
-    std::shared_ptr<::hermes::vm::CrashManager> crashManager,
-    std::shared_ptr<MessageQueueThread> msgQueueThread,
-    bool allocInOldGenBeforeTTI) noexcept {
-  assert(msgQueueThread != nullptr);
+namespace {
 
+std::unique_ptr<HermesRuntime> makeRuntime(
+    const std::shared_ptr<::hermes::vm::CrashManager>& crashManager,
+    bool allocInOldGenBeforeTTI,
+    bool microtaskQueue) {
   auto gcConfig = ::hermes::vm::GCConfig::Builder()
                       // Default to 3GB
                       .withMaxHeapSize(3072 << 20)
@@ -313,8 +316,7 @@ std::unique_ptr<JSRuntime> HermesInstance::createJSRuntime(
       ::hermes::vm::RuntimeConfig::Builder()
           .withGCConfig(gcConfig.build())
           .withEnableSampleProfiling(true)
-          .withMicrotaskQueue(
-              ReactNativeFeatureFlags::enableBridgelessArchitecture());
+          .withMicrotaskQueue(microtaskQueue);
 
   if (crashManager) {
     runtimeConfigBuilder.withCrashMgr(crashManager);
@@ -327,8 +329,69 @@ std::unique_ptr<JSRuntime> HermesInstance::createJSRuntime(
                             .getPropertyAsObject(*hermesRuntime, "Error")
                             .getPropertyAsObject(*hermesRuntime, "prototype");
   errorPrototype.setProperty(*hermesRuntime, "jsEngine", "hermes");
+  return hermesRuntime;
+}
 
+// A runtime built at process start for the default configuration (no crash manager, old-generation
+// allocation until TTI, microtasks), so the host does not build one on the main thread.
+struct Prewarmed {
+  std::mutex mutex;
+  std::condition_variable ready;
+  bool started{false};
+  bool done{false};
+  std::unique_ptr<HermesRuntime> runtime;
+};
+
+Prewarmed& prewarmed() {
+  static auto* state = new Prewarmed();
+  return *state;
+}
+
+} // namespace
+
+void LoomPrewarmHermesRuntime() {
+  auto& state = prewarmed();
+  {
+    std::lock_guard lock(state.mutex);
+    if (state.started) {
+      return;
+    }
+    state.started = true;
+  }
+  std::thread([&state] {
+    auto runtime = makeRuntime(nullptr, true, true);
+    std::lock_guard lock(state.mutex);
+    state.runtime = std::move(runtime);
+    state.done = true;
+    state.ready.notify_all();
+  }).detach();
+}
+
+std::unique_ptr<JSRuntime> HermesInstance::createJSRuntime(
+    std::shared_ptr<::hermes::vm::CrashManager> crashManager,
+    std::shared_ptr<MessageQueueThread> msgQueueThread,
+    bool allocInOldGenBeforeTTI) noexcept {
+  assert(msgQueueThread != nullptr);
   (void)msgQueueThread;
+
+  const bool microtaskQueue =
+      ReactNativeFeatureFlags::enableBridgelessArchitecture();
+  std::unique_ptr<HermesRuntime> hermesRuntime;
+  auto& state = prewarmed();
+  {
+    std::unique_lock lock(state.mutex);
+    if (state.started) {
+      state.ready.wait(lock, [&state] { return state.done; });
+      if (crashManager == nullptr && allocInOldGenBeforeTTI && microtaskQueue) {
+        hermesRuntime = std::move(state.runtime);
+      }
+      state.runtime.reset();
+    }
+  }
+  if (hermesRuntime == nullptr) {
+    hermesRuntime =
+        makeRuntime(crashManager, allocInOldGenBeforeTTI, microtaskQueue);
+  }
 
   HermesRuntime& hermesRuntimeRef = *hermesRuntime;
   return std::make_unique<HermesJSRuntime>(
