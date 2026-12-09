@@ -145,7 +145,9 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
     auto attributes = inherited;
     const auto unifiedName = componentNameByReactViewName(componentName);
     const bool textInput = unifiedName == "TextInput" || unifiedName == "AndroidTextInput";
-    if (unifiedName != "Paragraph" && unifiedName != "Text" && !textInput) {
+    // A selectable text (`RCTSelectableText`) is a paragraph too: its own style is its text's base style.
+    const bool isParagraph = unifiedName == "Paragraph" || unifiedName == "SelectableParagraph";
+    if (!isParagraph && unifiedName != "Text" && !textInput) {
       return attributes;
     }
     PropsParserContext context{surfaceId, *contextContainer_};
@@ -165,7 +167,7 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
       outParagraphAttributes = paragraph;
       return effective;
     }
-    if (unifiedName == "Paragraph") {
+    if (isParagraph) {
       // As `BaseParagraphProps`: these apply to the view, not the text.
       text.textAttributes.opacity = std::numeric_limits<Float>::quiet_NaN();
       text.textAttributes.backgroundColor = {};
