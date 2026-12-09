@@ -353,6 +353,30 @@ function exportsSubpath(packageDir, rest) {
   return target && target.startsWith('./') ? target.slice(1) : rest;
 }
 
+/**
+ * The literal `exports` subpaths of a package that point at another file, as `[subpath, target]` with the target's
+ * leading slash: `['asset-registry', '/src/asset-registry.js']`, not `Libraries/*` or a type declaration.
+ */
+function exportsAliases(packageDir) {
+  let exportsMap;
+  try {
+    exportsMap = JSON.parse(require('fs').readFileSync(path.join(packageDir, 'package.json'), 'utf8')).exports;
+  } catch {
+    return [];
+  }
+  if (!exportsMap || typeof exportsMap !== 'object') {
+    return [];
+  }
+  const aliases = [];
+  for (const [key, value] of Object.entries(exportsMap)) {
+    const target = key.startsWith('./') && !key.includes('*') ? pickCondition(value) : null;
+    if (target && target.startsWith('./') && !target.endsWith('.d.ts') && target !== key) {
+      aliases.push([key.slice(2), target.slice(1)]);
+    }
+  }
+  return aliases;
+}
+
 /** The first usable target of an `exports` entry (string / array / conditions). */
 function pickCondition(value) {
   if (typeof value === 'string') {
@@ -405,6 +429,11 @@ function loomJestModuleNameMapper(projectRoot) {
   const {materializedDir} = require('../lib/materialize');
   const rnDir = materializedDir(projectRoot);
   const mapper = {};
+  // react-native's `exports` aliases (`react-native/asset-registry` -> `src/asset-registry.js`) come first: the
+  // preset maps only some of them, and its catch-all below resolves the rest as literal paths, which do not exist.
+  for (const [subpath, target] of exportsAliases(rnDir)) {
+    mapper[`^react-native/${subpath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`] = rnDir + target;
+  }
 
   let upstreamRnDir;
   try {
