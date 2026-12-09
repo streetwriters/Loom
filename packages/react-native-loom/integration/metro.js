@@ -130,10 +130,14 @@ function withLoom(config, projectRoot, options = {}) {
   const serializer = config.serializer || {};
   const upstreamGetPolyfills = serializer.getPolyfills;
   const upstreamRunBeforeMainModule = serializer.getModulesRunBeforeMainModule;
+  const launchModules = require.resolve('./launchModules');
   const serializerHooks = {
-    // Loom's launch-module polyfill (launchModules.js) wraps Metro's `define`, so it comes after the others.
-    getPolyfills: options =>
-      [...(upstreamGetPolyfills ? upstreamGetPolyfills.call(serializer, options) : []), require.resolve('./launchModules')],
+    // Loom's launch-module polyfill (launchModules.js) wraps Metro's `define`, so it comes after the others, once even
+    // when withLoom wraps the same config twice.
+    getPolyfills: options => [
+      ...(upstreamGetPolyfills ? upstreamGetPolyfills.call(serializer, options) : []).filter(p => p !== launchModules),
+      launchModules,
+    ],
     getModulesRunBeforeMainModule: entryPoint =>
       (upstreamRunBeforeMainModule
         ? upstreamRunBeforeMainModule.call(serializer, entryPoint)
@@ -142,10 +146,9 @@ function withLoom(config, projectRoot, options = {}) {
   };
   // Expo's export serializer keeps the serializer object of the config it was set up on and reads the hooks from
   // it, not from the config Metro is given: on a copy alone, an exported bundle skips every module that runs before
-  // main (their paths are still under node_modules/react-native), setup-env included.
-  if (config.serializer) {
-    Object.assign(config.serializer, serializerHooks);
-  }
+  // main (their paths are still under node_modules/react-native), setup-env included. So the hooks go on that object,
+  // and the returned config keeps it.
+  Object.assign(serializer, serializerHooks);
   const transformer = config.transformer || {};
   // The transform workers inherit these, as they do LOOM_FLOW_DIR.
   process.env.LOOM_UPSTREAM_BABEL_TRANSFORMER =
@@ -247,7 +250,7 @@ function withLoom(config, projectRoot, options = {}) {
         return resolve(context, moduleName, platform);
       },
     },
-    serializer: {...serializer, ...serializerHooks},
+    serializer,
     // Loom's own package too: linked into an app (a workspace, `file:`), it lives outside the app's folders.
     watchFolders: [...(config.watchFolders || []), rnDir, reconcilerRoot, loomRoot.slice(0, -1)],
   }, projectRoot);
