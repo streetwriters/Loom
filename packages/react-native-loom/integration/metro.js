@@ -77,6 +77,26 @@ function prepareFlowIndex(projectRoot) {
 }
 
 /**
+ * The files a LoomList cell can render (babel/rowIndex.js): LOOM_ROWS_FILE for the transform workers, so a production
+ * bundle compiles cell bindings only where a cell can use them. Null (everything) if it cannot be built.
+ */
+function prepareRowIndex(projectRoot) {
+  try {
+    const prepared = require('../babel/rowIndex').prepare(path.resolve(projectRoot));
+    if (prepared.file !== null) {
+      process.env.LOOM_ROWS_FILE = prepared.file;
+    } else {
+      delete process.env.LOOM_ROWS_FILE;
+    }
+    return prepared;
+  } catch (error) {
+    console.warn('react-native-loom: the LoomList cell index could not be built, so every component gets cell bindings: ' + error.message);
+    delete process.env.LOOM_ROWS_FILE;
+    return null;
+  }
+}
+
+/**
  * Options: `lazyImports` (default true) loads a module's imports on first use instead of with the module
  * (integration/babelTransformer.js); `withLoom(config, __dirname, {lazyImports: false})` turns it off.
  */
@@ -116,6 +136,7 @@ function withLoom(config, projectRoot, options = {}) {
   // Where Loom state flows across the app (babel/flowIndex.js): built here, once, before any file is transformed.
   // The transform workers inherit the variable and solve their own file against it.
   const flowIndex = prepareFlowIndex(projectRoot);
+  const rowIndex = prepareRowIndex(projectRoot);
   // The app's own react-native package: where a plugin that does not redirect an import leaves it.
   const stockRnDirs = (() => {
     const dir = path.dirname(require.resolve('react-native/package.json', {paths: [projectRoot]}));
@@ -148,7 +169,7 @@ function withLoom(config, projectRoot, options = {}) {
     // Metro's transform cache keys on the Babel config, not on the plugins' sources: a new Loom compiler must not
     // reuse a module compiled by the old one (a row the old one could not mark stays a React row).
     // The flow hash covers what one file's output can take from others: a changed flow compiles everything again.
-    cacheVersion: [config.cacheVersion || '', 'loom-babel-' + babelPluginHash(), flowIndex !== null ? 'loom-flow-' + flowIndex.hash : '', 'loom-lazy-' + lazyImports].join(':'),
+    cacheVersion: [config.cacheVersion || '', 'loom-babel-' + babelPluginHash(), flowIndex !== null ? 'loom-flow-' + flowIndex.hash : '', rowIndex !== null ? 'loom-rows-' + rowIndex.hash : '', 'loom-lazy-' + lazyImports].join(':'),
     transformer: {
       ...transformer,
       babelTransformerPath: require.resolve('./babelTransformer'),

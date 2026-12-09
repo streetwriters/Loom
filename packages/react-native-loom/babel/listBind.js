@@ -2512,6 +2512,11 @@ module.exports = function listBindFeature(api) {
 
   return {
     programEnter(path, state) {
+      // A production bundle compiles cell bindings only in the files a LoomList cell can render (babel/rowIndex.js).
+      const env = state.file.opts.envName || process.env.BABEL_ENV || process.env.NODE_ENV;
+      if (env === 'production' && !require('./rowIndex').inCellScope(state.file.opts.filename)) {
+        return;
+      }
       const ctx = {program: path, state, hoisted: [], rt: path.scope.generateUidIdentifier('loomList'), used: false, sites: 0};
       state.file.loomListRt = ctx.rt;
       const functions = [];
