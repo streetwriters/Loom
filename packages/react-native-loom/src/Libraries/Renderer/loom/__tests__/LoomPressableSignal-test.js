@@ -57,6 +57,12 @@ describe('Pressable pressed style', () => {
   };
 
   function start(settings) {
+    // The JS renderer is chosen when the app is bundled: a Fabric bundle gets an empty choice module.
+    if (settings.jsRenderer === 'loom') {
+      jest.dontMock('../LoomJsRendererChoice');
+    } else {
+      jest.doMock('../LoomJsRendererChoice', () => ({}));
+    }
     jest.useFakeTimers();
     h = setup(true, {settings});
     e = h.React.createElement;

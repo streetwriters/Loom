@@ -18,6 +18,10 @@ import type {ReactFabricType} from './ReactNativeTypes';
 
 let ReactFabric: ReactFabricType;
 
+// React Native's environment setup is a run-before-main module of the bundle, and Metro runs only a module that is in
+// the bundle. ReactFabric imports it, and the Loom renderer, which stands in for ReactFabric, must keep it there.
+require('react-native/setup-env');
+
 // Loom: the JS renderer is chosen once, before React loads (see loom/LoomSelect).
 if (require('../loom/LoomSelect').isEnabled()) {
   ReactFabric = require('../loom/LoomRenderer');

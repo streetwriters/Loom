@@ -128,19 +128,21 @@ and point the CLI at the same tree:
 module.exports = {reactNativePath: './node_modules/.loom/react-native'};
 ```
 
-**The Loom JS renderer.** Add this to the `<application>` element of
+**The Loom JS renderer** needs no setting: `withLoom` bundles it.
+
+**View folding.** Add this to the `<application>` element of
 `android/app/src/main/AndroidManifest.xml`:
 
 ```xml
-<meta-data android:name="loom.jsRenderer" android:value="1" />
+<meta-data android:name="loom.jsFold" android:value="1" />
 ```
 
-and, in `ios/<App>/Info.plist`, a `Loom` dictionary with `jsRenderer` set to true:
+and, in `ios/<App>/Info.plist`, a `Loom` dictionary with `jsFold` set to true:
 
 ```xml
 <key>Loom</key>
 <dict>
-  <key>jsRenderer</key><true/>
+  <key>jsFold</key><true/>
 </dict>
 ```
 

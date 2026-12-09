@@ -181,7 +181,7 @@ function withLoomIosSwitches(config, options) {
 }
 
 // metro.config.js lives in the project, not in a platform folder; patch it once per prebuild.
-function withLoomMetro(config) {
+function withLoomMetro(config, options) {
   return withDangerousMod(config, [
     'ios',
     async c => {
@@ -193,7 +193,7 @@ function withLoomMetro(config) {
         return c;
       }
       const before = fs.readFileSync(file, 'utf8');
-      const after = apply(transforms.metroConfig, before, 'metro.config.js');
+      const after = apply(contents => transforms.metroConfig(contents, options.jsRenderer), before, 'metro.config.js');
       if (after !== before) {
         fs.writeFileSync(file, after);
       }
@@ -233,7 +233,7 @@ function withLoom(config, props) {
   config = withLoomIos(config, options);
   config = withLoomRuntimeSettings(config, options);
   config = withLoomBundledSnapshots(config, options);
-  return withLoomMetro(config);
+  return withLoomMetro(config, options);
 }
 
 module.exports = withLoom;

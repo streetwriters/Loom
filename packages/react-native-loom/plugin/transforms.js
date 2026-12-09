@@ -87,8 +87,8 @@ function podfile(contents) {
   return done(out);
 }
 
-// metro.config.js: resolve react-native to the materialized tree.
-function metroConfig(contents) {
+// metro.config.js: resolve react-native to the materialized tree, bundling the JS renderer the app chose.
+function metroConfig(contents, jsRenderer = 'loom') {
   if (isApplied(contents)) {
     return unchanged(contents);
   }
@@ -104,7 +104,7 @@ function metroConfig(contents) {
     `// ${MARK}`,
     `const {withLoom} = require('${MARK}/integration/metro');`,
     '',
-    `module.exports = withLoom(${name}, __dirname);`,
+    `module.exports = withLoom(${name}, __dirname${jsRenderer === 'fabric' ? ", {jsRenderer: 'fabric'}" : ''});`,
   ].join('\n');
   return done(contents.replace(exported[0], () => replacement));
 }

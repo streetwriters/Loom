@@ -85,6 +85,15 @@ Object.keys(WRITABLE).forEach(name => {
   });
 });
 
+// The JS renderer the app was bundled with (Loom's by default); optional, for a bundle of stock React Native.
+function bundledLoomRenderer() {
+  try {
+    return require('react-native/Libraries/Renderer/loom/LoomSelect').isEnabled();
+  } catch {
+    return false;
+  }
+}
+
 READ_ONLY.forEach(name => {
   Object.defineProperty(Loom, name, {
     enumerable: true,
@@ -93,7 +102,10 @@ READ_ONLY.forEach(name => {
         return version;
       }
       const native = host();
-      if (name === 'renderer' || name === 'jsRenderer') {
+      if (name === 'jsRenderer') {
+        return native != null && bundledLoomRenderer() ? 'loom' : 'fabric';
+      }
+      if (name === 'renderer') {
         return native != null ? native[name] : 'fabric';
       }
       return native != null ? native[name] : false;

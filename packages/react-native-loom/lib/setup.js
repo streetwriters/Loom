@@ -157,7 +157,7 @@ function podfile(text) {
   return {...done(), contents: out};
 }
 
-function metroConfig(text) {
+function metroConfig(text, jsRenderer = 'loom') {
   if (text.includes(MARK)) return already();
   const manual = `In metro.config.js, wrap the exported config:\n  const {withLoom} = require('${MARK}/integration/metro');\n  module.exports = withLoom(<your config>, __dirname);`;
   const m = /^module\.exports\s*=\s*/m.exec(text) || /^export\s+default\s+/m.exec(text);
@@ -168,12 +168,13 @@ function metroConfig(text) {
   if (end < 0) return skipped('could not find the end of module.exports', manual);
   const expr = text.slice(from, end).trim();
   if (!expr) return skipped('module.exports has no value', manual);
+  const option = jsRenderer === 'fabric' ? ", {jsRenderer: 'fabric'}" : '';
   const out = esm
     ? `import {withLoom} from '${MARK}/integration/metro'; // ${MARK}\n${text.slice(0, m.index)}` +
-      `export default withLoom(${expr}, import.meta.dirname);` +
+      `export default withLoom(${expr}, import.meta.dirname${option});` +
       text.slice(end).replace(/^;/, '')
     : `${text.slice(0, m.index)}const {withLoom} = require('${MARK}/integration/metro'); // ${MARK}\n` +
-    `module.exports = withLoom(${expr}, __dirname);` +
+    `module.exports = withLoom(${expr}, __dirname${option});` +
     text.slice(end).replace(/^;/, '');
   return {...done(), contents: out};
 }
@@ -383,7 +384,7 @@ function plan(root, options) {
     if (plist) steps.push({name: 'iOS: JS renderer setting', file: plist, docs: '/guide/rendering/setup', run: t => infoPlist(t, settings)});
     else missing('iOS: JS renderer setting', 'ios/<App>/Info.plist', '/guide/rendering/setup', infoPlist('<plist><dict></dict></plist>', settings).contents);
   }
-  if (metro) steps.push({name: 'Metro', file: metro, docs: '#install', run: metroConfig});
+  if (metro) steps.push({name: 'Metro', file: metro, docs: '#install', run: t => metroConfig(t, options.jsRenderer)});
   else missing('Metro', 'metro.config.js', '#install', `module.exports = withLoom(<your config>, __dirname);`);
   steps.push({name: 'React Native CLI', file: rnc, docs: '#install', create: true, run: rnConfig});
   const tsconfigFile = firstExisting(root, ['tsconfig.json']);

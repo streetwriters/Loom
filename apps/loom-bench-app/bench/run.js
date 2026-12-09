@@ -4,7 +4,7 @@
  *
  *   node bench/run.js --platform android --device <serial> --variants stock,js,on \
  *        --suites tti:home,feed --network wifi --rounds 6
- *   node bench/run.js --platform android --device <serial> --variants fabric-js,loom-js --suites tti:home --rounds 6
+ *   node bench/run.js --platform android --device <serial> --variants js,loom-js --suites tti:home --rounds 6
  *        (the same Loom build, JS renderer `fabric` vs `loom`)
  *   node bench/run.js --platform ios --device <devicectl id> --host <Mac LAN ip> --products <dir> ...
  *
@@ -92,11 +92,10 @@ function expandCases(suites) {
   return cases;
 }
 
-// JS-renderer arms: one Loom build (`js`), the JS renderer chosen at cold start (a system property on
-// Android, a launch argument on iOS). Both arms run the Loom native renderer; there is no stock arm here.
+// JS-renderer arms: one Loom build (`js`). The JS renderer is chosen when the app is bundled (Loom's; a build bundled
+// with LOOM_JS_RENDERER=fabric runs React Native's), so these arms all run Loom's renderer on the Loom native renderer.
 // The `-prof` arms use the profiling build (`jsprof`), only to collect the profile counters, never for timings.
 const JS_RENDERER_ARMS = {
-  'fabric-js': {build: 'js', jsRenderer: 'fabric'},
   'loom-js': {build: 'js', jsRenderer: 'loom'},
   // LoomList benchmark arms (llbench screens): one build, the list is chosen by a launch setting.
   'list-loom': {build: 'js', jsRenderer: 'loom', fold: true, listArm: 'loom'},

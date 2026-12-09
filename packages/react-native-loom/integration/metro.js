@@ -82,6 +82,12 @@ function prepareFlowIndex(projectRoot) {
  */
 function withLoom(config, projectRoot, options = {}) {
   const lazyImports = options.lazyImports !== false;
+  // The JS renderer is chosen when the app is bundled, Loom's by default: the other one resolves to an unused module, so
+  // a bundle carries one renderer (see Libraries/Renderer/shims/ReactFabric.js).
+  const jsRenderer = options.jsRenderer || process.env.LOOM_JS_RENDERER || 'loom';
+  if (jsRenderer !== 'loom' && jsRenderer !== 'fabric') {
+    throw new Error(`withLoom: "jsRenderer" must be "loom" or "fabric", got ${JSON.stringify(jsRenderer)}`);
+  }
   warnIfPluginMissing(projectRoot);
   const {materialize, materializedDir} = require('../lib/materialize');
   if (process.env.LOOM_SKIP_MATERIALIZE !== '1') {
@@ -91,6 +97,7 @@ function withLoom(config, projectRoot, options = {}) {
   // only treats them as paths (rather than package names) when they are rooted.
   const rnDir = path.resolve(materializedDir(projectRoot));
   const rendererDir = path.join(rnDir, 'Libraries', 'Renderer', 'loom') + path.sep;
+  const fabricShim = path.join(rnDir, 'Libraries', 'Renderer', 'shims', 'ReactFabric.js');
   // The renderer's own react-reconciler (a package outside the app's root, so Metro must watch it).
   // Loom's patched copy (lib/reconcilerPatch.js), under the app's node_modules/.loom.
   const reconcilerRoot = require('fs').realpathSync(
@@ -154,6 +161,15 @@ function withLoom(config, projectRoot, options = {}) {
           return (upstream || context.resolveRequest)(context, moduleName, platform);
         }
         const fromRenderer = context.originModulePath.startsWith(rendererDir);
+        if (context.originModulePath === fabricShim) {
+          const fabric = moduleName === '../implementations/ReactFabric-prod' || moduleName === '../implementations/ReactFabric-dev';
+          if (jsRenderer === 'loom' ? fabric : moduleName === '../loom/LoomRenderer') {
+            return {type: 'sourceFile', filePath: path.join(rendererDir, 'LoomUnused.js')};
+          }
+        }
+        if (jsRenderer === 'fabric' && fromRenderer && moduleName === './LoomJsRendererChoice') {
+          return {type: 'sourceFile', filePath: path.join(rendererDir, 'LoomUnused.js')};
+        }
         // A file of React Native's own tree resolves as React Native's does: a plugin wrapped inside `withLoom` (a UI kit
         // that redirects the app's `react-native` imports, for one) sees the app's imports, not React Native's. It
         // recognizes React Native's files by `node_modules/react-native/` in the path, which the materialized tree does

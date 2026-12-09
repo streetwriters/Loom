@@ -502,6 +502,18 @@
     },
     {
       "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomJsRendererChoice.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomUnused.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
       "file": "Libraries/Renderer/loom/LoomFirstCall.js",
       "area": "js-renderer",
       "layer": "core"
