@@ -13,7 +13,7 @@ const {spawnSync} = require('child_process');
 const app = path.resolve(__dirname, '..');
 const loomCli = path.join(app, 'node_modules/.loom/react-native/cli.js');
 const cli = process.env.LOOM_BENCH_STOCK === '1' || !fs.existsSync(loomCli)
-  ? require.resolve('react-native/cli.js', {paths: [app]})
+  ? path.join(path.dirname(require.resolve('react-native/package.json', {paths: [app]})), 'cli.js')
   : loomCli;
 const workletsDir = path.join(path.dirname(require.resolve('react-native-worklets/package.json', {paths: [app]})), '.worklets');
 fs.mkdirSync(workletsDir, {recursive: true});
