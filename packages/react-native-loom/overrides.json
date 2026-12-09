@@ -2574,6 +2574,60 @@
       "file": "React/Fabric/Paint/RCTLoomPaintRenderer.mm",
       "area": "paint",
       "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomFeatureOff.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomListBindOff.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomListOff.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomPaintOff.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomPerformanceGate.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomReporterGate.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomScreenOff.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomSnapshotOff.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/off/LoomSnapshotSplashOff.js",
+      "area": "js-renderer",
+      "layer": "core"
     }
   ]
 }

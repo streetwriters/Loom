@@ -40,6 +40,8 @@ function resolveOptions(props) {
   if (options.jsRenderer !== 'fabric' && options.jsRenderer !== 'loom') {
     throw new Error(`react-native-loom: "jsRenderer" must be "fabric" or "loom", got ${JSON.stringify(options.jsRenderer)}`);
   }
+  // `features` and `enableReleaseTooling`: Metro reads them from here when package.json has no "loom" entry.
+  require('../lib/features').resolve(options, 'the react-native-loom config plugin');
   return options;
 }
 

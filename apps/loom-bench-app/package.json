@@ -81,5 +81,9 @@
     "staticFeatureFlags": {
       "ENABLE_SHARED_ELEMENT_TRANSITIONS": true
     }
+  },
+  "loom": {
+    "features": "all",
+    "enableReleaseTooling": true
   }
 }
