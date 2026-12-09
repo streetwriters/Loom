@@ -79,8 +79,10 @@ function podfile(contents) {
   ].join('\n');
   let out = contents.replace(scripts[0], () => header);
   const before = out;
-  out = out.replace(/:path => config\[:reactNativePath\]/, () => ':path => Loom.react_native_path(__dir__)');
-  out = out.replace(/^(\s*)config\[:reactNativePath\],$/m, (_, indent) => `${indent}Loom.react_native_path(__dir__),`);
+  // Every use_react_native! call: a second target (an app extension) on the stock tree pulls React Native's pods from
+  // two sources.
+  out = out.replace(/:path => config\[:reactNativePath\]/g, () => ':path => Loom.react_native_path(__dir__)');
+  out = out.replace(/^(\s*)config\[:reactNativePath\],$/gm, (_, indent) => `${indent}Loom.react_native_path(__dir__),`);
   if (out === before) {
     return unchanged(contents, 'ios/Podfile passes no config[:reactNativePath] to use_react_native!');
   }
