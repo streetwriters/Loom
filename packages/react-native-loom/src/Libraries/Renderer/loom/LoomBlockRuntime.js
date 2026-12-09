@@ -271,4 +271,4 @@ function fallback(reason, place) {
   }
 }
 
-module.exports = {define, block, fallback, s: slot, ss: signalSlot, x: textSlot, h: hole, none, paintConst: (value, encoding) => require('./LoomPaint').constant(value, encoding), paintProgram: (value, encoding) => require('./LoomPaint').program(value, encoding)};
+module.exports = {define, block, fallback, proven: require('./LoomAnimated').proven, s: slot, ss: signalSlot, x: textSlot, h: hole, none, paintConst: (value, encoding) => require('./LoomPaint').constant(value, encoding), paintProgram: (value, encoding) => require('./LoomPaint').program(value, encoding)};

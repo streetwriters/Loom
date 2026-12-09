@@ -61,4 +61,8 @@ function fallback(reason, place) {
   require(RUNTIME).fallback(reason, place);
 }
 
-module.exports = {define, block, fallback, s, ss, x, h, none};
+function proven(element) {
+  return require(RUNTIME).proven(element);
+}
+
+module.exports = {define, block, fallback, proven, s, ss, x, h, none};

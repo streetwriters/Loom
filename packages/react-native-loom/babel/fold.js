@@ -61,6 +61,21 @@ const nativeExportCache = new Map();
 module.exports = function foldFeature(api) {
   const t = api.types;
   const development = api.env() !== 'production';
+  const noAnimated = require('./noAnimated')(t);
+
+  /**
+   * A host element that stays an element: when its props are proven to hold no Animated node, it is wrapped in
+   * `proven(...)`, and the renderer skips their walk (LoomAnimated.js).
+   */
+  function markProven(path, fold) {
+    if (path.node.loomProven === true || !noAnimated.provable(path)) {
+      return;
+    }
+    path.node.loomProven = true;
+    fold.proven = true;
+    const call = t.callExpression(t.memberExpression(t.identifier(fold.rt), t.identifier('proven')), [path.node]);
+    path.replaceWith(path.parentPath.isJSXElement() || path.parentPath.isJSXFragment() ? t.jsxExpressionContainer(call) : call);
+  }
 
   function importedFrom(path, name, source) {
     const binding = path.scope.getBinding(name);
@@ -780,11 +795,11 @@ module.exports = function foldFeature(api) {
 
   return {
     programEnter(path, state) {
-      state.loomFold = {descs: [], reports: [], rt: path.scope.generateUid('loom'), skip: unistylesRewrites(path, state) || elementsOwnedElsewhere(state)};
+      state.loomFold = {descs: [], reports: [], proven: false, rt: path.scope.generateUid('loom'), skip: unistylesRewrites(path, state) || elementsOwnedElsewhere(state)};
     },
     programExit(path, state) {
       const fold = state.loomFold;
-      if (fold.descs.length === 0 && fold.reports.length === 0) {
+      if (fold.descs.length === 0 && fold.reports.length === 0 && !fold.proven) {
         return;
       }
       const decls = [
@@ -818,25 +833,31 @@ module.exports = function foldFeature(api) {
       if (state.loomFold.skip) {
         return;
       }
+      if (path.node.loomProven === true) {
+        return;
+      }
       const info = classify(path, state);
       if (!isHost(info)) {
         return;
       }
+      const fold = state.loomFold;
       const single = !hasInnerNode(path, state);
       const returned = isComponentReturn(path) || isBranch(path);
       if (single && !returned) {
+        markProven(path, fold);
         return;
       }
-      const fold = state.loomFold;
       const ctx = {rt: fold.rt, state, items: [], values: 0, holes: 0, views: 1, locals: {}, refs: []};
       const result = describe(path, ctx, true, info);
       if (result.reason === undefined && ctx.views < 2 && !returned) {
+        markProven(path, fold);
         return; // the Views below are inside holes: nothing to absorb here
       }
       if (result.reason !== undefined) {
         if (development && !single) {
           fold.reports.push({reason: result.reason, place: place(path, state)});
         }
+        markProven(path, fold);
         return;
       }
       const id = '_loomD' + (fold.descs.length + 1);

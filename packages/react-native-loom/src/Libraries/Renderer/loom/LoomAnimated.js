@@ -65,6 +65,39 @@ function replace(value, path, state, depth) {
   return out;
 }
 
+/**
+ * Whether an Animated node can drive the prop `key` of a host view: one its view config sends to native (`valid`, the
+ * type's validAttributes), never `children` or Loom's metadata. A list's `data` or a `ref` is not looked through.
+ */
+function isViewProp(key, valid) {
+  if (key === 'children' || key === 'loomBind' || key === 'loomProps' || key === 'loomCell') {
+    return false;
+  }
+  return valid == null || valid[key] !== undefined;
+}
+
+function holdsInProps(props, valid) {
+  for (const key in props) {
+    if (isViewProp(key, valid) && holds(props[key], 0)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Set by `proven` on a host element's props: the compiler proved they hold no Animated node (babel/noAnimated.js). It
+// points at the props object itself, so a copy (a spread, `cloneElement`) carries no proof.
+const PROVEN = Symbol('loomNoAnimated');
+
+/** A host element whose props the compiler proved hold no Animated node: the renderer skips their walk. */
+function proven(element) {
+  const props = element.props;
+  if (typeof element.type === 'string' && Object.isExtensible(props)) {
+    Object.defineProperty(props, PROVEN, {value: props});
+  }
+  return element;
+}
+
 function holds(value, depth) {
   if (value === null || typeof value !== 'object') {
     return false;
@@ -105,13 +138,14 @@ const pendingConnects = [];
 /** Resolves the Animated nodes in `props` to signals and keeps the view's `AnimatedProps` in step. */
 function resolveAnimated(instance, props) {
   const previous = instance.loomAnimated ?? null;
-  if (previous === null && !holds(props, -1)) {
+  const valid = instance.type != null ? instance.type.valid : null;
+  if (previous === null && (props[PROVEN] === props || !holdsInProps(props, valid))) {
     return props; // no Animated node in the props: nothing to resolve or allocate
   }
   const state = {previous: previous?.signals, signals: new Map(), paths: [], nodes: []};
   let out = props;
   for (const key in props) {
-    if (key === 'children') {
+    if (!isViewProp(key, valid)) {
       continue;
     }
     const value = props[key];
@@ -187,4 +221,4 @@ function isAnimatedNode(value) {
   return isUsed() && isNode(value);
 }
 
-module.exports = {isUsed, isAnimatedNode, holdsNode, resolveAnimated, flushConnects, dispose};
+module.exports = {isUsed, isAnimatedNode, holdsNode, resolveAnimated, flushConnects, dispose, proven};

@@ -37,7 +37,7 @@ test("define names the module's own View and Text, read at the first render", ()
 test('a second name for View in one tree makes that node a hole', () => {
   const out = compile("import {View, View as V} from 'react-native';\nexport const A = () => <View><View /><V /></View>;");
   assert.match(out, /\[\["RCTView", \{\}, \[\], false, 0, false\], _loom\.h\(0\)\]/);
-  assert.match(out, /_jsx\(V, \{\}\)\]\)/);
+  assert.match(out, /_jsx\(V, \{\}\)\)\]\)/); // the hole: an element whose props are proven (no Animated node)
 });
 
 test('handlers and refs mark the node and its ancestors as needing a handle', () => {
@@ -56,8 +56,8 @@ test('components, fragments and expressions are holes in order', () => {
 });
 
 test('a single host element, and Views from another module, are left alone', () => {
-  assert.doesNotMatch(compile(HEAD + 'export const a = () => <View><Foo /></View>;'), /_loom/);
-  assert.doesNotMatch(compile(HEAD + 'export const x = <Text>hi</Text>;'), /_loom/);
+  assert.doesNotMatch(compile(HEAD + 'export const a = () => <View><Foo /></View>;'), /_loom\.(define|block)/);
+  assert.doesNotMatch(compile(HEAD + 'export const x = <Text>hi</Text>;'), /_loom\.(define|block)/);
   assert.match(compile(HEAD + 'export const A = () => <View><Text /></View>;'), /_loom\.block/); // a View with a Text folds
   assert.doesNotMatch(compile("import {View} from './mine';\nexport const A = () => <View><View /></View>;"), /_loom/);
 });
@@ -71,7 +71,7 @@ test('fallbacks leave the JSX and are reported with the reason and place in deve
 });
 
 test('no fallback report in production', () => {
-  assert.doesNotMatch(compile(HEAD + 'export const A = (p) => <View {...p}><View /></View>;', {}, 'production'), /_loom/);
+  assert.doesNotMatch(compile(HEAD + 'export const A = (p) => <View {...p}><View /></View>;', {}, 'production'), /_loom\.(fallback|block)/);
 });
 
 test('an inner View the plugin cannot decide is a hole; the rest still folds', () => {
@@ -219,4 +219,17 @@ test('leaves JSX untouched when Babel caller platform is web', () => {
   }).code;
   assert.doesNotMatch(out, /_loom/);
   assert.doesNotMatch(out, /react-native-loom/);
+});
+
+test('a host element left unfolded is marked proven only when its props cannot hold an Animated node', () => {
+  const head = "import {View, Text, StyleSheet} from 'react-native';\nimport {useCallback} from 'react';\n" +
+    "const C = {a: '#f00'};\nconst s = StyleSheet.create({row: {flex: 1}, tint: {color: C.a}, odd: {opacity: global.o}});\n";
+  const proven = body => /_loom\.proven\(/.test(compile(head + `export function A({p, q}) { const f = useCallback(() => {}, []); return [${body}]; }`));
+  assert.ok(proven('<View style={[s.row, p && s.tint]} onPress={f} />'));
+  assert.ok(proven('<Text style={p ? s.row : {color: C.a}} numberOfLines={2}>{q.text}</Text>'));
+  assert.ok(!proven('<View style={{opacity: p}} />')); // a parameter
+  assert.ok(!proven('<View style={s.odd} />')); // a style holding an unknown value
+  assert.ok(!proven('<View style={p || s.row} />')); // `||` can yield its left side
+  assert.ok(!proven('<View {...q} />'));
+  assert.ok(!proven('<View style={s[p]} />')); // any style, `odd` included
 });
