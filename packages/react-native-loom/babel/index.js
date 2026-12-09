@@ -16,22 +16,30 @@
  *   use, not on every render (babel/paint.js).
  * - `listBind`: how each component's props reach its views, so LoomList binds recycled cells natively
  *   (babel/listBind.js). Outside a LoomList the added props are `undefined`.
+ *
+ * `listBind` and `paint` come from the feature packages `@react-native-loom/list` and `@react-native-loom/paint`: they
+ * run when the package is installed.
  */
-const {isWidgetFunction} = require('./flow');
+function optionalFeature(name) {
+  return require('../lib/featurePackages').optional(name);
+}
+const {isWidgetFunction, isJestMockFactory} = require('./flow');
 
 module.exports = function loomBabel(api, options) {
   const platform = typeof api?.caller === 'function' ? api.caller(caller => caller?.platform) : undefined;
   if (platform === 'web') {
     return {name: 'react-native-loom', visitor: {}};
   }
-  const settings = {reactive: true, fold: true, signals: true, listBind: true, paint: true, ...(options || {})};
+  const listBind = optionalFeature('@react-native-loom/list/babel');
+  const paint = optionalFeature('@react-native-loom/paint/babel');
+  const settings = {reactive: true, fold: true, signals: true, listBind: listBind !== null, paint: paint !== null, ...(options || {})};
   const features = [];
   if (settings.reactive !== false) {
     features.push(require('./reactive')(api, settings));
   }
   // First: it rewrites JSX (bindings, provenance, visibility) that the fold then folds like any other.
-  if (settings.listBind !== false) {
-    features.push(require('./listBind')(api, settings));
+  if (settings.listBind !== false && listBind !== null) {
+    features.push(listBind(api, settings));
   }
   if (settings.fold !== false) {
     features.push(require('./fold')(api, settings));
@@ -39,8 +47,8 @@ module.exports = function loomBabel(api, options) {
   if (settings.signals !== false) {
     features.push(require('./signals')(api, settings));
   }
-  if (settings.paint !== false) {
-    features.push(require('./paint')(api, settings));
+  if (settings.paint !== false && paint !== null) {
+    features.push(paint(api, settings));
   }
   return {
     name: 'react-native-loom',
@@ -60,18 +68,18 @@ module.exports = function loomBabel(api, options) {
       // The per-node features leave expo-widgets 'widget' functions as written (the other passes skip them themselves).
       Function: {
         enter(path, state) {
-          if (isWidgetFunction(path)) {
-            state.loomWidgetDepth = (state.loomWidgetDepth || 0) + 1;
+          if (isWidgetFunction(path) || isJestMockFactory(path)) {
+            state.loomUntouchedDepth = (state.loomUntouchedDepth || 0) + 1;
           }
         },
         exit(path, state) {
-          if (isWidgetFunction(path)) {
-            state.loomWidgetDepth--;
+          if (isWidgetFunction(path) || isJestMockFactory(path)) {
+            state.loomUntouchedDepth--;
           }
         },
       },
       CallExpression(path, state) {
-        if (state.loomWidgetDepth > 0) {
+        if (state.loomUntouchedDepth > 0) {
           return;
         }
         for (const feature of features) {
@@ -82,7 +90,7 @@ module.exports = function loomBabel(api, options) {
       },
       JSXElement: {
         enter(path, state) {
-          if (state.loomWidgetDepth > 0) {
+          if (state.loomUntouchedDepth > 0) {
             return;
           }
           for (const feature of features) {

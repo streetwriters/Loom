@@ -442,7 +442,7 @@ module.exports = function reactiveFeature(api) {
 
       program.traverse({
         Function(fn) {
-          if (flow.isWidgetFunction(fn)) {
+          if (flow.isWidgetFunction(fn) || flow.isJestMockFactory(fn)) {
             fn.skip();
           }
         },
@@ -454,7 +454,7 @@ module.exports = function reactiveFeature(api) {
       const untracked = [];
       program.traverse({
         Function(fn) {
-          if (flow.isWidgetFunction(fn)) {
+          if (flow.isWidgetFunction(fn) || flow.isJestMockFactory(fn)) {
             fn.skip();
             return;
           }

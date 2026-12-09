@@ -21,7 +21,7 @@
  */
 const nodePath = require('path');
 const {runtime, evaluate} = require('./paintEval');
-const {isWidgetFunction} = require('./flow');
+const {isWidgetFunction, isJestMockFactory} = require('react-native-loom/babel/flow');
 
 const ITEMS = new Set(['bleed', 'above', 'group', 'rect', 'roundRect', 'circle', 'oval', 'line', 'arc', 'path', 'text', 'svg']);
 const VALUES = new Set(['linear', 'radial', 'sweep', 'color', 'noise', 'clock', 'size', 'parsePathData']);
@@ -580,7 +580,7 @@ module.exports = function paintFeature(api, options) {
     programEnter(path, state) {
       path.traverse({
         Function(fn) {
-          if (isWidgetFunction(fn)) {
+          if (isWidgetFunction(fn) || isJestMockFactory(fn)) {
             fn.skip();
           }
         },
