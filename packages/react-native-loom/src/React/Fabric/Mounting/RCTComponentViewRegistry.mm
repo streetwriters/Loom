@@ -64,6 +64,22 @@ static NSString *RCTLoomLaunchConfiguration()
                                     built.timeIntervalSince1970];
 }
 
+// Whether `+componentDescriptorProvider` can be asked of the class: UIView's and RCTViewComponentView's own versions
+// assert when a subclass inherits them (a plain UIView an Expo module registers, say).
+static BOOL RCTLoomDeclaresComponentDescriptorProvider(Class viewClass)
+{
+  if (![viewClass isSubclassOfClass:[UIView class]]) {
+    return NO;
+  }
+  const SEL selector = @selector(componentDescriptorProvider);
+  const IMP imp = method_getImplementation(class_getClassMethod(viewClass, selector));
+  if (imp == method_getImplementation(class_getClassMethod([UIView class], selector))) {
+    return NO;
+  }
+  return viewClass == [RCTViewComponentView class] ||
+      imp != method_getImplementation(class_getClassMethod([RCTViewComponentView class], selector));
+}
+
 static RCTComponentViewDescriptor RCTLoomDescriptorForView(UIView<RCTComponentViewProtocol> *view)
 {
   Class viewClass = [view class];
@@ -227,9 +243,18 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
       [weakSelf _endLaunchRecord];
     });
   }
-  auto &entry = _launchRecord[reinterpret_cast<const char *>(componentHandle)];
-  entry.first = [descriptor.view class];
-  entry.second++;
+  auto [entry, added] = _launchRecord.try_emplace(reinterpret_cast<const char *>(componentHandle), Nil, 0);
+  if (added) {
+    // Prewarming builds the recorded class with `+new`. A component may register a class other than the one its views
+    // are (Expo's ViewManagerAdapter_* classes return the module's view from `+new`, and that view's own `-init` is
+    // unavailable), so a class is recorded only when it is the one registered for this component.
+    Class viewClass = [descriptor.view class];
+    if (RCTLoomDeclaresComponentDescriptorProvider(viewClass) &&
+        [viewClass componentDescriptorProvider].handle == componentHandle) {
+      entry->second.first = viewClass;
+    }
+  }
+  entry->second.second++;
 }
 
 - (void)_endLaunchRecord
@@ -240,7 +265,9 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
   _launchViews.clear();
   NSMutableDictionary<NSString *, NSArray *> *views = [NSMutableDictionary new];
   for (const auto &[name, entry] : _launchRecord) {
-    views[[NSString stringWithUTF8String:name.c_str()]] = @[ NSStringFromClass(entry.first), @(entry.second) ];
+    if (entry.first != Nil) {
+      views[[NSString stringWithUTF8String:name.c_str()]] = @[ NSStringFromClass(entry.first), @(entry.second) ];
+    }
   }
   _launchRecord.clear();
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
