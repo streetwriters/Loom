@@ -110,6 +110,25 @@ TypeScript says it cannot read it, run `npx loom materialize`.
 The generated config does two things. It adds `react-native-loom/props` to `types`, and it resolves
 `react-native`'s types from Loom's tree. Without it, React Native's types stay as they are.
 
+TypeScript does not merge `compilerOptions` across `extends`: an option your own `tsconfig.json` sets replaces
+the generated one. If you set `types`, add `react-native-loom/props` to it, or Loom's props are reported as
+unknown. If you set `paths`, add the `react-native` entry, or React Native's types stay the stock ones (no
+signals or native values in styles):
+
+```json
+{
+  "compilerOptions": {
+    "types": ["react-native-loom/props"],
+    "paths": {
+      "react-native": ["./node_modules/.loom/react-native/types_generated/index.d.ts"]
+    }
+  }
+}
+```
+
+The `paths` target is relative to `baseUrl` when you set one (`"../node_modules/..."` for `"baseUrl": "./src"`),
+and to the `tsconfig.json` otherwise.
+
 ### `Native values, signals and Animated values in styles`
 
 React Native's style types accept only plain numbers and strings, so `opacity: scroll.y.interpolate(...)`
