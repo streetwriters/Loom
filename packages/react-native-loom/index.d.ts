@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import type {ViewProps} from 'react-native';
+import type {ScrollViewProps, ViewProps} from 'react-native';
 
 /**
  * Loom's runtime settings. Read and write them while the app runs; a change
@@ -235,7 +235,33 @@ export interface LoomListSection<T> {
   [key: string]: unknown;
 }
 
-export interface LoomListProps<T, S extends LoomListSection<T> = LoomListSection<T>> extends ViewProps {
+export interface LoomListProps<T, S extends LoomListSection<T> = LoomListSection<T>>
+  extends ViewProps,
+    Pick<
+      ScrollViewProps,
+      | 'onScroll'
+      | 'onScrollBeginDrag'
+      | 'onScrollEndDrag'
+      | 'onMomentumScrollBegin'
+      | 'onMomentumScrollEnd'
+      | 'scrollEventThrottle'
+      | 'scrollEnabled'
+      | 'bounces'
+      | 'overScrollMode'
+      | 'nestedScrollEnabled'
+      | 'keyboardDismissMode'
+      | 'keyboardShouldPersistTaps'
+      | 'snapToInterval'
+      | 'snapToOffsets'
+      | 'snapToAlignment'
+      | 'decelerationRate'
+      | 'pagingEnabled'
+      | 'scrollsToTop'
+      | 'contentInset'
+      | 'contentInsetAdjustmentBehavior'
+      | 'automaticallyAdjustContentInsets'
+      | 'scrollIndicatorInsets'
+    > {
   data?: ReadonlyArray<T>;
   /** Sections instead of `data`: each has its own `data`. */
   sections?: ReadonlyArray<S>;
