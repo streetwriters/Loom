@@ -195,6 +195,9 @@ void ListController::configure(const std::vector<double>& words) {
   itemDuration_ = words.size() > 25 ? std::max(0.0, words[23]) : 0;
   itemEasing_ = words.size() > 25 && words[24] >= 0 && words[24] < 5 ? kEasings[static_cast<int>(words[24])] : "ease";
   itemDelay_ = words.size() > 25 ? std::max(0.0, words[25]) : 0;
+  if (itemDuration_ == 0 && reorderable_) {
+    itemDuration_ = 160; // a reorderable list moves the rows a drag displaces
+  }
   if (listId_ != 0 && !configured_) {
     std::lock_guard lock(gRememberedMutex);
     const auto found = gRemembered.find(listId_);
@@ -1020,7 +1023,9 @@ void ListController::applyFrame(LoomRenderer& renderer, const Frame& frame) {
   }
   const bool settledMove = !frame.jump && !frame.hasOffset() && frame.shift == 0;
   for (const auto& p : frame.move) {
-    if (settledMove && itemDuration_ > 0) {
+    // The lifted row follows the finger; its own slot changes are not animated.
+    const bool lifted = core_.overlayActive() && core_.dragState().key == p.key;
+    if (settledMove && itemDuration_ > 0 && !lifted) {
       const auto found = rows_.find(p.key);
       if (!p.pending && found != rows_.end() && cells_[found->second].renderedKey == p.key) {
         applyPlacement(renderer, cells_[found->second], p, true);

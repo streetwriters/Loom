@@ -928,6 +928,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     dragOrigin = (if (horizontal) view.left else view.top).toFloat()
     dragFinger = dragTouchStart
     postOnAnimation(dragFrameStep)
+    view.addOnLayoutChangeListener(dragLayoutListener)
     view.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start()
     view.elevation = 12f * density
     parent?.requestDisallowInterceptTouchEvent(true)
@@ -985,6 +986,11 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     }
   }
 
+  // A new slot arrives as a layout; the translation follows it in the same pass so the row never shows a frame off the finger.
+  private val dragLayoutListener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+    if (v === dragView) applyDragTranslation()
+  }
+
   private fun clearLifted(view: View) {
     view.animate().setListener(null)
     view.scaleX = 1f
@@ -998,6 +1004,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private fun endReorder(cancelled: Boolean) {
     val view = dragView ?: return
     dragView = null
+    view.removeOnLayoutChangeListener(dragLayoutListener)
     autoScroll = 0f
     // The row's cell can be given another item while it settles, so the lifted look is cleared when the animation
     // ends or is cancelled, not left to the animation's end action alone.
