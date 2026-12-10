@@ -74,6 +74,9 @@ class ReactNativeCoreUtils
                 rncore_log("No prebuilt artifacts found, reverting to building from source.")
             end
             rncore_log("Building from source: #{@@build_from_source}")
+            if ENV["RCT_LOOM_RENDERER_IOS"] == "1" && ENV["RCT_USE_PREBUILT_RNCORE"] == "1"
+                Pod::UI.puts(@@build_from_source ? "Loom: source (no prebuilt #{@@react_native_version} found)" : "Loom: prebuilt")
+            end
             invalidate_stale_local_prebuilt() unless @@build_from_source || @@use_nightly
         end
     end

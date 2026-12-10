@@ -23,7 +23,7 @@ module Loom
   #   loom.renderer          true | false       Loom, or plain React Native (Fabric)            (default: true)
   #   loom.js                main | background  where JavaScript runs, decided at app startup   (default: background)
   #                                             (the Loom prebuilt and source builds are the same for both)
-  #   loom.compileFromSource true | false       build Loom from source instead of the prebuilt (default: false)
+  #   loom.compileFromSource true | false       build Loom from source instead of the prebuilt (default: the prebuilt, or source for a linked Loom)
   #   loom.releaseProfiling  true | false       Release with DevTools and tracing kept         (default: false)
   #
   # Set them in ios/Podfile.properties.json (`{"loom.renderer": "true", ...}`) or in the environment.
@@ -53,7 +53,9 @@ module Loom
   # returns :stock (plain React Native), :prebuilt (Loom's published core) or :source.
   def self.configure(ios_dir)
     renderer = boolean(ios_dir, 'loom.renderer', true)
-    compile = boolean(ios_dir, 'loom.compileFromSource', false)
+    # Without an explicit setting a Loom linked into the app (`file:`, a workspace) has no published prebuilt: source.
+    linked = !File.realpath(LOOM_BIN).include?("#{File::SEPARATOR}node_modules#{File::SEPARATOR}")
+    compile = boolean(ios_dir, 'loom.compileFromSource', setting(ios_dir, 'loom.compileFromSource').nil? && linked)
     js = setting(ios_dir, 'loom.js') || 'background'
     raise "Loom: loom.js must be main or background, got '#{js}'" unless %w[main background].include?(js)
     if setting(ios_dir, 'loom.worker')
@@ -146,7 +148,8 @@ module Loom
       end
       dir = File.join(app_root, 'node_modules', '.loom', 'react-native')
       raise "Loom: #{dir} missing; run `npx loom materialize`" unless File.exist?(File.join(dir, '.loom-stamp.json'))
-      Pod::UI.puts "Loom: #{mode}" if defined?(Pod::UI)
+      # The prebuilt may still turn out to be missing: rncore.rb says what was resolved once it has looked.
+      Pod::UI.puts "Loom: #{mode}" if defined?(Pod::UI) && mode != :prebuilt
       if mode == :stock
         stock, status = Open3.capture2('node', '-p', "require('path').dirname(require.resolve('react-native/package.json', {paths: [process.argv[1]]}))", app_root)
         raise 'Loom: cannot resolve react-native' unless status.success?
