@@ -643,6 +643,47 @@ TEST(LoomRendererTest, RecreatingAHiddenTagShowsTheNewNode) {
   EXPECT_EQ(displayType, 1);
 }
 
+// Nodes with the same layout props share one Yoga style template: hiding one
+// (a hidden Activity) takes it out of the layout, and hides no other node.
+TEST(LoomRendererTest, OffscreenHidingANodeOfASharedShapeTakesItOutOfLayout) {
+  std::map<Tag, DirectLayoutOperation> layouts;
+  auto operations = testOperations();
+  operations.applyBatch = [&layouts](SurfaceId, LoomMountBatch next) {
+    for (const auto& operation : next.operations) {
+      if (const auto* layout = std::get_if<DirectLayoutOperation>(&operation)) {
+        layouts.insert_or_assign(layout->tag, *layout);
+      }
+    }
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer);
+  renderer.createNode(
+      2, "RCTView", folly::dynamic::object("collapsable", false));
+  renderer.createNode(3, "RCTView", sizedProps(100));
+  renderer.createNode(4, "RCTView", sizedProps(100));
+  renderer.setChildren(2, {3, 4});
+  renderer.completeRoot(1, {2});
+  ASSERT_EQ(layouts.at(4).y, 20);
+
+  renderer.setOffscreenHidden(3, true);
+  renderer.completeRoot(1, {2});
+  EXPECT_EQ(layouts.at(3).displayType, 0);
+  EXPECT_EQ(layouts.at(4).displayType, 1);
+  EXPECT_EQ(layouts.at(4).y, 0);
+
+  renderer.createNode(5, "RCTView", sizedProps(100));
+  renderer.setChildren(2, {3, 4, 5});
+  renderer.completeRoot(1, {2});
+  EXPECT_EQ(layouts.at(5).displayType, 1);
+  EXPECT_EQ(layouts.at(5).y, 20);
+
+  renderer.setOffscreenHidden(3, false);
+  renderer.completeRoot(1, {2});
+  EXPECT_EQ(layouts.at(3).displayType, 1);
+  EXPECT_EQ(layouts.at(4).y, 20);
+  EXPECT_EQ(layouts.at(5).y, 40);
+}
+
 TEST(LoomRendererTest, LayoutConformanceModeSelectsTheYogaErrata) {
   EXPECT_EQ(absoluteChildLeft("compatibility"), 0);
   EXPECT_EQ(absoluteChildLeft("strict"), 10);

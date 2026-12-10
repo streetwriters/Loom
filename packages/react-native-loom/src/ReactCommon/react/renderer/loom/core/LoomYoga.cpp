@@ -58,6 +58,11 @@ void LoomRenderer::syncYogaNode(Node& node) {
         node.yogaNode = live;
       }
       YGNodeCopyStyle(node.yogaNode, shape.yogaTemplate);
+      // `display` is the node's own: an offscreen boundary (a hidden Activity)
+      // hides one node of a shape, not the shape, so the template's value is
+      // whichever node built it.
+      YGNodeStyleSetDisplay(
+          node.yogaNode, node.displayNone ? YGDisplayNone : YGDisplayFlex);
       node.styleDirty = false;
     } else {
       applyYogaProps(node);
