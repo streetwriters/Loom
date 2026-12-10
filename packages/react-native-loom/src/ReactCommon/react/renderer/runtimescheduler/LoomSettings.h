@@ -203,7 +203,7 @@ class LoomSettings {
       {"inlineCommits", LoomSettingType::Bool, kAll, false, 0, 1, 1, 1, 0, "LoomInlineCommits", "debug.loom.inlinecommits"},
       {"presentFirst", LoomSettingType::Bool, kAll, false, 1, 1, 1, 1, 0, "LoomPresentFirst", "debug.loom.presentfirst"},
       {"jsRenderer", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomJsRenderer", "debug.loom.js_renderer"},
-      {"jsFold", LoomSettingType::Bool, kAll, true, 0, 0, 0, 0, 0, "LoomJsFold", "debug.loom.js_fold"},
+      {"jsFold", LoomSettingType::Bool, kAll, false, 1, 1, 1, 1, 0, "LoomJsFold", "debug.loom.js_fold"},
       {"snapshot", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomSnapshot", "debug.loom.snapshot"},
       {"snapshotTrace", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomSnapshotTrace", "debug.loom.snapshot_trace"},
       {"snapshotIgnoreSystemScheme", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomSnapshotIgnoreSystemScheme", "debug.loom.snapshot_ignore_system_scheme"},

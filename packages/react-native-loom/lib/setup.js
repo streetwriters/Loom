@@ -396,7 +396,7 @@ function versionStep(root) {
 /** Every step, in order: [{name, file, docs, run(text) -> result}]. */
 function plan(root, options) {
   const switches = {'loom.renderer': 'true', 'loom.js': options.js};
-  const settings = {jsRenderer: options.jsRenderer === 'loom', jsFold: options.jsRenderer === 'loom'};
+  const settings = {jsRenderer: options.jsRenderer === 'loom'};
   const settingsFile = firstExisting(root, ['android/settings.gradle', 'android/settings.gradle.kts']);
   const appGradle = firstExisting(root, ['android/app/build.gradle', 'android/app/build.gradle.kts']);
   const metro = firstExisting(root, ['metro.config.js', 'metro.config.cjs', 'metro.config.mjs']);
