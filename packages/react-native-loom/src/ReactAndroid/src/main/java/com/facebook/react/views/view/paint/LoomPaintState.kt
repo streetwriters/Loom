@@ -123,7 +123,7 @@ public class LoomPaintState(private val view: View) {
         view.invalidate()
       }
       if (current.update(warpValues)) {
-        view.invalidate(0, 0, view.width, view.height)
+        view.invalidate()
       }
       return
     }

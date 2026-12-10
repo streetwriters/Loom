@@ -148,7 +148,6 @@ internal object LoomTextWarm {
             metrics.widthPixels,
             metrics.heightPixels,
             metrics.density,
-            metrics.scaledDensity,
             metrics.densityDpi,
             configuration.screenWidthDp,
             configuration.screenHeightDp,

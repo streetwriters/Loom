@@ -632,25 +632,25 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
 
   // ---- Touch
 
-  override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-    when (ev.actionMasked) {
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        downTime = ev.eventTime
-        pressX = ev.x + scrollX
-        pressY = ev.y + scrollY
+        downTime = event.eventTime
+        pressX = event.x + scrollX
+        pressY = event.y + scrollY
         longPressSent = false
         removeCallbacks(longPress)
         postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
-        startTouch = if (horizontal) ev.x else ev.y
-        startCross = if (horizontal) ev.y else ev.x
+        startTouch = if (horizontal) event.x else event.y
+        startCross = if (horizontal) event.y else event.x
       }
       MotionEvent.ACTION_MOVE -> {
-        val moved = abs((if (horizontal) ev.x else ev.y) - startTouch)
+        val moved = abs((if (horizontal) event.x else event.y) - startTouch)
         if (moved > touchSlop) removeCallbacks(longPress)
       }
       MotionEvent.ACTION_UP -> {
         removeCallbacks(longPress)
-        val moved = abs((if (horizontal) ev.x else ev.y) - startTouch)
+        val moved = abs((if (horizontal) event.x else event.y) - startTouch)
         if (!dragging && !longPressSent && moved <= touchSlop && dragView == null) {
           // A tap: the row's Pressable handles it through React Native's touch dispatch; the list only dismisses the
           // keyboard (keyboardShouldPersistTaps).
@@ -659,7 +659,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       }
       MotionEvent.ACTION_CANCEL -> removeCallbacks(longPress)
     }
-    return super.dispatchTouchEvent(ev)
+    return super.dispatchTouchEvent(event)
   }
 
   /** Whether this list told the root view it took the touch (it then sends JS a cancel and no more moves). */
@@ -669,46 +669,46 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
    * The drag is the list's from here, as React Native's ScrollView does it (`handleInterceptedTouchEvent`): the root
    * view cancels the touch in JS (a row's Pressable lets go) and stops dispatching its moves to JS.
    */
-  private fun nativeGestureStarted(ev: MotionEvent) {
+  private fun nativeGestureStarted(event: MotionEvent) {
     if (!ReactNativeFeatureFlags.shouldTriggerResponderTransferOnScrollAndroid()) {
-      NativeGestureUtil.notifyNativeGestureStarted(this, ev)
+      NativeGestureUtil.notifyNativeGestureStarted(this, event)
       inNativeGesture = true
     }
   }
 
-  private fun nativeGestureEnded(ev: MotionEvent) {
+  private fun nativeGestureEnded(event: MotionEvent) {
     if (inNativeGesture) {
       inNativeGesture = false
-      NativeGestureUtil.notifyNativeGestureEnded(this, ev)
+      NativeGestureUtil.notifyNativeGestureEnded(this, event)
     }
   }
 
-  override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+  override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
     if (!scrollEnabled) return false
-    when (ev.actionMasked) {
+    when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        lastTouch = if (horizontal) ev.x else ev.y
-        lastCross = if (horizontal) ev.y else ev.x
+        lastTouch = if (horizontal) event.x else event.y
+        lastCross = if (horizontal) event.y else event.x
         if (flinging) {
           stopFling()
           dragging = true
           parent?.requestDisallowInterceptTouchEvent(true)
-          nativeGestureStarted(ev)
+          nativeGestureStarted(event)
           return true
         }
         startNestedScroll(if (horizontal) ViewCompat.SCROLL_AXIS_HORIZONTAL else ViewCompat.SCROLL_AXIS_VERTICAL)
       }
       MotionEvent.ACTION_MOVE -> {
-        val main = abs((if (horizontal) ev.x else ev.y) - lastTouch)
-        val cross = abs((if (horizontal) ev.y else ev.x) - lastCross)
+        val main = abs((if (horizontal) event.x else event.y) - lastTouch)
+        val cross = abs((if (horizontal) event.y else event.x) - lastCross)
         if (main > touchSlop && main > cross) {
           // Direction lock: mostly along the list's axis is ours.
           dragging = true
           // The drag starts here, before onTouchEvent sees a move: keyboardDismissMode has to fire from this path.
           dismissKeyboardForDrag()
-          lastTouch = if (horizontal) ev.x else ev.y
+          lastTouch = if (horizontal) event.x else event.y
           parent?.requestDisallowInterceptTouchEvent(true)
-          nativeGestureStarted(ev)
+          nativeGestureStarted(event)
           emitScroll(ScrollEventType.BEGIN_DRAG)
           return true
         }
@@ -717,17 +717,17 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     return dragging
   }
 
-  override fun onTouchEvent(ev: MotionEvent): Boolean {
+  override fun onTouchEvent(event: MotionEvent): Boolean {
     if (!scrollEnabled && dragView == null) return false
     val tracker = velocityTracker ?: VelocityTracker.obtain().also { velocityTracker = it }
-    tracker.addMovement(ev)
-    when (ev.actionMasked) {
+    tracker.addMovement(event)
+    when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        lastTouch = if (horizontal) ev.x else ev.y
+        lastTouch = if (horizontal) event.x else event.y
         return true
       }
       MotionEvent.ACTION_MOVE -> {
-        val position = if (horizontal) ev.x else ev.y
+        val position = if (horizontal) event.x else event.y
         if (dragView != null) {
           moveReorder(position)
           return true
@@ -748,14 +748,14 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
         lastVelocity = dragVelocity.coerceIn(-maxFling, maxFling)
         val unapplied = scrollByInternal(delta)
         if (unapplied != 0 && bounces) {
-          pullEdge(unapplied, ev)
+          pullEdge(unapplied, event)
         }
         return true
       }
       MotionEvent.ACTION_UP,
       MotionEvent.ACTION_CANCEL -> {
         if (dragView != null) {
-          endReorder(ev.actionMasked == MotionEvent.ACTION_CANCEL)
+          endReorder(event.actionMasked == MotionEvent.ACTION_CANCEL)
           recycleTracker()
           return true
         }
@@ -771,8 +771,8 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
         endRefreshPull()
         if (wasDragging) {
           emitScroll(ScrollEventType.END_DRAG)
-          nativeGestureEnded(ev)
-          if (wasPulling || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+          nativeGestureEnded(event)
+          if (wasPulling || event.actionMasked == MotionEvent.ACTION_CANCEL) {
             lastVelocity = 0f
             publishScroll(0.0)
           } else if (abs(velocity) > minFling) {
@@ -794,11 +794,11 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     velocityTracker = null
   }
 
-  private fun pullEdge(unapplied: Int, ev: MotionEvent) {
+  private fun pullEdge(unapplied: Int, event: MotionEvent) {
     val fraction = abs(unapplied).toFloat() / max(1, viewportPx())
     val atStart = scrollPos() <= minScroll() && unapplied < 0
     val atEnd = scrollPos() >= maxScroll() && unapplied > 0
-    val cross = (if (horizontal) ev.y else ev.x) / max(1, if (horizontal) height else width)
+    val cross = (if (horizontal) event.y else event.x) / max(1, if (horizontal) height else width)
     if (atStart) startGlow.onPull(fraction, 1f - cross) else if (atEnd) endGlow.onPull(fraction, cross)
     invalidate()
   }
