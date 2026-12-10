@@ -280,6 +280,11 @@ void LoomRenderer::emitLayout(
       YGNodeLayoutGetDirection(node.yogaNode) == YGDirectionRTL
       ? kLayoutDirectionRTL
       : kLayoutDirectionLTR;
+  // Fabric's AndroidHorizontalScrollContentViewShadowNode: Yoga extends right-to-left content off to the left; the
+  // scroll view scrolls to its end instead.
+  if (node.horizontalScrollContent && direction == kLayoutDirectionRTL && left < 0) {
+    left = 0;
+  }
 
   float flattenedOffsetX = parent.offsetX;
   float flattenedOffsetY = parent.offsetY;

@@ -1465,6 +1465,8 @@ class LoomRenderer final {
      */
     bool inheritedStrictLayout : 1 {false};
     bool layoutConformance : 1 {false};
+    /** Android's horizontal scroll content: under right-to-left its frame starts at 0, not off to the left. */
+    bool horizontalScrollContent : 1 {false};
     bool strictLayout : 1 {false};
     /**
      * Role flags derived from `componentName` and `props`, cached across commits.

@@ -239,6 +239,7 @@ void LoomRenderer::createNode(
 
   // The host name maps LayoutConformance to a plain view; keep what it is.
   node->layoutConformance = componentName == "LayoutConformance";
+  node->horizontalScrollContent = componentName == "AndroidHorizontalScrollContentView";
   node->componentName =
       LoomComponentName(internComponentNameString(components.hostName(componentName)));
   node->componentRoles = components.classify(node->componentName);
