@@ -598,6 +598,7 @@ void LoomBinding::releaseSurfaceInternal(SurfaceId surfaceId) {
   profileHostCalls_.erase(surfaceId);
 #endif
   renderers_.erase(surfaceId);
+  pendingSignalJobs_.erase(surfaceId);
   pendingRootCommits_.erase(surfaceId);
   pendingDocumentInstanceHandles_.erase(surfaceId);
   documentInstanceHandles_.erase(surfaceId);
@@ -1124,9 +1125,25 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
       constraints.maxHeight,
       constraints.isRTL);
 
-  std::lock_guard state(stateMutex_);
-  auto inserted = renderers_.emplace(surfaceId, std::move(created));
-  return inserted.first->second;
+  std::shared_ptr<LoomRenderer> result;
+  std::vector<std::function<void(LoomRenderer&)>> waiting;
+  {
+    std::lock_guard state(stateMutex_);
+    auto inserted = renderers_.emplace(surfaceId, std::move(created));
+    result = inserted.first->second;
+    if (inserted.second) {
+      const auto pending = pendingSignalJobs_.find(surfaceId);
+      if (pending != pendingSignalJobs_.end()) {
+        waiting = std::move(pending->second);
+        pendingSignalJobs_.erase(pending);
+      }
+    }
+  }
+  // Signal binds and writes that JS made before the first commit created the renderer, in the order they came.
+  for (auto& work : waiting) {
+    submitSignalJob(surfaceId, std::move(work));
+  }
+  return result;
 }
 
 std::shared_ptr<LoomRenderer> LoomBinding::findRenderer(

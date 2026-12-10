@@ -1274,6 +1274,8 @@ class LoomBinding final : public UIManagerBinding {
   /** `renderers_` lookup that is safe against a concurrent surface teardown. */
   std::shared_ptr<LoomRenderer> findRenderer(SurfaceId surfaceId) const;
   std::unordered_map<SurfaceId, std::shared_ptr<LoomRenderer>> renderers_;
+  /** Signal binds and writes that arrived before the surface's renderer existed (`stateMutex_`). */
+  std::unordered_map<SurfaceId, std::vector<std::function<void(LoomRenderer&)>>> pendingSignalJobs_;
   std::unordered_map<SurfaceId, std::shared_ptr<SurfaceToken>> surfaceTokens_;
   // One counter for the binding, not one per surface: identities stay unique across a surface
   // restart and nothing per surface is left behind when it is released.

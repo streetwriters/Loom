@@ -537,7 +537,7 @@ function flushNativeSets() {
 /** True when this path can skip the commit: an opt-in signal, a native table, a value native takes. */
 // A signal that was not asked to be native moves a view's binding to the native lane once this many views are bound
 // to it: one value then reaches them all without a JS commit.
-const PROMOTE_AT = 5;
+const PROMOTE_AT = 2;
 
 function useNative(instance, signal, key, isStyle, value) {
   if (nativeCapabilities() !== true) {

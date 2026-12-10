@@ -242,11 +242,11 @@ describe('LoomBind', () => {
     for (let i = 0; i < 8; i++) {
       resolveProps(makeView(4 + i * 2), {opacity: fade});
     }
-    expect(nativeBind).toHaveBeenCalledTimes(4); // the first four stay on the JS lane
+    expect(nativeBind).toHaveBeenCalledTimes(7); // the first stays on the JS lane
     fade.value = 0.5;
     await flushBound();
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(LoomBuffer.writeUpdate).toHaveBeenCalledTimes(4);
+    expect(LoomBuffer.writeUpdate).toHaveBeenCalledTimes(1);
     expect(nativeSetMany).toHaveBeenLastCalledWith(1, [fade.signalId, 0.5]);
 
     const pinned = signal(1, {native: false});

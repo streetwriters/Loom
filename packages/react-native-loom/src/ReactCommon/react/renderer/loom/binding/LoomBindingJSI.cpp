@@ -670,8 +670,12 @@ void LoomBinding::submitSignalJob(
     std::lock_guard state(stateMutex_);
     const auto renderer = renderers_.find(surfaceId);
     const auto surface = surfaceTokens_.find(surfaceId);
-    if (renderer == renderers_.end() || surface == surfaceTokens_.end() ||
-        !surface->second->active) {
+    if (surface == surfaceTokens_.end() || !surface->second->active) {
+      return;
+    }
+    if (renderer == renderers_.end()) {
+      // The first render binds before the first commit creates the renderer: kept for it.
+      pendingSignalJobs_[surfaceId].push_back(std::move(work));
       return;
     }
     owner = renderer->second;
