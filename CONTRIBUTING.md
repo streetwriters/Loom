@@ -1,8 +1,10 @@
 # Contributing to Loom
 
-Thank you for contributing to Loom. Before making changes, read the
-[architecture overview](website/architecture/overview.md) to understand how the JavaScript renderer,
-C++ core, platform hosts, Babel plugin, and override system fit together.
+Thank you for contributing to Loom. Before making changes, read:
+
+- [Codebase architecture](architecture.md) — where files live and what each area does
+- [Architecture overview](website/architecture/overview.md) — how the JavaScript renderer, C++
+  core, platform hosts, Babel plugin, and override system fit together
 
 ## Prerequisites
 
