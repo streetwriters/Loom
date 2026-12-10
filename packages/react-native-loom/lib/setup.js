@@ -188,9 +188,9 @@ function metroConfig(text, jsRenderer = 'loom') {
 }
 
 function rnConfig(text) {
-  const value = `'./${TREE}'`;
+  const value = `require('react-native-loom/integration/reactNativePath')(__dirname)`;
   if (text == null) return {...done('created'), contents: `module.exports = {reactNativePath: ${value}}; // ${MARK}\n`};
-  if (text.includes(TREE)) return already();
+  if (text.includes('integration/reactNativePath')) return already();
   const manual = `In react-native.config.js, set reactNativePath: ${value}`;
   const existing = /reactNativePath\s*:\s*[^,\n}]+/.exec(text);
   if (existing) return {...done(), contents: text.replace(existing[0], `reactNativePath: ${value}`)};
