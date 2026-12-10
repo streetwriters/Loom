@@ -143,17 +143,25 @@ function podfile(text) {
     `require File.join(Loom.react_native_path(__dir__), 'scripts/react_native_pods')`,
   ].join('\n');
   let out = text.slice(0, start) + header + text.slice(end);
-  const call = /use_react_native!\s*\(/.exec(out);
-  if (!call) return skipped('no use_react_native!( call', manual);
-  const callEnd = matchClose(out, call.index + call[0].length - 1);
-  const args = out.slice(call.index, callEnd);
-  const path_ = /:path\s*=>\s*[^,\n)]+/.exec(args);
-  const newArgs = path_
-    ? args.replace(path_[0], ':path => Loom.react_native_path(__dir__)')
-    : args.replace(/\(\s*/, m => `${m}:path => Loom.react_native_path(__dir__),\n    `);
-  out = out.slice(0, call.index) + newArgs + out.slice(callEnd);
+  // Every use_react_native! call: a second target (an app extension) on the stock tree pulls React Native's pods from
+  // two sources.
+  const calls = /use_react_native!\s*\(/g;
+  let call;
+  let found = false;
+  while ((call = calls.exec(out))) {
+    found = true;
+    const callEnd = matchClose(out, call.index + call[0].length - 1);
+    const args = out.slice(call.index, callEnd);
+    const path_ = /:path\s*=>\s*[^,\n)]+/.exec(args);
+    const newArgs = path_
+      ? args.replace(path_[0], ':path => Loom.react_native_path(__dir__)')
+      : args.replace(/\(\s*/, m => `${m}:path => Loom.react_native_path(__dir__),\n    `);
+    out = out.slice(0, call.index) + newArgs + out.slice(callEnd);
+    calls.lastIndex = call.index + newArgs.length;
+  }
+  if (!found) return skipped('no use_react_native!( call', manual);
   // react_native_post_install takes the same path as its second argument.
-  out = out.replace(/(react_native_post_install\(\s*installer,\s*)config\[:reactNativePath\]/, '$1Loom.react_native_path(__dir__)');
+  out = out.replace(/(react_native_post_install\(\s*installer,\s*)config\[:reactNativePath\]/g, '$1Loom.react_native_path(__dir__)');
   return {...done(), contents: out};
 }
 
