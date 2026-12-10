@@ -10,7 +10,8 @@ overrides, tests), see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ```text
 react-native-loom/
-├── packages/react-native-loom/   ← published package (almost all product code)
+├── packages/react-native-loom/   ← published core package
+├── packages/{list,paint,transitions,startup}/  ← optional feature packages (@react-native-loom/*)
 ├── apps/                         ← test / compat / bench apps that consume Loom
 ├── examples/                     ← library + RNTester samples
 ├── website/                      ← VitePress docs
@@ -45,7 +46,8 @@ App JS / React
 
 | Path | Role |
 |------|------|
-| `packages/react-native-loom/` | The npm package: overrides, CLI, Babel, integration, adapters |
+| `packages/react-native-loom/` | The core npm package: overrides, CLI, Babel, integration, adapters |
+| `packages/list/`, `paint/`, `transitions/`, `startup/` | Optional feature packages (`@react-native-loom/*`): each ships its own `src/` tree laid out like React Native's, overlaid by `loom materialize`, and registers through the extension API |
 | `apps/loom-test-app/` | Primary smoke / feature development app |
 | `apps/loom-compat-app/` | Third-party library compatibility suite (+ Maestro) |
 | `apps/loom-bench-app/` | Performance benchmarks |
@@ -107,8 +109,8 @@ Entry: `babel/index.js`. Features (all on by default):
 |------|------|
 | `reactive.js` | Signal/store reads → bindings or re-renders (no hooks required) |
 | `fold.js` | Host JSX trees → hoisted descriptors + `LoomBlock` |
-| `listBind.js` | Prop-binding programs for LoomList cell recycle |
-| `paint.js` / `paintEval.js` | Hoist static `paint(...)` programs |
+| `listBind.js` | Prop-binding programs for LoomList cell recycle (in `packages/list/babel/`) |
+| `paint.js` / `paintEval.js` | Hoist static `paint(...)` programs (in `packages/paint/babel/`) |
 | `signals.js` | Dev names/source for signals |
 | `flow.js` / `flowIndex.js` / `rowIndex.js` / `noAnimated.js` | Supporting transforms |
 
@@ -176,7 +178,9 @@ This is the Loom JS side of a commit (when `jsRenderer: 'loom'`).
 
 Public JS helpers also live in `src/Libraries/Loom/` (`LoomScreenSnapshot`, prerender).
 
-### Lists — `src/Libraries/Lists/`
+The list, paint, transition and startup code (JS, C++, Kotlin and Objective-C) lives in the feature packages under `packages/<name>/src/`, at the same relative paths it has once materialized. Core keeps inert stand-ins at those paths so an app that does not install a package still builds.
+
+### Lists — `packages/list/src/Libraries/Lists/`
 
 | File | Role |
 |------|------|
