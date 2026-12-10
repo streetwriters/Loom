@@ -260,7 +260,12 @@ module Loom
   module ReanimatedAdapterSources
     def run_podfile_post_install_hooks
       super
-      Loom.add_reanimated_adapter(generated_projects || [pods_project]) if Loom.reanimated_adapter_supported?
+      if Loom.reanimated_adapter_supported?
+        Loom.add_reanimated_adapter(generated_projects || [pods_project])
+      elsif Loom.reanimated_version
+        supported = JSON.parse(File.read(File.expand_path('../../adapters/reanimated/supported.json', __dir__)))['versions']
+        Pod::UI.warn "Loom: react-native-reanimated #{Loom.reanimated_version} has no Loom adapter (supported: #{supported}); layout animations will mount without animating."
+      end
       Loom.use_materialized_headers(sandbox.root)
     end
   end
