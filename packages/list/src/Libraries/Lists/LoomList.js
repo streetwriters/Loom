@@ -14,13 +14,18 @@
 'use strict';
 
 const React = require('react');
-const {Dimensions, StyleSheet, View} = require('react-native');
+const {Dimensions, I18nManager, StyleSheet, View} = require('react-native');
 const LoomListNativeComponent = require('./LoomListNativeComponent').default;
 const {LoomListController, FLAG_FULL, FLAG_STICKY, FLAG_NO_DRAG, FLAG_NO_DROP, INDEX_PATH} = require('./LoomListController');
 const {ItemScope, bindableOf, noteList} = require('./LoomListBind');
 const {flattenSections, addChrome, isChrome, HEADER_ROW, FOOTER_ROW} = require('./LoomListSections');
 const {extractKeys} = require('./LoomListDiff');
 const Snapshot = require('../Renderer/loom/LoomSnapshot');
+
+// Under right-to-left a grid fills its columns from the right and a horizontal list starts at the right edge.
+function mirrorsX(horizontal: boolean, columns: number): boolean {
+  return I18nManager.isRTL === true && (horizontal || columns > 1);
+}
 
 const KIND = {list: 0, grid: 1, masonry: 2};
 
@@ -146,10 +151,13 @@ function configWords(props: LoomListProps, hasSections: boolean, rowTransition: 
   const kind = columns > 1 ? (props.masonry === true ? KIND.masonry : KIND.grid) : KIND.list;
   const padding = StyleSheet.flatten(props.contentContainerStyle) || {};
   const horizontal = props.horizontal === true;
-  const padStart = (horizontal ? padding.paddingLeft ?? padding.paddingHorizontal : padding.paddingTop ?? padding.paddingVertical) ?? padding.padding ?? 0;
-  const padEnd = (horizontal ? padding.paddingRight ?? padding.paddingHorizontal : padding.paddingBottom ?? padding.paddingVertical) ?? padding.padding ?? 0;
-  const padCrossStart = (horizontal ? padding.paddingTop ?? padding.paddingVertical : padding.paddingLeft ?? padding.paddingHorizontal) ?? padding.padding ?? 0;
-  const padCrossEnd = (horizontal ? padding.paddingBottom ?? padding.paddingVertical : padding.paddingRight ?? padding.paddingHorizontal) ?? padding.padding ?? 0;
+  const mirror = mirrorsX(horizontal, columns);
+  const padLeft = (mirror ? padding.paddingRight : padding.paddingLeft) ?? padding.paddingHorizontal;
+  const padRight = (mirror ? padding.paddingLeft : padding.paddingRight) ?? padding.paddingHorizontal;
+  const padStart = (horizontal ? padLeft : padding.paddingTop ?? padding.paddingVertical) ?? padding.padding ?? 0;
+  const padEnd = (horizontal ? padRight : padding.paddingBottom ?? padding.paddingVertical) ?? padding.padding ?? 0;
+  const padCrossStart = (horizontal ? padding.paddingTop ?? padding.paddingVertical : padLeft) ?? padding.padding ?? 0;
+  const padCrossEnd = (horizontal ? padding.paddingBottom ?? padding.paddingVertical : padRight) ?? padding.padding ?? 0;
   const maintain = props.maintainScrollAtEnd;
   const maintainThreshold = maintain == null || maintain === false ? -1 : maintain === true ? 0.1 : maintain.threshold ?? 0.1;
   return [
@@ -567,8 +575,11 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
     }
   }, [hydrating, revealed]);
   controller.ensureInitialCells(state, initialCount(props.estimatedItemSize ?? 64, props.horizontal === true));
-  // `inverted`, as FlatList: the list is flipped along its axis and each cell flipped back.
-  const flip = props.inverted === true ? (props.horizontal === true ? styles.flipX : styles.flipY) : null;
+  // `inverted`, as FlatList: the list is flipped along its axis and each cell flipped back. Right-to-left flips the
+  // x axis the same way, so columns and a horizontal list start at the right.
+  const flipHorizontal = (props.inverted === true && props.horizontal === true) !== mirrorsX(props.horizontal === true, Math.max(1, props.numColumns || 1));
+  const flipVertical = props.inverted === true && props.horizontal !== true;
+  const flip = flipHorizontal ? (flipVertical ? styles.flipXY : styles.flipX) : flipVertical ? styles.flipY : null;
   const children: Array<React.Node> = [];
   for (let i = 0; i < (hydrating === true && revealed === false ? 0 : controller.cells.length); i++) {
     const cell = controller.cells[i];
@@ -686,6 +697,7 @@ const styles = StyleSheet.create({
   horizontal: {flexDirection: 'row'},
   flipY: {transform: [{scaleY: -1}]},
   flipX: {transform: [{scaleX: -1}]},
+  flipXY: {transform: [{scaleX: -1}, {scaleY: -1}]},
   // Mounted hidden: native shows a cell when it places an item in it.
   cell: {position: 'absolute', left: 0, top: 0, display: 'none'},
 });
