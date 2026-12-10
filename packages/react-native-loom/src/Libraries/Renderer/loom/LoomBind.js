@@ -865,6 +865,44 @@ function collectSourceStyle(style, out, where) {
   return copy;
 }
 
+/** Whether `collectSourceStyle` would find a native value in one style object. */
+function styleHoldsNativeValue(style) {
+  for (const key in style) {
+    const value = style[key];
+    if (
+      value !== null &&
+      typeof value === 'object' &&
+      (Sources.isNativeValue(value) || (key === 'transform' && Array.isArray(value) && value.some(hasNativeValue)))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether `resolveSources` would bind a native value in `props`: its style walk and prop walk, with no allocation. */
+function holdsNativeValue(props) {
+  const style = props.style;
+  if (style != null && typeof style === 'object') {
+    if (Array.isArray(style)) {
+      for (let i = 0; i < style.length; i++) {
+        const layer = style[i];
+        if (layer !== null && typeof layer === 'object' && !Array.isArray(layer) && styleHoldsNativeValue(layer)) {
+          return true;
+        }
+      }
+    } else if (styleHoldsNativeValue(style)) {
+      return true;
+    }
+  }
+  for (const key in props) {
+    if (key !== 'style' && key !== 'children' && Sources.isNativeValue(props[key])) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function hasNativeValue(item) {
   if (item === null || typeof item !== 'object') {
     return false;
@@ -898,6 +936,7 @@ function wrappedSources(instance, producers) {
     return producers;
   }
   fiber = fiber.return;
+  const events = Sources.getSourceProps();
   for (let depth = 0; fiber != null && depth < 16; depth++, fiber = fiber.return) {
     const tag = fiber.tag;
     if (tag === 3 || tag === 5 || tag === 26 || tag === 27) {
@@ -907,7 +946,6 @@ function wrappedSources(instance, producers) {
     if (props == null || typeof props !== 'object') {
       continue;
     }
-    const events = Sources.getSourceProps();
     for (let i = 0; i < events.length; i++) {
       const value = props[events[i]];
       if (value != null && Sources.isSource(value)) {
@@ -950,6 +988,10 @@ function resolveSources(instance, props) {
   }
   producers = wrappedSources(instance, producers);
   Sources.syncProducers(instance, producers);
+  if (!holdsNativeValue(props)) {
+    Sources.syncBinding(instance, null);
+    return out;
+  }
   const style = props.style;
   const spec = {props: {}, transform: null};
   if (style != null && typeof style === 'object') {

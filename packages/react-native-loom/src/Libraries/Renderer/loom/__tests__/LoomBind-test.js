@@ -508,6 +508,31 @@ describe('LoomBind', () => {
     });
   });
 
+  describe('native values', () => {
+    const Sources = require('../LoomSources');
+
+    it('binds a native value in a style key, a transform and a prop, and unbinds when they go', () => {
+      const scroll = Sources.createScrollSource();
+      const fade = scroll.y.interpolate([0, 100], [1, 0]);
+      const instance = makeView(4);
+      const plain = {width: 1};
+      const resolved = resolveProps(instance, {
+        progress: scroll.y,
+        style: [plain, {opacity: fade, transform: [{translateY: scroll.y}, {scale: 2}]}],
+      });
+      expect(resolved.style[0]).toBe(plain);
+      expect(resolved.style[1]).toEqual({opacity: 1, transform: [{translateY: 0}, {scale: 2}]});
+      expect(resolved.progress).toBe(0);
+      const spec = JSON.parse(instance.loomSourceJson);
+      expect(Object.keys(spec.props).sort()).toEqual(['opacity', 'progress']);
+      expect(spec.transform.map(([op]) => op)).toEqual(['translateY', 'scale']);
+
+      const props = {style: [plain, {opacity: 0.5, transform: [{scale: 2}]}]};
+      expect(resolveProps(instance, props)).toBe(props);
+      expect(instance.loomSourceJson).toBeNull();
+    });
+  });
+
   describe('lifetime and errors', () => {
     it('does nothing and leaks nothing for a write after the bound view is disposed', async () => {
       const fade = signal(1);
