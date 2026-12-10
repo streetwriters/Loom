@@ -92,7 +92,9 @@ async function lazyTransform(args) {
   }
   const absolute = path.resolve(options.projectRoot || '', filename);
   if (eagerDirs.some(dir => absolute.startsWith(dir))) {
-    return upstream.transform(args);
+    const eagerResult = await upstream.transform(args);
+    // An app plugin can add an import after the module transform ran: Metro's wrapper cannot hold one.
+    return hasModuleSyntax(eagerResult) ? lowerToCommonJs(eagerResult, args, () => false) : eagerResult;
   }
   const own = presetPlugins(options.projectRoot || process.cwd());
   const result = await upstream.transform({
@@ -100,7 +102,7 @@ async function lazyTransform(args) {
     options: {...options, experimentalImportSupport: true},
     plugins: [...(args.plugins || []), [own.exportDefaultFrom]],
   });
-  if (result == null || result.ast == null || result.ast.program.sourceType !== 'module') {
+  if (result == null || result.ast == null || (result.ast.program.sourceType !== 'module' && !hasModuleSyntax(result))) {
     return result;
   }
   const eager = new Set(EAGER_SOURCES);
@@ -110,6 +112,21 @@ async function lazyTransform(args) {
   // Babel's helpers (imports the first pass added) stay eager: they are called per use.
   const runtimePrefix = (options.babelRuntimeModuleName || '@babel/runtime') + '/';
   const lazy = source => !eager.has(source) && !source.startsWith(runtimePrefix) && !source.startsWith('@babel/runtime/');
+  return lowerToCommonJs(result, args, lazy);
+}
+
+/** Whether the AST still holds an import or export declaration. */
+function hasModuleSyntax(result) {
+  const body = result?.ast?.program?.body;
+  return body != null && body.some(node => node.type.startsWith('Import') || node.type.startsWith('Export'));
+}
+
+/** CommonJS lowering of a finished module's AST; `lazy(source)` says which imports load on first use. */
+function lowerToCommonJs(result, args, lazy) {
+  const {filename, options} = args;
+  const own = presetPlugins(options.projectRoot || process.cwd());
+  // The CommonJS plugin lowers a module only: a file that began as a script and gained an import has to be one now.
+  result.ast.program.sourceType = 'module';
   const second = [[own.commonjs, {strict: false, strictMode: false, allowTopLevelThis: true, lazy}]];
   if (options.enableBabelRuntime !== false) {
     second.push([
