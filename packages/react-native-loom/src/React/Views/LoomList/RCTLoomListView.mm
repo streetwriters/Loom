@@ -11,6 +11,38 @@
 #import <React/RCTUtils.h>
 #import <React/UIView+React.h>
 
+// A screen reader walks the rows on screen, in reading order. Cells that scrolled away stay in the view hierarchy (they
+// keep their item for a scroll back), but they are not offered: focusing one would scroll the list to a stale row.
+@interface RCTLoomListScrollView : UIScrollView
+@end
+
+@implementation RCTLoomListScrollView
+
+- (NSArray *)accessibilityElements
+{
+  const CGRect visible = self.bounds;
+  NSMutableArray<UIView *> *rows = [NSMutableArray new];
+  for (UIView *view in self.subviews) {
+    if (view.hidden || view.alpha < 0.01 || !CGRectIntersectsRect(view.frame, visible)) {
+      continue;
+    }
+    if ([view isKindOfClass:[UIImageView class]] && view.frame.size.width < 8) {
+      continue; // a scroll indicator
+    }
+    [rows addObject:view];
+  }
+  [rows sortUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
+    if (a.frame.origin.y != b.frame.origin.y) {
+      return a.frame.origin.y < b.frame.origin.y ? NSOrderedAscending : NSOrderedDescending;
+    }
+    return a.frame.origin.x < b.frame.origin.x ? NSOrderedAscending : (a.frame.origin.x > b.frame.origin.x ? NSOrderedDescending : NSOrderedSame);
+  }];
+  return rows;
+}
+
+@end
+
+
 @interface RCTLoomListView () <UIScrollViewDelegate, UIGestureRecognizerDelegate>
 @end
 
@@ -82,7 +114,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     _showsIndicator = YES;
     _bounces = YES;
     _offsetSeq = _shiftSeq = _animateSeq = -1;
-    _scrollView = [[UIScrollView alloc] initWithFrame:self.bounds];
+    _scrollView = [[RCTLoomListScrollView alloc] initWithFrame:self.bounds];
     _scrollView.delegate = self;
     _scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     _scrollView.scrollsToTop = NO;  // the status-bar tap goes through scrollViewShouldScrollToTop: below
