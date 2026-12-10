@@ -290,7 +290,7 @@ static UIWindow *RCTLoomPaintKeyWindow(void)
       if (host == nil) {
         // The program arrived after the view was mounted.
         UIView *view = [RCTLoomPaintKeyWindow() viewWithTag:tag];
-        const SEL sync = NSSelectorFromString(@"loomPaintSync");
+        const SEL sync = NSSelectorFromString(@"loomDecorationSync");
         if (view != nil && [view respondsToSelector:sync]) {
           ((void (*)(id, SEL))objc_msgSend)(view, sync);
         }
