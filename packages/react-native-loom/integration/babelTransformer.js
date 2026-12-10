@@ -39,7 +39,12 @@ let plugins = null;
 function presetPlugins(projectRoot) {
   if (plugins === null) {
     // The preset's own copies, so the output matches what the preset would produce.
-    const from = {paths: [path.dirname(require.resolve('@react-native/babel-preset', {paths: [projectRoot]}))]};
+    // An Expo app has no copy of its own (its preset ships the same plugins): the app's modules then.
+    let anchor = projectRoot;
+    try {
+      anchor = path.dirname(require.resolve('@react-native/babel-preset', {paths: [projectRoot]}));
+    } catch {}
+    const from = {paths: [anchor]};
     plugins = {
       babel: require(require.resolve('@babel/core', from)),
       commonjs: require.resolve('@babel/plugin-transform-modules-commonjs', from),
