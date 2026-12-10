@@ -101,6 +101,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   int _dragGroup;
   __weak RCTLoomListView *_hover;
   UIView *_proxy;
+  // The row's picture, taken once per drag: after the first hover the row is hidden and would snapshot empty.
+  UIView *_proxyCache;
   CGPoint _grab;
   // The target side: the row of another list that is over this one.
   int _foreignSource;
@@ -1124,6 +1126,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     [self dropProxy:!cancelled];
     view.hidden = NO;
   }
+  _proxyCache = nil;
   [UIView animateWithDuration:0.16
                    animations:^{
                      view.transform = CGAffineTransformIdentity;
@@ -1172,7 +1175,9 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     if (target != nil) {
       _hover = target;
       sPublishers.publishDrag((int)self.reactTag.integerValue, 5, (uint64_t)_dragView.tag, 0, 0);
-      UIView *picture = [_dragView snapshotViewAfterScreenUpdates:NO];
+      UIView *picture = _proxyCache ?: [_dragView snapshotViewAfterScreenUpdates:NO];
+      _proxyCache = picture;
+      picture.alpha = 1;
       picture.userInteractionEnabled = NO;
       [self.window addSubview:picture];
       _proxy = picture;

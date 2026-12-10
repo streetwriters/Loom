@@ -229,6 +229,8 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private var grabY = 0f
   private var proxy: android.graphics.drawable.BitmapDrawable? = null
   private var proxyRoot: ViewGroup? = null
+  // The row's picture, taken once per drag: after the first hover the row is hidden and would draw blank.
+  private var proxyBitmap: android.graphics.Bitmap? = null
   private var touchHeld = false
   private var liftPending = false
   private var longPressSent = false
@@ -1091,6 +1093,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       }
       dropProxy(!cancelled)
     }
+    proxyBitmap = null
     // The row's cell can be given another item while it settles, so the lifted look is cleared when the animation
     // ends or is cancelled, not left to the animation's end action alone.
     view.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setDuration(160)
@@ -1140,8 +1143,10 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private fun enterForeign(view: View, target: LoomListView) {
     hover = target
     LoomListNative.publishDrag(id, 5, view.id, 0.0, 0.0)
-    val bitmap = android.graphics.Bitmap.createBitmap(max(1, view.width), max(1, view.height), android.graphics.Bitmap.Config.ARGB_8888)
-    view.draw(android.graphics.Canvas(bitmap))
+    val bitmap = proxyBitmap ?: android.graphics.Bitmap.createBitmap(max(1, view.width), max(1, view.height), android.graphics.Bitmap.Config.ARGB_8888).also {
+      view.draw(android.graphics.Canvas(it))
+      proxyBitmap = it
+    }
     val picture = android.graphics.drawable.BitmapDrawable(resources, bitmap)
     val root = rootView as? ViewGroup
     if (root != null) {
