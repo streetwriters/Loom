@@ -1,6 +1,6 @@
 {
   "name": "@react-native-loom/transitions",
-  "version": "0.89.0-rc.4",
+  "version": "0.1.0",
   "description": "transitions for react-native-loom: the transition style, LayoutAnimation and ViewTransition, animated natively.",
   "author": "Ammar Ahmed",
   "license": "MIT",
@@ -21,6 +21,6 @@
     "ios": "RCTLoomTransitionsRegister"
   },
   "peerDependencies": {
-    "react-native-loom": "*"
+    "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"
   }
 }

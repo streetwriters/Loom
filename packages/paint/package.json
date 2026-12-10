@@ -1,6 +1,6 @@
 {
   "name": "@react-native-loom/paint",
-  "version": "0.89.0-rc.4",
+  "version": "0.1.0",
   "description": "paint and warp for react-native-loom: draw lists, shapes, gradients and shader effects driven by native values.",
   "author": "Ammar Ahmed",
   "license": "MIT",
@@ -24,6 +24,6 @@
     "ios": "RCTLoomPaintRegister"
   },
   "peerDependencies": {
-    "react-native-loom": "*"
+    "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"
   }
 }

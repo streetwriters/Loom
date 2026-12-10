@@ -1,6 +1,6 @@
 {
   "name": "@react-native-loom/startup",
-  "version": "0.89.0-rc.4",
+  "version": "0.1.0",
   "description": "startup for react-native-loom: first-screen snapshots, the snapshot splash and screen snapshots.",
   "author": "Ammar Ahmed",
   "license": "MIT",
@@ -18,6 +18,6 @@
     "name": "startup"
   },
   "peerDependencies": {
-    "react-native-loom": "*"
+    "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"
   }
 }

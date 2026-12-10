@@ -1,6 +1,6 @@
 {
   "name": "@react-native-loom/list",
-  "version": "0.89.0-rc.4",
+  "version": "0.1.0",
   "description": "LoomList for react-native-loom: a native, recycled list.",
   "author": "Ammar Ahmed",
   "license": "MIT",
@@ -23,6 +23,6 @@
     "android": "com.facebook.react.views.loomlist.LoomListsFeature"
   },
   "peerDependencies": {
-    "react-native-loom": "*"
+    "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"
   }
 }
