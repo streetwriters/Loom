@@ -330,6 +330,9 @@ class RendererTreeAccess final : public loom::internal::NodeTreeAccess {
   bool layoutSizeOf(Tag tag, float& width, float& height) const override {
     return renderer_.layoutSizeOf(tag, width, height);
   }
+  bool layoutIsRtl(Tag tag) const override {
+    return renderer_.layoutIsRtl(tag);
+  }
   bool measureSubtree(Tag tag, float crossSize, bool horizontal, float& width, float& height) override {
     return renderer_.layoutRow(tag, crossSize, horizontal, width, height);
   }

@@ -20,6 +20,11 @@ bool LoomRenderer::layoutSizeOf(Tag tag, float& width, float& height) const {
   return true;
 }
 
+bool LoomRenderer::layoutIsRtl(Tag tag) const {
+  const auto* node = find(tag);
+  return node != nullptr && node->yogaNode != nullptr && YGNodeLayoutGetDirection(node->yogaNode) == YGDirectionRTL;
+}
+
 bool LoomRenderer::componentNameOf(Tag tag, std::string& name) const {
   const auto* node = find(tag);
   if (node == nullptr) {

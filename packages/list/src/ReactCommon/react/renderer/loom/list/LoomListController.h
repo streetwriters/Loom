@@ -201,6 +201,7 @@ class ListController {
       std::optional<double> start;
       std::optional<double> cross;
       std::optional<double> width;
+      bool rtl{false};
     } placed;
     /** Main-axis start and size of the placement last applied (a free cell left shown stays there). */
     float start{0};

@@ -120,6 +120,10 @@ class NodeTreeAccess {
   virtual const Props* propsOf(Tag tag) const = 0;
   virtual std::vector<Tag> childrenOf(Tag tag) const = 0;
   virtual bool layoutSizeOf(Tag tag, float& width, float& height) const = 0;
+  /** True when Yoga resolved the node's layout direction to right-to-left (its own `direction`, else its parent's). */
+  virtual bool layoutIsRtl(Tag) const {
+    return false;
+  }
   virtual bool measureSubtree(Tag tag, float crossSize, bool horizontal, float& width, float& height) = 0;
   virtual void updateProps(Tag tag, const Props& patch) = 0;
   virtual void setText(Tag tag, std::string text) = 0;
@@ -160,6 +164,9 @@ class NodeTree {
     return access_.childrenOf(tag);
   }
   /** The node's laid-out size, or nullopt before its first layout. */
+  bool isRtl(Tag tag) const {
+    return access_.layoutIsRtl(tag);
+  }
   std::optional<LayoutSize> layoutSizeOf(Tag tag) const {
     LayoutSize size;
     return access_.layoutSizeOf(tag, size.width, size.height) ? std::optional<LayoutSize>(size) : std::nullopt;

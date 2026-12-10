@@ -943,7 +943,10 @@ void ListController::applyPlacement(loom::NodeTree& renderer, Cell& cell, const 
     cell.transitionId = -1;
   }
   const LoomPropKey startKey = horizontal_ ? LoomKey::Left : LoomKey::Top;
-  const LoomPropKey crossKey = horizontal_ ? LoomKey::Top : LoomKey::Left;
+  // A vertical grid anchors its columns at the right edge when the list's resolved direction is right-to-left.
+  const bool rtl = !horizontal_ && renderer.isRtl(tag_);
+  const LoomPropKey crossKey = horizontal_ ? LoomKey::Top : rtl ? LoomKey::Right : LoomKey::Left;
+  const double cross = rtl ? placement.cross - config_.padCrossStart + config_.padCrossEnd : placement.cross;
   const LoomPropKey widthKey = horizontal_ ? LoomKey::Height : LoomKey::Width;
   LoomProps patch;
   if (!placed.positioned) {
@@ -955,8 +958,12 @@ void ListController::applyPlacement(loom::NodeTree& renderer, Cell& cell, const 
   if (placed.start != static_cast<double>(placement.start)) {
     patch.set(startKey, static_cast<double>(placement.start));
   }
-  if (placed.cross != static_cast<double>(placement.cross)) {
-    patch.set(crossKey, static_cast<double>(placement.cross));
+  if (placed.rtl != rtl) {
+    patch.set(rtl ? LoomKey::Left : LoomKey::Right, LoomValue());
+    placed.cross.reset();
+  }
+  if (placed.cross != cross) {
+    patch.set(crossKey, cross);
   }
   if (placed.width != static_cast<double>(placement.width)) {
     patch.set(widthKey, static_cast<double>(placement.width));
@@ -967,7 +974,7 @@ void ListController::applyPlacement(loom::NodeTree& renderer, Cell& cell, const 
   if (!patch.empty()) {
     renderer.updateProps(cell.tag, patch);
   }
-  placed = {true, true, placement.start, placement.cross, placement.width};
+  placed = {true, true, placement.start, cross, placement.width, rtl};
   cell.start = placement.start;
   cell.size = placement.size;
   cell.shown = true;

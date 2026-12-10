@@ -22,9 +22,10 @@ const {flattenSections, addChrome, isChrome, HEADER_ROW, FOOTER_ROW} = require('
 const {extractKeys} = require('./LoomListDiff');
 const Snapshot = require('../Renderer/loom/LoomSnapshot');
 
-// Under right-to-left a grid fills its columns from the right and a horizontal list starts at the right edge.
-function mirrorsX(horizontal: boolean, columns: number): boolean {
-  return I18nManager.isRTL === true && (horizontal || columns > 1);
+// A horizontal list under right-to-left starts at its right edge: flipped along x like `inverted`, with each cell flipped
+// back. A vertical grid takes its direction from the layout (the controller anchors the columns at the right).
+function mirrorsX(horizontal: boolean): boolean {
+  return horizontal && I18nManager.isRTL === true;
 }
 
 const KIND = {list: 0, grid: 1, masonry: 2};
@@ -151,7 +152,7 @@ function configWords(props: LoomListProps, hasSections: boolean, rowTransition: 
   const kind = columns > 1 ? (props.masonry === true ? KIND.masonry : KIND.grid) : KIND.list;
   const padding = StyleSheet.flatten(props.contentContainerStyle) || {};
   const horizontal = props.horizontal === true;
-  const mirror = mirrorsX(horizontal, columns);
+  const mirror = mirrorsX(horizontal);
   const padLeft = (mirror ? padding.paddingRight : padding.paddingLeft) ?? padding.paddingHorizontal;
   const padRight = (mirror ? padding.paddingLeft : padding.paddingRight) ?? padding.paddingHorizontal;
   const padStart = (horizontal ? padLeft : padding.paddingTop ?? padding.paddingVertical) ?? padding.padding ?? 0;
@@ -577,7 +578,7 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
   controller.ensureInitialCells(state, initialCount(props.estimatedItemSize ?? 64, props.horizontal === true));
   // `inverted`, as FlatList: the list is flipped along its axis and each cell flipped back. Right-to-left flips the
   // x axis the same way, so columns and a horizontal list start at the right.
-  const flipHorizontal = (props.inverted === true && props.horizontal === true) !== mirrorsX(props.horizontal === true, Math.max(1, props.numColumns || 1));
+  const flipHorizontal = (props.inverted === true && props.horizontal === true) !== mirrorsX(props.horizontal === true);
   const flipVertical = props.inverted === true && props.horizontal !== true;
   const flip = flipHorizontal ? (flipVertical ? styles.flipXY : styles.flipX) : flipVertical ? styles.flipY : null;
   const children: Array<React.Node> = [];

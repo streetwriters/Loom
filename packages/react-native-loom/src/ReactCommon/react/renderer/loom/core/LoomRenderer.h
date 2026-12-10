@@ -780,6 +780,7 @@ class LoomRenderer final {
   bool isCommitting() const;
   /** A node's laid-out size (its Yoga box), or false when it has none yet. */
   bool layoutSizeOf(Tag tag, float& width, float& height) const;
+  bool layoutIsRtl(Tag tag) const;
   /** Called after each commit's layout is applied (an extension re-plans what depends on a size). Worker thread. */
   void setAfterCommit(std::function<void()> callback) {
     afterCommit_ = std::move(callback);
