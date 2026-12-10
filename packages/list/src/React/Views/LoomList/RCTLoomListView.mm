@@ -199,9 +199,42 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   return MAX(0, [self mainViewport] - mainInsets);
 }
 
+// Right-to-left: the core places a horizontal list's rows from the right edge. The list works in logical positions
+// (0 = the first row's edge); the scroll view's offsets and the rows' frames are physical.
+- (BOOL)rtl
+{
+  return _horizontal && _loomRtl;
+}
+
+/** A horizontal content offset, physical to logical or back (the mapping is its own inverse). */
+- (CGFloat)mirroredOffsetX:(CGFloat)x
+{
+  if (![self rtl]) {
+    return x;
+  }
+  const UIEdgeInsets insets = _scrollView.contentInset;
+  return _scrollView.contentSize.width + insets.right - _scrollView.bounds.size.width - insets.left - x;
+}
+
+/** A content x, physical to logical or back. */
+- (CGFloat)contentX:(CGFloat)x
+{
+  return [self rtl] ? _contentSize - x : x;
+}
+
+- (void)setLoomRtl:(BOOL)value
+{
+  if (value == _loomRtl) {
+    return;
+  }
+  const CGFloat keep = [self mainOffset];
+  _loomRtl = value;
+  [self setMainOffset:keep];
+}
+
 - (CGFloat)mainOffset
 {
-  return (_horizontal ? _scrollView.contentOffset.x : _scrollView.contentOffset.y) + [self mainInset];
+  return (_horizontal ? [self mirroredOffsetX:_scrollView.contentOffset.x] : _scrollView.contentOffset.y) + [self mainInset];
 }
 
 - (CGFloat)mainViewport
@@ -212,13 +245,20 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 - (void)setMainOffset:(CGFloat)offset
 {
   CGFloat native = offset - [self mainInset];
-  _scrollView.contentOffset = _horizontal ? CGPointMake(native, 0) : CGPointMake(0, native);
+  _scrollView.contentOffset = _horizontal ? CGPointMake([self mirroredOffsetX:native], 0) : CGPointMake(0, native);
 }
 
 - (void)layoutSubviews
 {
   [super layoutSubviews];
-  _scrollView.frame = self.bounds;
+  if ([self rtl] && _scrollView.bounds.size.width != self.bounds.size.width) {
+    // The physical offset depends on the viewport width; the logical one stays.
+    const CGFloat keep = [self mainOffset];
+    _scrollView.frame = self.bounds;
+    [self setMainOffset:keep];
+  } else {
+    _scrollView.frame = self.bounds;
+  }
   [self applyContentSize];
   if (_pendingOffset != nil) {
     NSArray<NSNumber *> *pending = _pendingOffset;
@@ -239,7 +279,11 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 {
   CGSize size = _horizontal ? CGSizeMake(_contentSize, 1) : CGSizeMake(1, _contentSize);
   if (!CGSizeEqualToSize(_scrollView.contentSize, size)) {
+    const CGFloat keep = [self rtl] ? [self mainOffset] : 0;
     _scrollView.contentSize = size;
+    if ([self rtl]) {
+      [self setMainOffset:keep];
+    }
   }
 }
 
@@ -378,11 +422,11 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     return;
   }
   const CGFloat inset = [self mainInset];
-  const CGFloat targetCore = (_horizontal ? targetContentOffset->x : targetContentOffset->y) + inset;
+  const CGFloat targetCore = (_horizontal ? [self mirroredOffsetX:targetContentOffset->x] : targetContentOffset->y) + inset;
   const double projected = [self reportedForCore:targetCore];
   const CGFloat vp = [self mainViewport];
   const CGFloat visibleVp = [self mainVisibleViewport];
-  const CGFloat velocityMain = _horizontal ? velocity.x : velocity.y;
+  const CGFloat velocityMain = _horizontal ? ([self rtl] ? -velocity.x : velocity.x) : velocity.y;
   const double maxCore = MAX(0, _contentSize - vp);
 
   if (itemsMode) {
@@ -395,7 +439,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
       if (row.hidden || row.alpha == 0) {
         continue;
       }
-      const CGFloat start = _horizontal ? row.frame.origin.x : row.frame.origin.y;
+      const CGFloat start = _horizontal ? [self contentX:CGRectGetMaxX(row.frame)] - ([self rtl] ? 0 : row.frame.size.width) : row.frame.origin.y;
       const CGFloat size = _horizontal ? row.frame.size.width : row.frame.size.height;
       CGFloat aligned = start;
       if (_snapToAlignment == 1) {
@@ -428,7 +472,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     }
     const CGFloat native = chosen - inset;
     if (_horizontal) {
-      targetContentOffset->x = native;
+      targetContentOffset->x = [self mirroredOffsetX:native];
     } else {
       targetContentOffset->y = native;
     }
@@ -472,7 +516,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
   const CGFloat native = [self coreForReported:chosen] - inset;
   if (_horizontal) {
-    targetContentOffset->x = native;
+    targetContentOffset->x = [self mirroredOffsetX:native];
   } else {
     targetContentOffset->y = native;
   }
@@ -532,7 +576,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     return;
   }
   _animateSeq = value[1].integerValue;
-  CGPoint target = _horizontal ? CGPointMake(value[0].doubleValue, 0) : CGPointMake(0, value[0].doubleValue);
+  CGPoint target = _horizontal ? CGPointMake([self mirroredOffsetX:value[0].doubleValue], 0) : CGPointMake(0, value[0].doubleValue);
   [_scrollView setContentOffset:target animated:YES];
 }
 
@@ -688,7 +732,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     // Layer position and bounds, not `frame`: a sticky row's transform must not look like a stale placement.
     const CGSize bounds = row.layer.bounds.size;
     const CGPoint center = row.layer.position;
-    const CGFloat start = (_horizontal ? center.x : center.y) - (_horizontal ? bounds.width : bounds.height) * 0.5;
+    const CGFloat start = _horizontal ? [self contentX:center.x + ([self rtl] ? 1 : -1) * bounds.width * 0.5] : center.y - bounds.height * 0.5;
     const CGFloat size = _horizontal ? bounds.width : bounds.height;
     if (fabs(start - check[0].doubleValue) > 2) {
       _posMismatch++;
@@ -746,7 +790,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   CGFloat shift = y - _stickyFlow;
   // A pinned row sits at the viewport edge, over rows created after it: subview order would draw them over it.
   view.layer.zPosition = 1;
-  view.transform = _horizontal ? CGAffineTransformMakeTranslation(shift, 0) : CGAffineTransformMakeTranslation(0, shift);
+  view.transform = _horizontal ? CGAffineTransformMakeTranslation([self rtl] ? -shift : shift, 0) : CGAffineTransformMakeTranslation(0, shift);
 }
 
 - (UIView *)rowWithReactTag:(NSInteger)tag
@@ -838,6 +882,13 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   // The app sees the native content offset, which includes the content inset (RN ScrollView semantics).
   double offset = [self reportedOffset] - [self mainInset];
   CGSize viewport = _scrollView.bounds.size;
+  if ([self rtl]) {
+    if (viewport.width <= 0) {
+      return; // no viewport yet: the offset from the content's left edge is not known
+    }
+    // Right-to-left, as a horizontal ScrollView reports it: from the content's left edge.
+    offset = MAX(0, _contentSize - viewport.width - offset);
+  }
   block(@{
     @"contentOffset" : @{@"x" : @(_horizontal ? offset : 0), @"y" : @(_horizontal ? 0 : offset)},
     @"contentSize" : @{@"width" : @(_horizontal ? _contentSize : viewport.width), @"height" : @(_horizontal ? viewport.height : _contentSize)},
@@ -1004,9 +1055,9 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 {
   _reorderActive = YES;
   _dragView = view;
-  _dragStartContent = _horizontal ? point.x : point.y;
+  _dragStartContent = _horizontal ? [self contentX:point.x] : point.y;
   _dragStartCross = _horizontal ? point.y : point.x;
-  _dragCenter = _horizontal ? CGRectGetMidX(view.frame) : CGRectGetMidY(view.frame);
+  _dragCenter = _horizontal ? [self contentX:CGRectGetMidX(view.frame)] : CGRectGetMidY(view.frame);
   _dragCenterCross = _horizontal ? CGRectGetMidY(view.frame) : CGRectGetMidX(view.frame);
   _dragFinger = _dragStartContent;
   _dragFingerCross = _dragStartCross;
@@ -1028,7 +1079,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 
 - (void)moveReorderToPoint:(CGPoint)point
 {
-  _dragFinger = _horizontal ? point.x : point.y;
+  _dragFinger = _horizontal ? [self contentX:point.x] : point.y;
   _dragFingerCross = _horizontal ? point.y : point.x;
   [self applyDragTransform];
   if (_dragGroup != 0) {
@@ -1045,7 +1096,10 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
   // `center` is the layout position: `frame` already carries the transform this sets.
   const CGPoint at = _dragView.center;
-  const CGFloat main = _dragCenter + (_dragFinger - _dragStartContent) - (_horizontal ? at.x : at.y);
+  CGFloat main = _dragCenter + (_dragFinger - _dragStartContent) - (_horizontal ? [self contentX:at.x] : at.y);
+  if ([self rtl]) {
+    main = -main;
+  }
   CGFloat cross = 0;
   if (_dragFree) {
     cross = _dragCenterCross + (_dragFingerCross - _dragStartCross) - (_horizontal ? at.y : at.x);
@@ -1065,7 +1119,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 - (void)updateAutoScroll:(CGPoint)point
 {
   CGFloat viewport = [self mainViewport];
-  CGFloat position = (_horizontal ? point.x : point.y) - [self mainOffset];
+  CGFloat position = (_horizontal ? [self contentX:point.x] : point.y) - [self mainOffset];
   CGFloat edge = viewport * 0.15;
   if (position < edge) {
     _autoScroll = -((edge - position) / edge) * 18.0;
@@ -1209,8 +1263,9 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   _foreignGrab = grab;
   _foreignSize = size;
   [self publishForeign:1];
-  const CGFloat local = _horizontal ? [self convertPoint:point fromView:nil].x : [self convertPoint:point fromView:nil].y;
   const CGFloat viewport = [self mainViewport];
+  const CGPoint inView = [self convertPoint:point fromView:nil];
+  const CGFloat local = _horizontal ? ([self rtl] ? viewport - inView.x : inView.x) : inView.y;
   const CGFloat edge = viewport * 0.15;
   _foreignScroll = local < edge ? -((edge - local) / edge) * 18.0 : (local > viewport - edge ? ((local - (viewport - edge)) / edge) * 18.0 : 0);
   if (_foreignScroll != 0 && _foreignLink == nil) {
@@ -1239,7 +1294,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   const CGPoint local = [_scrollView convertPoint:_foreignWindowPoint fromView:nil];
   const CGFloat main = _horizontal ? _foreignSize.width : _foreignSize.height;
   const CGFloat cross = _horizontal ? _foreignSize.height : _foreignSize.width;
-  const CGFloat rowMain = (_horizontal ? local.x - _foreignGrab.x : local.y - _foreignGrab.y) + main / 2;
+  const CGFloat rowMain = _horizontal ? [self contentX:local.x - _foreignGrab.x + main / 2] : local.y - _foreignGrab.y + main / 2;
   const CGFloat rowCross = (_horizontal ? local.y - _foreignGrab.y : local.x - _foreignGrab.x) + cross / 2;
   sPublishers.publishForeign((int)self.reactTag.integerValue, op, _foreignSource, main, rowMain, rowCross);
 }
@@ -1270,7 +1325,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   CGFloat delta = (direction == UIAccessibilityScrollDirectionDown || direction == UIAccessibilityScrollDirectionRight) ? step : -step;
   CGFloat max = MAX(0, _contentSize - [self mainViewport]);
   CGFloat target = MIN(MAX([self mainOffset] + delta, 0), max);
-  [_scrollView setContentOffset:_horizontal ? CGPointMake(target, 0) : CGPointMake(0, target) animated:YES];
+  [_scrollView setContentOffset:_horizontal ? CGPointMake([self mirroredOffsetX:target], 0) : CGPointMake(0, target) animated:YES];
   return YES;
 }
 

@@ -32,6 +32,8 @@ RCT_EXTERN void RCTLoomListSetPublishers(RCTLoomListPublishers publishers);
 @interface RCTLoomListView : RCTView
 
 @property (nonatomic, assign) BOOL horizontal;
+/** The list's resolved layout direction is right-to-left. */
+@property (nonatomic, assign) BOOL loomRtl;
 @property (nonatomic, assign) BOOL scrollEnabled;
 @property (nonatomic, assign) BOOL showsIndicator;
 @property (nonatomic, assign) BOOL bounces;

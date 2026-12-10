@@ -260,7 +260,33 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
 
   // ---- Offsets
 
-  private fun scrollPos(): Int = if (horizontal) scrollX else scrollY
+  // Right-to-left (the list's resolved direction): the core places a horizontal list's rows from the right edge. The
+  // list works in logical positions (0 = the first row's edge); the view scrolls in physical ones.
+  private val rtl: Boolean
+    get() = horizontal && layoutDirection == View.LAYOUT_DIRECTION_RTL
+
+  private fun scrollPos(): Int = if (horizontal) (if (rtl) maxScroll() - scrollX else scrollX) else scrollY
+
+  /** A touch's main-axis position in the viewport, logical. */
+  private fun mainOf(event: MotionEvent): Float = if (horizontal) (if (rtl) width - event.x else event.x) else event.y
+
+  /** A row's logical start in the content. */
+  private fun startOf(view: View): Int = if (horizontal) (if (rtl) contentPx() - view.right else view.left) else view.top
+
+  private var appliedRtl = false
+
+  override fun onRtlPropertiesChanged(layoutDirection: Int) {
+    super.onRtlPropertiesChanged(layoutDirection)
+    if (horizontal && rtl != appliedRtl) {
+      // The same logical position, now counted from the other edge.
+      scrollTo(maxScroll() - scrollX, 0)
+    }
+    appliedRtl = rtl
+  }
+
+  private fun setMainTranslation(view: View, value: Float) {
+    if (horizontal) view.translationX = if (rtl) -value else value else view.translationY = value
+  }
 
   private fun viewportPx(): Int = if (horizontal) width else height
 
@@ -271,7 +297,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private fun maxScroll(): Int = max(0, contentPx() - viewportPx())
 
   private fun setScroll(pos: Int) {
-    if (horizontal) scrollTo(pos, 0) else scrollTo(0, pos)
+    if (horizontal) scrollTo(if (rtl) maxScroll() - pos else pos, 0) else scrollTo(0, pos)
   }
 
   /** Moves by `delta` px, within the bounds. Returns the part that was not applied. */
@@ -321,7 +347,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     val reactContext = context as? ReactContext ?: return
     val dispatcher = UIManagerHelper.getEventDispatcher(reactContext) ?: return
     val surfaceId = UIManagerHelper.getSurfaceId(reactContext)
-    val offsetPx = (reported() * density).toFloat()
+    val offsetPx = (reported() * density).toFloat().let { if (rtl) max(0f, contentPx() - width - it) else it }
     val v = lastVelocity
     dispatcher.dispatchEvent(
         ScrollEvent.obtain(
@@ -344,7 +370,9 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   // ---- Host props (set in a mount batch, before the rows are laid out; both are drawn together)
 
   fun setContentDip(value: Float) {
+    val keep = if (rtl) scrollPos() else -1
     contentDip = value
+    if (keep >= 0) setScroll(keep.coerceIn(0, maxScroll()))
     boundsChanged = true
     invalidate()
   }
@@ -421,7 +449,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       for (i in 0 until childCount) {
         val child = getChildAt(i)
         if (child.visibility != View.VISIBLE) continue
-        val start = if (horizontal) child.left else child.top
+        val start = startOf(child)
         val size = if (horizontal) child.width else child.height
         val aligned =
             when (snapToAlignment) {
@@ -651,7 +679,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       y = min(y, stickyNext - stickySize)
     }
     val shift = y - stickyFlow
-    if (horizontal) view.translationX = shift else view.translationY = shift
+    setMainTranslation(view, shift)
   }
 
   // ---- Touch
@@ -666,18 +694,18 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
         longPressSent = false
         removeCallbacks(longPress)
         postDelayed(longPress, if (reorderable) min(ViewConfiguration.getLongPressTimeout(), 350).toLong() else ViewConfiguration.getLongPressTimeout().toLong())
-        startTouch = if (horizontal) event.x else event.y
+        startTouch = mainOf(event)
         startCross = if (horizontal) event.y else event.x
       }
       MotionEvent.ACTION_MOVE -> {
         // A held finger drifts: a long press survives twice the slop, on either axis.
-        val moved = max(abs((if (horizontal) event.x else event.y) - startTouch), abs((if (horizontal) event.y else event.x) - startCross))
+        val moved = max(abs(mainOf(event) - startTouch), abs((if (horizontal) event.y else event.x) - startCross))
         if (moved > (if (reorderable) 2 * touchSlop else touchSlop)) removeCallbacks(longPress)
       }
       MotionEvent.ACTION_UP -> {
         touchHeld = false
         removeCallbacks(longPress)
-        val moved = abs((if (horizontal) event.x else event.y) - startTouch)
+        val moved = abs(mainOf(event) - startTouch)
         if (!dragging && !longPressSent && moved <= touchSlop && dragView == null) {
           // A tap: the row's Pressable handles it through React Native's touch dispatch; the list only dismisses the
           // keyboard (keyboardShouldPersistTaps).
@@ -719,7 +747,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     if (!scrollEnabled) return false
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        lastTouch = if (horizontal) event.x else event.y
+        lastTouch = mainOf(event)
         lastCross = if (horizontal) event.y else event.x
         if (flinging) {
           stopFling()
@@ -731,14 +759,14 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
         startNestedScroll(if (horizontal) ViewCompat.SCROLL_AXIS_HORIZONTAL else ViewCompat.SCROLL_AXIS_VERTICAL)
       }
       MotionEvent.ACTION_MOVE -> {
-        val main = abs((if (horizontal) event.x else event.y) - lastTouch)
+        val main = abs(mainOf(event) - lastTouch)
         val cross = abs((if (horizontal) event.y else event.x) - lastCross)
         if (main > (if (reorderable) 2 * touchSlop else touchSlop) && main > cross) {
           // Direction lock: mostly along the list's axis is ours.
           dragging = true
           // The drag starts here, before onTouchEvent sees a move: keyboardDismissMode has to fire from this path.
           dismissKeyboardForDrag()
-          lastTouch = if (horizontal) event.x else event.y
+          lastTouch = mainOf(event)
           parent?.requestDisallowInterceptTouchEvent(true)
           nativeGestureStarted(event)
           emitScroll(ScrollEventType.BEGIN_DRAG)
@@ -755,11 +783,11 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     tracker.addMovement(event)
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        lastTouch = if (horizontal) event.x else event.y
+        lastTouch = mainOf(event)
         return true
       }
       MotionEvent.ACTION_MOVE -> {
-        val position = if (horizontal) event.x else event.y
+        val position = mainOf(event)
         if (liftPending) {
           lastTouch = position
           return true
@@ -776,11 +804,11 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
           emitScroll(ScrollEventType.BEGIN_DRAG)
         }
         if (dispatchNestedPreScroll(
-            if (horizontal) delta else 0, if (horizontal) 0 else delta, nestedConsumed, nestedOffset)) {
-          delta -= if (horizontal) nestedConsumed[0] else nestedConsumed[1]
+            if (horizontal) (if (rtl) -delta else delta) else 0, if (horizontal) 0 else delta, nestedConsumed, nestedOffset)) {
+          delta -= if (horizontal) (if (rtl) -nestedConsumed[0] else nestedConsumed[0]) else nestedConsumed[1]
         }
         tracker.computeCurrentVelocity(1000)
-        dragVelocity = -(if (horizontal) tracker.xVelocity else tracker.yVelocity)
+        dragVelocity = (if (horizontal) (if (rtl) tracker.xVelocity else -tracker.xVelocity) else -tracker.yVelocity)
         lastVelocity = dragVelocity.coerceIn(-maxFling, maxFling)
         val unapplied = scrollByInternal(delta)
         if (unapplied != 0 && bounces) {
@@ -797,7 +825,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
           return true
         }
         tracker.computeCurrentVelocity(1000, maxFling)
-        val velocity = -(if (horizontal) tracker.xVelocity else tracker.yVelocity)
+        val velocity = (if (horizontal) (if (rtl) tracker.xVelocity else -tracker.xVelocity) else -tracker.yVelocity)
         val wasDragging = dragging
         dragging = false
         recycleTracker()
@@ -983,9 +1011,9 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     dragTouchStartCross = if (horizontal) pressY else pressX
     dragOriginCross = (if (horizontal) view.top else view.left).toFloat()
     dragFingerCross = dragTouchStartCross
-    dragStartTranslation = if (horizontal) view.translationX else view.translationY
-    dragTouchStart = if (horizontal) pressX else pressY
-    dragOrigin = (if (horizontal) view.left else view.top).toFloat()
+    dragStartTranslation = if (horizontal) (if (rtl) -view.translationX else view.translationX) else view.translationY
+    dragTouchStart = if (horizontal) (if (rtl) contentPx() - pressX else pressX) else pressY
+    dragOrigin = startOf(view).toFloat()
     dragFinger = dragTouchStart
     postOnAnimation(dragFrameStep)
     view.addOnLayoutChangeListener(dragLayoutListener)
@@ -998,9 +1026,9 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private fun applyDragTranslation() {
     val view = dragView ?: return
     if (hover != null) return
-    val start = (if (horizontal) view.left else view.top).toFloat()
+    val start = startOf(view).toFloat()
     val translation = dragOrigin + (dragFinger - dragTouchStart) - start
-    if (horizontal) view.translationX = translation else view.translationY = translation
+    setMainTranslation(view, translation)
     if (freeDrag) {
       val crossStart = (if (horizontal) view.top else view.left).toFloat()
       val cross = dragOriginCross + (dragFingerCross - dragTouchStartCross) - crossStart
@@ -1228,7 +1256,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     publishForeign(1)
     val at = IntArray(2)
     getLocationOnScreen(at)
-    val local = (if (horizontal) rawX - at[0] else rawY - at[1])
+    val local = if (horizontal) (if (rtl) width - (rawX - at[0]) else rawX - at[0]) else rawY - at[1]
     val edge = viewportPx() * 0.15f
     foreignScroll = when {
       local < edge -> -(edge - local) / edge * 18f * density
@@ -1254,7 +1282,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     val rowTop = foreignRawY - at[1] - foreignGrabY
     val main = if (horizontal) foreignWidth else foreignHeight
     val cross = if (horizontal) foreignHeight else foreignWidth
-    val center = (if (horizontal) rowLeft else rowTop) + scrollPos() + main / 2f
+    val center = (if (horizontal) (if (rtl) width - rowLeft - main else rowLeft) else rowTop) + scrollPos() + main / 2f
     val crossCenter = (if (horizontal) rowTop else rowLeft) + cross / 2f
     LoomListNative.publishForeign(id, op, foreignSource, main / density.toDouble(), center / density.toDouble(), crossCenter / density.toDouble())
   }
@@ -1347,6 +1375,10 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
 
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
     super.onSizeChanged(w, h, oldw, oldh)
+    if (rtl && w != oldw) {
+      val logical = max(0, contentPx() - oldw) - scrollX
+      setScroll(logical.coerceIn(0, maxScroll()))
+    }
     // The viewport changed: the core plans again around the same anchor (once it owns the position).
     publishScroll(0.0)
     publishBudget()
@@ -1452,11 +1484,11 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     }
     val before = scrollPos()
     scrollByInternal(delta)
-    consumed[if (horizontal) 0 else 1] += scrollPos() - before
+    consumed[if (horizontal) 0 else 1] += if (rtl) before - scrollPos() else scrollPos() - before
   }
 
   override fun onNestedPreScroll(target: View, dx: Int, dy: Int, consumed: IntArray, type: Int) {
-    consumeNested(if (horizontal) dx else dy, consumed)
+    consumeNested(if (horizontal) (if (rtl) -dx else dx) else dy, consumed)
   }
 
   override fun onNestedScroll(
@@ -1468,7 +1500,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       type: Int,
       consumed: IntArray,
   ) {
-    consumeNested(if (horizontal) dxUnconsumed else dyUnconsumed, consumed)
+    consumeNested(if (horizontal) (if (rtl) -dxUnconsumed else dxUnconsumed) else dyUnconsumed, consumed)
   }
 
   override fun onNestedScroll(

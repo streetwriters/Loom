@@ -183,6 +183,8 @@ struct Config {
   float padStart{0};
   float padEnd{0};
   float padCrossStart{0};
+  /** The x-axis start padding under right-to-left (`padStart` or `padCrossStart` are left-to-right). */
+  float padStartRtl{0};
   float padCrossEnd{0};
   float estimated{64};
   bool alignAtEnd{false};

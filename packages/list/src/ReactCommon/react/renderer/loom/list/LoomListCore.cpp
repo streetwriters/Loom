@@ -512,7 +512,7 @@ void ListCore::replaceAll(const std::vector<RowInfo>& rows) {
     if (cfg_.alignAtEnd) {
       jumpToEnd();
     } else {
-      jumpToIndex(0, Align::Start, 0);
+      jumpToIndex(0, Align::Start, cfg_.padStart); // the list's start: its leading padding shows
     }
   }
 }
@@ -1468,7 +1468,7 @@ Frame ListCore::plan(const PlanInput& input) {
     if (cfg_.alignAtEnd) {
       jumpToEnd();
     } else {
-      jumpToIndex(0, Align::Start, 0);
+      jumpToIndex(0, Align::Start, cfg_.padStart); // the list's start: its leading padding shows
     }
   }
   // `maintainScrollAtEnd`: rows appended at the end while the view was within the threshold of it are followed, as a

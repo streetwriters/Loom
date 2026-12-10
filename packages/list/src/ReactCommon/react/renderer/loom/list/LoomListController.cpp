@@ -219,6 +219,12 @@ void ListController::rememberAverage() {
   gRemembered[listId_] = std::max(1.0f, measured);
 }
 
+namespace {
+bool horizontal(const std::vector<double>& w) {
+  return w.size() > 13 && w[13] != 0;
+}
+} // namespace
+
 Config ListController::makeConfig(const std::vector<double>& w) const {
   const auto word = [&](size_t i, double fallback) { return i < w.size() ? w[i] : fallback; };
   Config cfg;
@@ -231,6 +237,7 @@ Config ListController::makeConfig(const std::vector<double>& w) const {
   cfg.padEnd = static_cast<float>(word(5, 0));
   cfg.padCrossStart = static_cast<float>(word(6, 0));
   cfg.padCrossEnd = static_cast<float>(word(7, 0));
+  cfg.padStartRtl = static_cast<float>(word(30, word(horizontal(w) ? 5 : 7, 0)));
   cfg.estimated = static_cast<float>(word(8, 64));
   cfg.alignAtEnd = word(9, 0) != 0;
   cfg.startThreshold = static_cast<float>(word(11, 1));
@@ -243,7 +250,8 @@ Config ListController::makeConfig(const std::vector<double>& w) const {
 
 // The words (LoomList.js `configWords`): 0-12 layout, 13 horizontal, 14 reserved, 15 lead binds per step,
 // 16 reorderable, 17 reorder scope, 18 sticky headers, 19 list id, 20 maintain threshold, 21 hold, 22 test hooks,
-// 23-25 row transition, 26-27 viewability mode and threshold.
+// 23-25 row transition, 26-27 viewability mode and threshold, 28-29 reorder group and instance, 30 the x-axis start
+// padding under right-to-left.
 void ListController::configure(const std::vector<double>& words) {
   config_ = makeConfig(words);
   horizontal_ = words.size() > 13 && words[13] != 0;
@@ -583,9 +591,9 @@ void ListController::command(const std::vector<double>& w) {
     case 5: // scrollToStart(animated)
       if (n > 0) {
         if (w[1] != 0) {
-          beginAnimatedScroll(0, Align::Start, 0, false, 0);
+          beginAnimatedScroll(0, Align::Start, core_.config().padStart, false, 0);
         } else {
-          core_.jumpToIndex(0, Align::Start, 0);
+          core_.jumpToIndex(0, Align::Start, core_.config().padStart);
         }
       }
       break;
@@ -942,11 +950,17 @@ void ListController::applyPlacement(loom::NodeTree& renderer, Cell& cell, const 
     transition.set(kTransition, LoomValue());
     cell.transitionId = -1;
   }
+  // Right-to-left (the list's resolved direction): a horizontal list places its rows from the content's right edge
+  // (`left` counted from it, as the scroll content is laid out), a vertical grid anchors its columns at the right.
+  const bool rtl = renderer.isRtl(tag_);
   const LoomPropKey startKey = horizontal_ ? LoomKey::Left : LoomKey::Top;
-  // A vertical grid anchors its columns at the right edge when the list's resolved direction is right-to-left.
-  const bool rtl = !horizontal_ && renderer.isRtl(tag_);
   const LoomPropKey crossKey = horizontal_ ? LoomKey::Top : rtl ? LoomKey::Right : LoomKey::Left;
-  const double cross = rtl ? placement.cross - config_.padCrossStart + config_.padCrossEnd : placement.cross;
+  // Under right-to-left the x-axis start padding is the right one.
+  const double xShift = rtl ? config_.padStartRtl - (horizontal_ ? config_.padStart : config_.padCrossStart) : 0;
+  const double start = !horizontal_ ? placement.start
+      : rtl ? rtlContent_ - (placement.start + xShift) - placement.size
+            : placement.start;
+  const double cross = horizontal_ ? placement.cross : placement.cross + xShift;
   const LoomPropKey widthKey = horizontal_ ? LoomKey::Height : LoomKey::Width;
   LoomProps patch;
   if (!placed.positioned) {
@@ -955,12 +969,12 @@ void ListController::applyPlacement(loom::NodeTree& renderer, Cell& cell, const 
   if (placed.flex != true) {
     patch.set(LoomKey::Display, "flex");
   }
-  if (placed.start != static_cast<double>(placement.start)) {
-    patch.set(startKey, static_cast<double>(placement.start));
-  }
-  if (placed.rtl != rtl) {
+  if (placed.rtl != rtl && !horizontal_) {
     patch.set(rtl ? LoomKey::Left : LoomKey::Right, LoomValue());
     placed.cross.reset();
+  }
+  if (placed.start != start) {
+    patch.set(startKey, start);
   }
   if (placed.cross != cross) {
     patch.set(crossKey, cross);
@@ -974,7 +988,7 @@ void ListController::applyPlacement(loom::NodeTree& renderer, Cell& cell, const 
   if (!patch.empty()) {
     renderer.updateProps(cell.tag, patch);
   }
-  placed = {true, true, placement.start, cross, placement.width, rtl};
+  placed = {true, true, start, cross, placement.width, rtl};
   cell.start = placement.start;
   cell.size = placement.size;
   cell.shown = true;
@@ -1048,6 +1062,17 @@ void ListController::hideLingering(loom::NodeTree& renderer, bool all) {
 }
 
 void ListController::applyFrame(loom::NodeTree& renderer, const Frame& frame) {
+  if (horizontal_ && renderer.isRtl(tag_) && frame.contentSize != rtlContent_) {
+    // Rows sit at their distance from the content's right edge: a new content length moves every placed row.
+    rtlContent_ = frame.contentSize;
+    for (auto& cell : cells_) {
+      if (cell.live && cell.shown && cell.placed.start.has_value()) {
+        if (const Placement* placement = core_.attachedPlacement(cell.key)) {
+          applyPlacement(renderer, cell, *placement);
+        }
+      }
+    }
+  }
   // The cell of a row dragged out to another list stays with it: the host holds that view for the drag, and the row
   // takes it back if it returns. It is freed once the drag settles without the row in this list.
   const auto& drag = core_.dragState();

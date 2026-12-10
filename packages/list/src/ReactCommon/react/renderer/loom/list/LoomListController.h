@@ -265,6 +265,8 @@ class ListController {
   ListCore core_;
   Config config_;
   bool horizontal_{false};
+  /** Content length the rows of a right-to-left horizontal list are placed against. */
+  double rtlContent_{0};
   bool reorderable_{false};
   uint32_t listId_{0};
   bool hold_{false};

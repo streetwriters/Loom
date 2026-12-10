@@ -187,6 +187,12 @@ using LoomListViewComponentDescriptor = ConcreteComponentDescriptor<LoomListView
   [super updateProps:props oldProps:oldProps];
 }
 
+- (void)updateLayoutMetrics:(const LayoutMetrics &)layoutMetrics oldLayoutMetrics:(const LayoutMetrics &)oldLayoutMetrics
+{
+  [super updateLayoutMetrics:layoutMetrics oldLayoutMetrics:oldLayoutMetrics];
+  _host.loomRtl = layoutMetrics.layoutDirection == LayoutDirection::RightToLeft;
+}
+
 - (void)layoutSubviews
 {
   [super layoutSubviews];
