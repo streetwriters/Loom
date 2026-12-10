@@ -64,6 +64,7 @@ jest.mock('react-native/Libraries/Components/TextInput/TextInputState', () => ({
 jest.mock('react-native', () => {
   const jsx = require('react/jsx-runtime').jsx;
   return {
+    I18nManager: {isRTL: false},
     View: props => jsx('RCTView', props),
     Text: props => jsx('RCTText', props),
     // What RN's Image renders: its native view with the source in an array and the source's size before the style.
