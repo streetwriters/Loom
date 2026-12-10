@@ -1411,6 +1411,7 @@ void ListController::step(LoomRenderer& renderer) {
     host_->offset.store(pendingOffset_.offset, std::memory_order_relaxed);
   }
 
+  const bool offsetCommanded = pendingOffset_.set && !pendingOffset_.animated;
   applyFrame(renderer, frame);
   rememberAverage();
   publishHostProps(renderer, frame);
@@ -1438,7 +1439,7 @@ void ListController::step(LoomRenderer& renderer) {
   // More to do without JS: lead rows left for the next step (the budget), rows a released cell can take now, or a
   // layout that needed this commit first.
   const bool canProgress = corrected || layoutRetry_ || (frame.pendingRows > 0 && (leadBinds_ >= leadBudget_ || releasedRows_)) ||
-      !changed_.empty() || (animated_.active && animated_.preJumped);
+      !changed_.empty() || (animated_.active && animated_.preJumped) || offsetCommanded;
   if (canProgress && host_->wake) {
     dirty_ = true;
     host_->wake();

@@ -37,6 +37,12 @@ export function RtlHorizontalScreen() {
       loom.current?.scrollToOffset({offset: 160, animated: false});
       await settle(900);
       snap('scrollToOffset160');
+      loom.current?.scrollToOffset({offset: 170, animated: false});
+      await settle(900);
+      snap('scrollToOffset170');
+      loom.current?.scrollToOffset({offset: 330, animated: true});
+      await settle(1500);
+      snap('animated330');
       flat.current?.scrollToIndex({index: 10, animated: false});
       loom.current?.scrollToIndex({index: 10, animated: false});
       await settle(900);
