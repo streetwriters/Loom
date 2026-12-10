@@ -72,7 +72,8 @@ gradle.ext.loomReactNativeDir = loomReactNativeDir
 //   loom.js                main | background  where JavaScript runs, decided at app startup (default: background)
 //                                             Only the app's `loom_js_on_main` resource changes (below); the
 //                                             prebuilt or source-built Loom library is the same for both.
-//   loom.compileFromSource true | false    build Loom from source instead of the prebuilt (default: false)
+//   loom.compileFromSource true | false    build Loom from source instead of the prebuilt (default: the prebuilt when one is
+//                                          published, source for a linked Loom or an unpublished version)
 //   loom.releaseProfiling  true | false    release builds with DevTools and tracing kept   (default: false)
 def loomProp = { String name -> def v = settings.providers.gradleProperty(name).orNull; v == null ? null : v.trim() }
 def loomBool = { String name, boolean dflt ->
@@ -95,6 +96,38 @@ def loomDiagnostics = loomBool("loom.profile", false) || loomBool("loom.cppTests
 
 // A prebuilt exists for exactly one configuration per flavor: renderer on (it serves both JavaScript-thread modes).
 def loomFromSource = loomCompileFromSource || loomDiagnostics
+
+// Without an explicit loom.compileFromSource, the app takes the prebuilt only when there is one to take: a Loom linked
+// into the app (`file:`, a workspace) has no published prebuilt, and a version that was not published yet would make
+// Gradle search every other repository and fail late. Both build from source instead.
+def loomLinked = !loomBin.canonicalPath.contains(File.separator + "node_modules" + File.separator)
+def loomRepoOverride = System.getenv("LOOM_MAVEN_REPOSITORY")
+def loomRepo = loomRepoOverride ?: "https://repo1.maven.org/maven2"
+if (!loomFromSource && loomRendererOn && loomProp("loom.compileFromSource") == null) {
+  def stamp = new groovy.json.JsonSlurper().parse(new File(loomReactNativeDir, ".loom-stamp.json"))
+  def pom = "${loomRepo}/io/github/ammarahm-ed/react-android/${stamp.loomVersion}/react-android-${stamp.loomVersion}.pom"
+  def published = { ->
+    try {
+      if (pom.startsWith("file:")) return new File(new URI(pom)).exists()
+      def connection = (HttpURLConnection) new URL(pom).openConnection()
+      connection.requestMethod = "HEAD"
+      connection.connectTimeout = 5000
+      connection.readTimeout = 5000
+      return connection.responseCode != 404
+    } catch (IOException ignored) {
+      return true // offline: Gradle may still find it in its cache
+    }
+  }
+  if (loomLinked) {
+    loomFromSource = true
+    logger.lifecycle("Loom: react-native-loom is linked into this app, so Loom builds from source " +
+        "(set loom.compileFromSource=false to use a prebuilt).")
+  } else if (!published()) {
+    loomFromSource = true
+    logger.lifecycle("Loom: no prebuilt ${stamp.loomVersion} at ${loomRepo}, so Loom builds from source " +
+        "(set loom.compileFromSource=false to require the prebuilt).")
+  }
+}
 
 // Native libraries (Reanimated, Worklets, gesture-handler, screens, svg, ...) compile against
 // React Native's C++ headers, and find them through this conventional root-project property, or
@@ -132,8 +165,6 @@ if (!loomFromSource && !loomRendererOn) {
     def n = cfg.name.toLowerCase()
     (loomReleaseProfiling && n.contains("release") && !n.contains("debug")) ? loomArtifact + "-profiling" : loomArtifact
   }
-  def loomRepoOverride = System.getenv("LOOM_MAVEN_REPOSITORY")
-  def loomRepo = loomRepoOverride ?: "https://repo1.maven.org/maven2"
   logger.lifecycle("Loom: using prebuilt io.github.ammarahm-ed:${loomArtifact}:${loomVersion}.")
   if (loomRepoOverride) {
     // Said out loud: a value left in a shell profile silently changes which binaries an app ships.
@@ -143,9 +174,10 @@ if (!loomFromSource && !loomRendererOn) {
   // including FAIL_ON_PROJECT_REPOS (the default of new templates), where a project repository fails
   // the build.
   settings.dependencyResolutionManagement.repositories {
-    maven {
-      url = uri(loomRepo)
-      content { includeGroup("io.github.ammarahm-ed") }
+    // Exclusive: Loom's group is asked of this repository alone, never of JitPack or another repository.
+    exclusiveContent {
+      forRepository { maven { url = uri(loomRepo) } }
+      filter { includeGroup("io.github.ammarahm-ed") }
     }
   }
   gradle.allprojects { p ->
@@ -154,9 +186,9 @@ if (!loomFromSource && !loomRendererOn) {
     def mode = settings.dependencyResolutionManagement.repositoriesMode.getOrNull()?.toString()
     if (mode != "FAIL_ON_PROJECT_REPOS" && mode != "PREFER_SETTINGS") {
       p.repositories {
-        maven {
-          url = uri(loomRepo)
-          content { includeGroup("io.github.ammarahm-ed") }
+        exclusiveContent {
+          forRepository { maven { url = uri(loomRepo) } }
+          filter { includeGroup("io.github.ammarahm-ed") }
         }
       }
     }
