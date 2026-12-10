@@ -292,8 +292,9 @@ function androidManifest(text, settings) {
 }
 
 function infoPlist(text, settings) {
-  const dict = ['<key>Loom</key>', '<dict>', ...Object.entries(settings).map(([k, v]) => `\t<key>${k}</key>\n\t<${v}/>`), '</dict>'];
-  const manual = `In Info.plist, add:\n  ${dict.join('\n  ')}`;
+  const entries = Object.entries(settings).map(([k, v]) => `\t\t<key>${k}</key>\n\t\t<${v}/>\n`).join('');
+  const block = `\t<key>Loom</key>\n\t<dict>\n${entries}\t</dict>\n`;
+  const manual = `In Info.plist, add:\n${block}`;
   if (/<key>Loom<\/key>/.test(text)) {
     let out = text;
     const m = /<key>Loom<\/key>\s*<dict>([\s\S]*?)<\/dict>/.exec(out);
@@ -309,7 +310,6 @@ function infoPlist(text, settings) {
   }
   const close = text.lastIndexOf('</dict>');
   if (close < 0 || !text.includes('</plist>')) return skipped('no top-level <dict>', manual);
-  const block = `\t${dict.join('\n\t').replace(/\n\t\t</g, '\n\t\t<')}\n`;
   return {...done(), contents: text.slice(0, close) + block + text.slice(close)};
 }
 
