@@ -32,7 +32,7 @@ const {OP_TEXT, sideIndex, writeUpdate, writeOp, hasOps, commit, styleTable, pro
 const {allocateTags, getType, Instance, TextInstance} = require('./LoomTypes');
 const {processColor} = require('./LoomRNContract');
 const {inBoundUpdates} = require('./LoomListHost');
-const {isSignal, isSignalsUsed, observeWith, unobserve, linkTable, releaseTableLink, upgradeExpr, peekBound, BOUND_FAILED} = require('./LoomSignals');
+const {isSignal, promote, isSignalsUsed, observeWith, unobserve, linkTable, releaseTableLink, upgradeExpr, peekBound, BOUND_FAILED} = require('./LoomSignals');
 const Sources = require('./LoomSources');
 const Animated = require('./LoomAnimated');
 const {STYLE_ID_KEY, MAX_STYLES} = require('./LoomStyleIds');
@@ -535,8 +535,26 @@ function flushNativeSets() {
 }
 
 /** True when this path can skip the commit: an opt-in signal, a native table, a value native takes. */
+// A signal that was not asked to be native moves a view's binding to the native lane once this many views are bound
+// to it: one value then reaches them all without a JS commit.
+const PROMOTE_AT = 5;
+
 function useNative(instance, signal, key, isStyle, value) {
-  if (signal.native !== true || typeof signal.signalId !== 'number' || nativeCapabilities() !== true) {
+  if (nativeCapabilities() !== true) {
+    return false;
+  }
+  if (signal.native !== true) {
+    const group = signal.node.jsGroup;
+    if (signal.auto !== true || group === null || group.count < PROMOTE_AT - 1 || listOwned(signal)) {
+      return false;
+    }
+    if (encodeKey(instance, key, isStyle, value) === undefined) {
+      return false;
+    }
+    promote(signal);
+    return true;
+  }
+  if (typeof signal.signalId !== 'number') {
     return false;
   }
   return encodeKey(instance, key, isStyle, value) !== undefined; // many views bind one signal: encoded once
@@ -1485,7 +1503,7 @@ function writeTextAt(container, tag, text) {
 
 /** A signal a table can bind: one of Loom's own, on the JS lane, not owned by a LoomList cell. */
 function tableEligible(signal) {
-  return isSignal(signal) && signal.native !== true && !listOwned(signal);
+  return isSignal(signal) && signal.native !== true && signal.signalId === 0 && !listOwned(signal);
 }
 
 /** The text a signal shows: what a text bound to it starts with. */

@@ -8,56 +8,62 @@
 
 namespace facebook::react {
 
-uint32_t LoomSignalTable::signalOf(Tag tag, LoomPropKey key) const {
+const LoomSignalTable::Ref* LoomSignalTable::refOf(Tag tag, LoomPropKey key) const {
   const auto tags = byTag_.find(tag);
   if (tags == byTag_.end()) {
-    return 0;
+    return nullptr;
   }
-  for (const auto signalId : tags->second) {
-    const auto signal = bySignal_.find(signalId);
-    if (signal == bySignal_.end()) {
-      continue;
+  for (const auto& ref : tags->second) {
+    if (ref.key == key) {
+      return &ref;
     }
-    for (const auto& binding : signal->second) {
-      if (binding.tag == tag && binding.key == key) {
-        return signalId;
+  }
+  return nullptr;
+}
+
+void LoomSignalTable::removeAt(uint32_t signalId, uint32_t index) {
+  const auto signal = bySignal_.find(signalId);
+  if (signal == bySignal_.end()) {
+    return;
+  }
+  auto& bindings = signal->second;
+  const auto last = static_cast<uint32_t>(bindings.size() - 1);
+  if (index != last) {
+    const auto moved = bindings[last];
+    bindings[index] = moved;
+    const auto tags = byTag_.find(moved.tag);
+    if (tags != byTag_.end()) {
+      for (auto& ref : tags->second) {
+        if (ref.signal == signalId && ref.key == moved.key) {
+          ref.index = index;
+          break;
+        }
       }
     }
   }
-  return 0;
+  bindings.pop_back();
+  if (bindings.empty()) {
+    values_.erase(signalId);
+    bySignal_.erase(signal);
+  }
 }
 
 void LoomSignalTable::bind(Tag tag, std::string name, uint32_t signalId) {
   const auto key = LoomPropKeys::idOf(name);
-  if (const auto existing = signalOf(tag, key); existing != 0) {
-    if (existing == signalId) {
+  if (const auto* existing = refOf(tag, key); existing != nullptr) {
+    if (existing->signal == signalId) {
       return; // idempotent
     }
-    auto previous = bySignal_.find(existing);
-    if (previous != bySignal_.end()) {
-      auto& bindings = previous->second;
-      bindings.erase(
-          std::remove_if(
-              bindings.begin(),
-              bindings.end(),
-              [tag, key](const Binding& binding) {
-                return binding.tag == tag && binding.key == key;
-              }),
-          bindings.end());
-      if (bindings.empty()) {
-        values_.erase(existing);
-        bySignal_.erase(previous);
-      }
-    }
-    auto& tags = byTag_[tag];
-    tags.erase(
-        std::remove(tags.begin(), tags.end(), existing), tags.end());
+    const auto previous = *existing;
+    auto& refs = byTag_[tag];
+    refs.erase(
+        std::remove_if(refs.begin(), refs.end(), [&](const Ref& ref) { return ref.signal == previous.signal && ref.key == key; }),
+        refs.end());
+    removeAt(previous.signal, previous.index);
   }
-  bySignal_[signalId].push_back(Binding{tag, key});
-  auto& tags = byTag_[tag];
-  if (std::find(tags.begin(), tags.end(), signalId) == tags.end()) {
-    tags.push_back(signalId);
-  }
+  auto& bindings = bySignal_[signalId];
+  byTag_[tag].push_back(Ref{signalId, key, static_cast<uint32_t>(bindings.size())});
+  bindings.push_back(Binding{tag, key});
 }
 
 void LoomSignalTable::unbindTag(Tag tag) {
@@ -65,24 +71,13 @@ void LoomSignalTable::unbindTag(Tag tag) {
   if (tags == byTag_.end()) {
     return;
   }
-  for (const auto signalId : tags->second) {
-    const auto signal = bySignal_.find(signalId);
-    if (signal == bySignal_.end()) {
-      continue;
-    }
-    auto& bindings = signal->second;
-    bindings.erase(
-        std::remove_if(
-            bindings.begin(),
-            bindings.end(),
-            [tag](const Binding& binding) { return binding.tag == tag; }),
-        bindings.end());
-    if (bindings.empty()) {
-      values_.erase(signalId);
-      bySignal_.erase(signal);
-    }
+  auto& refs = tags->second;
+  while (!refs.empty()) {
+    const auto ref = refs.back();
+    refs.pop_back();
+    removeAt(ref.signal, ref.index);
   }
-  byTag_.erase(tags);
+  byTag_.erase(tag);
 }
 
 void LoomSignalTable::set(uint32_t signalId, LoomValue value) {

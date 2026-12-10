@@ -455,7 +455,14 @@ function signal(initial, options) {
   };
   const native = options != null && options.native === true;
   // One literal: Hermes sizes it once, where fields added later grow the object.
-  const source = {__proto__: SignalSource.prototype, node, name: undefined, native, signalId: native ? ++nextSignalId : 0};
+  const source = {
+    __proto__: SignalSource.prototype,
+    node,
+    name: undefined,
+    native,
+    signalId: native ? ++nextSignalId : 0,
+    auto: options == null || options.native === undefined, // may move its bindings to the native lane (`promote`)
+  };
   if (__DEV__) {
     node.name = options != null && options.name != null ? options.name : callSite();
     node.place = options != null && options.source != null ? options.source : undefined; // the Babel plugin's file:line
@@ -469,6 +476,13 @@ function signal(initial, options) {
     Devtools.signalCreated(source, node, options != null && options.kind != null ? options.kind : 'signal');
   }
   return source;
+}
+
+/** Gives a signal on the JS lane its native id, so bindings made from now on can use the native lane. */
+function promote(source) {
+  if (source.signalId === 0) {
+    source.signalId = ++nextSignalId;
+  }
 }
 
 function readSource(node) {
@@ -1217,6 +1231,7 @@ module.exports = {
   IS_SIGNAL,
   setDeriveSeed,
   signal,
+  promote,
   computed,
   effect,
   batch,

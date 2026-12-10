@@ -54,11 +54,20 @@ class LoomSignalTable {
     LoomPropKey key{0};
   };
 
-  /** The signal bound to (tag, key), or 0. */
-  uint32_t signalOf(Tag tag, LoomPropKey key) const;
+  /** Where a tag's binding sits in its signal's list, so neither side needs a scan of the other. */
+  struct Ref {
+    uint32_t signal{0};
+    LoomPropKey key{0};
+    uint32_t index{0};
+  };
+
+  /** The tag's reference to (tag, key), or nullptr. */
+  const Ref* refOf(Tag tag, LoomPropKey key) const;
+  /** Removes bindings of `signalId` at `index` (swap with the last), keeping the moved one's reference right. */
+  void removeAt(uint32_t signalId, uint32_t index);
 
   std::unordered_map<uint32_t, std::vector<Binding>> bySignal_;
-  std::unordered_map<Tag, std::vector<uint32_t>> byTag_;
+  std::unordered_map<Tag, std::vector<Ref>> byTag_;
   std::unordered_map<uint32_t, LoomValue> values_;
   /** Signals awaiting `takePending`, in first-write order and without duplicates. */
   std::vector<uint32_t> pending_;
