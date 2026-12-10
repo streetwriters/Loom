@@ -9,12 +9,12 @@ interface Native {
   frames(): number;
   animate(tags: number[]): boolean;
   stopAnimating(): void;
+  animateText(tag: number, stepMs: number): boolean;
   publishSine(name: string, periodMs: number): boolean;
   stopPublishing(): void;
   readExpression(spec: unknown): number | null;
   typedProbe(index: number): string | null;
   kindReport(): {attached: number; detached: number; wanted: number; heard: number; last: number};
-  animateText(tag: number, stepMs: number): boolean;
 }
 
 // A C++ TurboModule registered from native code (cpp/LoomExample.cpp): the same on Android and iOS.
@@ -46,6 +46,15 @@ export function frames(): number {
  */
 export function animate(tags: number[]): boolean {
   return native ? native.animate(tags) : false;
+}
+
+/**
+ * Counts up in a Text from C++ (one step every `stepMs`, growing from 1 to 4 digits) through React Native's
+ * animation backend (`AnimatedPropsBuilder::setText`), on both renderers. `tag` is the Text's
+ * `findNodeHandle(ref)`. False when the renderer offers no animation backend or the Text is not found.
+ */
+export function animateText(tag: number, stepMs = 100): boolean {
+  return native ? native.animateText(tag, stepMs) : false;
 }
 
 /**
@@ -81,15 +90,6 @@ export function readExpression(spec: unknown): number | null {
  */
 export function kindReport(): {attached: number; detached: number; wanted: number; heard: number; last: number} | null {
   return native ? native.kindReport() : null;
-}
-
-/** Stops `animate`. */
- * Counts up in a Text from C++ (one step every `stepMs`, growing from 1 to 4 digits) through React Native's
- * animation backend (`AnimatedPropsBuilder::setText`), on both renderers. `tag` is the Text's
- * `findNodeHandle(ref)`. False when the renderer offers no animation backend or the Text is not found.
- */
-export function animateText(tag: number, stepMs = 100): boolean {
-  return native ? native.animateText(tag, stepMs) : false;
 }
 
 /** Stops `animate` and `animateText`. */

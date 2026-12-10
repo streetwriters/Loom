@@ -72,6 +72,14 @@ std::shared_ptr<UIManagerAnimationBackend> animationBackendOf(jsi::Runtime& rt) 
 // animateText(): a counter written into a Text from C++ through React Native's animation backend
 // (`AnimatedPropsBuilder::setText`), one step every `stepMs`. The text grows from 1 digit to 4, so the
 // renderer must measure it again, not only redraw it. Returns the backend callback, or 0 without a backend.
+// `AnimatedPropsBuilder::setText` exists from React Native 0.89; before it the counter animates nothing.
+template <class Builder>
+auto setText(Builder& builder, std::string text, int) -> decltype(builder.setText(std::move(text)), void()) {
+  builder.setText(std::move(text));
+}
+template <class Builder>
+void setText(Builder&, std::string, long) {}
+
 CallbackId startTextCounter(
     const std::shared_ptr<UIManagerAnimationBackend>& backend,
     Tag tag,
@@ -90,7 +98,7 @@ CallbackId startTextCounter(
     }
     *shown = value;
     AnimatedPropsBuilder builder;
-    builder.setText("count " + std::to_string(value * value % 10000));
+    setText(builder, "count " + std::to_string(value * value % 10000), 0);
     mutations.batch.push_back(AnimationMutation{tag, family, builder.get(), false});
     return mutations;
   });
