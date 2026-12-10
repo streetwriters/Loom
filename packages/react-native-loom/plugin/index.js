@@ -182,26 +182,28 @@ function withLoomIosSwitches(config, options) {
   });
 }
 
-// metro.config.js lives in the project, not in a platform folder; patch it once per prebuild.
+// metro.config.js lives in the project, not in a platform folder; either platform's prebuild patches it.
 function withLoomMetro(config, options) {
-  return withDangerousMod(config, [
-    'ios',
-    async c => {
-      const file = path.join(c.modRequest.projectRoot, 'metro.config.js');
-      if (!fs.existsSync(file)) {
-        console.warn(
-          'react-native-loom: no metro.config.js. Create one with `npx expo customize metro.config.js` and wrap it with withLoom from react-native-loom/integration/metro.',
-        );
+  const patch = (cfg, platform) =>
+    withDangerousMod(cfg, [
+      platform,
+      async c => {
+        const file = path.join(c.modRequest.projectRoot, 'metro.config.js');
+        if (!fs.existsSync(file)) {
+          console.warn(
+            'react-native-loom: no metro.config.js. Create one with `npx expo customize metro.config.js` and wrap it with withLoom from react-native-loom/integration/metro.',
+          );
+          return c;
+        }
+        const before = fs.readFileSync(file, 'utf8');
+        const after = apply(contents => transforms.metroConfig(contents, options.jsRenderer), before, 'metro.config.js');
+        if (after !== before) {
+          fs.writeFileSync(file, after);
+        }
         return c;
-      }
-      const before = fs.readFileSync(file, 'utf8');
-      const after = apply(contents => transforms.metroConfig(contents, options.jsRenderer), before, 'metro.config.js');
-      if (after !== before) {
-        fs.writeFileSync(file, after);
-      }
-      return c;
-    },
-  ]);
+      },
+    ]);
+  return patch(patch(config, 'android'), 'ios');
 }
 
 /**
@@ -209,8 +211,7 @@ function withLoomMetro(config, options) {
  *   renderer           boolean  Loom renderer on (default true); false builds stock React Native and
  *                               changes nothing else in the native projects
  *   js                 'main' | 'background'  where JavaScript runs (default 'background')
- *   jsRenderer         'fabric' | 'loom'  which JS renderer React runs on, read at app startup
- *                               (default 'fabric'; Android also `setprop debug.loom.js_renderer loom`)
+ *   jsRenderer         'fabric' | 'loom'  which JS renderer the Metro bundle contains (default 'loom')
  *   jsFold             boolean  fold single-host components in the Loom JS renderer (default true)
  *   snapshot           boolean  first-screen snapshots on (default false). Name the launch with
  *                               `LoomSnapshotEvents.setLaunchKey` (Android) or
