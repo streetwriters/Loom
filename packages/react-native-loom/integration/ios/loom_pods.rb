@@ -256,10 +256,17 @@ module Loom
       File.write(file, fixed) unless fixed == text
     end
   end
+end
 
-  module ReanimatedAdapterSources
-    def run_podfile_post_install_hooks
-      super
+Pod::Specification.prepend(Loom::ReanimatedSourceExclusion) if defined?(Pod::Specification)
+
+# Wrapped in place rather than prepended: a plugin that wraps this method later with alias_method (React Native
+# Firebase does) would alias the prepended method, and the two would call each other until the stack overflows.
+if defined?(Pod::Installer)
+  Pod::Installer.class_eval do
+    original = instance_method(:run_podfile_post_install_hooks)
+    define_method(:run_podfile_post_install_hooks) do
+      original.bind(self).call
       if Loom.reanimated_adapter_supported?
         Loom.add_reanimated_adapter(generated_projects || [pods_project])
       elsif Loom.reanimated_version
@@ -268,11 +275,9 @@ module Loom
       end
       Loom.use_materialized_headers(sandbox.root)
     end
+    private :run_podfile_post_install_hooks
   end
 end
-
-Pod::Specification.prepend(Loom::ReanimatedSourceExclusion) if defined?(Pod::Specification)
-Pod::Installer.prepend(Loom::ReanimatedAdapterSources) if defined?(Pod::Installer)
 
 # Adds the generated LoomRuntimeConfig pod to every app target, without a Podfile edit: the first
 # `pod 'React...'` of a target (`use_react_native!` declares React-Core) brings it along.
