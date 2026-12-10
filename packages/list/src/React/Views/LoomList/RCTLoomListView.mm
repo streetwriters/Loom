@@ -47,6 +47,7 @@
 @end
 
 static RCTLoomListPublishers sPublishers;
+static NSHashTable<RCTLoomListView *> *sLiveLists;
 
 void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 {
@@ -96,6 +97,18 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   CGFloat _dragFingerCross;
   BOOL _dragFree;
   CADisplayLink *_dragLink;
+  // Cross-list drag: the group of the lifted row's list, the list the finger is over, and the picture that follows it.
+  int _dragGroup;
+  __weak RCTLoomListView *_hover;
+  UIView *_proxy;
+  CGPoint _grab;
+  // The target side: the row of another list that is over this one.
+  int _foreignSource;
+  CGPoint _foreignWindowPoint;
+  CGPoint _foreignGrab;
+  CGSize _foreignSize;
+  CGFloat _foreignScroll;
+  CADisplayLink *_foreignLink;
   CGFloat _autoScroll;
   CADisplayLink *_reorderLink;
   // ScrollView surface.
@@ -995,6 +1008,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   _dragFinger = _dragStartContent;
   _dragFingerCross = _dragStartCross;
   _dragFree = free;
+  _dragGroup = sPublishers.dragGroup ? sPublishers.dragGroup((int)self.reactTag.integerValue) : 0;
+  _grab = CGPointMake(point.x - view.frame.origin.x, point.y - view.frame.origin.y);
   view.layer.zPosition = 10;
   // The drag owns the touch until it ends; scrolling is the core's own command while it lasts.
   _scrollView.panGestureRecognizer.enabled = NO;
@@ -1013,6 +1028,9 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   _dragFinger = _horizontal ? point.x : point.y;
   _dragFingerCross = _horizontal ? point.y : point.x;
   [self applyDragTransform];
+  if (_dragGroup != 0) {
+    [self routeToListAtWindowPoint:[_scrollView convertPoint:point toView:nil]];
+  }
   [self publishDragCenter];
   [self updateAutoScroll:point];
 }
@@ -1033,10 +1051,10 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 
 - (void)publishDragCenter
 {
-  if (_dragView == nil) {
+  if (_dragView == nil || _hover != nil) {
     return;
   }
-  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, 2, (uint64_t)_dragView.tag, _dragCenter + (_dragFinger - _dragStartContent), _dragCenterCross + (_dragFree ? _dragFingerCross - _dragStartCross : 0));
+  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, _dragGroup != 0 ? 6 : 2, (uint64_t)_dragView.tag, _dragCenter + (_dragFinger - _dragStartContent), _dragCenterCross + (_dragFree ? _dragFingerCross - _dragStartCross : 0));
 }
 
 /** Autoscroll near the edges, faster the closer the finger is to them (the Android host's 15% band and cap). */
@@ -1093,6 +1111,17 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   [_dragLink invalidate];
   _dragLink = nil;
   _scrollView.panGestureRecognizer.enabled = YES;
+  RCTLoomListView *target = _hover;
+  _hover = nil;
+  if (target != nil) {
+    if (cancelled) {
+      [target foreignLeft:(int)self.reactTag.integerValue];
+    } else {
+      [target foreignDrop];
+    }
+    [self dropProxy:!cancelled];
+    view.hidden = NO;
+  }
   [UIView animateWithDuration:0.16
                    animations:^{
                      view.transform = CGAffineTransformIdentity;
@@ -1100,7 +1129,130 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
                    completion:^(BOOL finished) {
                      view.layer.zPosition = 0;
                    }];
-  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, cancelled ? 4 : 3, (uint64_t)view.tag, 0, 0);
+  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, cancelled ? 4 : (target != nil ? 8 : 3), (uint64_t)view.tag, 0, 0);
+}
+
+#pragma mark - Cross-list drag
+
+- (RCTLoomListView *)listAtWindowPoint:(CGPoint)point
+{
+  RCTLoomListView *best = nil;
+  CGFloat bestArea = CGFLOAT_MAX;
+  for (RCTLoomListView *candidate in sLiveLists) {
+    if (candidate.window == nil || candidate.hidden || !sPublishers.dragGroup ||
+        sPublishers.dragGroup((int)candidate.reactTag.integerValue) != _dragGroup) {
+      continue;
+    }
+    const CGRect rect = [candidate convertRect:candidate.bounds toView:nil];
+    if (!CGRectContainsPoint(rect, point)) {
+      continue;
+    }
+    const CGFloat area = rect.size.width * rect.size.height;
+    if (area < bestArea) {
+      best = candidate;
+      bestArea = area;
+    }
+  }
+  return best;
+}
+
+- (void)routeToListAtWindowPoint:(CGPoint)point
+{
+  RCTLoomListView *over = [self listAtWindowPoint:point];
+  RCTLoomListView *target = over == self ? nil : over;
+  if (target != _hover) {
+    if (_hover != nil) {
+      [_hover foreignLeft:(int)self.reactTag.integerValue];
+      [self dropProxy:NO];
+      _dragView.hidden = NO;
+      _hover = nil;
+    }
+    if (target != nil) {
+      _hover = target;
+      sPublishers.publishDrag((int)self.reactTag.integerValue, 5, (uint64_t)_dragView.tag, 0, 0);
+      UIView *picture = [_dragView snapshotViewAfterScreenUpdates:NO];
+      picture.userInteractionEnabled = NO;
+      [self.window addSubview:picture];
+      _proxy = picture;
+      _dragView.hidden = YES;
+    }
+  }
+  if (_hover == nil) {
+    return;
+  }
+  _proxy.frame = CGRectMake(point.x - _grab.x, point.y - _grab.y, _dragView.bounds.size.width, _dragView.bounds.size.height);
+  [_hover foreignHoverFrom:(int)self.reactTag.integerValue windowPoint:point grab:_grab size:_dragView.bounds.size];
+}
+
+- (void)dropProxy:(BOOL)fade
+{
+  UIView *picture = _proxy;
+  _proxy = nil;
+  if (!fade) {
+    [picture removeFromSuperview];
+    return;
+  }
+  [UIView animateWithDuration:0.16 animations:^{ picture.alpha = 0; } completion:^(BOOL finished) { [picture removeFromSuperview]; }];
+}
+
+- (void)foreignHoverFrom:(int)source windowPoint:(CGPoint)point grab:(CGPoint)grab size:(CGSize)size
+{
+  _foreignSource = source;
+  _foreignWindowPoint = point;
+  _foreignGrab = grab;
+  _foreignSize = size;
+  [self publishForeign:1];
+  const CGFloat local = _horizontal ? [self convertPoint:point fromView:nil].x : [self convertPoint:point fromView:nil].y;
+  const CGFloat viewport = [self mainViewport];
+  const CGFloat edge = viewport * 0.15;
+  _foreignScroll = local < edge ? -((edge - local) / edge) * 18.0 : (local > viewport - edge ? ((local - (viewport - edge)) / edge) * 18.0 : 0);
+  if (_foreignScroll != 0 && _foreignLink == nil) {
+    _foreignLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(foreignScrollStep:)];
+    [_foreignLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+  }
+}
+
+- (void)foreignScrollStep:(CADisplayLink *)link
+{
+  if (_foreignSource == 0 || _foreignScroll == 0) {
+    [link invalidate];
+    _foreignLink = nil;
+    return;
+  }
+  const CGFloat max = MAX(0, _contentSize - [self mainViewport]);
+  [self setMainOffset:MIN(MAX([self mainOffset] + _foreignScroll, 0), max)];
+  [self publishForeign:1];
+}
+
+- (void)publishForeign:(int)op
+{
+  if (!sPublishers.publishForeign) {
+    return;
+  }
+  const CGPoint local = [_scrollView convertPoint:_foreignWindowPoint fromView:nil];
+  const CGFloat main = _horizontal ? _foreignSize.width : _foreignSize.height;
+  const CGFloat cross = _horizontal ? _foreignSize.height : _foreignSize.width;
+  const CGFloat rowMain = (_horizontal ? local.x - _foreignGrab.x : local.y - _foreignGrab.y) + main / 2;
+  const CGFloat rowCross = (_horizontal ? local.y - _foreignGrab.y : local.x - _foreignGrab.x) + cross / 2;
+  sPublishers.publishForeign((int)self.reactTag.integerValue, op, _foreignSource, main, rowMain, rowCross);
+}
+
+- (void)foreignLeft:(int)source
+{
+  _foreignScroll = 0;
+  [_foreignLink invalidate];
+  _foreignLink = nil;
+  if (sPublishers.publishForeign) sPublishers.publishForeign((int)self.reactTag.integerValue, 2, source, 0, 0, 0);
+  _foreignSource = 0;
+}
+
+- (void)foreignDrop
+{
+  _foreignScroll = 0;
+  [_foreignLink invalidate];
+  _foreignLink = nil;
+  [self publishForeign:3];
+  _foreignSource = 0;
 }
 
 #pragma mark - Accessibility
@@ -1121,6 +1273,14 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   if (newWindow == nil && _reorderActive) {
     [self endReorder:YES];
   }
+  if (sLiveLists == nil) {
+    sLiveLists = [NSHashTable weakObjectsHashTable];
+  }
+  if (newWindow != nil) {
+    [sLiveLists addObject:self];
+  } else {
+    [sLiveLists removeObject:self];
+  }
   [super willMoveToWindow:newWindow];
 }
 
@@ -1129,6 +1289,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   [self stopMomentum];
   [_reorderLink invalidate];
   [_dragLink invalidate];
+  [_foreignLink invalidate];
 }
 
 @end

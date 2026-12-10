@@ -19,6 +19,8 @@ typedef struct {
   void (*publishDrag)(int tag, int phase, int rowTag, double center, double cross);
   void (*publishRefresh)(int tag);
   int (*dragStatus)(int tag);
+  int (*dragGroup)(int tag);
+  void (*publishForeign)(int tag, int op, int sourceTag, double size, double center, double cross);
 } RCTLoomListPublishers;
 
 RCT_EXTERN void RCTLoomListSetPublishers(RCTLoomListPublishers publishers);

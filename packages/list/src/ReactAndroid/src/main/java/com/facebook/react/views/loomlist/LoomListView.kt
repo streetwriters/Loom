@@ -1064,6 +1064,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
 
   private fun clearLifted(view: View) {
     view.animate().setListener(null)
+    view.alpha = 1f
     view.scaleX = 1f
     view.scaleY = 1f
     view.translationX = 0f
@@ -1148,6 +1149,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     }
     // The core closes the row's slot and its cell goes hidden; the picture stands in for it.
     view.animate().cancel()
+    view.alpha = 0f
     view.scaleX = 1f
     view.scaleY = 1f
     view.translationX = 0f
@@ -1161,6 +1163,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     hover = null
     target.foreignLeft(id)
     dropProxy(false)
+    view.alpha = 1f
     view.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start()
   }
 
