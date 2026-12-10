@@ -388,7 +388,7 @@ export function LoomListSections() {
   );
 }
 
-export function LoomListReorder() {
+function ReorderScreen({layout}: {layout: 'list' | 'grid' | 'masonry'}) {
   const route = useRoute();
   useScreenReady(route.name, true);
   const [rows, setRows] = useState(() => makePosts(30));
@@ -416,10 +416,116 @@ export function LoomListReorder() {
         keyExtractor={(item: any) => item.id}
         renderItem={({item}: any) => <FeedRow item={item} onPress={() => {}} onLongPress={() => {}} />}
         reorderable
+        numColumns={layout === 'grid' ? 3 : layout === 'masonry' ? 2 : 1}
+        masonry={layout === 'masonry'}
+        columnGap={6}
+        isItemDraggable={(item: any) => layout !== 'list' || item.id !== 'p3'}
+        isItemDroppable={(item: any) => layout !== 'list' || item.id !== 'p3'}
         onReorder={onReorder}
         estimatedItemSize={96}
         itemGap={6}
         contentContainerStyle={{padding: 6}}
+      />
+    </View>
+  );
+}
+
+export function LoomListReorder() {
+  return <ReorderScreen layout="list" />;
+}
+
+export function LoomListReorderGrid() {
+  return <ReorderScreen layout="grid" />;
+}
+
+export function LoomListReorderMasonry() {
+  return <ReorderScreen layout="masonry" />;
+}
+
+type Board = {a: Post[]; b: Post[]; c: Post[]};
+type Slot = keyof Board;
+
+function useBoard() {
+  const [board, setBoard] = useState<Board>(() => ({
+    a: makePosts(8, 1).map(post => ({...post, id: 'a' + post.id, title: 'A ' + post.title})),
+    b: makePosts(6, 2).map(post => ({...post, id: 'b' + post.id, title: 'B ' + post.title})),
+    c: makePosts(4, 3).map(post => ({...post, id: 'c' + post.id, title: 'C ' + post.title})),
+  }));
+  const [last, setLast] = useState('-');
+  const refs = useRef<Record<string, any>>({});
+  const move = (to: Slot, info: {key: string; fromIndex: number; toIndex: number; fromList?: string | null}) => {
+    const from = (info.fromList ?? to) as Slot;
+    setBoard(previous => {
+      const source = previous[from].slice();
+      const [moved] = source.splice(info.fromIndex, 1);
+      if (from === to) {
+        source.splice(info.toIndex, 0, moved);
+        return {...previous, [from]: source};
+      }
+      const target = previous[to].slice();
+      target.splice(info.toIndex, 0, moved);
+      return {...previous, [from]: source, [to]: target};
+    });
+    setLast(`${info.key} ${from}${info.fromIndex}→${to}${info.toIndex}`);
+    refs.current[from]?.settleReorder(true);
+    refs.current[to]?.settleReorder(true);
+  };
+  const props = (slot: Slot) => ({
+    ref: (list: any) => {
+      refs.current[slot] = list;
+    },
+    listId: slot,
+    data: board[slot],
+    keyExtractor: (item: any) => item.id,
+    renderItem: ({item}: any) => <GridCell item={item} onPress={() => {}} />,
+    reorderable: true,
+    reorderGroup: 'board',
+    onReorder: (info: any) => move(slot, info),
+    estimatedItemSize: 80,
+    itemGap: 6,
+    contentContainerStyle: {padding: 6},
+  });
+  const counts = `${board.a.length}/${board.b.length}/${board.c.length}`;
+  return {props, last, counts};
+}
+
+export function LoomListReorderLists() {
+  const route = useRoute();
+  useScreenReady(route.name, true);
+  const {props, last, counts} = useBoard();
+  return (
+    <View style={S().root}>
+      <Status id="ll-status">{`lists ${counts} · last ${last}`}</Status>
+      <View style={{flex: 1, flexDirection: 'row'}}>
+        <LoomListHost style={{flex: 1}} {...props('a')} />
+        <LoomListHost style={{flex: 1}} {...props('b')} />
+        <LoomListHost style={{flex: 1}} {...props('c')} />
+      </View>
+    </View>
+  );
+}
+
+export function LoomListReorderNested() {
+  const route = useRoute();
+  useScreenReady(route.name, true);
+  const {props, last, counts} = useBoard();
+  const slots: Slot[] = ['a', 'b', 'c'];
+  return (
+    <View style={S().root}>
+      <Status id="ll-status">{`nested ${counts} · last ${last}`}</Status>
+      <LoomListHost
+        style={S().list}
+        data={slots}
+        keyExtractor={(slot: string) => slot}
+        renderItem={({item}: any) => (
+          <View style={{height: 300, backgroundColor: '#8884', borderRadius: 12}}>
+            <Text style={S().carouselTitle}>{'List ' + String(item).toUpperCase()}</Text>
+            <LoomListHost style={{flex: 1}} {...props(item as Slot)} />
+          </View>
+        )}
+        estimatedItemSize={300}
+        itemGap={10}
+        contentContainerStyle={{padding: 8}}
       />
     </View>
   );

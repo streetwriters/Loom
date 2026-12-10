@@ -23,6 +23,8 @@ const GROUPS: Group[] = [
       {id: 'loomlist-masonry-loom', title: 'Masonry', text: 'Staggered columns', icon: 'columns'},
       {id: 'loomlist-sections', title: 'Sections', text: 'Sticky headers', icon: 'layers'},
       {id: 'loomlist-reorder', title: 'Reorder', text: 'Drag a row to move it', icon: 'hand'},
+      {id: 'loomlist-reorder-grid', title: 'Reorder grid', text: 'Drag a cell in any direction', icon: 'hand'},
+      {id: 'loomlist-reorder-masonry', title: 'Reorder masonry', text: 'Drag a card between columns', icon: 'hand'},
       {id: 'loomlist-carousels', title: 'Carousels', text: 'Lists inside a list', icon: 'motion'},
       {id: 'loomlist-100k', title: '100,000 rows', text: 'Scroll anywhere, instantly', icon: 'gauge'},
     ],

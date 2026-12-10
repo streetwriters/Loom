@@ -151,6 +151,8 @@ export const SCREEN_TITLES: Record<string, string> = {
   'loomlist-masonry-loom': 'Masonry',
   'loomlist-sections': 'Sections',
   'loomlist-reorder': 'Reorder',
+  'loomlist-reorder-grid': 'Reorder grid',
+  'loomlist-reorder-masonry': 'Reorder masonry',
   'loomlist-carousels': 'Carousels',
   'loomlist-100k': '100,000 rows',
   'loomlist-feed': 'Feed',
