@@ -216,6 +216,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   // row's slot while it is dragged, so the row's visual position comes from these, not from its current layout.
   private var dragOrigin = 0f
   private var dragFinger = 0f
+  private var touchHeld = false
   private var longPressSent = false
   private val longPress = Runnable {
     if (reorderable && !dragging) {
@@ -641,6 +642,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
+        touchHeld = true
         downTime = event.eventTime
         pressX = event.x + scrollX
         pressY = event.y + scrollY
@@ -655,6 +657,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
         if (moved > touchSlop) removeCallbacks(longPress)
       }
       MotionEvent.ACTION_UP -> {
+        touchHeld = false
         removeCallbacks(longPress)
         val moved = abs((if (horizontal) event.x else event.y) - startTouch)
         if (!dragging && !longPressSent && moved <= touchSlop && dragView == null) {
@@ -663,7 +666,10 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
           dismissKeyboardForTap()
         }
       }
-      MotionEvent.ACTION_CANCEL -> removeCallbacks(longPress)
+      MotionEvent.ACTION_CANCEL -> {
+        touchHeld = false
+        removeCallbacks(longPress)
+      }
     }
     return super.dispatchTouchEvent(event)
   }
@@ -922,6 +928,24 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
 
   private fun beginReorder() {
     val view = rowAt(pressX - scrollX, pressY - scrollY) ?: return
+    LoomListNative.publishDrag(id, 1, view.id, 0.0)
+    awaitLift(view, 0)
+  }
+
+  // The core decides whether the row can be lifted (a locked row cannot); the row is lifted once it says so.
+  private fun awaitLift(view: View, frames: Int) {
+    if (!touchHeld) {
+      LoomListNative.publishDrag(id, 4, view.id, 0.0)
+      return
+    }
+    when (LoomListNative.dragStatus(id)) {
+      1 -> lift(view)
+      2 -> Unit
+      else -> if (frames < 30) postOnAnimation { awaitLift(view, frames + 1) }
+    }
+  }
+
+  private fun lift(view: View) {
     dragView = view
     dragStartTranslation = if (horizontal) view.translationX else view.translationY
     dragTouchStart = if (horizontal) pressX else pressY
@@ -932,7 +956,6 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     view.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start()
     view.elevation = 12f * density
     parent?.requestDisallowInterceptTouchEvent(true)
-    LoomListNative.publishDrag(id, 1, view.id, 0.0)
   }
 
   /** Keeps the lifted row under the finger whatever slot the core has given it. */

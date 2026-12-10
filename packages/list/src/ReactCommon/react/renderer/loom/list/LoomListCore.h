@@ -186,6 +186,7 @@ class ListCore {
   float advanceOf(const Record& record) const;
   float scale() const;
   bool isFull(uint32_t index) const;
+  bool isLocked(uint32_t index) const;
   uint32_t unitFirstOf(uint32_t index) const;
   uint32_t unitLastOf(uint32_t first) const;
   uint32_t nextFullAfter(uint32_t index) const;

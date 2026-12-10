@@ -97,10 +97,18 @@ void ListInbox::publishRefresh(Tag tag) {
   }
 }
 
+int ListInbox::dragStatus(Tag tag) {
+  const auto state = find(tag);
+  return state == nullptr ? 0 : state->dragStatus.load(std::memory_order_acquire);
+}
+
 void ListInbox::publishDrag(Tag tag, int phase, uint64_t key, double center) {
   const auto state = find(tag);
   if (state == nullptr) {
     return;
+  }
+  if (phase == 1) {
+    state->dragStatus.store(0, std::memory_order_release);
   }
   state->dragKey.store(key, std::memory_order_relaxed);
   state->dragCenter.store(center, std::memory_order_relaxed);
@@ -1222,7 +1230,8 @@ void ListController::handleDrag(loom::NodeTree& renderer) {
   const int phase = host_->dragPhase.exchange(0, std::memory_order_acquire);
   const auto now = std::chrono::steady_clock::now();
   if (phase == 1) {
-    core_.beginDrag(keyOfRowTag(static_cast<Tag>(host_->dragKey.load(std::memory_order_relaxed))));
+    const bool lifted = core_.beginDrag(keyOfRowTag(static_cast<Tag>(host_->dragKey.load(std::memory_order_relaxed))));
+    host_->dragStatus.store(lifted ? 1 : 2, std::memory_order_release);
   } else if (phase == 2) {
     core_.dragTo(host_->dragCenter.load(std::memory_order_relaxed));
   } else if (phase == 3) {

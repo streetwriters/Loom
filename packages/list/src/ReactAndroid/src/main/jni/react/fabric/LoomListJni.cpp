@@ -38,6 +38,10 @@ JNIEXPORT void JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_pub
   ListInbox::get().publishDrag(static_cast<facebook::react::Tag>(tag), phase, static_cast<uint64_t>(rowTag), center);
 }
 
+JNIEXPORT jint JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_dragStatus(JNIEnv*, jclass, jint tag) {
+  return ListInbox::get().dragStatus(static_cast<facebook::react::Tag>(tag));
+}
+
 JNIEXPORT void JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_publishRefresh(JNIEnv*, jclass, jint tag) {
   ListInbox::get().publishRefresh(static_cast<facebook::react::Tag>(tag));
 }

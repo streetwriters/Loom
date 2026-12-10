@@ -953,9 +953,34 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 - (void)beginReorderAtPoint:(CGPoint)point
 {
   UIView *view = [self rowAtPoint:point];
-  if (view == nil || view.tag == 0) {
+  if (view == nil || view.tag == 0 || !sPublishers.publishDrag || !sPublishers.dragStatus) {
     return;
   }
+  sPublishers.publishDrag((int)self.reactTag.integerValue, 1, (uint64_t)view.tag, 0);
+  [self awaitLiftOfView:view atPoint:point frames:0 gesture:_longPress];
+}
+
+// The core decides whether the row can be lifted (a locked row cannot); the row is lifted once it says so.
+- (void)awaitLiftOfView:(UIView *)view atPoint:(CGPoint)point frames:(int)frames gesture:(UILongPressGestureRecognizer *)gesture
+{
+  const BOOL held = gesture.state == UIGestureRecognizerStateBegan || gesture.state == UIGestureRecognizerStateChanged;
+  if (!held) {
+    sPublishers.publishDrag((int)self.reactTag.integerValue, 4, (uint64_t)view.tag, 0);
+    return;
+  }
+  const int status = sPublishers.dragStatus((int)self.reactTag.integerValue);
+  if (status == 1) {
+    [self liftView:view atPoint:point];
+  } else if (status == 0 && frames < 30) {
+    __weak RCTLoomListView *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.008 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      [weakSelf awaitLiftOfView:view atPoint:point frames:frames + 1 gesture:gesture];
+    });
+  }
+}
+
+- (void)liftView:(UIView *)view atPoint:(CGPoint)point
+{
   _reorderActive = YES;
   _dragView = view;
   _dragStartContent = _horizontal ? point.x : point.y;
@@ -964,7 +989,6 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   view.layer.zPosition = 10;
   // The drag owns the touch until it ends; scrolling is the core's own command while it lasts.
   _scrollView.panGestureRecognizer.enabled = NO;
-  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, 1, (uint64_t)view.tag, 0);
 }
 
 - (void)moveReorderToPoint:(CGPoint)point

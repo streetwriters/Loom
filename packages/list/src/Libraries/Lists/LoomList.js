@@ -16,7 +16,7 @@
 const React = require('react');
 const {Dimensions, StyleSheet, View} = require('react-native');
 const LoomListNativeComponent = require('./LoomListNativeComponent').default;
-const {LoomListController, FLAG_FULL, FLAG_STICKY, INDEX_PATH} = require('./LoomListController');
+const {LoomListController, FLAG_FULL, FLAG_STICKY, FLAG_LOCKED, INDEX_PATH} = require('./LoomListController');
 const {ItemScope, bindableOf, noteList} = require('./LoomListBind');
 const {flattenSections, addChrome, isChrome, HEADER_ROW, FOOTER_ROW} = require('./LoomListSections');
 const {extractKeys} = require('./LoomListDiff');
@@ -34,6 +34,7 @@ export type LoomListProps = {
   getItemType?: ?(item: any, index: number) => string | number,
   getItemSpan?: ?(item: any, index: number) => 'full' | 1,
   isStickyItem?: ?(item: any, index: number) => boolean,
+  isItemDraggable?: ?(item: any, index: number) => boolean,
   stickyHeaderIndices?: ?$ReadOnlyArray<number>,
   maintainVisibleContentPosition?: ?{...},
   getItemLayout?: ?(data: any, index: number) => {...},
@@ -244,6 +245,7 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
     const getType = current.getItemType;
     const getSpan = current.getItemSpan;
     const isSticky = current.isStickyItem;
+    const isDraggable = current.isItemDraggable;
     // FlatList's `stickyHeaderIndices` count rows as the scroll view's children: ListHeaderComponent is 0.
     const stickyIndices = current.stickyHeaderIndices != null ? new Set(current.stickyHeaderIndices) : null;
     for (let i = 0; i < keys.length; i++) {
@@ -266,6 +268,9 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
         }
         if (isSticky != null && isSticky(item, index) === true) {
           flag |= FLAG_STICKY;
+        }
+        if (isDraggable != null && isDraggable(item, index) === false) {
+          flag |= FLAG_LOCKED;
         }
       }
       if (stickyIndices != null && stickyIndices.has(i)) {

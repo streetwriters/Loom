@@ -50,7 +50,7 @@ using LoomListViewComponentDescriptor = ConcreteComponentDescriptor<LoomListView
 {
   // Registers the descriptor provider under "LoomListView" with the factory Loom's descriptor registry is built from.
   [RCTComponentViewFactory.currentComponentViewFactory registerComponentViewClass:self];
-  RCTLoomListSetPublishers({LoomListPublish, LoomListPublishDrag, LoomListPublishRefresh});
+  RCTLoomListSetPublishers({LoomListPublish, LoomListPublishDrag, LoomListPublishRefresh, LoomListDragStatus});
 }
 
 - (instancetype)initWithFrame:(CGRect)frame

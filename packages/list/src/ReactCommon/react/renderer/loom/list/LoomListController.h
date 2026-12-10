@@ -50,6 +50,8 @@ struct HostState {
   /** Drag: 0 none, 1 begin, 2 move, 3 end, 4 cancel. */
   std::atomic<int> dragPhase{0};
   std::atomic<uint64_t> dragKey{0};
+  /** The core's answer to a begin: 0 pending, 1 lifted, 2 refused (the row is not draggable). */
+  std::atomic<int> dragStatus{0};
   std::atomic<double> dragCenter{0};
   /** The host's pull-to-refresh released: the core reports it as a `refresh` list event. */
   std::atomic<int> refreshPending{0};
@@ -85,6 +87,7 @@ class ListInbox {
   /** Any thread. Stores the offset and queues one step when none is queued. */
   void publish(Tag tag, double offset, double velocity, bool touching, int64_t applied = INT64_MAX);
   void publishDrag(Tag tag, int phase, uint64_t key, double center);
+  int dragStatus(Tag tag);
   /** A pull-to-refresh gesture completed on the host. */
   void publishRefresh(Tag tag);
   void publishCosts(Tag tag, float create, float patch, float attach);

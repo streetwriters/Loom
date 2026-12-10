@@ -29,6 +29,8 @@ enum RowFlag : uint8_t {
   FullSpan = 1,
   /** The row sticks to the viewport start while its section is in view. */
   Sticky = 2,
+  /** The row cannot be lifted, and a lifted row cannot be moved past it (`isItemDraggable` returned false). */
+  Locked = 4,
 };
 
 /** What JS says about one item in a splice. */
