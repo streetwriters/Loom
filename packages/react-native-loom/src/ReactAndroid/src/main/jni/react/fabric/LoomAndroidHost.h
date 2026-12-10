@@ -12,6 +12,7 @@
 #include <memory>
 
 #include <react/renderer/loom/host/LoomHost.h>
+#include <react/renderer/runtimescheduler/LoomSettings.h>
 #include <react/renderer/loom/text/LoomTextLayoutManagerServices.h>
 
 namespace facebook::react {
@@ -91,6 +92,8 @@ class LoomAndroidHost final : public LoomHost {
   static void warmUpTextPool();
   /** Background text-stack warm-up (fonts/ICU for emoji and RTL), off the launch path. */
   static void warmTextAtInstall(jni::alias_ref<jobject> javaUIManager);
+  /** Reads the first-screen snapshot config from Java at install; nothing without the startup package. */
+  static void configureStartup(facebook::jni::alias_ref<jobject> javaUIManager);
   /** Parses the snapshot config JSON into the store and starts the preload (idempotent per key). */
   static void applySnapshotConfig(const std::string& json, bool readBundled);
   static void applyBundledSnapshots();
@@ -149,5 +152,11 @@ class LoomAndroidHost final : public LoomHost {
   std::atomic<FabricUIManagerBinding*> binding_;
   LoomAndroidTextServices text_;
 };
+
+/** `adb shell setprop debug.loom.<name> <value>`: a legacy override of a setting; false when unset. */
+bool loomReadProperty(const char* name, LoomSettingType type, int& out);
+
+/** Registers the native methods of Java's `LoomStartup`; nothing without the startup package. */
+void loomRegisterStartupNatives();
 
 } // namespace facebook::react

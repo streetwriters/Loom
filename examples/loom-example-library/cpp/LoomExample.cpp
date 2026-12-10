@@ -32,11 +32,7 @@
 
 #if defined(LOOM_RENDERER) && LOOM_RENDERER
 #include <react/loom/Loom.h>
-static_assert(LOOM_API_VERSION >= 3, "LoomExample needs Loom API 3");
-// Native values (loom::Source, loom::Expression) are API 4.
-#if LOOM_API_VERSION >= 4
-#define LOOM_EXAMPLE_NATIVE_VALUES 1
-#endif
+static_assert(LOOM_API_VERSION >= 1, "LoomExample needs Loom API 1");
 #else
 #include <react/renderer/core/LayoutableShadowNode.h>
 #include <react/renderer/core/PropsParserContext.h>
@@ -107,17 +103,17 @@ CallbackId startTextCounter(
 
 class Backend {
  public:
-  explicit Backend(loom::Runtime runtime) : runtime_(std::move(runtime)) {
+  explicit Backend(loom::Renderer renderer) : renderer_(std::move(renderer)) {
     // onFrameApplied runs on the UI thread right after a frame's batch was applied.
-    subscription_ = runtime_.onFrameApplied([this](const loom::FrameInfo&) { frames_.fetch_add(1); });
+    subscription_ = renderer_.onFrameApplied([this](const loom::FrameInfo&) { frames_.fetch_add(1); });
   }
   ~Backend() {
     stopAnimating();
   }
 
   static std::unique_ptr<Backend> create(jsi::Runtime& rt) {
-    auto runtime = loom::Runtime::from(rt);
-    return runtime ? std::make_unique<Backend>(*runtime) : nullptr;
+    auto renderer = loom::Renderer::from(rt);
+    return renderer ? std::make_unique<Backend>(*renderer) : nullptr;
   }
 
   const char* name() const {
@@ -127,14 +123,14 @@ class Backend {
   // Tags are unique within a React instance. Called from JS, right after JS created the node: a synced
   // read finds it even before it is mounted.
   std::optional<SurfaceId> surfaceOf(Tag tag) const {
-    return runtime_.synced().surfaceOf(tag);
+    return renderer_.synced().surfaceOf(tag);
   }
 
   // The frame in the surface: relative to the root (no ancestor given). Called from JS, so a synced
   // read: it includes the commits this JS thread already made.
   std::optional<facebook::react::Rect> measure(Tag tag) const {
     if (auto surfaceId = surfaceOf(tag)) {
-      if (auto metrics = runtime_.synced().layoutRelativeTo(*surfaceId, tag, std::nullopt)) {
+      if (auto metrics = renderer_.synced().layoutRelativeTo(*surfaceId, tag, std::nullopt)) {
         return metrics->frame;
       }
     }
@@ -149,7 +145,7 @@ class Backend {
     }
     loom::Props props;
     props.set(loom::Key::Opacity, opacity);
-    runtime_.updateAnimatedProps(*surfaceId, tag, std::move(props));
+    renderer_.updateAnimatedProps(*surfaceId, tag, std::move(props));
     return true;
   }
 
@@ -181,8 +177,8 @@ class Backend {
       driver->surfaces[*surfaceId].emplace_back(tag, std::move(props));
       driver->indexes[*surfaceId].push_back(index++);
     }
-    callback_ = backend->start([driver, runtime = runtime_](AnimationTimestamp timestamp) {
-      driver->onFrame(runtime, timestamp.count());
+    callback_ = backend->start([driver, renderer = renderer_](AnimationTimestamp timestamp) {
+      driver->onFrame(renderer, timestamp.count());
       return AnimationMutations{};
     });
     backend_ = backend;
@@ -221,7 +217,7 @@ class Backend {
     std::map<SurfaceId, std::vector<size_t>> indexes;
     std::optional<double> startMs;
 
-    void onFrame(const loom::Runtime& runtime, double nowMs) {
+    void onFrame(const loom::Renderer& renderer, double nowMs) {
       if (!startMs) {
         startMs = nowMs;
       }
@@ -243,12 +239,12 @@ class Backend {
             }
           }
         }
-        runtime.updateAnimatedFrame(surfaceId, frame);
+        renderer.updateAnimatedFrame(surfaceId, frame);
       }
     }
   };
 
-  loom::Runtime runtime_;
+  loom::Renderer renderer_;
   loom::Subscription subscription_;
   std::atomic<int> frames_{0};
   std::weak_ptr<UIManagerAnimationBackend> backend_;
@@ -448,12 +444,11 @@ class LoomExampleModule : public TurboModule {
   }
 
  private:
-#ifdef LOOM_EXAMPLE_NATIVE_VALUES
   // The library's native values belong to the React instance it runs in, which is known at the first call from JS.
   // They end with it: a new instance (a reload) makes this module again and defines the kind afresh.
   bool nativeValues(jsi::Runtime& rt) {
     if (!values_) {
-      values_ = loom::Runtime::from(rt);
+      values_ = loom::Renderer::from(rt);
       if (!values_) {
         return false;
       }
@@ -484,7 +479,6 @@ class LoomExampleModule : public TurboModule {
     }
     return true;
   }
-#endif
 
   // The backend is created on first use, with the JS runtime of the call.
   Backend* backend(jsi::Runtime& rt) {
@@ -495,9 +489,7 @@ class LoomExampleModule : public TurboModule {
   }
 
   static jsi::Value renderer(jsi::Runtime& rt, TurboModule& self, const jsi::Value*, size_t) {
-#ifdef LOOM_EXAMPLE_NATIVE_VALUES
     static_cast<LoomExampleModule&>(self).nativeValues(rt);
-#endif
     auto* backend = static_cast<LoomExampleModule&>(self).backend(rt);
     return backend ? jsi::Value(jsi::String::createFromAscii(rt, backend->name())) : jsi::Value::null();
   }
@@ -556,7 +548,6 @@ class LoomExampleModule : public TurboModule {
   // publishSine(): a thread of this module publishes a Loom source (`loom::Source`) from C++, with no JavaScript:
   // 0.5 + 0.5 * sin over `periodMs`, about every 8 ms. Any prop bound to the source in JavaScript follows it natively.
   static jsi::Value publishSine(jsi::Runtime& rt, TurboModule& self, const jsi::Value* args, size_t) {
-#ifdef LOOM_EXAMPLE_NATIVE_VALUES
     auto& module = static_cast<LoomExampleModule&>(self);
     module.stopPublisher();
     if (!module.nativeValues(rt)) {
@@ -578,9 +569,6 @@ class LoomExampleModule : public TurboModule {
       }
     });
     return jsi::Value(true);
-#else
-    return jsi::Value(false);
-#endif
   }
 
   static jsi::Value stopPublishing(jsi::Runtime&, TurboModule& self, const jsi::Value*, size_t) {
@@ -591,7 +579,6 @@ class LoomExampleModule : public TurboModule {
   // readExpression(spec): C++ compiles a native value's expression (`toSpec(value)`) and reads it now, the way a
   // library reads a value on its own frame loop. Null when the expression is malformed or Loom is not the renderer.
   static jsi::Value readExpression(jsi::Runtime& rt, TurboModule& self, const jsi::Value* args, size_t) {
-#ifdef LOOM_EXAMPLE_NATIVE_VALUES
     auto& module = static_cast<LoomExampleModule&>(self);
     if (!module.nativeValues(rt)) {
       return jsi::Value::null();
@@ -599,14 +586,12 @@ class LoomExampleModule : public TurboModule {
     if (const auto expression = loom::Expression::compile(*module.values_, jsi::dynamicFromValue(rt, args[0]))) {
       return jsi::Value(expression->value());
     }
-#endif
     return jsi::Value::null();
   }
 
   // typedProbe(index): a typed source holds a string and a number chooses between it and a literal, evaluated natively.
   // Returns the chosen value as a string, or null when Loom is not the renderer.
   static jsi::Value typedProbe(jsi::Runtime& rt, TurboModule& self, const jsi::Value* args, size_t) {
-#ifdef LOOM_EXAMPLE_NATIVE_VALUES
     auto& module = static_cast<LoomExampleModule&>(self);
     if (!module.nativeValues(rt)) {
       return jsi::Value::null();
@@ -628,14 +613,12 @@ class LoomExampleModule : public TurboModule {
       const auto value = chosen->value();
       return jsi::String::createFromUtf8(rt, value.isString() ? value.getString() : "");
     }
-#endif
     return jsi::Value::null();
   }
 
   // kindReport(): what the `loomexample.pulse` kind saw: views attached and detached, readers now, changes heard.
   static jsi::Value kindReport(jsi::Runtime& rt, TurboModule& self, const jsi::Value*, size_t) {
     auto report = jsi::Object(rt);
-#ifdef LOOM_EXAMPLE_NATIVE_VALUES
     static_cast<LoomExampleModule&>(self).nativeValues(rt);
     const auto& state = *static_cast<LoomExampleModule&>(self).kindState_;
     report.setProperty(rt, "attached", static_cast<double>(state.attached));
@@ -643,7 +626,6 @@ class LoomExampleModule : public TurboModule {
     report.setProperty(rt, "wanted", static_cast<double>(state.wanted));
     report.setProperty(rt, "heard", static_cast<double>(state.heard));
     report.setProperty(rt, "last", state.last.load());
-#endif
     return report;
   }
 
@@ -657,7 +639,6 @@ class LoomExampleModule : public TurboModule {
   std::unique_ptr<Backend> backend_;
   std::atomic<bool> publishing_{false};
   std::thread publisher_;
-#ifdef LOOM_EXAMPLE_NATIVE_VALUES
   struct KindState {
     std::atomic<int> attached{0};
     std::atomic<int> detached{0};
@@ -669,8 +650,7 @@ class LoomExampleModule : public TurboModule {
   };
   std::shared_ptr<KindState> kindState_ = std::make_shared<KindState>();
   loom::Subscription kind_;
-  std::optional<loom::Runtime> values_;
-#endif
+  std::optional<loom::Renderer> values_;
 };
 
 } // namespace

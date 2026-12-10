@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomCommitReader.h"
+#include "../core/LoomExtensions.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -30,8 +31,9 @@ struct Reader {
   uint64_t& nextIdentity;
   CompatContext* compatContext;
   /** The last `paint` value read in this commit: views that share one program object convert it once. */
-  std::optional<jsi::Object> lastPaint;
-  LoomValue lastPaintValue;
+  /** The last object an extension prop carried and its conversion: the same object again skips converting it. */
+  std::optional<jsi::Object> lastExtensionObject;
+  LoomValue lastExtensionValue;
 
   [[noreturn]] void fail(const char* message) const {
     throw std::runtime_error(std::string("loomCommit: ") + message);
@@ -154,14 +156,13 @@ struct Reader {
       resolve(entry);
       if (entry.kind == Kind::Side) {
         jsi::Value js = sideValue(value);
-        static const auto paintKey = LoomPropKeys::idOf("paint");
-        if (entry.propKey == paintKey && js.isObject()) {
-          if (lastPaint && jsi::Object::strictEquals(runtime, js.getObject(runtime), *lastPaint)) {
-            entry.value = lastPaintValue;
+        if (js.isObject() && LoomPropKeys::has(entry.propKey, kLoomKeyExtension)) {
+          if (lastExtensionObject && jsi::Object::strictEquals(runtime, js.getObject(runtime), *lastExtensionObject)) {
+            entry.value = lastExtensionValue;
           } else {
             entry.value = LoomValue::fromJsi(runtime, js, false);
-            lastPaint = js.getObject(runtime);
-            lastPaintValue = entry.value;
+            lastExtensionObject = js.getObject(runtime);
+            lastExtensionValue = entry.value;
           }
         } else {
           entry.value = LoomValue::fromJsi(runtime, js, entry.propKey == LoomKey::Transform);
@@ -537,123 +538,37 @@ void adoptOp(Reader& r) {
   }
 }
 
-// --- LoomList ops ------------------------------------------------------------------------------------------------
+// --- Channels ------------------------------------------------------------------------------------------------
 
-ListOp& newListOp(Reader& r, Opcode code) {
-  r.commit.listOps.emplace_back();
-  auto& op = r.commit.listOps.back();
-  op.code = code;
-  return op;
-}
-
-void listConfigOp(Reader& r) {
+void defineChannel(Reader& r) {
   r.need(2);
-  auto& op = newListOp(r, Opcode::ListConfig);
-  op.tag = static_cast<Tag>(r.nextInteger());
-  const auto count = static_cast<size_t>(r.nextInteger());
-  r.need(count);
-  op.words.reserve(count);
-  for (size_t i = 0; i < count; i++) {
-    op.words.push_back(r.next());
+  const auto id = static_cast<size_t>(r.next());
+  const auto name = r.sideString(r.next());
+  if (id == r.tables.channels.size()) {
+    r.tables.channels.push_back(LoomExtensions::channelIndex(name));
+  } else if (id > r.tables.channels.size()) {
+    r.fail("a channel is defined out of order");
   }
 }
 
-void listSplice(Reader& r) {
-  r.need(4);
-  auto& op = newListOp(r, Opcode::ListSplice);
-  op.tag = static_cast<Tag>(r.nextInteger());
-  op.start = static_cast<uint32_t>(r.nextInteger());
-  op.deleteCount = static_cast<uint32_t>(r.nextInteger());
-  const auto count = static_cast<size_t>(r.nextInteger());
-  r.need(count * 3);
-  op.rows.reserve(count);
-  for (size_t i = 0; i < count; i++) {
-    ListOp::Row row;
-    row.key = static_cast<uint64_t>(r.next());
-    row.type = static_cast<uint32_t>(r.next());
-    row.flags = static_cast<uint8_t>(r.nextInteger());
-    op.rows.push_back(row);
-  }
-}
-
-/** A side value as folly::dynamic (fields, programs, bindings): converted once here, on the JS thread. */
-folly::dynamic sideDynamic(Reader& r, double index) {
-  auto value = r.sideValue(index);
-  if (value.isUndefined()) {
-    return nullptr;
-  }
-  return jsi::dynamicFromValue(r.runtime, value);
-}
-
-void listFields(Reader& r) {
-  r.need(2);
-  auto& op = newListOp(r, Opcode::ListFields);
-  op.tag = static_cast<Tag>(r.nextInteger());
-  const auto count = static_cast<size_t>(r.nextInteger());
-  op.fields.reserve(count);
-  for (size_t i = 0; i < count; i++) {
-    r.need(2);
-    const auto key = static_cast<uint64_t>(r.next());
-    const auto n = static_cast<size_t>(r.nextInteger());
-    r.need(n * 3);
-    auto& values = op.fields.emplace_back(key, std::vector<std::pair<uint32_t, LoomValue>>{}).second;
-    values.reserve(n);
-    for (size_t j = 0; j < n; j++) {
-      const auto slot = static_cast<uint32_t>(r.nextInteger());
-      const auto kind = static_cast<FieldKind>(r.nextInteger());
-      const double word = r.next();
-      switch (kind) {
-        case FieldKind::Number:
-          values.emplace_back(slot, word);
-          break;
-        case FieldKind::Boolean:
-          values.emplace_back(slot, word != 0);
-          break;
-        case FieldKind::Side: {
-          auto value = r.sideValue(word);
-          values.emplace_back(slot, value.isUndefined() ? LoomValue() : LoomValue::fromJsi(r.runtime, std::move(value)));
-          break;
-        }
-        default:
-          values.emplace_back(slot, nullptr);
-          break;
-      }
-    }
-  }
-}
-
-void listTemplate(Reader& r) {
+void channelOp(Reader& r) {
   r.need(3);
-  auto& op = newListOp(r, Opcode::ListTemplate);
-  op.tag = static_cast<Tag>(r.nextInteger());
-  op.words.push_back(r.next());
-  op.payload = sideDynamic(r, r.next());
-}
-
-void listCell(Reader& r) {
-  r.need(6);
-  auto& op = newListOp(r, Opcode::ListCell);
-  op.tag = static_cast<Tag>(r.nextInteger());
-  for (int i = 0; i < 4; i++) {
-    op.words.push_back(r.next());
+  const auto channel = static_cast<size_t>(r.nextInteger());
+  auto& [index, message] = r.commit.channelOps.emplace_back();
+  index = channel < r.tables.channels.size() ? r.tables.channels[channel] : -1;
+  message.tag = static_cast<Tag>(r.nextInteger());
+  const auto wordCount = static_cast<size_t>(r.nextInteger());
+  r.need(wordCount + 1);
+  message.words.reserve(wordCount);
+  for (size_t i = 0; i < wordCount; i++) {
+    message.words.push_back(r.next());
   }
-  op.payload = sideDynamic(r, r.next());
-}
-
-void listSignal(Reader& r) {
-  r.need(3);
-  auto& op = newListOp(r, Opcode::ListSignal);
-  op.tag = static_cast<Tag>(r.nextInteger());
-  op.words.push_back(r.next());
-  op.payload = sideDynamic(r, r.next());
-}
-
-void listCommandOp(Reader& r) {
-  r.need(5);
-  auto& op = newListOp(r, Opcode::ListCommand);
-  op.tag = static_cast<Tag>(r.nextInteger());
-  for (int i = 0; i < 4; i++) {
-    op.words.push_back(r.next());
+  const auto valueCount = static_cast<size_t>(r.nextInteger());
+  r.need(valueCount);
+  message.values.reserve(valueCount);
+  for (size_t i = 0; i < valueCount; i++) {
+    auto value = r.sideValue(r.next());
+    message.values.push_back(value.isUndefined() ? LoomValue() : LoomValue::fromJsi(r.runtime, std::move(value)));
   }
 }
 
@@ -676,13 +591,8 @@ constexpr Handler kOpHandlers[OpcodeCount] = {
     adoptOp,
     nullptr, // DefineTemplate: only in `defs`
     instantiateOp,
-    listConfigOp,
-    listSplice,
-    listFields,
-    listCommandOp,
-    listTemplate,
-    listCell,
-    listSignal,
+    nullptr, // DefineChannel: only in `defs`
+    channelOp,
 };
 
 constexpr Handler kDefinitionHandlers[OpcodeCount] = {
@@ -694,13 +604,8 @@ constexpr Handler kDefinitionHandlers[OpcodeCount] = {
     nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, // 5 to 14: ops
     defineTemplate,
     nullptr, // Instantiate: an op
-    nullptr, // ListConfig, ListSplice, ListFields, ListCommand, ListTemplate, ListCell, ListSignal: ops
-    nullptr,
-    nullptr,
-    nullptr,
-    nullptr,
-    nullptr,
-    nullptr,
+    defineChannel,
+    nullptr, // Channel: an op
 };
 
 } // namespace

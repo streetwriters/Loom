@@ -32,7 +32,7 @@
 namespace facebook::react::loom::internal {
 
 /**
- * The library API's state for one React instance: what a `loom::Runtime` handle points at. Stored in
+ * The library API's state for one React instance: what a `loom::Renderer` handle points at. Stored in
  * the instance's ContextContainer, so a TurboModule can get it before JavaScript (and the binding)
  * exists; the binding attaches itself when it is created and detaches when it is destroyed.
  *
@@ -70,11 +70,11 @@ struct Instance {
   // ---- Listeners -------------------------------------------------------------------------------------
   std::mutex mutex;
   uint64_t next{1};
-  std::unordered_map<uint64_t, Runtime::CommitListener> commit;
-  std::unordered_map<uint64_t, Runtime::FrameListener> frame;
+  std::unordered_map<uint64_t, Renderer::CommitListener> commit;
+  std::unordered_map<uint64_t, Renderer::FrameListener> frame;
   std::unordered_map<SurfaceId, std::unordered_set<Tag>> changedSinceFrame;
   std::unordered_map<SurfaceId, std::vector<std::function<void()>>> beforeFrame;
-  std::unordered_map<std::string, Runtime::TypedMeasuredSizeProvider> measuredSizeProviders;
+  std::unordered_map<std::string, Renderer::TypedMeasuredSizeProvider> measuredSizeProviders;
   std::atomic<int> measuredSizeProviderCount{0};
   std::atomic<int> commitCount{0};
   std::atomic<int> frameCount{0};

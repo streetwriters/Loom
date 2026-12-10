@@ -1,48 +1,20 @@
 'use strict';
 /**
- * Loom's optional features, and which an app is built with. An app names them in its package.json:
+ * What an app is built with. The optional features are packages the app installs next to react-native-loom
+ * (`@react-native-loom/list`, `/paint`, `/startup`, `/transitions`: lib/featurePackages.js). The only setting left in
+ * package.json is the release tooling:
  *
- *   "loom": {"features": ["lists", "paint"]}
- *   "loom": {"features": "all"}
- *   "loom": {"features": [], "enableReleaseTooling": true}
+ *   "loom": {"enableReleaseTooling": true}
  *
- * or in the react-native-loom config plugin's options (Expo), with the same keys. Signals, native values and layout
- * are always built in. A feature that is off leaves its JavaScript out of the bundle (Metro resolves its modules to
- * stand-ins that warn on use) and its compiler pass out of Babel.
- *
- * `enableReleaseTooling` keeps the profiler and the jank reporter in release builds; development builds always have them.
+ * or the same key in the react-native-loom config plugin's options (Expo). `enableReleaseTooling` keeps the profiler
+ * and the jank reporter in release builds; development builds always have them.
  */
 const fs = require('fs');
 const path = require('path');
+const featurePackages = require('./featurePackages');
 
-const FEATURES = {
-  lists: {babel: ['listBind'], about: 'LoomList, the native list.'},
-  paint: {babel: ['paint'], about: 'Paint: shapes, gradients, SVG and 3D drawn natively.'},
-  startup: {babel: [], about: 'Launch snapshots, the snapshot splash and screen snapshots.'},
-  transitions: {babel: [], about: 'View transitions and their native animations.'},
-};
-
-const NAMES = Object.keys(FEATURES);
-
-/** The modules of the materialized tree each feature owns, and the stand-in (src/Libraries/Renderer/loom/off) for each. */
 const OFF = 'Libraries/Renderer/loom/off/';
-const MODULES = {
-  lists: {
-    'Libraries/Lists/LoomList.js': OFF + 'LoomListOff.js',
-    'Libraries/Lists/LoomListBind.js': OFF + 'LoomListBindOff.js',
-  },
-  paint: {
-    'Libraries/Renderer/loom/LoomPaint.js': OFF + 'LoomPaintOff.js',
-    'Libraries/Renderer/loom/LoomPaintSvg.js': OFF + 'LoomPaintOff.js',
-  },
-  startup: {
-    'Libraries/Renderer/loom/LoomSnapshot.js': OFF + 'LoomSnapshotOff.js',
-    'Libraries/Renderer/loom/LoomSnapshotSplash.js': OFF + 'LoomSnapshotSplashOff.js',
-    'Libraries/Loom/LoomScreenSnapshot.js': OFF + 'LoomScreenOff.js',
-    'Libraries/Loom/LoomScreenPrerender.js': OFF + 'LoomScreenOff.js',
-  },
-  transitions: {},
-};
+/** Release tooling the app leaves out unless `enableReleaseTooling`: the module of the materialized tree, and its stand-in. */
 const TOOLING_MODULES = {
   'Libraries/Renderer/loom/LoomReporter.js': OFF + 'LoomReporterGate.js',
   'Libraries/Renderer/loom/LoomPerformance.js': OFF + 'LoomPerformanceGate.js',
@@ -53,43 +25,33 @@ function fail(message) {
 }
 
 /** `{features, enableReleaseTooling}` from a "loom" entry (package.json) or the config plugin's options. */
-function resolve(loom, where) {
-  const value = loom != null ? loom.features : undefined;
-  let names;
-  if (value === undefined || value === null) {
-    names = [];
-  } else if (value === 'all') {
-    names = NAMES;
-  } else if (Array.isArray(value)) {
-    names = value.includes('all') ? NAMES : value;
-  } else {
-    fail(`${where}: "features" must be "all" or a list of feature names (${NAMES.join(', ')}).`);
-  }
-  for (const name of names) {
-    if (!FEATURES[name]) {
-      fail(`${where}: unknown feature ${JSON.stringify(name)}. The features are ${NAMES.join(', ')}; signals, native values and layout are always on.`);
-    }
+function resolve(loom, where, installed = []) {
+  if (loom != null && loom.features !== undefined) {
+    fail(
+      `${where}: "features" is gone. Install the feature's package instead (${featurePackages.ORG}list, ` +
+        `${featurePackages.ORG}paint, ${featurePackages.ORG}startup, ${featurePackages.ORG}transitions).`,
+    );
   }
   const tooling = loom != null ? loom.enableReleaseTooling : undefined;
   if (tooling !== undefined && typeof tooling !== 'boolean') {
     fail(`${where}: "enableReleaseTooling" must be true or false.`);
   }
-  const set = new Set(names);
-  return {features: NAMES.filter(name => set.has(name)), enableReleaseTooling: tooling === true, has: name => set.has(name)};
+  const set = new Set(installed);
+  return {features: [...set], enableReleaseTooling: tooling === true, has: name => set.has(name)};
 }
 
-/** The app's choice: package.json "loom", else the react-native-loom config plugin's options in app.json / app.config. */
+/** The app's choice: the feature packages it installs, and package.json "loom" (else the config plugin's options). */
 function read(projectRoot) {
   const file = path.join(projectRoot, 'package.json');
   let json = {};
   try {
     json = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch {}
+  const installed = featurePackages.discover(projectRoot, null).map(feature => feature.name);
   if (json.loom != null && typeof json.loom === 'object') {
-    return resolve(json.loom, `${file}: "loom"`);
+    return resolve(json.loom, `${file}: "loom"`, installed);
   }
-  const plugin = expoPluginOptions(projectRoot);
-  return resolve(plugin, 'the react-native-loom config plugin');
+  return resolve(expoPluginOptions(projectRoot), 'the react-native-loom config plugin', installed);
 }
 
 function expoPluginOptions(projectRoot) {
@@ -108,34 +70,9 @@ function expoPluginOptions(projectRoot) {
   return null;
 }
 
-/** The Babel features the app's features turn on, over the always-on ones. */
-function babelFeatures(resolved) {
-  const out = {listBind: false, paint: false};
-  for (const name of resolved.features) {
-    for (const babel of FEATURES[name].babel) {
-      out[babel] = true;
-    }
-  }
-  return out;
-}
-
-/** `{module: stand-in}`, both relative to the materialized tree, for what the app is built without. */
+/** `{module: stand-in}`, both relative to the materialized tree, for the tooling the app is built without. */
 function standIns(resolved) {
-  const out = {};
-  for (const name of NAMES) {
-    if (!resolved.has(name)) {
-      Object.assign(out, MODULES[name]);
-    }
-  }
-  if (!resolved.enableReleaseTooling) {
-    Object.assign(out, TOOLING_MODULES);
-  }
-  return out;
+  return resolved.enableReleaseTooling ? {} : {...TOOLING_MODULES};
 }
 
-/** The list as a comma-separated string, for build properties. */
-function toList(resolved) {
-  return resolved.features.join(',');
-}
-
-module.exports = {FEATURES, NAMES, OFF, resolve, read, babelFeatures, standIns, toList};
+module.exports = {OFF, resolve, read, standIns};

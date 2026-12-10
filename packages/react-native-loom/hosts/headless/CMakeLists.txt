@@ -163,12 +163,16 @@ enable_testing()
 
 add_executable(loom-core-tests
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomRendererTest.cpp"
-    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomListControllerTest.cpp"
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomWorkerTest.cpp"
-    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomSnapshotTest.cpp"
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomPropsTest.cpp"
-    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomPaintTest.cpp"
-    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomApiConformanceTest.cpp")
+    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomApiConformanceTest.cpp"
+    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomExtensionsTest.cpp")
+# Tests a feature package ships (react-native-loom/lib/featurePackages.js): built when the package is installed.
+foreach(feature_test LoomListControllerTest.cpp LoomPaintTest.cpp LoomSnapshotTest.cpp)
+  if(EXISTS "${REACT_COMMON_DIR}/react/renderer/loom/tests/${feature_test}")
+    target_sources(loom-core-tests PRIVATE "${REACT_COMMON_DIR}/react/renderer/loom/tests/${feature_test}")
+  endif()
+endforeach()
 target_compile_reactnative_options(loom-core-tests PRIVATE)
 target_link_libraries(loom-core-tests PRIVATE loom-core GTest::gtest_main)
 # Every suite runs once per mode: JavaScript on the UI thread (main) and on its own thread
@@ -193,9 +197,11 @@ foreach(mode main background)
 endforeach()
 
 # The LoomList core is platform-free (no React Native, no Yoga): its tests build from the core alone.
-add_executable(loom-list-tests
-    "${REACT_COMMON_DIR}/react/renderer/loom/list/LoomListCore.cpp"
-    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomListCoreTest.cpp")
-target_include_directories(loom-list-tests PRIVATE "${REACT_COMMON_DIR}")
-target_link_libraries(loom-list-tests PRIVATE GTest::gtest_main)
-add_test(NAME loom-list-tests COMMAND loom-list-tests)
+if(EXISTS "${REACT_COMMON_DIR}/react/renderer/loom/list/LoomListCore.cpp")
+  add_executable(loom-list-tests
+      "${REACT_COMMON_DIR}/react/renderer/loom/list/LoomListCore.cpp"
+      "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomListCoreTest.cpp")
+  target_include_directories(loom-list-tests PRIVATE "${REACT_COMMON_DIR}")
+  target_link_libraries(loom-list-tests PRIVATE GTest::gtest_main)
+  add_test(NAME loom-list-tests COMMAND loom-list-tests)
+endif()

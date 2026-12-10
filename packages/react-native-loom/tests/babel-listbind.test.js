@@ -1,5 +1,7 @@
 'use strict';
 
+process.env.LOOM_PROJECT_ROOT = require('path').join(__dirname, '../../../apps/loom-bench-app');
+
 // The `listBind` feature (babel/listBind.js, LoomList v2 plan 4): what it proves about a component's props, and the
 // props it adds. The fold is off here so the output is plain JSX.
 

@@ -594,10 +594,7 @@ internal class LoomViewApplier(
       // splash may hide there instead of waiting for JavaScript (LoomSnapshotEvents).
       replayBatchApplied = false
       android.view.Choreographer.getInstance().postFrameCallback {
-        // `<LoomSnapshotSplash>`: the stored splash is drawn in the same frame as the replayed tree.
-        com.facebook.react.fabric.LoomSplash.present(if (manager.getViewExists(surfaceId)) manager.getView(surfaceId) else null)
-        com.facebook.react.fabric.FabricUIManager.loomMarkFirstFrame()
-        com.facebook.react.fabric.LoomSnapshotEvents.fireFirstReplayedFrame()
+        com.facebook.react.fabric.LoomStartup.firstReplayedFrame(if (manager.getViewExists(surfaceId)) manager.getView(surfaceId) else null)
       }
     }
   }
@@ -1110,12 +1107,20 @@ internal class LoomViewApplier(
       return current * 0.9f + us * 0.1f
     }
 
+    private val applyCostListeners = java.util.concurrent.CopyOnWriteArrayList<(Float, Float, Float) -> Unit>()
+
+    /** Called after each batch with the running apply costs (create, patch, attach), in microseconds. */
+    @JvmStatic
+    fun addApplyCostListener(listener: (Float, Float, Float) -> Unit) {
+      applyCostListeners.add(listener)
+    }
+
     internal fun publishApplyCosts() {
-      if (costSamples == 0) {
+      if (costSamples == 0 || applyCostListeners.isEmpty()) {
         return
       }
-      for (tag in com.facebook.react.views.loomlist.LoomListView.liveTags) {
-        com.facebook.react.views.loomlist.LoomListNative.publishCosts(tag, costCreateUs, costPatchUs, costAttachUs)
+      for (listener in applyCostListeners) {
+        listener(costCreateUs, costPatchUs, costAttachUs)
       }
     }
 

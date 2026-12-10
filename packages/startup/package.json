@@ -1,0 +1,23 @@
+{
+  "name": "@react-native-loom/startup",
+  "version": "0.89.0-rc.4",
+  "description": "startup for react-native-loom: first-screen snapshots, the snapshot splash and screen snapshots.",
+  "author": "Ammar Ahmed",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/streetwriters/Loom.git",
+    "directory": "packages/startup"
+  },
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "!src/**/tests"
+  ],
+  "loomFeature": {
+    "name": "startup"
+  },
+  "peerDependencies": {
+    "react-native-loom": "*"
+  }
+}

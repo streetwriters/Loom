@@ -33,6 +33,7 @@
 #include <react/renderer/graphics/Size.h>
 #include <react/renderer/mounting/ShadowView.h>
 #include <react/renderer/loom/compat/LoomCompat.h>
+#include <react/renderer/loom/core/LoomExtensions.h>
 #include <react/renderer/loom/core/LoomNodeArena.h>
 #include <react/renderer/loom/core/LoomSignalTable.h>
 #include <react/renderer/loom/core/LoomSnapshot.h>
@@ -436,11 +437,10 @@ class LoomRenderer final {
     /** Applies one flat, ordered operation batch to the host view hierarchy. */
     std::function<void(SurfaceId, LoomMountBatch)> applyBatch;
     /**
-     * Optional. A paragraph's `color` changes while it has `transition`: returns the color to commit now (the one
-     * on screen) and animates to `to` with later native writes, or nothing to commit `to` at once.
+     * Optional. Sees a paragraph's props patch (with the props it has) before it commits: returns the patch to commit
+     * instead, or nothing to commit it as is.
      */
-    std::function<std::optional<LoomValue>(Tag, const LoomValue& from, const LoomValue& to, const LoomValue& transition)>
-        textTransition;
+    std::function<std::optional<LoomProps>(Tag, const LoomProps& current, const LoomProps& patch)> rewriteTextProps;
     /**
      * Optional. Like `applyBatch`, but may reach the UI thread while this
      * commit is still computing; always before the commit's own batch.
@@ -778,23 +778,31 @@ class LoomRenderer final {
   std::pair<float, float> scrollContentSize(Tag tag) const;
   bool isPositioned(Tag tag) const;
   bool isCommitting() const;
-  /** LoomList: a node's laid-out size (its Yoga box), or false when it has none yet. */
+  /** A node's laid-out size (its Yoga box), or false when it has none yet. */
   bool layoutSizeOf(Tag tag, float& width, float& height) const;
-  /** Called after each commit's layout is applied (LoomList re-plans a list whose size changed). Worker thread. */
+  /** Called after each commit's layout is applied (an extension re-plans what depends on a size). Worker thread. */
   void setAfterCommit(std::function<void()> callback) {
     afterCommit_ = std::move(callback);
   }
+  /** The same moment, for extensions (`Extension::afterLayout`): a slot of its own, so it never replaces another's. */
+  void setExtensionAfterCommit(std::function<void()> callback) {
+    extensionAfterCommit_ = std::move(callback);
+  }
+  /** A node's component name as JS sent it, or false for a node that does not exist. */
+  bool componentNameOf(Tag tag, std::string& name) const;
+  /** A node's merged props, or null for a node that does not exist; valid until the node changes. */
+  const LoomProps* propsOf(Tag tag) const;
   /**
-   * LoomList: lays out one cell subtree on its own, at `crossSize` on the cross axis, and reads its
+   * Lays out one subtree on its own, at `crossSize` on the cross axis, and reads its
    * size. The props patched since the last commit are synced into Yoga and its texts are rebuilt first, so the size
    * is the one the next commit lays the cell out at. False when the subtree has not been through a commit yet.
    */
   bool layoutRow(Tag tag, float crossSize, bool horizontal, float& width, float& height);
-  /** LoomList: the node's `nativeID` prop, or empty. */
+  /** The node's `nativeID` prop, or empty. */
   std::string nativeIdOf(Tag tag) const;
-  /** LoomList: a boolean prop (a handler prop is `true`, see LoomBuffer.js `writeEntry`). */
+  /** A boolean prop (a handler prop is `true`, see LoomBuffer.js `writeEntry`). */
   bool boolPropOf(Tag tag, const char* name) const;
-  /** LoomList: a direct event for the node's instance handle (`topLoomListEvent`). */
+  /** A direct event for the node's instance handle (`topAcmeEvent`, an extension's own event). */
   void emitEvent(Tag tag, const std::string& name, folly::dynamic payload);
 
   /** A frame in DIP: an origin relative to some ancestor, plus the own size. */
@@ -970,10 +978,18 @@ class LoomRenderer final {
     return hydrationMirror_.has_value();
   }
   /**
-   * The cells a replayed LoomList showed, once: they stay until the list's core shows its first complete frame (React
-   * never sees them, as a LoomShell root's placeholders).
+   * The children a restored snapshot gave a virtualized container, once: they stay until the extension that owns the
+   * container shows its first complete frame (React never sees them, as a LoomShell root's placeholders).
    */
-  std::vector<Tag> takeReplayedListCells(Tag listTag);
+  std::vector<Tag> takeRestoredChildren(Tag containerTag) {
+    const auto it = restoredChildren_.find(containerTag);
+    if (it == restoredChildren_.end()) {
+      return {};
+    }
+    auto cells = std::move(it->second);
+    restoredChildren_.erase(it);
+    return cells;
+  }
   /** Replayed tags start here: even, far above anything the JS allocator hands out. */
   static constexpr Tag kReplayTagOffset = 1000000000;
 
@@ -1538,6 +1554,8 @@ class LoomRenderer final {
       Rect mountedScrollContentBounds{};
       /** The host-measured size (`setMeasuredSize`); survives prop updates. */
       std::optional<LoomMeasuredSize> measured;
+      /** What extension props did to this node (`LoomExtensions`). Null until one is set. */
+      std::unique_ptr<LoomNodeExtensions> extensions;
     };
     std::unique_ptr<ColdData> cold;
     ColdData& ensureCold() {
@@ -1649,19 +1667,8 @@ class LoomRenderer final {
   bool restyleEnv(uint8_t changed);
   /** Hands each sticky node's laid-out place in its scroll view to `LoomSources`. */
   void publishStickyGeometry();
-  /** Nodes with a `paint` prop, and the program last handed to `LoomPaint`. */
-  std::unordered_map<Tag, LoomValue> paintNodes_;
-  /** Nodes with a `warp` prop (they are in `paintNodes_` too). */
-  std::unordered_map<Tag, LoomValue> warpNodes_;
-  /** The last `paint` value compiled and its program: views given the same value skip the conversion. */
-  LoomValue lastPaintValue_;
-  std::shared_ptr<const void> lastPaintProgram_;
   /** Native frames of the views the current commit laid out again, kept while `LayoutAnimation.configureNext` waits. */
   std::unordered_map<Tag, std::array<float, 4>> previousFrames_;
-  /** Gives `LoomPaint` the node's `paint` prop when it changed, and drops it when the prop is gone. */
-  void syncPaint(Node& node);
-  /** Hands each paint node's laid-out size to `LoomPaint`. */
-  void publishPaintSizes();
   /** Nodes holding each event state (`LoomStateKind` index), so the state is cleared where it was set. */
   std::array<std::vector<Tag>, kLoomStateCount> interactionNodes_;
   /** Nodes with a `when` style (or that still have to restore what one overrode). */
@@ -1685,8 +1692,9 @@ class LoomRenderer final {
   };
   /** Applies a props patch to a live node and re-derives everything from it. */
   void patchProps(Node& node, const LoomProps& propsPatch);
+  /** What the extension props of `patch` expand to for `node` (`add`, merged after the patch); false when nothing. */
+  bool extendProps(Node& node, const LoomProps& patch, LoomProps& add);
   /** The color a paragraph's patch should commit while `transition` animates its `color`, or nothing. */
-  std::optional<LoomValue> textColorTransition(const Node& node, const LoomProps& patch);
   void refreshStyle(Node& node);
   uint8_t resolveMath(
       const Node& node,
@@ -1937,7 +1945,7 @@ class LoomRenderer final {
   LoomSignalTable signalTable_;
   /** The last replayed tree, waiting for one `takeHydrationMirror` (S5). */
   std::optional<SnapshotMirror> hydrationMirror_;
-  std::unordered_map<Tag, std::vector<Tag>> replayedListCells_;
+  std::unordered_map<Tag, std::vector<Tag>> restoredChildren_;
   /** The replayed root and its children between `buildSnapshotReplay` and `completeSnapshotReplay`. */
   Tag pendingReplayRoot_{0};
   std::vector<Tag> pendingReplayChildren_;
@@ -2134,6 +2142,7 @@ class LoomRenderer final {
   std::vector<LayoutParent> commitLayoutParents_;
   bool commitPrepared_{false};
   std::function<void()> afterCommit_;
+  std::function<void()> extensionAfterCommit_;
   bool inAfterCommit_{false};
   LoomWorkerProfile::Clock::time_point workerCommitStart_{};
   LoomWorkerProfile::Clock::time_point workerPreparedAt_{};

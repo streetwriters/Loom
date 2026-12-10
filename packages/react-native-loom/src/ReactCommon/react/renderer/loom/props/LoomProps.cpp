@@ -221,6 +221,11 @@ const std::string& LoomPropKeys::nameOf(LoomPropKey key) {
 uint32_t LoomPropKeys::flagsOf(LoomPropKey key) {
   return KeyRegistry::shared().info(key).flags;
 }
+void LoomPropKeys::addFlags(LoomPropKey key, uint32_t flags) {
+  if (key != 0 && key < KeyRegistry::shared().count()) {
+    const_cast<KeyInfo&>(KeyRegistry::shared().info(key)).flags |= flags;
+  }
+}
 size_t LoomPropKeys::count() {
   return KeyRegistry::shared().count();
 }

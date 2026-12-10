@@ -89,29 +89,11 @@ function configureNext(
     (config.duration ?? 0) + 17 /* one frame + 1ms */,
   );
 
-  // In Fabric, LayoutAnimations are unconditionally enabled for Android, and
-  // conditionally enabled on iOS (pending fully shipping; this is a temporary state).
-  const FabricUIManager = getFabricUIManager();
-  if (FabricUIManager?.configureNextLayoutAnimation) {
-    global?.nativeFabricUIManager?.configureNextLayoutAnimation(
-      config,
-      onAnimationComplete,
-      () => {
-        if (
-          typeof (FabricUIManager: any).unstable_forceNextCommitSync !==
-          'function'
-        ) {
-          onAnimationDidFail?.();
-          return;
-        }
-        if (animationCompletionHasRun) {
-          return;
-        }
-        animationCompletionHasRun = true;
-        clearTimeout(raceWithAnimationId);
-        onAnimationDidFail?.();
-      },
-    );
+  // The Loom renderer animates the next commit natively (@react-native-loom/transitions).
+  if (getFabricUIManager() != null) {
+    if (!require('../Renderer/loom/LoomLayoutAnimation').configureNext(config, onAnimationComplete)) {
+      onAnimationDidFail?.();
+    }
     return;
   }
 

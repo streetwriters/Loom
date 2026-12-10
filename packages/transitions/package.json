@@ -1,0 +1,26 @@
+{
+  "name": "@react-native-loom/transitions",
+  "version": "0.89.0-rc.4",
+  "description": "transitions for react-native-loom: the transition style, LayoutAnimation and ViewTransition, animated natively.",
+  "author": "Ammar Ahmed",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/streetwriters/Loom.git",
+    "directory": "packages/transitions"
+  },
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "!src/**/tests"
+  ],
+  "loomFeature": {
+    "name": "transitions",
+    "cpp": "loomRegisterTransitions",
+    "android": "com.facebook.react.fabric.LoomTransitionsFeature",
+    "ios": "RCTLoomTransitionsRegister"
+  },
+  "peerDependencies": {
+    "react-native-loom": "*"
+  }
+}

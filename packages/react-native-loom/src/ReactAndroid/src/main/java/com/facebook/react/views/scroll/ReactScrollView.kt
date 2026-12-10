@@ -58,8 +58,9 @@ import com.facebook.react.views.scroll.ReactScrollViewHelper.SNAP_ALIGNMENT_DISA
 import com.facebook.react.views.scroll.ReactScrollViewHelper.SNAP_ALIGNMENT_END
 import com.facebook.react.views.scroll.ReactScrollViewHelper.SNAP_ALIGNMENT_START
 import com.facebook.react.views.scroll.ReactScrollViewHelper.findNextFocusableView
-import com.facebook.react.views.view.paint.LoomPaintState
-import com.facebook.react.views.view.paint.LoomPaintView
+import com.facebook.react.views.view.LoomDecoratedView
+import com.facebook.react.views.view.LoomViewDecoration
+import com.facebook.react.views.view.decorationFor
 import com.facebook.react.views.view.ImportantForInteractionHelper
 import com.facebook.systrace.Systrace
 import kotlin.math.abs
@@ -93,9 +94,9 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     HasSmoothScroll,
     VirtualViewContainer,
     HasChildPressedStateDelay,
-    LoomPaintView {
+    LoomDecoratedView {
 
-  override val loomPaintState: LoomPaintState = LoomPaintState(this)
+  override val decoration: LoomViewDecoration = decorationFor(this)
 
   private companion object {
     private var scrollerField: java.lang.reflect.Field? = null
@@ -443,7 +444,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
     super.onSizeChanged(w, h, oldw, oldh)
-    loomPaintState.sized()
+    decoration.sized()
     if (_removeClippedSubviews) {
       updateClippingRect()
     }
@@ -452,7 +453,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
-    loomPaintState.attached()
+    decoration.attached()
     if (_removeClippedSubviews) {
       updateClippingRect()
     }
@@ -461,7 +462,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
   override fun onDetachedFromWindow() {
     super.onDetachedFromWindow()
-    loomPaintState.detached()
+    decoration.detached()
     maintainVisibleContentPositionHelper?.stop()
   }
 
@@ -789,8 +790,8 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
   }
 
   override fun draw(canvas: Canvas) {
-    if (loomPaintState.curling) {
-      loomPaintState.drawCurl(canvas, ::drawFlat)
+    if (decoration.replacesDraw) {
+      decoration.drawReplacing(canvas, ::drawFlat)
     } else {
       drawFlat(canvas)
     }
@@ -798,18 +799,12 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
   override fun invalidate() {
     // Called by the base constructor, before the property exists.
-    @Suppress("SENSELESS_COMPARISON")
-    if (loomPaintState != null) {
-      loomPaintState.contentChanged()
-    }
+    decoration.contentChanged()
     super.invalidate()
   }
 
   override fun onDescendantInvalidated(child: View, target: View) {
-    @Suppress("SENSELESS_COMPARISON")
-    if (loomPaintState != null) {
-      loomPaintState.contentChanged()
-    }
+    decoration.contentChanged()
     super.onDescendantInvalidated(child, target)
   }
 
@@ -827,11 +822,11 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
   override fun dispatchDraw(canvas: Canvas) {
     super.dispatchDraw(canvas)
-    loomPaintState.drawAbove(canvas, true)
+    decoration.drawAbove(canvas, true)
   }
 
   public override fun onDraw(canvas: Canvas) {
-    loomPaintState.drawBelow(canvas, true)
+    decoration.drawBelow(canvas, true)
     if (_overflow != Overflow.VISIBLE) {
       BackgroundStyleApplicator.clipToPaddingBox(this, canvas)
     }

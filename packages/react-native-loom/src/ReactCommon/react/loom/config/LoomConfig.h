@@ -27,24 +27,12 @@
  * API changes, never because of the React Native version: each Loom release supports exactly one React
  * Native minor, which packaging enforces. An addition raises it and keeps the minimum below (libraries
  * built against an older version keep working); an incompatible change raises the minimum too. A
- * library checks `LOOM_API_VERSION >= n` at compile time for what it uses; `Runtime::from` checks the
+ * library checks `LOOM_API_VERSION >= n` at compile time for what it uses; `Renderer::from` checks the
  * minimum at run time, so a library compiled against an API this Loom no longer provides gets nullopt
  * (and a log) instead of undefined behaviour.
  *
  *   1: first API.
- *   2: `Runtime` is per React instance; reads are explicit (`latest()` never blocks, `synced()` waits
- *      for the caller's commits); `updateNativeProps` takes the SurfaceId; `surfaceOf(Tag)`.
- *   3: typed props (`loom::Props`, Loom's own form, with no conversion on any lane): `updateProps`,
- *      `updateAnimatedProps` and `updateNativeProps` take them, `updateAnimatedFrame` writes a whole
- *      frame in one call, `Reads::typedProps` returns them,
- *      `setInitialMeasuredSizeTyped` hands them to the provider. `updateAnimatedProps(AnimatedPropBag)`
- *      converts the bag directly (layout props included) instead of through `folly::dynamic`.
- *   4: native values for libraries: `loom::Source` (a library publishes numbers that JavaScript binds to props, and
- *      that other native code reads; it can `settle` a channel as a spring, hear when it is wanted with `onDemand`, and
- *      `observe` it), `loom::SourceKind` (a kind of per-view source, like a scroll offset or a pan, with attach and
- *      detach hooks), `loom::Expression` (a versioned expression a library evaluates, observes or reads the inputs of,
- *      on any thread) and `loom::Binding` (binds a view's props to expressions natively).
  */
-#define LOOM_API_VERSION 4
-/** The oldest library API version this Loom still serves through `Runtime::from`. */
-#define LOOM_API_MIN_SUPPORTED_VERSION 2
+#define LOOM_API_VERSION 1
+/** The oldest library API version this Loom still serves through `Renderer::from`. */
+#define LOOM_API_MIN_SUPPORTED_VERSION 1

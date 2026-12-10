@@ -5,7 +5,8 @@
 'use strict';
 
 const {ViewConfigRegistry} = require('./LoomRNContract');
-const {defineType, addStyleSource} = require('./LoomBuffer');
+const {defineType, addStyleSource, forgetKey, forgetStyleKey} = require('./LoomBuffer');
+const Extensions = require('./LoomExtensions');
 
 let nextTag = 2;
 
@@ -46,6 +47,7 @@ function getType(name) {
     if (valid.style != null && typeof valid.style === 'object') {
       addStyleSource(valid.style, name + '.style');
     }
+    Extensions.extend(name, valid);
     type = {
       id: defineType(name),
       name,
@@ -60,6 +62,19 @@ function getType(name) {
   }
   return type;
 }
+
+Extensions.onDefine((kind, entry) => {
+  if (kind === 'style') {
+    forgetStyleKey(entry.name);
+    return;
+  }
+  types.forEach(type => {
+    if (Extensions.matches(entry.targets, type.name)) {
+      type.valid[entry.name] = entry.config;
+      forgetKey(type, entry.name);
+    }
+  });
+});
 
 /**
  * Field names match Fabric's `canonical` object, so code that reads

@@ -6939,7 +6939,7 @@ HSPLcom/facebook/react/fabric/FabricUIManager;->loomFramePeriodNanos(J)J
 HSPLcom/facebook/react/fabric/FabricUIManager;->loomMetaDataInt(Ljava/lang/String;I)I
 HSPLcom/facebook/react/fabric/FabricUIManager;->loomMetaDataIntFor(Landroid/content/Context;Ljava/lang/String;I)I
 HSPLcom/facebook/react/fabric/FabricUIManager;->loomNoteBundle(Ljava/lang/String;)V
-HSPLcom/facebook/react/fabric/FabricUIManager;->loomPrefetchSnapshot(Landroid/content/Context;)V
+HSPLcom/facebook/react/fabric/LoomStartup;->prefetch(Landroid/content/Context;)V
 HSPLcom/facebook/react/fabric/FabricUIManager;->loomSnapshotConfig()Ljava/lang/String;
 HSPLcom/facebook/react/fabric/FabricUIManager;->loomSnapshotConfigFor(Landroid/content/Context;)Ljava/lang/String;
 HSPLcom/facebook/react/fabric/FabricUIManager;->loomSystemProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -6974,18 +6974,6 @@ HSPLcom/facebook/react/fabric/mounting/LoomKeySet;->contains(I)Z
 Lcom/facebook/react/fabric/mounting/LoomNameFilter;
 HSPLcom/facebook/react/fabric/mounting/LoomNameFilter;-><init>(Ljava/util/Set;)V
 HSPLcom/facebook/react/fabric/mounting/LoomNameFilter;->contains(I)Z
-Lcom/facebook/react/fabric/mounting/LoomPaint;
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;-><init>()V
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->getHasOpacity()Z
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->getHasTranslation()Z
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->getTranslateX()D
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->getTranslateY()D
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->setHasOpacity(Z)V
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->setHasTranslation(Z)V
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->setOpacity(F)V
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->setTranslateOps(I)V
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->setTranslateX(D)V
-HSPLcom/facebook/react/fabric/mounting/LoomPaint;->setTranslateY(D)V
 Lcom/facebook/react/fabric/mounting/LoomPropApplier$Companion;
 HSPLcom/facebook/react/fabric/mounting/LoomPropApplier$Companion;-><init>()V
 HSPLcom/facebook/react/fabric/mounting/LoomPropApplier$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -6998,7 +6986,6 @@ HSPLcom/facebook/react/fabric/mounting/LoomPropApplier;-><init>(Ljava/lang/Class
 HSPLcom/facebook/react/fabric/mounting/LoomPropApplier;-><init>(Ljava/lang/Class;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 HSPLcom/facebook/react/fabric/mounting/LoomPropApplier;->access$getAppliers$cp()Ljava/util/HashMap;
 HSPLcom/facebook/react/fabric/mounting/LoomPropApplier;->apply(Lcom/facebook/react/uimanager/ViewManager;Landroid/view/View;Lcom/facebook/react/fabric/mounting/LoomPropsTable;I)V
-HSPLcom/facebook/react/fabric/mounting/LoomPropApplier;->applyPaint(Lcom/facebook/react/views/view/ReactViewGroup;Lcom/facebook/react/fabric/mounting/LoomPaint;)Z
 HSPLcom/facebook/react/fabric/mounting/LoomPropApplier;->applyTranslation(Lcom/facebook/react/views/view/ReactViewGroup;Lcom/facebook/react/fabric/mounting/LoomTransformArray;)Z
 HSPLcom/facebook/react/fabric/mounting/LoomPropApplier;->getNeedsMap()Z
 HSPLcom/facebook/react/fabric/mounting/LoomPropApplier;->getTypedCreate()Z
@@ -7019,7 +7006,6 @@ HSPLcom/facebook/react/fabric/mounting/LoomPropsTable;->has(I)Z
 HSPLcom/facebook/react/fabric/mounting/LoomPropsTable;->nextKey()I
 HSPLcom/facebook/react/fabric/mounting/LoomPropsTable;->nextType()I
 HSPLcom/facebook/react/fabric/mounting/LoomPropsTable;->number(I)Ljava/lang/Double;
-HSPLcom/facebook/react/fabric/mounting/LoomPropsTable;->paintOnly(ILcom/facebook/react/fabric/mounting/LoomPaint;)Z
 HSPLcom/facebook/react/fabric/mounting/LoomPropsTable;->putBoxed(Lcom/facebook/react/bridge/JavaOnlyMap;Ljava/lang/String;I)V
 HSPLcom/facebook/react/fabric/mounting/LoomPropsTable;->readBoxed(I)Ljava/lang/Object;
 HSPLcom/facebook/react/fabric/mounting/LoomPropsTable;->readNumber(I)D

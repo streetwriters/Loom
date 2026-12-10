@@ -14,7 +14,6 @@
 #include <react/renderer/loom/core/LoomInteraction.h>
 #include <react/renderer/loom/core/LoomSources.h>
 #include <react/renderer/loom/core/LoomStyleMath.h>
-#include <react/renderer/loom/core/LoomViewTransitions.h>
 #include <react/renderer/runtimescheduler/JankReporter.h>
 #include <react/renderer/runtimescheduler/LoomFrameMonitor.h>
 #include <memory>
@@ -28,49 +27,6 @@ jmethodID gAttachPan = nullptr;
 jmethodID gKeyboardWanted = nullptr;
 jmethodID gStartSprings = nullptr;
 jmethodID gDisplayLink = nullptr;
-jmethodID gVtCapture = nullptr;
-jmethodID gVtAnimate = nullptr;
-
-/** The entries as parallel Java arrays: tags, names, class names, and six timing values each (seconds, easing). */
-struct JavaEntries {
-  jintArray tags;
-  jobjectArray names;
-  jobjectArray classes;
-  jdoubleArray timings;
-};
-
-JavaEntries toJava(JNIEnv* env, const std::vector<LoomViewTransitions::Entry>& entries) {
-  const auto count = static_cast<jsize>(entries.size());
-  JavaEntries out{env->NewIntArray(count), nullptr, nullptr, env->NewDoubleArray(count * 6)};
-  std::vector<jdouble> timings;
-  timings.reserve(entries.size() * 6);
-  jclass string = env->FindClass("java/lang/String");
-  out.names = env->NewObjectArray(count, string, nullptr);
-  out.classes = env->NewObjectArray(count, string, nullptr);
-  std::vector<jint> tags(entries.size());
-  for (jsize i = 0; i < count; i++) {
-    tags[i] = static_cast<jint>(entries[i].tag);
-    timings.insert(timings.end(), {entries[i].duration, entries[i].delay, entries[i].easing[0], entries[i].easing[1],
-                                   entries[i].easing[2], entries[i].easing[3]});
-    jstring name = env->NewStringUTF(entries[i].name.c_str());
-    jstring className = env->NewStringUTF(entries[i].className.c_str());
-    env->SetObjectArrayElement(out.names, i, name);
-    env->SetObjectArrayElement(out.classes, i, className);
-    env->DeleteLocalRef(name);
-    env->DeleteLocalRef(className);
-  }
-  env->SetIntArrayRegion(out.tags, 0, count, tags.data());
-  env->SetDoubleArrayRegion(out.timings, 0, count * 6, timings.data());
-  env->DeleteLocalRef(string);
-  return out;
-}
-
-void release(JNIEnv* env, const JavaEntries& entries) {
-  env->DeleteLocalRef(entries.tags);
-  env->DeleteLocalRef(entries.names);
-  env->DeleteLocalRef(entries.classes);
-  env->DeleteLocalRef(entries.timings);
-}
 
 /** The calling thread's JNIEnv; hooks run on the JavaScript, worker or UI thread, all Java threads. */
 JNIEnv* currentEnv() {
@@ -94,40 +50,6 @@ JNIEXPORT void JNICALL Java_com_facebook_react_fabric_LoomPlatform_nativeInstall
   gStartSprings = env->GetStaticMethodID(gPlatform, "onStartSprings", "()V");
   gKeyboardWanted = env->GetStaticMethodID(gPlatform, "onKeyboardWanted", "()V");
   gDisplayLink = env->GetStaticMethodID(gPlatform, "onDisplayLink", "(Z)V");
-  gVtCapture = env->GetStaticMethodID(
-      gPlatform, "onViewTransitionCapture", "([I[Ljava/lang/String;[Ljava/lang/String;[D)Ljava/lang/Object;");
-  gVtAnimate = env->GetStaticMethodID(
-      gPlatform, "onViewTransitionAnimate", "(Ljava/lang/Object;[I[Ljava/lang/String;[Ljava/lang/String;[D)V");
-  LoomViewTransitions::Platform transitions;
-  transitions.capture = [](const LoomViewTransitions::Pending& pending) -> std::shared_ptr<void> {
-    JNIEnv* env = currentEnv();
-    const auto entries = toJava(env, pending.old);
-    jobject captured = env->CallStaticObjectMethod(gPlatform, gVtCapture, entries.tags, entries.names, entries.classes, entries.timings);
-    release(env, entries);
-    if (captured == nullptr) {
-      return nullptr;
-    }
-    jobject global = env->NewGlobalRef(captured);
-    env->DeleteLocalRef(captured);
-    return std::shared_ptr<void>(global, [](void* ref) { currentEnv()->DeleteGlobalRef(static_cast<jobject>(ref)); });
-  };
-  transitions.animate = [](std::shared_ptr<LoomViewTransitions::Pending> pending) {
-    if (pending->captured == nullptr) {
-      return;
-    }
-    JNIEnv* env = currentEnv();
-    const auto entries = toJava(env, pending->next);
-    env->CallStaticVoidMethod(
-        gPlatform,
-        gVtAnimate,
-        static_cast<jobject>(pending->captured.get()),
-        entries.tags,
-        entries.names,
-        entries.classes,
-        entries.timings);
-    release(env, entries);
-  };
-  LoomViewTransitions::setPlatform(std::move(transitions));
   LoomFramePhase::markUIThread();
   LoomDisplayLink::setDriver(
       [](bool run) { currentEnv()->CallStaticVoidMethod(gPlatform, gDisplayLink, run ? JNI_TRUE : JNI_FALSE); });

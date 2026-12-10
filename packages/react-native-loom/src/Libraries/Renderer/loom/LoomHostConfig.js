@@ -46,7 +46,8 @@ const {
   takePausedProps,
 } = require('./LoomBind');
 const Snapshot = require('./LoomSnapshot');
-const {timingOfClass} = require('./LoomViewTransitionClasses');
+const ViewTransition = require('./LoomViewTransition');
+const {timingOfClass} = ViewTransition;
 const {registerHostBind, flushLists, inBoundUpdates, setBoundUpdates} = require('./LoomListHost');
 
 // Development only (LoomDevtools.js); production bundles drop the require.
@@ -1151,10 +1152,8 @@ const SHELL_FADE_TIMING = [180, 0, 0, 0, 1, 1];
 let committingSurface = 0;
 
 function fadeOutShellPlaceholders(placeholders) {
-  const ui = global.nativeFabricUIManager;
   if (
-    ui == null ||
-    typeof ui.loomViewTransitionBegin !== 'function' ||
+    !ViewTransition.available ||
     committingSurface === 0 ||
     viewTransitionNew !== null ||
     viewTransitionOld.length > 0
@@ -1165,8 +1164,8 @@ function fadeOutShellPlaceholders(placeholders) {
   for (let i = 0; i < placeholders.length; i++) {
     old.push(['loom-placeholder-' + placeholders[i], placeholders[i], null, SHELL_FADE_TIMING]);
   }
-  ui.loomViewTransitionBegin(committingSurface, old);
-  ui.loomViewTransitionEnd(committingSurface, []);
+  ViewTransition.begin(committingSurface, old);
+  ViewTransition.end(committingSurface, []);
 }
 
 function applyViewTransitionName(instance, name, className) {
@@ -1192,13 +1191,12 @@ function startViewTransition(
   passiveCallback,
   errorCallback,
 ) {
-  const ui = global.nativeFabricUIManager;
   const surface = container.containerTag;
   const old = viewTransitionOld;
   viewTransitionOld = [];
-  const native = ui != null && typeof ui.loomViewTransitionBegin === 'function';
+  const native = ViewTransition.available;
   if (native) {
-    ui.loomViewTransitionBegin(surface, old);
+    ViewTransition.begin(surface, old);
   }
   viewTransitionNew = [];
   try {
@@ -1211,7 +1209,7 @@ function startViewTransition(
     const next = viewTransitionNew;
     viewTransitionNew = null;
     if (native) {
-      ui.loomViewTransitionEnd(surface, next);
+      ViewTransition.end(surface, next);
     }
   }
   spawnedWorkCallback();

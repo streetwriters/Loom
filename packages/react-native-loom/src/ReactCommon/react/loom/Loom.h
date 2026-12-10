@@ -6,7 +6,7 @@
  */
 
 /**
- * Loom's native API for libraries (LOOM_API_VERSION 4).
+ * Loom's native API for libraries (LOOM_API_VERSION 1).
  *
  * With `LOOM_RENDERER` defined, a library talks to Loom directly instead of going through the Fabric
  * compatibility layer (which stays as the fallback for libraries that have not adopted this API).
@@ -16,8 +16,8 @@
  *   #endif
  *   #if defined(LOOM_RENDERER) && LOOM_RENDERER
  *   #include <react/loom/Loom.h>
- *   static_assert(LOOM_API_VERSION >= 3, "needs Loom API 3");   // 4 for Source, SourceKind, Expression and Binding
- *   // ... facebook::react::loom::Runtime ...
+ *   static_assert(LOOM_API_VERSION >= 1, "needs Loom API 1");
+ *   // ... facebook::react::loom::Renderer ...
  *   #else
  *   // ... Fabric ...
  *   #endif
@@ -27,7 +27,7 @@
  * Loom schedules layout only if a prop affects layout (nothing is cloned or committed). A frame is the
  * layout result of a surface, applied to the views on the UI thread as one batch.
  *
- * Instances. A `Runtime` belongs to one React instance (one JS runtime). Tags are only unique within
+ * Instances. A `Renderer` belongs to one React instance (one JS runtime). Tags are only unique within
  * an instance; every call is answered by that instance alone.
  *
  * Reads. `latest()` never blocks, on any thread: it answers from the latest computed commit, and
@@ -37,7 +37,7 @@
  * `loom.js=main`, where the UI thread is the JS thread and applies the pending commits itself first.
  * Inside an `onLayoutCommitted` listener both read the commit being reported, at once.
  *
- * Threading. JS thread: `Runtime::from(jsi::Runtime&)`. Any thread: `latest()` reads, `updateProps`,
+ * Threading. JS thread: `Renderer::from(jsi::Runtime&)`. Any thread: `latest()` reads, `updateProps`,
  * `updateAnimatedProps`, `updateNativeProps`, subscriptions. `synced()`: the JS thread, or any thread
  * but the UI thread (with `loom.js=main` the JS thread is the UI thread). UI thread: `onFrameApplied` and
  * `beforeNextFrame` callbacks. Commit thread (the JS thread, or the Loom worker when it runs):
@@ -57,7 +57,7 @@
  *   auto* transform = new PropTransform();
  *   transform->operations.push_back({PropTransform::Op::TranslateX, PropTransform::Unit::Number, 0, 12});
  *   props.set(Key::Transform, PropValue::adopt(transform));
- *   runtime.updateAnimatedProps(surfaceId, tag, props);
+ *   renderer.updateAnimatedProps(surfaceId, tag, props);
  *
  * A key's value takes the form the same JS prop takes (numbers, strings such as "50%" or "auto", colors
  * as processed ints, objects, arrays, a parsed transform), and `style` is never nested: its keys are
@@ -70,16 +70,16 @@
  * and Loom's props (`Props`). No ShadowNode, ShadowTree, ShadowNodeFamily or MountingCoordinator appears
  * in this API.
  *
- * Native values (API 4). `Source` and `Expression` are the two halves of Loom's native values, for a library. They
- * belong to the `Runtime` they came from and end with it: after the renderer instance is gone every call does nothing,
+ * Native values. `Source` and `Expression` are the two halves of Loom's native values, for a library. They
+ * belong to the `Renderer` they came from and end with it: after the renderer instance is gone every call does nothing,
  * and what the library registered (hooks, observers, bindings) is released.
  *
  *   // Produce: publish numbers; an app binds any prop to them from JavaScript, with no JavaScript per frame.
- *   auto yaw = loom::Source::create(runtime, "acme.scene.yaw", 1);   // nullopt: the name has another channel count
+ *   auto yaw = loom::Source::create(renderer, "acme.scene.yaw", 1);   // nullopt: the name has another channel count
  *   yaw->set(0, 0.35);                                               // any thread; cheap when nothing reads it
  *
  *   // Consume: evaluate a native value's expression (`toSpec(value)` in JavaScript) on your own frame loop.
- *   auto expression = loom::Expression::compile(runtime, spec);      // nullopt when the spec is malformed
+ *   auto expression = loom::Expression::compile(renderer, spec);      // nullopt when the spec is malformed
  *   double now = expression->value();                                // any thread
  *
  * Sources are found by name within the instance, so name them `vendor.library.thing`.
@@ -111,6 +111,8 @@
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/core/StateUpdate.h>
 #include <react/renderer/graphics/Size.h>
+#include <react/loom/LoomExtensions.h>
+#include <react/loom/LoomTypes.h>
 #include <react/renderer/loom/props/LoomProps.h>
 #include <react/renderer/runtimescheduler/LoomSettings.h>
 #include <react/utils/ContextContainer.h>
@@ -122,19 +124,6 @@ namespace facebook::react::loom {
  * layout props, ...), with no `folly::dynamic` on the per-frame path.
  */
 using AnimatedPropBag = facebook::react::AnimatedProps;
-
-/** Loom's typed props (see "Props" above). */
-using Props = facebook::react::LoomProps;
-/** A prop's key id: fixed for React Native's props (`Key::`), assigned once per process for others. */
-using PropKey = facebook::react::LoomPropKey;
-/** A prop value (16 bytes; strings, objects, arrays and transforms are shared, never copied). */
-using PropValue = facebook::react::LoomValue;
-/** A parsed transform: ops with units, and matrices. */
-using PropTransform = facebook::react::LoomTransform;
-/** Key ids by name (`idOf`, any thread, lock-free once the name is known) and names by id (`nameOf`). */
-using PropKeys = facebook::react::LoomPropKeys;
-/** The fixed key ids of React Native's props (`Key::Opacity`, `Key::Transform`, `Key::Width`, ...). */
-namespace Key = facebook::react::LoomKey;
 
 /**
  * A size the host measured natively (a native view tree laid out on the UI thread, for instance).
@@ -192,7 +181,7 @@ class Subscription {
 
 namespace internal {
 struct Instance;
-/** Exported entry points behind the inline `Runtime::from`, with the caller's compiled API version. */
+/** Exported entry points behind the inline `Renderer::from`, with the caller's compiled API version. */
 std::shared_ptr<Instance> instanceFrom(jsi::Runtime& runtime, int libraryApiVersion);
 std::shared_ptr<Instance> instanceFrom(const ContextContainer& contextContainer, int libraryApiVersion);
 /** Exported entry points behind `Source`, `SourceKind`, `Expression` and `Binding`. */
@@ -258,10 +247,10 @@ uint64_t valueObserve(
 uint64_t valueBind(const Scope& scope, Tag tag, std::vector<std::pair<std::string, std::shared_ptr<void>>> entries);
 } // namespace internal
 
-class Runtime;
+class Renderer;
 
 /**
- * Node reads of one instance, in one mode (`Runtime::latest()` or `Runtime::synced()`). Every read
+ * Node reads of one instance, in one mode (`Renderer::latest()` or `Renderer::synced()`). Every read
  * returns nullopt when it cannot be answered: no such surface or node, a commit computing right now
  * (`latest`), or a `synced` read on the UI thread.
  */
@@ -277,7 +266,7 @@ class Reads {
   std::optional<bool> hasNode(SurfaceId surfaceId, Tag tag) const;
   /** The node's merged props. */
   std::optional<folly::dynamic> props(SurfaceId surfaceId, Tag tag) const;
-  /** The node's props in Loom's form, shared (no copy, no conversion). `style` is hoisted. (API 3) */
+  /** The node's props in Loom's form, shared (no copy, no conversion). `style` is hoisted. */
   std::optional<Props> typedProps(SurfaceId surfaceId, Tag tag) const;
   /** The node's frame in its parent. */
   std::optional<LayoutMetrics> layout(SurfaceId surfaceId, Tag tag) const;
@@ -288,7 +277,7 @@ class Reads {
   std::optional<Tag> parent(SurfaceId surfaceId, Tag tag) const;
 
  private:
-  friend class Runtime;
+  friend class Renderer;
   Reads(std::shared_ptr<internal::Instance> instance, bool synced)
       : instance_(std::move(instance)), synced_(synced) {}
   std::shared_ptr<internal::Instance> instance_;
@@ -299,14 +288,14 @@ class Reads {
  * Handle to the Loom renderer of one React instance. Cheap to copy; safe to hold on any thread. Calls
  * on a handle whose instance was torn down do nothing and return nullopt.
  */
-class Runtime {
+class Renderer {
  public:
   /** From the JS runtime (JS thread). Nullopt when the app does not run the Loom renderer. */
-  static std::optional<Runtime> from(jsi::Runtime& runtime) {
+  static std::optional<Renderer> from(jsi::Runtime& runtime) {
     return wrap(internal::instanceFrom(runtime, LOOM_API_VERSION));
   }
   /** From the instance's ContextContainer (any thread), e.g. in a TurboModule provider. */
-  static std::optional<Runtime> from(const ContextContainer& contextContainer) {
+  static std::optional<Renderer> from(const ContextContainer& contextContainer) {
     return wrap(internal::instanceFrom(contextContainer, LOOM_API_VERSION));
   }
 
@@ -332,7 +321,7 @@ class Runtime {
   // ---- Prop writes: the three lanes ----------------------------------------------------------------
   /** JS lane, any thread: the same as a React commit of those props; layout runs if a prop needs it. */
   void updateProps(SurfaceId surfaceId, Tag tag, folly::dynamic props) const;
-  /** `updateProps` with typed props: nothing is converted. (API 3) */
+  /** `updateProps` with typed props: nothing is converted. */
   void updateProps(SurfaceId surfaceId, Tag tag, Props props) const;
   /**
    * Animation lane, any thread: not committed, no JS work. Coalesced into the frame; a layout prop in the
@@ -341,7 +330,7 @@ class Runtime {
   void updateAnimatedProps(SurfaceId surfaceId, Tag tag, AnimatedPropBag props) const;
   /**
    * `updateAnimatedProps` with typed props: nothing is converted, the cheapest way to animate a view from
-   * native code. (API 3) A bag's `loomProps` member is taken the same way, for a library that already
+   * native code. A bag's `loomProps` member is taken the same way, for a library that already
    * builds a bag.
    */
   void updateAnimatedProps(SurfaceId surfaceId, Tag tag, Props props) const;
@@ -351,7 +340,7 @@ class Runtime {
    * host call, the same path as React Native's animation backend; any other write takes the animation
    * lane as `updateAnimatedProps` would. The props are shared, not copied: a driver can keep its `Props`
    * per view and write new values into them every frame (they are its alone again once this returns
-   * and the frame is applied), so a running animation allocates nothing. (API 3)
+   * and the frame is applied), so a running animation allocates nothing.
    */
   void updateAnimatedFrame(SurfaceId surfaceId, const std::vector<std::pair<Tag, Props>>& frame) const;
   /**
@@ -365,7 +354,7 @@ class Runtime {
    * node, so the caller knows to retry.
    */
   bool updateNativeProps(SurfaceId surfaceId, Tag tag, folly::dynamic props) const;
-  /** `updateNativeProps` with typed props: nothing is converted. (API 3) */
+  /** `updateNativeProps` with typed props: nothing is converted. */
   bool updateNativeProps(SurfaceId surfaceId, Tag tag, Props props) const;
   /**
    * Sets the node's host-measured size (see `MeasuredSize`); an empty size clears it. Native lane, any
@@ -383,7 +372,7 @@ class Runtime {
   Subscription setInitialMeasuredSize(std::string componentName, MeasuredSizeProvider provider) const;
   /**
    * `setInitialMeasuredSize` with the node's props in Loom's form: the provider reads the keys it needs
-   * (`props.get(PropKeys::idOf("text"))`) and no props map is built for each created node. (API 3)
+   * (`props.get(PropKeys::idOf("text"))`) and no props map is built for each created node.
    */
   using TypedMeasuredSizeProvider = std::function<std::optional<MeasuredSize>(const Props& props)>;
   Subscription setInitialMeasuredSizeTyped(std::string componentName, TypedMeasuredSizeProvider provider) const;
@@ -416,13 +405,13 @@ class Runtime {
   internal::Scope scope() const {
     return {instance_, epoch_};
   }
-  explicit Runtime(std::shared_ptr<internal::Instance> instance)
+  explicit Renderer(std::shared_ptr<internal::Instance> instance)
       : instance_(std::move(instance)), epoch_(internal::scopeOf(instance_).epoch) {}
-  static std::optional<Runtime> wrap(std::shared_ptr<internal::Instance> instance) {
+  static std::optional<Renderer> wrap(std::shared_ptr<internal::Instance> instance) {
     if (instance == nullptr) {
       return std::nullopt;
     }
-    return Runtime(std::move(instance));
+    return Renderer(std::move(instance));
   }
   // The only member: the handle's size and layout never change as the API grows.
   std::shared_ptr<internal::Instance> instance_;
@@ -451,7 +440,7 @@ struct Settle {
 class Expression;
 
 /**
- * A source of numbers (API 4): `channels` numbers under one name, in one renderer instance. JavaScript gets the same
+ * A source of numbers: `channels` numbers under one name, in one renderer instance. JavaScript gets the same
  * source with `createSource(name, [...channel names])` and binds any prop to a channel
  * (`<Thing speed={source.speed.mul(2)} />`). Other native code reads it with `get`, `observe` or an `Expression`.
  * Cheap to copy, any thread. It ends with the instance: after that every call does nothing and `get` reads 0.
@@ -459,11 +448,11 @@ class Expression;
 class Source {
  public:
   /**
-   * The source called `name` in `runtime`'s instance, made if it does not exist. Nullopt when `name` exists with
+   * The source called `name` in `renderer`'s instance, made if it does not exist. Nullopt when `name` exists with
    * another channel count, so two libraries cannot share a name by accident: prefix yours (`vendor.library.thing`).
    */
-  static std::optional<Source> create(const Runtime& runtime, const std::string& name, uint8_t channels) {
-    auto scope = runtime.scope();
+  static std::optional<Source> create(const Renderer& renderer, const std::string& name, uint8_t channels) {
+    auto scope = renderer.scope();
     internal::SourceInfo info;
     if (!internal::sourceCreate(scope, name, channels, false, info)) {
       return std::nullopt;
@@ -471,8 +460,8 @@ class Source {
     return Source(std::move(scope), info);
   }
   /** The source called `name` when JavaScript or another library made it. */
-  static std::optional<Source> find(const Runtime& runtime, const std::string& name) {
-    auto scope = runtime.scope();
+  static std::optional<Source> find(const Renderer& renderer, const std::string& name) {
+    auto scope = renderer.scope();
     internal::SourceInfo info;
     if (!internal::sourceFind(scope, name, false, info)) {
       return std::nullopt;
@@ -545,7 +534,7 @@ struct KindHooks {
 };
 
 /**
- * A kind of source each view can produce (API 4), like a scroll view's offset or a view's pan: JavaScript defines
+ * A kind of source each view can produce, like a scroll view's offset or a view's pan: JavaScript defines
  * the kind with `defineSourceKind(name, {channels, prop})` and passes one of its sources in a view's `prop`; the
  * library's native side gets `attach(tag, source)` and publishes into it for as long as the view produces it. Loom's
  * scroll, pan, gesture and pointer sources are kinds defined this way.
@@ -556,8 +545,8 @@ class SourceKind {
    * Defines `name` (`vendor.library.kind`; `loom.` is Loom's own) with `channels` channels. Keep the subscription for
    * as long as the library wants the hooks; it ends with the instance.
    */
-  static Subscription define(const Runtime& runtime, const std::string& name, uint8_t channels, KindHooks hooks) {
-    const auto scope = runtime.scope();
+  static Subscription define(const Renderer& renderer, const std::string& name, uint8_t channels, KindHooks hooks) {
+    const auto scope = renderer.scope();
     auto attach = hooks.attach;
     auto detach = hooks.detach;
     const auto token = internal::kindDefine(
@@ -580,7 +569,7 @@ class SourceKind {
 };
 
 /**
- * A native value's expression, compiled once (API 4). JavaScript turns a native value into its spec with
+ * A native value's expression, compiled once. JavaScript turns a native value into its spec with
  * `toSpec(value)` and hands it to the library, which compiles it here, then reads `value()` on its own frame loop,
  * observes it, or binds a view's props to it. A `timing` or `spring` in the expression gives its target when read:
  * a reader has no Loom frame to follow it over. A spec from a newer version, or with a node this version does not
@@ -589,8 +578,8 @@ class SourceKind {
 class Expression {
  public:
   /** Nullopt when `spec` is not a valid expression. */
-  static std::optional<Expression> compile(const Runtime& runtime, const folly::dynamic& spec) {
-    auto scope = runtime.scope();
+  static std::optional<Expression> compile(const Renderer& renderer, const folly::dynamic& spec) {
+    auto scope = renderer.scope();
     auto compiled = internal::expressionCompile(scope, spec);
     if (compiled == nullptr) {
       return std::nullopt;
@@ -634,7 +623,7 @@ inline Subscription Source::observe(uint8_t channel, std::function<void(double)>
 class ValueExpression;
 
 /**
- * A source of values that are not numbers (API 4): `channels` slots under one name, each holding a `LoomValue`
+ * A source of values that are not numbers: `channels` slots under one name, each holding a `LoomValue`
  * (a string, a boolean, an array, an object; scalars are inline, the rest shared, so a copy never copies contents). It is separate from `Source`, whose channels are numbers evaluated every
  * frame on the fast path, and nothing about numbers changes for it. Publish from any thread; a value equal to the
  * current one is not an update. Read it, observe it, or bind a view's prop to it with a `ValueExpression`. A name is
@@ -642,16 +631,16 @@ class ValueExpression;
  */
 class ValueSource {
  public:
-  static std::optional<ValueSource> create(const Runtime& runtime, const std::string& name, uint8_t channels) {
-    auto scope = runtime.scope();
+  static std::optional<ValueSource> create(const Renderer& renderer, const std::string& name, uint8_t channels) {
+    auto scope = renderer.scope();
     internal::SourceInfo info;
     if (!internal::sourceCreate(scope, name, channels, true, info)) {
       return std::nullopt;
     }
     return ValueSource(std::move(scope), info);
   }
-  static std::optional<ValueSource> find(const Runtime& runtime, const std::string& name) {
-    auto scope = runtime.scope();
+  static std::optional<ValueSource> find(const Renderer& renderer, const std::string& name) {
+    auto scope = renderer.scope();
     internal::SourceInfo info;
     if (!internal::sourceFind(scope, name, true, info)) {
       return std::nullopt;
@@ -688,7 +677,7 @@ class ValueSource {
 };
 
 /**
- * A typed expression, compiled once (API 4), the typed counterpart of `Expression`: `{v: 1, e: node}` or a bare node,
+ * A typed expression, compiled once, the typed counterpart of `Expression`: `{v: 1, e: node}` or a bare node,
  * where a node is one of
  *
  *   ["value", sourceId, channel]               a `ValueSource` channel
@@ -701,8 +690,8 @@ class ValueSource {
  */
 class ValueExpression {
  public:
-  static std::optional<ValueExpression> compile(const Runtime& runtime, const folly::dynamic& spec) {
-    auto scope = runtime.scope();
+  static std::optional<ValueExpression> compile(const Renderer& renderer, const folly::dynamic& spec) {
+    auto scope = renderer.scope();
     auto compiled = internal::valueCompile(scope, spec);
     if (compiled == nullptr) {
       return std::nullopt;
@@ -743,7 +732,7 @@ inline Subscription ValueSource::observe(uint8_t channel, std::function<void(con
 }
 
 /**
- * Binds a view's props to expressions (API 4), so Loom writes them natively every time an input changes: paint keys
+ * Binds a view's props to expressions, so Loom writes them natively every time an input changes: paint keys
  * (`opacity`, colors) in the UI frame, layout lengths and any other prop of any view through a props patch,
  * `transform` operations in the same frame. A view can have several bindings, JavaScript's style bindings and each
  * `Binding` among them, and they work together. For a prop two of them bind, the most recently created wins; when it
@@ -755,7 +744,7 @@ class Binding {
  public:
   using Entries = std::vector<std::pair<std::string, Expression>>;
   /** Nullopt when a transform operation cannot take an expression, or the instance ended. */
-  static std::optional<Binding> bind(const Runtime& runtime, Tag tag, const Entries& props, const Entries& transform = {}) {
+  static std::optional<Binding> bind(const Renderer& renderer, Tag tag, const Entries& props, const Entries& transform = {}) {
     folly::dynamic spec = folly::dynamic::object("props", folly::dynamic::object());
     for (const auto& [name, expression] : props) {
       spec["props"][name] = expression.spec();
@@ -765,7 +754,7 @@ class Binding {
       operations.push_back(folly::dynamic::array(name, expression.spec()));
     }
     spec["transform"] = std::move(operations);
-    auto scope = runtime.scope();
+    auto scope = renderer.scope();
     const auto token = internal::bindingCreate(scope, tag, spec);
     if (token == 0) {
       return std::nullopt;
@@ -778,12 +767,12 @@ class Binding {
    * way a bound layout length is written. It is independent of the numeric bindings, so do not bind one key both ways;
    * a view's deletion, destroying the handle, or the end of the instance removes it.
    */
-  static std::optional<Binding> bindValues(const Runtime& runtime, Tag tag, const ValueEntries& props) {
+  static std::optional<Binding> bindValues(const Renderer& renderer, Tag tag, const ValueEntries& props) {
     std::vector<std::pair<std::string, std::shared_ptr<void>>> entries;
     for (const auto& [name, expression] : props) {
       entries.emplace_back(name, expression.compiled_);
     }
-    auto scope = runtime.scope();
+    auto scope = renderer.scope();
     const auto token = internal::valueBind(scope, tag, std::move(entries));
     if (token == 0) {
       return std::nullopt;

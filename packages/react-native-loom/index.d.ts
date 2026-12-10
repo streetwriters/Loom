@@ -615,6 +615,79 @@ export function measureText(
   options?: MeasureTextOptions,
 ): TextMeasurement;
 
+/** The host components a prop or style key can be defined on: every one, a group of them, or a host type name. */
+export type LoomHostTarget = 'host' | 'View' | 'Text' | 'Image' | 'ScrollView' | 'TextInput' | (string & {});
+
+/** What an expansion may read, each field when it is asked for. */
+export interface LoomEnv {
+  readonly colorScheme: 'light' | 'dark';
+  readonly fontScale: number;
+  readonly window: {readonly width: number; readonly height: number; readonly scale: number; readonly fontScale: number};
+}
+
+export interface LoomPropOptions<Value = any> {
+  /** Where the prop exists (default `'host'`, every host component). */
+  on?: LoomHostTarget | ReadonlyArray<LoomHostTarget>;
+  /** React Native's attribute `process`: the value is converted before it is sent. */
+  process?: (value: Value) => unknown;
+  /** React Native's attribute `diff`: whether an object value changed. */
+  diff?: (previous: Value, next: Value) => boolean;
+  /**
+   * The props and style keys the value stands for, written in its place (and reset when it stops emitting them).
+   * They sit under the props the element sets itself. The result is cached by the value, unless `cache` is false.
+   */
+  expand?: (value: Value, env: LoomEnv) => {readonly [name: string]: unknown} | null | undefined;
+  /** False when `expand` reads `env` or anything but the value. Default true. */
+  cache?: boolean;
+  /** Takes the prop over from another library that defined it; the app that installed both owns the choice. */
+  takesOver?: boolean;
+}
+
+export interface LoomStyleOptions<Value = any> extends Omit<LoomPropOptions<Value>, 'on' | 'diff'> {}
+
+/**
+ * Adds a prop to React Native's host components, so React passes it on; with `expand` it needs no native code.
+ * Declare its type for TypeScript by augmenting `LoomHostProps`, `LoomViewProps` and the other registries.
+ * Defining a name twice throws unless the second has `takesOver: true`. Needs the Loom renderer.
+ */
+export function defineProp<Value = any>(name: string, options?: LoomPropOptions<Value>): void;
+
+/**
+ * Adds a key to the style object of every host component. Declare its type by augmenting `LoomStyle`,
+ * `LoomViewStyle`, `LoomTextStyle` or `LoomImageStyle`. Needs the Loom renderer.
+ */
+export function defineStyle<Value = any>(name: string, options?: LoomStyleOptions<Value>): void;
+
+/**
+ * A channel of ordered messages to a native extension (`Extension::messageChannel`). Returns the function that sends
+ * one: a node tag (or 0), numbers, and values Loom can pass natively. Messages travel with the next commit.
+ */
+export function defineChannel(
+  name: string,
+): (tag: number, numbers?: readonly number[], values?: readonly unknown[]) => void;
+
+/** Calls a function a native extension defined with `Extension::callableFromJs`. Needs the Loom renderer. */
+export function callNativeFunction(name: string, ...args: unknown[]): any;
+
+/** Runs `handler` when a native extension calls `loom::emitToJs(name, args)`. Returns a function that stops it. */
+export function onNativeEvent(name: string, handler: (...args: any[]) => void): () => void;
+
+/**
+ * The props libraries add to React Native's components: augment these with `declare module 'react-native-loom'`, and
+ * `react-native-loom/props` brings them into `ViewProps`, `TextProps`, `ViewStyle` and the others.
+ */
+export interface LoomHostProps {}
+export interface LoomViewProps {}
+export interface LoomTextProps {}
+export interface LoomImageProps {}
+export interface LoomScrollViewProps {}
+export interface LoomTextInputProps {}
+/** The style keys libraries add to every style object, and to those of one component. */
+export interface LoomStyle {}
+export interface LoomViewStyle {}
+export interface LoomTextStyle {}
+export interface LoomImageStyle {}
+
 /**
  * Gives a `<ViewTransition>` class its timing: `<ViewTransition update="slow">` then animates with it. Unregistered
  * classes use 250 ms `'ease'`; `'none'` turns the animation off. Throws a `TypeError` for an invalid timing.

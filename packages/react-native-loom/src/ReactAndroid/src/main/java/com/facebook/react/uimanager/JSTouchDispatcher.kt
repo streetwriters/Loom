@@ -95,7 +95,7 @@ public class JSTouchDispatcher(private val viewGroup: ViewGroup) {
       eventDispatcher: EventDispatcher,
       reactContext: ReactContext?,
   ) {
-    com.facebook.react.fabric.LoomPaintHost.rootTouch(viewGroup, ev)
+    com.facebook.react.shell.LoomFeatureHooks.rootTouch(viewGroup, ev)
     val action = ev.action and MotionEvent.ACTION_MASK
     if (action == MotionEvent.ACTION_DOWN) {
       if (targetTag != -1) {

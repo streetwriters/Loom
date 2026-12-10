@@ -18,7 +18,7 @@ import kotlin.math.sqrt
 /**
  * The device's gravity direction (in g, pointing at the ground in the device's axes, so face up is z = -1), rotation
  * rate (rad/s) and a shake impulse (0 at rest, above 1 for a hard shake), written to the motion channels of
- * `LoomPaint`. Listening starts and stops with the readers.
+ * the paint feature. Listening starts and stops with the readers.
  */
 internal class LoomMotion(context: Context, private val write: (channel: Int, value: Double) -> Unit) :
     SensorEventListener {

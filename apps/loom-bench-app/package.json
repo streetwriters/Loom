@@ -17,6 +17,10 @@
     "@legendapp/list": "^3.7.2",
     "@react-native-community/datetimepicker": "^9.3.0",
     "@react-native-community/slider": "^5.2.2",
+    "@react-native-loom/list": "file:../../packages/list",
+    "@react-native-loom/paint": "file:../../packages/paint",
+    "@react-native-loom/startup": "file:../../packages/startup",
+    "@react-native-loom/transitions": "file:../../packages/transitions",
     "@react-navigation/bottom-tabs": "^7.21.0",
     "@react-navigation/drawer": "^7.5.0",
     "@react-navigation/elements": "^2.9.0",
@@ -83,7 +87,6 @@
     }
   },
   "loom": {
-    "features": "all",
     "enableReleaseTooling": true
   }
 }

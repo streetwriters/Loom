@@ -46,7 +46,8 @@ struct Stats;
 namespace facebook::react {
 
 class RuntimeScheduler;
-class LoomTransitions;
+class LoomMountHooks;
+struct LoomMountHost;
 
 /**
  * The `nativeFabricUIManager` JavaScript talks to when the direct UI-thread
@@ -174,6 +175,8 @@ class LoomBinding final : public UIManagerBinding {
    * Android and iOS surface-start hooks; a surface without a usable snapshot is a normal launch.
    */
   static void startSnapshotReplay(UIManager& manager, SurfaceId surfaceId, std::string appKey);
+  /** Runs `global.__loomNativeEvent(name, args)` on the JavaScript thread of the first live binding (`loom::emitToJs`). */
+  static void emitToJs(const std::string& name, std::vector<LoomValue> args);
   /** A surface started before its binding existed (iOS bridgeless): replayed when it is installed. */
   struct PendingSnapshotReplay {
     UIManager* manager{nullptr};
@@ -357,9 +360,9 @@ class LoomBinding final : public UIManagerBinding {
       const ShadowTreeCommitTransaction& transaction);
 
   // ---- Support for the library API (react/loom/Loom.h, implemented in LoomApi.cpp) ----------------
-  // Members, not statics: a `loom::Runtime` addresses one React instance, whose binding this is.
+  // Members, not statics: a `loom::Renderer` addresses one React instance, whose binding this is.
 
-  /** This instance's library-API state (listeners, the handle `loom::Runtime` holds). Never null. */
+  /** This instance's library-API state (listeners, the handle `loom::Renderer` holds). Never null. */
   const std::shared_ptr<loom::internal::Instance>& apiInstance() const {
     return apiInstance_;
   }
@@ -381,7 +384,7 @@ class LoomBinding final : public UIManagerBinding {
   /** A native-lane (`viewApplied` false) or animation-lane write of a node of the surface. */
   bool apiRecordNativeProps(SurfaceId surfaceId, Tag tag, LoomProps props, bool knownPaint, bool viewApplied);
   /**
-   * The library API's animation frame (`loom::Runtime::updateAnimatedFrame`). On the UI thread, paint-only
+   * The library API's animation frame (`loom::Renderer::updateAnimatedFrame`). On the UI thread, paint-only
    * writes to mounted views take the animation backend's path: one host call for the frame, then the
    * paint ledger. Anything else (layout or text keys, a view not mounted yet, a write off the UI thread)
    * takes `apiRecordNativeProps`' lane.
@@ -420,6 +423,7 @@ class LoomBinding final : public UIManagerBinding {
    * this named accessor rather than duplicating the draft model.
    */
   friend struct LoomBindingTestAccess;
+  friend class LoomMountHooks;
 
   struct SurfaceToken {
     SurfaceId surfaceId{0};
@@ -756,6 +760,12 @@ class LoomBinding final : public UIManagerBinding {
   /** Temporary diagnostic (H1-H3): one warning-level line, only with the snapshot setting on. */
   void snapshotDebug(std::string message);
   void snapshotDisable(std::string routeKey);
+  /** The launch route a replayed surface came from is never replayed again (`reason` is for the log). No-op without the startup package. */
+  void disableSnapshotRoute(SurfaceId, const std::string& reason);
+  /** Files and bytes the snapshot store holds; zero without the startup package. */
+  static std::pair<size_t, uint64_t> snapshotStoredSize();
+  /** The JavaScript functions of first-screen snapshots; nothing without the startup package. */
+  std::optional<jsi::Value> startupHostMethod(jsi::Runtime&, const jsi::PropNameID&, const std::string& method);
   void snapshotMismatch(SurfaceId);
   void snapshotHydrated(SurfaceId);
   /** The platform's replay hook hands the mirror here; JS takes it once (S5). */
@@ -1300,9 +1310,9 @@ class LoomBinding final : public UIManagerBinding {
   std::shared_ptr<Lifetime> lifetime_;
   std::shared_ptr<loom::internal::Instance> apiInstance_;
   /** The `transition` style's animations, made on the first batch after any props carried one. */
-  std::shared_ptr<LoomTransitions> transitions_;
-  std::once_flag transitionsOnce_;
-  LoomTransitions& transitions();
+  std::shared_ptr<LoomMountHost> mountHost_;
+  std::once_flag mountHostOnce_;
+  LoomMountHost& mountHost();
 };
 
 /**

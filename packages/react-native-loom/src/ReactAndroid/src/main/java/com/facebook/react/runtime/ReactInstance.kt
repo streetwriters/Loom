@@ -355,7 +355,7 @@ internal class ReactInstance(
 
   /** Loom: tells the snapshot store which bundle runs (it only re-enables disabled routes). */
   private fun noteSnapshotBundle(identity: String) {
-    com.facebook.react.fabric.FabricUIManager.loomNoteBundle(identity)
+    com.facebook.react.fabric.LoomStartup.noteBundle(identity)
   }
 
   fun loadJSBundle(bundleLoader: JSBundleLoader) {

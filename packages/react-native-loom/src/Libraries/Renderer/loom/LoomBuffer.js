@@ -13,6 +13,7 @@ const {inBoundUpdates} = require('./LoomListHost');
 const LoomRNContract = require('./LoomRNContract');
 const {deepDiffer, processColor} = LoomRNContract;
 const {STYLE_ID_KEY, getRegisteredStyle} = require('./LoomStyleIds');
+const Extensions = require('./LoomExtensions');
 
 // Opcodes. 14 and above are reserved (templates).
 const OP_DEFINE_KEY = 1;
@@ -39,13 +40,9 @@ const OP_INSTANTIATE = 16;
 const IS_SIGNAL = Symbol.for('react-native-loom.signal');
 const unwrapSignal = value => (value !== null && typeof value === 'object' && value[IS_SIGNAL] === true ? value.peek() : value);
 
-const OP_LIST_CONFIG = 17;
-const OP_LIST_SPLICE = 18;
-const OP_LIST_FIELDS = 19;
-const OP_LIST_COMMAND = 20;
-const OP_LIST_TEMPLATE = 21;
-const OP_LIST_CELL = 22;
-const OP_LIST_SIGNAL = 23;
+// Channels: ordered messages to an extension (`Extension::channel`, LoomCommitFormat.h `Channel`).
+const OP_DEFINE_CHANNEL = 17;
+const OP_CHANNEL = 18;
 
 // Entry kinds, in the low 3 bits of an entry's first slot.
 const K_NUMBER = 0;
@@ -74,6 +71,9 @@ let defsLen = 0;
 const side = [];
 
 const keyIds = new Map();
+const channelIds = new Map();
+let lastRoot = 0;
+let flushQueued = false;
 const stringIds = new Map();
 let typeCount = 0;
 let templateCount = 0;
@@ -100,7 +100,16 @@ const LOOM_STYLE = {
 };
 const processedWhen = new WeakMap();
 const processedState = new WeakMap();
-const styleTable = {attrs: Object.create(null), process: Object.create(null), sources: [{valid: LOOM_STYLE, owner: 'Loom'}]};
+const styleTable = {
+  attrs: Object.create(null),
+  process: Object.create(null),
+  // Style keys with an `expand` (`defineStyle`): name -> its config. Their `attrs` entry is STYLE_EXPAND.
+  expand: Object.create(null),
+  sources: [
+    {valid: LOOM_STYLE, owner: 'Loom'},
+    {valid: Extensions.styleKeys, owner: 'extension'},
+  ],
+};
 
 const colorCache = new Map();
 const diffOptions = {unsafelyIgnoreFunctions: true};
@@ -156,7 +165,13 @@ function defineKey(name) {
 
 /** True for a nested attribute set: an object of attributes rather than one attribute's options. */
 function isNestedSet(config) {
-  return typeof config === 'object' && config !== null && typeof config.process !== 'function' && typeof config.diff !== 'function';
+  return (
+    typeof config === 'object' &&
+    config !== null &&
+    typeof config.process !== 'function' &&
+    typeof config.diff !== 'function' &&
+    typeof config.expand !== 'function'
+  );
 }
 
 /** The attribute's `config`, or null for one this renderer does not take. */
@@ -169,9 +184,25 @@ function usableConfig(config, owner, name) {
 
 /** The key ID marking a nested attribute set: its value's keys are props of their own (`writeNested`). */
 const NESTED = -1;
+/** The key ID marking a style key with an `expand`: the keys it expands to are written in its place. */
+const STYLE_EXPAND = -2;
 
 /** Resolves a prop name of `type`; returns its key ID, 0, or NESTED. */
 function resolveKey(type, name) {
+  const own = name !== 'style' ? type.valid[name] : null;
+  if (typeof own === 'object' && own !== null && typeof own.expand === 'function') {
+    // An expansion: its value stands for other props and style keys of this type, written in its place.
+    type.nested[name] = {
+      type,
+      expand: own.expand,
+      ownProcess: typeof own.process === 'function' ? own.process : undefined,
+      cached: own.cache === true ? {objects: new WeakMap(), values: new Map()} : null,
+      attrs: Object.create(null),
+      process: Object.create(null),
+    };
+    type.attrs[name] = NESTED;
+    return NESTED;
+  }
   if (name !== 'style' && isNestedSet(type.valid[name])) {
     // As in Fabric: the set's keys go to the native view as top-level props, each with the set's own options.
     type.nested[name] = {valid: type.valid[name], attrs: Object.create(null), process: Object.create(null)};
@@ -208,10 +239,19 @@ function mergeStyleSource(source, name, id) {
   if (config === null) {
     return id;
   }
+  if (typeof config === 'object' && typeof config.expand === 'function') {
+    styleTable.expand[name] = {
+      expand: config.expand,
+      ownProcess: typeof config.process === 'function' ? config.process : undefined,
+      cached: config.cache === true ? {objects: new WeakMap(), values: new Map()} : null,
+    };
+    return STYLE_EXPAND;
+  }
+  delete styleTable.expand[name];
   if (typeof config === 'object' && typeof config.process === 'function') {
     styleTable.process[name] = config.process;
   }
-  return id !== 0 ? id : defineKey(name);
+  return id > 0 ? id : defineKey(name);
 }
 
 /** Resolves a style attribute name; returns its key ID, or 0. A later set's `process` wins, as in Fabric's merge. */
@@ -223,6 +263,21 @@ function resolveStyleKey(name) {
   }
   styleTable.attrs[name] = id;
   return id;
+}
+
+/** A prop defined after `type` resolved or skipped it: it is resolved again the next time it is written. */
+function forgetKey(type, name) {
+  delete type.attrs[name];
+  delete type.process[name];
+  delete type.diffs[name];
+  delete type.nested[name];
+}
+
+/** A style key defined after the style table resolved or skipped it. */
+function forgetStyleKey(name) {
+  delete styleTable.attrs[name];
+  delete styleTable.process[name];
+  delete styleTable.expand[name];
 }
 
 /** Adds a type's style attribute set; the names already resolved take it in too. */
@@ -323,6 +378,19 @@ function processNestedStyle(style, keepTransition) {
     if (keyId === 0) {
       continue;
     }
+    if (keyId === STYLE_EXPAND) {
+      const expanded = expandValue(styleTable.expand[key], style[key]);
+      for (const name in expanded) {
+        let id = attrs[name];
+        if (id === undefined) {
+          id = resolveStyleKey(name);
+        }
+        const inner = unwrapSignal(expanded[name]);
+        const innerProcess = processes[name];
+        out[name] = id > 0 && innerProcess !== undefined && inner != null ? processValue(innerProcess, inner) : inner === undefined ? null : inner;
+      }
+      continue;
+    }
     let value = unwrapSignal(style[key]);
     const process = processes[key];
     if (process !== undefined && value != null) {
@@ -384,6 +452,68 @@ function writeEntry(keyId, value) {
   }
 }
 
+/** `expand(value)` of an expansion `set` (`{expand, ownProcess, cached}`), cached by the value; null when it expands to nothing. */
+function expandValue(set, value) {
+  value = unwrapSignal(value);
+  if (value == null || typeof value === 'function') {
+    return null;
+  }
+  if (set.ownProcess !== undefined) {
+    value = processValue(set.ownProcess, value);
+  }
+  const cached = set.cached;
+  const isObject = typeof value === 'object';
+  let result;
+  if (cached !== null) {
+    result = isObject ? cached.objects.get(value) : cached.values.get(value);
+    if (result !== undefined) {
+      return result;
+    }
+  }
+  result = set.expand(value, Extensions.env);
+  if (result === null || typeof result !== 'object' || Array.isArray(result)) {
+    result = null;
+  }
+  if (cached !== null) {
+    if (isObject) {
+      cached.objects.set(value, result);
+    } else {
+      if (cached.values.size >= MAX_COLORS) {
+        cached.values.clear();
+      }
+      cached.values.set(value, result);
+    }
+  }
+  return result;
+}
+
+/** The style keys of an expanding style key, written in its place; returns the entry count. */
+function writeExpandedStyle(key, value) {
+  const expanded = expandValue(styleTable.expand[key], value);
+  if (expanded === null) {
+    return 0;
+  }
+  const attrs = styleTable.attrs;
+  const processes = styleTable.process;
+  let count = 0;
+  for (const name in expanded) {
+    let id = attrs[name];
+    if (id === undefined) {
+      id = resolveStyleKey(name);
+    }
+    if (id > 0) {
+      let inner = unwrapSignal(expanded[name]);
+      const process = processes[name];
+      if (process !== undefined && inner != null) {
+        inner = processValue(process, inner);
+      }
+      writeEntry(id, inner);
+      count++;
+    }
+  }
+  return count;
+}
+
 function writeStyleEntries(style) {
   const attrs = styleTable.attrs;
   const processes = styleTable.process;
@@ -393,7 +523,9 @@ function writeStyleEntries(style) {
     if (keyId === undefined) {
       keyId = resolveStyleKey(key);
     }
-    if (keyId !== 0) {
+    if (keyId === STYLE_EXPAND) {
+      count += writeExpandedStyle(key, style[key]);
+    } else if (keyId !== 0) {
       let value = unwrapSignal(style[key]);
       const process = processes[key];
       if (process !== undefined && value != null) {
@@ -611,6 +743,29 @@ function flattenNested(value) {
 /** An inner key of a nested set: its key ID (0 when the set does not list it). */
 function nestedKey(set, name) {
   let id = set.attrs[name];
+  if (id === undefined && set.expand !== undefined) {
+    // An expansion's key is a prop of the type or a style key; one that is neither is dropped.
+    const type = set.type;
+    id = type.attrs[name];
+    if (id === undefined) {
+      id = resolveKey(type, name);
+    }
+    if (id > 0) {
+      set.process[name] = type.process[name];
+    } else {
+      id = styleTable.attrs[name];
+      if (id === undefined) {
+        id = resolveStyleKey(name);
+      }
+      if (id > 0) {
+        set.process[name] = styleTable.process[name];
+      } else {
+        id = 0;
+      }
+    }
+    set.attrs[name] = id;
+    return id;
+  }
   if (id === undefined) {
     const config = usableConfig(set.valid[name], 'nested', name);
     id = config !== null ? defineKey(name) : 0;
@@ -640,8 +795,8 @@ function writeNestedEntry(set, name, value) {
 /** The entries of a nested set's value; with `oldValue`, only the keys that changed (and resets for removed ones). */
 function writeNested(type, name, newValue, oldValue) {
   const set = type.nested[name];
-  const next = flattenNested(newValue);
-  const prev = oldValue === undefined ? null : flattenNested(oldValue);
+  const next = set.expand !== undefined ? expandValue(set, newValue) : flattenNested(newValue);
+  const prev = oldValue == null ? null : set.expand !== undefined ? expandValue(set, oldValue) : flattenNested(oldValue);
   let written = 0;
   if (next != null) {
     for (const key in next) {
@@ -753,6 +908,11 @@ function writeStyleDelta(oldStyle, newStyle) {
       return 0; // a removed key may fall back to an earlier layer: send the whole section
     }
   }
+  for (const key in to) {
+    if (from[key] !== to[key] && (attrs[key] !== undefined ? attrs[key] : resolveStyleKey(key)) === STYLE_EXPAND) {
+      return 0; // an expanding key: the keys it stood for before may be gone
+    }
+  }
   const later = next === -1 ? 0 : newStyle.length - next;
   let count = 0;
   for (const key in to) {
@@ -817,7 +977,7 @@ function writeUpdate(instance, oldProps, newProps) {
         keyId = resolveKey(type, key);
       }
       if (keyId === NESTED) {
-        written += writeNested(type, key, newValue, oldValue === undefined ? {} : oldValue);
+        written += writeNested(type, key, newValue, oldValue);
       } else if (keyId !== 0 && writeChanged(type, key, keyId, oldValue, newValue)) {
         written++;
       }
@@ -962,119 +1122,50 @@ function sameProps(oldProps, newProps, propCount) {
   return count === propCount;
 }
 
-/** `[17, listTag, n, word...]`: the list's settings, as numbers in the order of LoomListController.cpp `readConfig`. */
-function writeListConfig(tag, words) {
-  reserve(words.length + 3);
-  buf[len++] = OP_LIST_CONFIG;
+/** The channel `name`'s ID, defined for native on first use. */
+function defineChannel(name) {
+  let id = channelIds.get(name);
+  if (id === undefined) {
+    id = channelIds.size + 1;
+    channelIds.set(name, id);
+    putDefs(OP_DEFINE_CHANNEL, id, sideIndex(name));
+  }
+  return id;
+}
+
+/** `[18, channel, tag, n, word..., m, side...]`: a message to an extension; `values` go through as typed values. */
+function writeChannel(id, tag, words, values) {
+  const n = words.length;
+  const m = values.length;
+  reserve(n + m + 5);
+  buf[len++] = OP_CHANNEL;
+  buf[len++] = id;
   buf[len++] = tag;
-  buf[len++] = words.length;
-  for (let i = 0; i < words.length; i++) {
+  buf[len++] = n;
+  for (let i = 0; i < n; i++) {
     buf[len++] = words[i];
   }
-}
-
-/** `[18, listTag, start, deleteCount, count, (key, type, flags) * count]`: rows replaced at `start`. */
-function writeListSplice(tag, start, deleteCount, keys, types, flags) {
-  const count = keys.length;
-  reserve(count * 3 + 5);
-  buf[len++] = OP_LIST_SPLICE;
-  buf[len++] = tag;
-  buf[len++] = start;
-  buf[len++] = deleteCount;
-  buf[len++] = count;
-  for (let i = 0; i < count; i++) {
-    buf[len++] = keys[i];
-    buf[len++] = types[i];
-    buf[len++] = flags[i];
+  buf[len++] = m;
+  for (let i = 0; i < m; i++) {
+    buf[len++] = sideIndex(values[i]);
   }
 }
 
-/** `[19, listTag, count, (key, side) * count]`: item fields, `{pathKey: value}` each, merged into what native has. */
 /**
- * `[19, listTag, count, (key, n, (slot, kind, value) * n)...]`: item fields, merged. `changes[i]` is the item's
- * `[slot, value, slot, value, ...]`; a number or a boolean is written in place (kind 1, 2), a string or an object goes
- * through the side table (kind 3), anything else is null (kind 0). LoomCommitFormat.h `FieldKind`.
+ * Sends what was written if React does not do it first: a message sent outside a render (from a scroll or a timer) has
+ * no `resetAfterCommit` to carry it.
  */
-function writeListFields(tag, keys, changes) {
-  const count = keys.length;
-  reserve(3);
-  buf[len++] = OP_LIST_FIELDS;
-  buf[len++] = tag;
-  buf[len++] = count;
-  for (let i = 0; i < count; i++) {
-    const change = changes[i];
-    const n = change.length >> 1;
-    reserve(2 + n * 3);
-    buf[len++] = keys[i];
-    buf[len++] = n;
-    for (let j = 0; j < change.length; j += 2) {
-      const value = change[j + 1];
-      buf[len++] = change[j];
-      switch (typeof value) {
-        case 'number':
-          buf[len++] = 1;
-          buf[len++] = value;
-          break;
-        case 'boolean':
-          buf[len++] = 2;
-          buf[len++] = value ? 1 : 0;
-          break;
-        case 'string':
-          buf[len++] = 3;
-          buf[len++] = sideIndex(value);
-          break;
-        default:
-          if (value !== null && typeof value === 'object') {
-            buf[len++] = 3;
-            buf[len++] = sideIndex(value);
-          } else {
-            buf[len++] = 0;
-            buf[len++] = 0;
-          }
-      }
-    }
+function queueFlush() {
+  if (flushQueued || lastRoot === 0) {
+    return;
   }
-}
-
-/** `[21, listTag, firstIndex, side]`: binding programs, appended at `firstIndex` (LoomListBind.h). */
-function writeListTemplate(tag, firstIndex, programs) {
-  reserve(4);
-  buf[len++] = OP_LIST_TEMPLATE;
-  buf[len++] = tag;
-  buf[len++] = firstIndex;
-  buf[len++] = sideIndex(programs);
-}
-
-/** `[22, listTag, slot, cellTag, type, mode, side]`: one cell, `{k: renderedKey, b: bindings}`. */
-function writeListCell(tag, slot, cellTag, type, mode, payload) {
-  reserve(7);
-  buf[len++] = OP_LIST_CELL;
-  buf[len++] = tag;
-  buf[len++] = slot;
-  buf[len++] = cellTag;
-  buf[len++] = type;
-  buf[len++] = mode;
-  buf[len++] = sideIndex(payload);
-}
-
-/** `[23, listTag, key, side]`: an item-scoped signal write, `[id, value, deleted]`. */
-function writeListSignal(tag, key, payload) {
-  reserve(4);
-  buf[len++] = OP_LIST_SIGNAL;
-  buf[len++] = tag;
-  buf[len++] = key;
-  buf[len++] = sideIndex(payload);
-}
-
-/** `[20, listTag, command, a, b, c]`: scrollToIndex (1), scrollToKey (2), scrollToOffset (3), scrollToEnd (4), scrollToStart (5), reorder settle (6). */
-function writeListCommand(tag, command, a, b, c) {
-  reserve(6);
-  buf[len++] = OP_LIST_COMMAND;
-  buf[len++] = tag;
-  buf[len++] = command;
-  buf[len++] = a;
-  buf[len++] = b;
-  buf[len++] = c;
+  flushQueued = true;
+  Promise.resolve().then(() => {
+    flushQueued = false;
+    if (len > 0) {
+      commit(lastRoot);
+    }
+  });
 }
 
 function hasOps() {
@@ -1087,6 +1178,7 @@ function hasOps() {
  * nothing needs re-sending either. `side` keeps no reference afterwards.
  */
 function commit(rootTag) {
+  lastRoot = rootTag;
   const start = profile !== null ? now() : 0;
   const defsBuffer = defs.buffer;
   const defsLength = defsLen;
@@ -1167,6 +1259,8 @@ module.exports = {
   side,
   styleTable,
   resolveKey,
+  forgetKey,
+  forgetStyleKey,
   resolveStyleKey,
   addStyleSource,
   defineKey,
@@ -1184,13 +1278,9 @@ module.exports = {
   writeDynamicEntries,
   defineTemplate,
   writeInstantiate,
-  writeListConfig,
-  writeListSplice,
-  writeListFields,
-  writeListTemplate,
-  writeListCell,
-  writeListSignal,
-  writeListCommand,
+  defineChannel,
+  writeChannel,
+  queueFlush,
   sameProps,
   hasOps,
   commit,

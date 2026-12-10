@@ -88,7 +88,7 @@ constructor(
    * `transform` of numeric translations, the case a Loom view takes without its manager. Fills
    * [out]; the reader is not moved.
    */
-  fun paintOnly(slot: Int, out: LoomPaint): Boolean {
+  fun paintOnly(slot: Int, out: LoomVisualUpdate): Boolean {
     var at = offsets[slot]
     val count = data[at++]
     out.hasOpacity = false
@@ -372,7 +372,7 @@ constructor(
 }
 
 /** Loom: an update of only opacity and a translation ([LoomPropsTable.paintOnly]). Reused. */
-internal class LoomPaint {
+internal class LoomVisualUpdate {
   var hasOpacity = false
   var opacity = 1f
   var hasTranslation = false

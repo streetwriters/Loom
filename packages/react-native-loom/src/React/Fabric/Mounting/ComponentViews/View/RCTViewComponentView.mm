@@ -32,8 +32,7 @@
 #import <react/renderer/components/view/accessibilityPropsConversions.h>
 #import <react/renderer/graphics/BlendMode.h>
 #if LOOM_RENDERER
-#import <React/RCTLoomPaintHost.h>
-#import <react/renderer/loom/core/LoomPaint.h>
+#import <React/RCTLoomViewDecoration.h>
 #endif
 
 #ifdef RCT_DYNAMIC_FRAMEWORKS
@@ -127,7 +126,7 @@ static BOOL RCTViewIsInteractiveAccessibilityElement(UIView *view, const ViewPro
   RCTSwiftUIContainerViewWrapper *_swiftUIWrapper;
   BOOL _focusable;
 #if LOOM_RENDERER
-  RCTLoomPaintHost *_loomPaint;
+  id<RCTLoomViewDecoration> _loomDecoration;
 #endif
 }
 
@@ -731,7 +730,9 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
 - (void)layoutSubviews
 {
   [super layoutSubviews];
-  [_loomPaint viewDidLayout];
+#if LOOM_RENDERER
+  [_loomDecoration viewDidLayout];
+#endif
 }
 #endif
 
@@ -746,20 +747,17 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
 }
 
 #if LOOM_RENDERER
-// The `paint` prop: reconciles the Metal paint layers with the program the Loom renderer set for this view.
-- (void)loomPaintSync
+// Reconciles what a feature package decorates this view with (paint layers) with what the Loom renderer set for it.
+- (void)loomDecorationSync
 {
   __weak RCTViewComponentView *weakSelf = self;
-  _loomPaint = [RCTLoomPaintHost syncHost:_loomPaint
-                                  forView:self
-                                      tag:self.tag
-                              bleedChanged:^{
-                                [weakSelf loomPaintBleedChanged];
-                              }];
+  _loomDecoration = RCTLoomViewDecoratorGet()(_loomDecoration, self, self.tag, ^{
+    [weakSelf loomDecorationOverflowChanged];
+  });
 }
 
-// A paint with a bleed draws outside the view: its children keep clipping in a container of their own.
-- (void)loomPaintBleedChanged
+// A decoration that draws outside the view: its children keep clipping in a container of their own.
+- (void)loomDecorationOverflowChanged
 {
   _useCustomContainerView = [self styleWouldClipOverflowInk];
   [self currentContainerView];
@@ -771,8 +769,8 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
 {
   [super finalizeUpdates:updateMask];
 #if LOOM_RENDERER
-  if (LoomPaint::used()) {
-    [self loomPaintSync];
+  if (RCTLoomViewDecoratorActive()) {
+    [self loomDecorationSync];
   }
 #endif
   _useCustomContainerView = [self styleWouldClipOverflowInk];
@@ -788,8 +786,8 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
 {
   [super prepareForRecycle];
 #if LOOM_RENDERER
-  [_loomPaint detach];
-  _loomPaint = nil;
+  [_loomDecoration detach];
+  _loomDecoration = nil;
 #endif
 
   // If view was managed by animated, its props need to align with UIView's properties.
@@ -1066,7 +1064,7 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
   BOOL nonZeroBorderWidth = !(borderMetrics.borderWidths.isUniform() && borderMetrics.borderWidths.left == 0);
   BOOL clipToPaddingBox = ReactNativeFeatureFlags::enableIOSViewClipToPaddingBox();
 #if LOOM_RENDERER
-  const BOOL paintOverflows = _loomPaint.hasBleed;
+  const BOOL paintOverflows = _loomDecoration.overflowsBounds;
 #else
   const BOOL paintOverflows = NO;
 #endif

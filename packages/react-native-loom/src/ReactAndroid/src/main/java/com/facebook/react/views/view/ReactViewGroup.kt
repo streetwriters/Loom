@@ -65,9 +65,7 @@ import com.facebook.react.uimanager.style.BorderStyle
 import com.facebook.react.uimanager.style.LogicalEdge
 import com.facebook.react.uimanager.style.Overflow
 import com.facebook.react.views.view.CanvasUtil.enableZ
-import com.facebook.react.views.view.paint.LoomPaintState
-import com.facebook.react.fabric.LoomPaintHost
-import com.facebook.react.views.view.paint.LoomPaintView
+import com.facebook.react.shell.LoomFeatureHooks
 import java.util.ArrayList
 import kotlin.concurrent.Volatile
 import kotlin.math.max
@@ -86,7 +84,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
     ReactPointerEventsView,
     ReactHitSlopView,
     ReactOverflowViewWithInset,
-    LoomPaintView {
+    LoomDecoratedView {
 
   public override val overflowInset: Rect = Rect()
 
@@ -166,7 +164,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
   internal var nativeForegroundMap: ReadableMap? = null
 
   /** Loom: the `paint` and `warp` props' state. */
-  override val loomPaintState: LoomPaintState = LoomPaintState(this)
+  override val decoration: LoomViewDecoration = decorationFor(this)
 
   init {
     initView()
@@ -192,7 +190,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
     childrenLayoutChangeListener = null
     onInterceptTouchEventListener = null
     needsOffscreenAlphaCompositing = false
-    loomPaintState.reset()
+    decoration.reset()
     backfaceOpacity = 1f
     backfaceVisible = true
     childrenRemovedWhileTransitioning = null
@@ -589,7 +587,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
     val changed = getScaleX() != scaleX
     super.setScaleX(scaleX)
     if (changed) {
-      LoomPaintHost.scaleChanged(this)
+      LoomFeatureHooks.scaleChanged(this)
     }
   }
 
@@ -597,13 +595,13 @@ public open class ReactViewGroup public constructor(context: Context?) :
     val changed = getScaleY() != scaleY
     super.setScaleY(scaleY)
     if (changed) {
-      LoomPaintHost.scaleChanged(this)
+      LoomFeatureHooks.scaleChanged(this)
     }
   }
 
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
     super.onSizeChanged(w, h, oldw, oldh)
-    loomPaintState.sized()
+    decoration.sized()
     if (_removeClippedSubviews) {
       updateClippingRect()
     }
@@ -623,10 +621,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
    * again. Outside a batch this is the stock behaviour.
    */
   override fun onDescendantInvalidated(child: View, target: View) {
-    @Suppress("SENSELESS_COMPARISON")
-    if (loomPaintState != null) {
-      loomPaintState.contentChanged()
-    }
+    decoration.contentChanged()
     val batch = LoomInvalidationBatch.current
     if (batch != 0) {
       if (loomInvalidatedBatch == batch && loomNotifiedParent === parent) {
@@ -640,12 +635,12 @@ public open class ReactViewGroup public constructor(context: Context?) :
 
   override fun onDetachedFromWindow() {
     super.onDetachedFromWindow()
-    loomPaintState.detached()
+    decoration.detached()
   }
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
-    loomPaintState.attached()
+    decoration.attached()
     if (_removeClippedSubviews) {
       updateClippingRect()
     }
@@ -948,8 +943,8 @@ public open class ReactViewGroup public constructor(context: Context?) :
   }
 
   override fun draw(canvas: Canvas) {
-    if (loomPaintState.curling) {
-      loomPaintState.drawCurl(canvas, ::drawFlat)
+    if (decoration.replacesDraw) {
+      decoration.drawReplacing(canvas, ::drawFlat)
     } else {
       drawFlat(canvas)
     }
@@ -957,10 +952,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
 
   override fun invalidate() {
     // Called by the base constructor, before the property exists.
-    @Suppress("SENSELESS_COMPARISON")
-    if (loomPaintState != null) {
-      loomPaintState.contentChanged()
-    }
+    decoration.contentChanged()
     super.invalidate()
   }
 
@@ -986,14 +978,14 @@ public open class ReactViewGroup public constructor(context: Context?) :
   }
 
   override fun dispatchDraw(canvas: Canvas) {
-    if (!loomPaintState.painting) {
+    if (!decoration.decorating) {
       if (_overflow != Overflow.VISIBLE || getTag(R.id.filter) != null) {
         clipToPaddingBox(this, canvas)
       }
       super.dispatchDraw(canvas)
       return
     }
-    loomPaintState.drawBelow(canvas)
+    decoration.drawBelow(canvas)
     // The paint draws before the overflow clip and after it ends: it bleeds past the box, the children do not.
     val token = canvas.save()
     if (_overflow != Overflow.VISIBLE || getTag(R.id.filter) != null) {
@@ -1001,7 +993,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
     }
     super.dispatchDraw(canvas)
     canvas.restoreToCount(token)
-    loomPaintState.drawAbove(canvas)
+    decoration.drawAbove(canvas)
   }
 
   override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {

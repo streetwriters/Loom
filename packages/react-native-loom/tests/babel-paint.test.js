@@ -1,10 +1,12 @@
 'use strict';
 
+process.env.LOOM_PROJECT_ROOT = require('path').join(__dirname, '../../../apps/loom-bench-app');
+
 const test = require('node:test');
 const assert = require('node:assert');
 const babel = require('@babel/core');
 const path = require('node:path');
-const {runtime} = require('../babel/paintEval');
+const {runtime} = require('../../paint/babel/paintEval');
 
 const PLUGIN = path.join(__dirname, '../babel');
 

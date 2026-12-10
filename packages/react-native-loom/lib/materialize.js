@@ -6,6 +6,7 @@ const path = require('path');
 const {loadManifest, overridePath, sha256File, PKG_ROOT} = require('./manifest');
 const {findInstalledReactNative} = require('./upstream');
 const {validateDetailed} = require('./validate');
+const featurePackages = require('./featurePackages');
 
 const STAMP = '.loom-stamp.json';
 /** Files materialize wrote last time (relative paths), so a refresh removes only its own files. */
@@ -47,7 +48,7 @@ function materializedDir(projectRoot) {
  * are deliberately not part of it: they only change the small gradle.properties block written on
  * every run, so flipping an Android switch never rewrites the tree under a running iOS build.
  */
-function computeStamp(manifest, upstream) {
+function computeStamp(manifest, upstream, features) {
   const h = crypto.createHash('sha256');
   h.update(upstream.version);
   h.update(upstream.dir);
@@ -56,6 +57,14 @@ function computeStamp(manifest, upstream) {
     if ((o.type === 'patch' || o.type === 'platform') && !(o.devOnly && !fs.existsSync(overridePath(o)))) {
       h.update(o.file);
       h.update(sha256File(overridePath(o)));
+    }
+  }
+  for (const feature of features) {
+    h.update(feature.packageName);
+    h.update(feature.version);
+    for (const rel of feature.files) {
+      h.update(rel);
+      h.update(sha256File(path.join(feature.srcDir, rel)));
     }
   }
   const pkg = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8'));
@@ -244,7 +253,9 @@ function materialize({projectRoot, force = false, out, log = console.log}) {
 
   const dest = out ? path.resolve(out) : materializedDir(projectRoot);
   const switches = readGradleSwitches(projectRoot);
-  const stamp = computeStamp(manifest, upstream);
+  const pkgVersion = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8')).version;
+  const features = featurePackages.discover(projectRoot, pkgVersion);
+  const stamp = computeStamp(manifest, upstream, features);
   return withLock(path.dirname(dest), log, () => {
     const stampFile = path.join(dest, STAMP);
     let previousHash = null;
@@ -253,7 +264,7 @@ function materialize({projectRoot, force = false, out, log = console.log}) {
     } catch {}
     const upToDate = !force && previousHash === stamp.hash;
     if (!upToDate) {
-      syncTree({manifest, upstream, dest});
+      syncTree({manifest, upstream, dest, features});
     }
     if (previousHash !== null && previousHash !== stamp.hash) {
       // React Native's `preparePrefab` copies the headers for native libraries and tracks their paths, not their
@@ -268,7 +279,7 @@ function materialize({projectRoot, force = false, out, log = console.log}) {
     log(
       upToDate
         ? `loom: ${path.relative(projectRoot, dest)} is up to date`
-        : `loom: materialized react-native@${upstream.version} + ${manifest.overrides.length} overrides -> ${path.relative(projectRoot, dest)}`,
+        : `loom: materialized react-native@${upstream.version} + ${manifest.overrides.length} overrides + ${features.length} feature package(s) -> ${path.relative(projectRoot, dest)}`,
     );
     return dest;
   });
@@ -289,7 +300,7 @@ function writeTypesConfig(dest) {
   placeContent(path.join(path.dirname(dest), 'tsconfig.json'), JSON.stringify(config, null, 2) + '\n');
 }
 
-function syncTree({manifest, upstream, dest}) {
+function syncTree({manifest, upstream, dest, features}) {
   // The desired tree: relative path -> source file.
   const desired = new Map();
   for (const rel of listFiles(upstream.dir)) desired.set(rel, path.join(upstream.dir, rel));
@@ -300,6 +311,27 @@ function syncTree({manifest, upstream, dest}) {
     if (o.type === 'patch' || o.type === 'platform') desired.set(rel, overridePath(o));
     else if (o.type === 'delete') desired.delete(rel);
   }
+  // A stand-in is a file of Loom's that stays as it is without its feature package, and which the package replaces.
+  const standIns = new Set(manifest.overrides.filter(o => o.standIn === true).map(o => path.normalize(o.file)));
+  // Feature packages add files; a file Loom or React Native already has is a conflict, never a silent replacement (a stand-in is the exception).
+  for (const feature of features) {
+    for (const rel of feature.files) {
+      const key = path.normalize(rel);
+      if (desired.has(key) && !standIns.has(key)) {
+        throw new Error(`loom: ${feature.packageName} ships ${rel}, which react-native or react-native-loom already has.`);
+      }
+      desired.set(key, path.join(feature.srcDir, rel));
+    }
+  }
+  const generated = path.join(path.dirname(dest), 'generated');
+  const generate = (rel, content) => {
+    const file = path.join(generated, rel);
+    placeContent(file, content);
+    desired.set(path.normalize(rel), file);
+  };
+  generate('ReactCommon/react/renderer/loom/core/LoomFeatures.cpp', featurePackages.cppRegistration(features));
+  generate('ReactAndroid/src/main/java/com/facebook/react/shell/LoomFeatures.kt', featurePackages.androidRegistration(features));
+
   // Owned by `writeSwitches` (React Native's file plus the app's switches).
   desired.delete('gradle.properties');
   for (const [rel, target] of Object.entries(dependencyLinks(upstream.dir, dest))) {

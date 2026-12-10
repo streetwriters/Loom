@@ -397,9 +397,14 @@ void LoomRenderer::commit() {
   }
   calculateCommitLayout();
   finishCommitAfterLayout();
-  if (afterCommit_ && !inAfterCommit_) {
+  if ((afterCommit_ || extensionAfterCommit_) && !inAfterCommit_) {
     inAfterCommit_ = true;
-    afterCommit_();
+    if (afterCommit_) {
+      afterCommit_();
+    }
+    if (extensionAfterCommit_) {
+      extensionAfterCommit_();
+    }
     inAfterCommit_ = false;
   }
 }
@@ -1032,9 +1037,6 @@ void LoomRenderer::finishCommitAfterLayout() {
     releaseSlack();
     if (!stickyNodes_.empty()) {
       publishStickyGeometry();
-    }
-    if (!paintNodes_.empty()) {
-      publishPaintSizes();
     }
     statNodes_.store(nodes_.size(), std::memory_order_relaxed);
     statTextAttributes_.store(textAttributesCache_.size(), std::memory_order_relaxed);

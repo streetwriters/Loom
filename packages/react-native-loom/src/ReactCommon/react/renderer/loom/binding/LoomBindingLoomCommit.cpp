@@ -28,7 +28,7 @@ namespace {
 const char* const kOpNames[loom_commit::OpcodeCount] = {
     "", "defineKey", "defineType", "defineString", "defineStyle", "create",
     "createText", "update", "text", "append", "insert", "remove", "hide", "unhide", "adopt", "defineTemplate",
-    "instantiate", "listConfig", "listSplice", "listRecords", "listCommand"};
+    "instantiate", "defineChannel", "channel"};
 // Running totals over every profiled commit (not just the recent ones), reset when read.
 struct StatTotals {
   struct Field {
@@ -98,12 +98,12 @@ void LoomBinding::loomCommit(
   if (surfaceState == nullptr) {
     surfaceState = std::make_shared<loom_commit::SurfaceState>();
   }
-  if (surfaceState->lists == nullptr) {
-    // LoomList steps run in the worker's queue, in order with commits.
-    surfaceState->lists = std::make_shared<loom_list::ListManager>(
-        [this, token](std::function<void()> work) {
-          submitWorkerOperation(token, LoomWorker::Task(std::move(work)), std::function<void()>{}, false, true, false);
-        });
+  if (surfaceState->extensions == nullptr) {
+    surfaceState->extensions = std::make_shared<LoomExtensionSurface>();
+    surfaceState->extensions->surface = surface;
+    surfaceState->extensions->submit = [this, token](std::function<void()> work) {
+      submitWorkerOperation(token, LoomWorker::Task(std::move(work)), std::function<void()>{}, false, true, false);
+    };
   }
   std::shared_ptr<loom_commit::Stats> statsOwner;
   loom_commit::Stats* stats = nullptr;
@@ -156,7 +156,7 @@ void LoomBinding::loomCommit(
       loomCommitStatsLog_.pop_front();
     }
   }
-  if (commit->ops.empty() && commit->listOps.empty()) {
+  if (commit->ops.empty() && commit->channelOps.empty()) {
     return;
   }
 

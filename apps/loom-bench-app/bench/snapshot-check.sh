@@ -1,6 +1,6 @@
 #!/bin/bash
 # End-to-end snapshot lifecycle check on a device: capture, replay with hydration, no duplicate views,
-# and the mismatch policy (two mismatches disable the route; a disabled route is a normal launch).
+# and the mismatch policy (a mismatch drops the snapshot; the next launch recaptures it).
 #
 #   bench/snapshot-check.sh android     # Infinix via adb (DEVICE=<serial>, default 095986941J001178)
 #   bench/snapshot-check.sh ios         # the booted simulator (SIM=<udid>)
@@ -103,16 +103,16 @@ same "no duplicate views after replay" "$FIRST_COUNT" "$COUNT"
 
 echo "== forced mismatch =="
 launch "$OUT/m1.log" 1
-expect "mismatch 1 traced" "$OUT/m1.log" 'hydration mismatch'
-same "no duplicates after mismatch 1" "$FIRST_COUNT" "$COUNT"
+expect "mismatch traced" "$OUT/m1.log" 'hydration mismatch'
+expect "snapshot dropped at the mismatch" "$OUT/m1.log" 'snapshot dropped'
+same "no duplicates after mismatch" "$FIRST_COUNT" "$COUNT"
 launch "$OUT/m2.log" 1
-expect "mismatch 2 traced" "$OUT/m2.log" 'hydration mismatch'
-expect "route disabled by the second mismatch" "$OUT/m2.log" 'LOOM_TRACE route disabled'
-same "no duplicates after mismatch 2" "$FIRST_COUNT" "$COUNT"
+expect "launch after a mismatch is a miss" "$OUT/m2.log" 'load miss'
+expect_not "launch after a mismatch does not replay" "$OUT/m2.log" 'hydration=yes'
+same "no duplicates on the recapturing launch" "$FIRST_COUNT" "$COUNT"
 launch "$OUT/m3.log" 1
-expect "third launch is a normal one (route-disabled)" "$OUT/m3.log" 'outcome=route-disabled'
-expect_not "third launch does not replay" "$OUT/m3.log" 'hydration=yes'
-same "no duplicates on the normal launch" "$FIRST_COUNT" "$COUNT"
+expect "next launch replays the recaptured snapshot" "$OUT/m3.log" 'hydration=yes'
+same "no duplicates after the recapture" "$FIRST_COUNT" "$COUNT"
 
 echo "logs: $OUT"
 if [ "$FAILS" -ne 0 ]; then echo "$FAILS assertion(s) FAILED"; exit 1; fi

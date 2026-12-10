@@ -114,7 +114,7 @@ std::optional<LoomMeasuredSize> initialMeasuredSize(
   if (instance.measuredSizeProviderCount.load(std::memory_order_relaxed) == 0) {
     return std::nullopt;
   }
-  Runtime::TypedMeasuredSizeProvider provider;
+  Renderer::TypedMeasuredSizeProvider provider;
   {
     std::lock_guard lock(instance.mutex);
     const auto it = instance.measuredSizeProviders.find(componentName);
@@ -161,7 +161,7 @@ bool libraryVersionSupported(int libraryApiVersion) {
   std::call_once(logged, [libraryApiVersion] {
     LOG(ERROR) << "Loom: a library was compiled against Loom API " << libraryApiVersion
                << ", but this Loom provides API " << LOOM_API_MIN_SUPPORTED_VERSION << ".." << LOOM_API_VERSION
-               << ". loom::Runtime::from returns nullopt for it; update the library.";
+               << ". loom::Renderer::from returns nullopt for it; update the library.";
   });
   return false;
 }
@@ -403,7 +403,7 @@ bool wantsLayoutCommitted(const Instance& instance) {
 }
 
 void notifyLayoutCommitted(Instance& instance, SurfaceId surfaceId, std::vector<Tag> changed) {
-  std::vector<Runtime::CommitListener> targets;
+  std::vector<Renderer::CommitListener> targets;
   {
     std::lock_guard lock(instance.mutex);
     if (instance.frameCount.load(std::memory_order_relaxed) > 0) {
@@ -446,7 +446,7 @@ void notifyFrameApplied(Instance& instance, SurfaceId surfaceId) {
   FrameInfo info;
   info.surfaceId = surfaceId;
   info.frameTime = std::chrono::steady_clock::now();
-  std::vector<Runtime::FrameListener> targets;
+  std::vector<Renderer::FrameListener> targets;
   {
     std::lock_guard lock(instance.mutex);
     if (auto changed = instance.changedSinceFrame.find(surfaceId); changed != instance.changedSinceFrame.end()) {
@@ -620,9 +620,9 @@ std::optional<Tag> Reads::parent(SurfaceId surfaceId, Tag tag) const {
   return result;
 }
 
-// ---- Runtime ----------------------------------------------------------------------------------------
+// ---- Renderer ----------------------------------------------------------------------------------------
 
-void Runtime::forEachSurface(const std::function<void(SurfaceId)>& visit) const {
+void Renderer::forEachSurface(const std::function<void(SurfaceId)>& visit) const {
   std::vector<SurfaceId> surfaces;
   instance_->withBinding([&](LoomBinding& binding) {
     binding.apiForEachSurface([&](SurfaceId surfaceId) { surfaces.push_back(surfaceId); });
@@ -633,39 +633,39 @@ void Runtime::forEachSurface(const std::function<void(SurfaceId)>& visit) const 
   }
 }
 
-std::optional<SurfaceId> Runtime::surfaceOf(Tag tag) const {
+std::optional<SurfaceId> Renderer::surfaceOf(Tag tag) const {
   std::optional<SurfaceId> result;
   instance_->withBinding([&](LoomBinding& binding) { result = binding.apiSurfaceOf(tag); });
   return result;
 }
 
-void Runtime::updateProps(SurfaceId surfaceId, Tag tag, folly::dynamic props) const {
+void Renderer::updateProps(SurfaceId surfaceId, Tag tag, folly::dynamic props) const {
   instance_->withBinding([&](LoomBinding& binding) { binding.apiUpdateProps(surfaceId, tag, LoomProps::hoisted(props)); });
 }
 
-void Runtime::updateProps(SurfaceId surfaceId, Tag tag, Props props) const {
+void Renderer::updateProps(SurfaceId surfaceId, Tag tag, Props props) const {
   instance_->withBinding([&](LoomBinding& binding) { binding.apiUpdateProps(surfaceId, tag, std::move(props)); });
 }
 
-void Runtime::updateAnimatedProps(SurfaceId surfaceId, Tag tag, AnimatedPropBag props) const {
+void Renderer::updateAnimatedProps(SurfaceId surfaceId, Tag tag, AnimatedPropBag props) const {
   updateAnimatedProps(surfaceId, tag, loomPropsFromAnimatedProps(props));
 }
 
-void Runtime::updateAnimatedProps(SurfaceId surfaceId, Tag tag, Props props) const {
+void Renderer::updateAnimatedProps(SurfaceId surfaceId, Tag tag, Props props) const {
   // Nothing but Loom writes a library's props to the view (unlike the platform animation backend, which
   // applies paint itself): a one-view frame.
   const std::vector<std::pair<Tag, Props>> frame{{tag, std::move(props)}};
   updateAnimatedFrame(surfaceId, frame);
 }
 
-void Runtime::updateAnimatedFrame(SurfaceId surfaceId, const std::vector<std::pair<Tag, Props>>& frame) const {
+void Renderer::updateAnimatedFrame(SurfaceId surfaceId, const std::vector<std::pair<Tag, Props>>& frame) const {
   if (frame.empty()) {
     return;
   }
   instance_->withBinding([&](LoomBinding& binding) { binding.apiAnimatedFrame(surfaceId, frame); });
 }
 
-bool Runtime::updateNativeProps(SurfaceId surfaceId, Tag tag, folly::dynamic props) const {
+bool Renderer::updateNativeProps(SurfaceId surfaceId, Tag tag, folly::dynamic props) const {
   bool accepted = false;
   instance_->withBinding([&](LoomBinding& binding) {
     accepted = binding.apiRecordNativeProps(surfaceId, tag, LoomProps::hoisted(props), /*knownPaint=*/false, /*viewApplied=*/false);
@@ -673,7 +673,7 @@ bool Runtime::updateNativeProps(SurfaceId surfaceId, Tag tag, folly::dynamic pro
   return accepted;
 }
 
-bool Runtime::updateNativeProps(SurfaceId surfaceId, Tag tag, Props props) const {
+bool Renderer::updateNativeProps(SurfaceId surfaceId, Tag tag, Props props) const {
   bool accepted = false;
   instance_->withBinding([&](LoomBinding& binding) {
     accepted = binding.apiRecordNativeProps(surfaceId, tag, std::move(props), /*knownPaint=*/false, /*viewApplied=*/false);
@@ -681,7 +681,7 @@ bool Runtime::updateNativeProps(SurfaceId surfaceId, Tag tag, Props props) const
   return accepted;
 }
 
-bool Runtime::setMeasuredSize(SurfaceId surfaceId, Tag tag, const MeasuredSize& size) const {
+bool Renderer::setMeasuredSize(SurfaceId surfaceId, Tag tag, const MeasuredSize& size) const {
   bool accepted = false;
   LoomMeasuredSize measured;
   measured.width = size.width;
@@ -691,14 +691,14 @@ bool Runtime::setMeasuredSize(SurfaceId surfaceId, Tag tag, const MeasuredSize& 
   return accepted;
 }
 
-Subscription Runtime::setInitialMeasuredSize(std::string componentName, MeasuredSizeProvider provider) const {
+Subscription Renderer::setInitialMeasuredSize(std::string componentName, MeasuredSizeProvider provider) const {
   // React Native's form: the node's props are converted for this provider only.
   return setInitialMeasuredSizeTyped(
       std::move(componentName),
       [provider = std::move(provider)](const Props& props) { return provider(props.toDynamic()); });
 }
 
-Subscription Runtime::setInitialMeasuredSizeTyped(
+Subscription Renderer::setInitialMeasuredSizeTyped(
     std::string componentName,
     TypedMeasuredSizeProvider provider) const {
   auto& instance = *instance_;
@@ -718,7 +718,7 @@ Subscription Runtime::setInitialMeasuredSizeTyped(
   });
 }
 
-Subscription Runtime::onFrameApplied(FrameListener listener) const {
+Subscription Renderer::onFrameApplied(FrameListener listener) const {
   auto& instance = *instance_;
   uint64_t id;
   {
@@ -737,7 +737,7 @@ Subscription Runtime::onFrameApplied(FrameListener listener) const {
   });
 }
 
-Subscription Runtime::onLayoutCommitted(CommitListener listener) const {
+Subscription Renderer::onLayoutCommitted(CommitListener listener) const {
   auto& instance = *instance_;
   uint64_t id;
   {
@@ -756,14 +756,14 @@ Subscription Runtime::onLayoutCommitted(CommitListener listener) const {
   });
 }
 
-void Runtime::beforeNextFrame(SurfaceId surfaceId, std::function<void()> callback) const {
+void Renderer::beforeNextFrame(SurfaceId surfaceId, std::function<void()> callback) const {
   auto& instance = *instance_;
   std::lock_guard lock(instance.mutex);
   instance.beforeFrame[surfaceId].push_back(std::move(callback));
   instance.beforeCount.fetch_add(1, std::memory_order_relaxed);
 }
 
-bool Runtime::updateState(SurfaceId surfaceId, Tag tag, const StateUpdate& update) const {
+bool Renderer::updateState(SurfaceId surfaceId, Tag tag, const StateUpdate& update) const {
   if (update.family == nullptr || update.family->getSurfaceId() != surfaceId || update.family->getTag() != tag) {
     return false;
   }
@@ -772,7 +772,7 @@ bool Runtime::updateState(SurfaceId surfaceId, Tag tag, const StateUpdate& updat
   return delivered;
 }
 
-std::optional<int> Runtime::setting(LoomSettingId id) const {
+std::optional<int> Renderer::setting(LoomSettingId id) const {
   if (id >= LoomSettingId::Count) {
     return std::nullopt;
   }

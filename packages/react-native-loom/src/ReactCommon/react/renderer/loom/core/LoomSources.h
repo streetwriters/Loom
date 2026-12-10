@@ -35,9 +35,9 @@ namespace facebook::react {
  * Process-wide, any thread. With nothing bound every producer call is one relaxed load.
  */
 class LoomSources {
-  friend class LoomPaint;
   friend class LoomValues;
-  friend struct LoomPaintAccess;
+  /** The expression evaluation of a feature that draws from sources (defined by that feature). */
+  friend struct LoomSourcesAccess;
 
  public:
   /**
@@ -89,6 +89,8 @@ class LoomSources {
 
   static LoomSources& shared();
   /** True once anything was attached, bound or made sticky. */
+  /** Calls `listener` with each source key a producer changed (a feature that follows sources, once, at registration). */
+  static void setChangeListener(std::function<void(uint64_t)> listener);
   static bool used() {
     return used_.load(std::memory_order_relaxed);
   }
@@ -395,8 +397,9 @@ class LoomSources {
   /** The channel's motion stopped or a new value replaced it. */
   void haltLocked(uint64_t key);
 
-  /** The values `Op::Ext` leaves read (`['ext', index]`), set by the host (`LoomPaint`) around an evaluation. */
+  /** The values `Op::Ext` leaves read (`['ext', index]`), set by the feature that evaluates around an evaluation. */
   static thread_local const double* ext_;
+  static std::atomic<const std::function<void(uint64_t)>*> changeListener_;
   static std::atomic<bool> used_;
   mutable std::mutex mutex_;
   std::unordered_map<uint64_t, double> values_;

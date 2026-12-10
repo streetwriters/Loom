@@ -24,14 +24,14 @@ namespace {
 
 using namespace std::chrono_literals;
 
-// One React instance as a library sees it: the `Runtime` from its ContextContainer. `end()` is the renderer going away.
+// One React instance as a library sees it: the `Renderer` from its ContextContainer. `end()` is the renderer going away.
 struct ApiInstance {
   std::shared_ptr<ContextContainer> container{[] {
     auto made = std::make_shared<ContextContainer>();
     LoomHost::registerIn(*made, std::make_shared<TestLoomHost>());
     return made;
   }()};
-  loom::Runtime runtime{*loom::Runtime::from(*container)};
+  loom::Renderer runtime{*loom::Renderer::from(*container)};
   void end() const {
     loom::internal::Instance::in(*container)->end();
   }
@@ -41,7 +41,7 @@ struct ApiInstance {
 // own level, and a binding of a view of its own.
 class MeterLibrary {
  public:
-  explicit MeterLibrary(const loom::Runtime& runtime) : runtime_(runtime), level_(loom::Source::create(runtime, "meter.level", 2).value()) {
+  explicit MeterLibrary(const loom::Renderer& runtime) : runtime_(runtime), level_(loom::Source::create(runtime, "meter.level", 2).value()) {
     wanted_ = level_.onDemand([this](bool wanted) { wanted ? startSensor() : stopSensor(); });
     loom::KindHooks hooks;
     hooks.thread = loom::Thread::UI;
@@ -100,7 +100,7 @@ class MeterLibrary {
     }
   }
 
-  loom::Runtime runtime_;
+  loom::Renderer runtime_;
   loom::Source level_;
   loom::Subscription wanted_;
   loom::Subscription kind_;

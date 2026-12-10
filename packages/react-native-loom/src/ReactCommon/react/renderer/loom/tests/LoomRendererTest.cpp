@@ -26,7 +26,6 @@
 #include <gtest/gtest.h>
 #include <thread>
 #include "../core/LoomInput.h"
-#include "../core/LoomPaint.h"
 #include "../../../loom/Loom.h"
 #include <react/renderer/loom/core/LoomSources.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
@@ -5725,14 +5724,14 @@ LoomSources::NamedSource namedSource(LoomSources& sources, const std::string& na
   return sources.registerNamed(name, channels).value();
 }
 
-// One React instance's ContextContainer with the loom host registered: what a library's `Runtime::from` needs.
+// One React instance's ContextContainer with the loom host registered: what a library's `Renderer::from` needs.
 struct ApiInstance {
   std::shared_ptr<ContextContainer> container{[] {
     auto made = std::make_shared<ContextContainer>();
     LoomHost::registerIn(*made, std::make_shared<TestLoomHost>());
     return made;
   }()};
-  loom::Runtime runtime{*loom::Runtime::from(*container)};
+  loom::Renderer runtime{*loom::Renderer::from(*container)};
   void end() const {
     loom::internal::Instance::in(*container)->end();
   }
@@ -6064,22 +6063,6 @@ TEST(LoomSourcesThreads, UICallbacksWaitForTheUIFrameAndKeepTheirOrder) {
   sources.removeDemandHook(demand);
   sources.unbind(9993);
   LoomSources::setSpringDriver(nullptr);
-}
-
-TEST(LoomSourcesDemand, MotionSensorsRunWhileABindingReadsAMotionChannel) {
-  std::vector<bool> motion;
-  LoomPaint::setMotionHandler([&motion](bool on) { motion.push_back(on); });
-  auto& sources = LoomSources::shared();
-  const auto gravityY = LoomSources::kSignalBase | (LoomPaint::kMotionSignal + 1);
-  const auto shake = LoomSources::kSignalBase | (LoomPaint::kMotionSignal + 6);
-  sources.bind(9994, folly::dynamic::object("props", folly::dynamic::object("opacity", folly::dynamic::array("source", gravityY, 0))));
-  sources.bind(9995, folly::dynamic::object("props", folly::dynamic::object("opacity", folly::dynamic::array("source", shake, 0))));
-  EXPECT_EQ(motion, (std::vector<bool>{true})); // one start for both
-  sources.unbind(9994);
-  EXPECT_EQ(motion.size(), 1u);
-  sources.unbind(9995);
-  EXPECT_EQ(motion, (std::vector<bool>{true, false}));
-  LoomPaint::setMotionHandler(nullptr);
 }
 
 TEST(LoomSourcesOwners, SeveralOwnersShareAViewAndTheNewestWinsPerKey) {

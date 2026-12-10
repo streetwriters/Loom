@@ -62,7 +62,7 @@ function evaluate(code, h) {
       return h.real;
     }
     if (name === 'react-native-loom/runtime/listBind') {
-      return require('../../../Lists/LoomListBind');
+      return require('../../../../../../list/src/Libraries/Lists/LoomListBind');
     }
     return require('../LoomBlockRuntime');
   };

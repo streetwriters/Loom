@@ -154,7 +154,7 @@ internal constructor(
   override fun start(): TaskInterface<Void> {
     // Loom: the first-screen snapshot's read and parse start with the Activity, before the
     // ReactInstance, its runtime or the Fabric binding exist.
-    com.facebook.react.fabric.FabricUIManager.loomPrefetchSnapshot(context)
+    com.facebook.react.fabric.LoomStartup.prefetch(context)
     if (surfaceViewRef.get() == null) {
       return Task.forError(
           IllegalStateException("Trying to call ReactSurface.start(), but view is not created."),

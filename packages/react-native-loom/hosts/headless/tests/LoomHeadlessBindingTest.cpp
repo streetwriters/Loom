@@ -426,7 +426,7 @@ TEST_F(LoomHeadlessBindingTest, AContentSizedSurfaceReportsItsLaidOutSize) {
   LoomBinding::synchronizeWorkerForUIManager(*uiManager_);
   host_->drainUIQueue();
 
-  auto runtime = loom::Runtime::from(*contextContainer_);
+  auto runtime = loom::Renderer::from(*contextContainer_);
   ASSERT_TRUE(runtime.has_value());
   const auto size = runtime->latest().surfaceSize(1);
   ASSERT_TRUE(size.has_value());
@@ -445,7 +445,7 @@ TEST_F(LoomHeadlessBindingTest, NativePropsFromThePlatformReachTheBinding) {
 
 TEST_F(LoomHeadlessBindingTest, RuntimeIsPerInstanceAndReadsAreExplicit) {
   mountOneView();
-  auto runtime = loom::Runtime::from(*contextContainer_);
+  auto runtime = loom::Renderer::from(*contextContainer_);
   ASSERT_TRUE(runtime.has_value());
   EXPECT_EQ(runtime->surfaceOf(2), std::optional<SurfaceId>{1});
   EXPECT_EQ(runtime->surfaceOf(999), std::nullopt);
@@ -471,14 +471,14 @@ TEST_F(LoomHeadlessBindingTest, RuntimeIsPerInstanceAndReadsAreExplicit) {
   RuntimeExecutor runtimeExecutor = [](std::function<void(jsi::Runtime&)>&&) {};
   auto otherManager = std::make_shared<UIManager>(runtimeExecutor, otherContainer);
   auto otherBinding = std::make_shared<LoomBinding>(otherManager);
-  auto other = loom::Runtime::from(*otherContainer);
+  auto other = loom::Renderer::from(*otherContainer);
   ASSERT_TRUE(other.has_value());
   EXPECT_EQ(other->surfaceOf(2), std::nullopt);
   EXPECT_EQ(other->latest().hasNode(1, 2), std::nullopt);
 }
 
 TEST_F(LoomHeadlessBindingTest, BeforeNextFrameRunsOnlyForItsSurface) {
-  auto runtime = loom::Runtime::from(*contextContainer_);
+  auto runtime = loom::Renderer::from(*contextContainer_);
   ASSERT_TRUE(runtime.has_value());
   int ranForSurface1 = 0;
   int ranForSurface7 = 0;
@@ -492,7 +492,7 @@ TEST_F(LoomHeadlessBindingTest, BeforeNextFrameRunsOnlyForItsSurface) {
 }
 
 TEST_F(LoomHeadlessBindingTest, HandlesOutliveTheirInstanceSafely) {
-  auto runtime = loom::Runtime::from(*contextContainer_);
+  auto runtime = loom::Renderer::from(*contextContainer_);
   ASSERT_TRUE(runtime.has_value());
   auto subscription = runtime->onFrameApplied([](const loom::FrameInfo&) {});
   binding_.reset();
@@ -503,7 +503,7 @@ TEST_F(LoomHeadlessBindingTest, HandlesOutliveTheirInstanceSafely) {
 
 TEST_F(LoomHeadlessBindingTest, ReleasingASurfaceForgetsItsNodesAndOverlays) {
   mountOneView();
-  auto runtime = loom::Runtime::from(*contextContainer_);
+  auto runtime = loom::Renderer::from(*contextContainer_);
   ASSERT_TRUE(runtime.has_value());
   runtime->updateNativeProps(1, 2, folly::dynamic::object("opacity", 0.5));
   ASSERT_TRUE(viewGotOpacity(2, 0.5));
@@ -593,7 +593,7 @@ TEST_F(LoomHeadlessBindingTest, ASignalWriteOfATextChildReachesTheParagraph) {
 
 TEST_F(LoomHeadlessBindingTest, LibraryAnimatedPaintReachesTheViewAndReportsAFrame) {
   mountOneBackedView();
-  auto runtime = loom::Runtime::from(*contextContainer_);
+  auto runtime = loom::Renderer::from(*contextContainer_);
   ASSERT_TRUE(runtime.has_value());
   int frames = 0;
   auto subscription = runtime->onFrameApplied([&](const loom::FrameInfo& info) {
@@ -618,7 +618,7 @@ TEST_F(LoomHeadlessBindingTest, LibraryAnimatedPaintReachesTheViewAndReportsAFra
 
 TEST_F(LoomHeadlessBindingTest, LibraryAnimatedFrameWritesInPlaceAndReachesTheView) {
   mountOneBackedView();
-  auto runtime = loom::Runtime::from(*contextContainer_);
+  auto runtime = loom::Renderer::from(*contextContainer_);
   ASSERT_TRUE(runtime.has_value());
   // A driver keeps one Props per view and writes the new value into it every frame.
   std::vector<std::pair<Tag, loom::Props>> frame(1);

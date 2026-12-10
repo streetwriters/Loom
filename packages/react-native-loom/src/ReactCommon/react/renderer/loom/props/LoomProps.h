@@ -59,6 +59,10 @@ enum LoomKeyFlag : uint32_t {
   kLoomKeyLayoutShape = 1u << 5,
   /** `border*Width` style keys other than `border` (any defined one forms a view). */
   kLoomKeyBorderWidth = 1u << 6,
+  /** An extension defines this prop (react/loom/LoomExtensions.h): it expands or has hooks. */
+  kLoomKeyExtension = 1u << 7,
+  /** An extension prop with native hooks that keeps its node's view (`needsNativeView`, the default). */
+  kLoomKeyKeepsView = 1u << 8,
 };
 
 class LoomPropKeys {
@@ -69,6 +73,8 @@ class LoomPropKeys {
   static LoomPropKey find(std::string_view name);
   static const std::string& nameOf(LoomPropKey key);
   static uint32_t flagsOf(LoomPropKey key);
+  /** Adds flags to a key; for an extension's definition, made before any renderer runs. */
+  static void addFlags(LoomPropKey key, uint32_t flags);
   static bool has(LoomPropKey key, uint32_t flag) {
     return (flagsOf(key) & flag) != 0;
   }

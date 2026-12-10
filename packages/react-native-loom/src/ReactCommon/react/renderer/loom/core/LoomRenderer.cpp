@@ -9,7 +9,6 @@
 //   LoomRendererText.cpp, LoomRendererTree.cpp, LoomRendererDOM.cpp, LoomRendererMetrics.cpp
 
 #include "LoomRendererShared.h"
-#include "LoomPaint.h"
 #include "LoomSources.h"
 
 #if LOOM_RENDERER
@@ -27,6 +26,7 @@ LoomRenderer::LoomRenderer(
               "AndroidHorizontalScrollView")),
       yogaConfig_(YGConfigNew()),
       strictYogaConfig_(YGConfigNew()) {
+  LoomExtensions::freeze();
   // Measure functions find their renderer through the node's config.
   YGConfigSetContext(yogaConfig_, this);
   YGConfigSetContext(strictYogaConfig_, this);
@@ -169,9 +169,8 @@ void LoomRenderer::dropSubtree(Tag tag) {
     deferredByHider_.erase(tag);
   }
   signalTable_.unbindTag(tag);
-  if (!paintNodes_.empty() && paintNodes_.erase(tag) != 0) {
-    warpNodes_.erase(tag);
-    LoomPaint::shared().dropTag(tag);
+  if (LoomExtensions::active()) {
+    LoomExtensions::nodeDeleted(surfaceId_, tag, node->componentName.str(), node->props);
   }
   if (LoomSources::used()) {
     LoomSources::shared().dropTag(tag);
@@ -263,6 +262,16 @@ void LoomRenderer::createNode(
   // `style: null` reset marker is not a prop.
   if (props.contains(LoomKey::Style)) {
     props.erase(LoomKey::Style);
+  }
+  if (node->cold != nullptr) {
+    node->cold->extensions.reset();
+  }
+  if (LoomExtensions::active() && LoomExtensions::touches(props)) {
+    node->props = LoomProps();
+    LoomProps add;
+    if (extendProps(*node, props, add)) {
+      props.merge(add);
+    }
   }
   node->props = std::move(props);
   node->query.reset();
@@ -622,9 +631,39 @@ void LoomRenderer::setOffscreenHidden(Tag tag, bool hidden) {
   }
 }
 
+bool LoomRenderer::extendProps(Node& node, const LoomProps& patch, LoomProps& add) {
+  const bool hasState = node.cold != nullptr && node.cold->extensions != nullptr;
+  if (!hasState && !LoomExtensions::touches(patch)) {
+    return false;
+  }
+  auto& cold = node.ensureCold();
+  if (cold.extensions == nullptr) {
+    cold.extensions = std::make_unique<LoomNodeExtensions>();
+  }
+  const double width = maxWidth_ > 0 ? maxWidth_ : minWidth_;
+  const double height = maxHeight_ > 0 ? maxHeight_ : minHeight_;
+  loom::Environment env;
+  env.windowWidth = static_cast<float>(width);
+  env.windowHeight = static_cast<float>(height);
+  env.dark = LoomMediaState::current().colorScheme == 2;
+  return LoomExtensions::extend(
+      *cold.extensions, surfaceId_, node.tag, node.componentName.str(), node.props, patch, env, add);
+}
+
 void LoomRenderer::patchProps(
     Node& node,
-    const LoomProps& hoisted) {
+    const LoomProps& propsPatch) {
+  LoomProps extended;
+  const LoomProps* effective = &propsPatch;
+  if (LoomExtensions::active()) {
+    LoomProps add;
+    if (extendProps(node, propsPatch, add)) {
+      extended = propsPatch;
+      extended.merge(add);
+      effective = &extended;
+    }
+  }
+  const LoomProps& hoisted = *effective;
   // A patch of paint-only keys (the allow-list the paint-only commit uses)
   // affects neither Yoga style nor text, so re-parsing the node's whole style
   // and invalidating text would change nothing: skip both. The node conditions
@@ -632,11 +671,9 @@ void LoomRenderer::patchProps(
   const bool paintOnly = !node.virtualNode && !node.layoutOnlyNode &&
       !node.componentRoles.isParagraph() &&
       isConservativePaintOnlyPatch(hoisted);
-  if (!nativeWrite_ && operations_.textTransition && node.componentRoles.isParagraph()) {
-    if (auto shown = textColorTransition(node, hoisted)) {
-      LoomProps rewritten = hoisted;
-      rewritten.set(LoomKey::Color, std::move(*shown));
-      mergeProps(node, rewritten);
+  if (!nativeWrite_ && operations_.rewriteTextProps && node.componentRoles.isParagraph()) {
+    if (auto rewritten = operations_.rewriteTextProps(node.tag, node.props, hoisted)) {
+      mergeProps(node, *rewritten);
       refreshStyle(node);
       markTextDirty(node.tag);
       return;
@@ -649,23 +686,6 @@ void LoomRenderer::patchProps(
   }
 }
 
-
-std::optional<LoomValue> LoomRenderer::textColorTransition(const Node& node, const LoomProps& patch) {
-  const auto* next = patch.get(LoomKey::Color);
-  const auto* previous = node.props.get(LoomKey::Color);
-  if (next == nullptr || previous == nullptr || !next->isNumber() || !previous->isNumber() || *next == *previous) {
-    return std::nullopt;
-  }
-  static const auto transitionKey = LoomPropKeys::idOf("transition");
-  const auto* transition = patch.get(transitionKey);
-  if (transition == nullptr) {
-    transition = node.props.get(transitionKey);
-  }
-  if (transition == nullptr || transition->isNull()) {
-    return std::nullopt;
-  }
-  return operations_.textTransition(node.tag, *previous, *next, *transition);
-}
 
 void LoomRenderer::setChildren(
     Tag parentTag,

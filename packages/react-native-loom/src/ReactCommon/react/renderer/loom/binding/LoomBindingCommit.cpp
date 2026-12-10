@@ -53,10 +53,7 @@ void LoomBinding::submitWorkerJob(
     }
     // A surface that failed after a snapshot replay must never replay it again: the next launch is
     // a normal one (and its capture writes a fresh snapshot).
-    if (const auto route = snapshotRouteFor(token->surfaceId); !route.empty()) {
-      LoomSnapshotStore::shared().disable(route);
-      LoomMarks::trace("replay surface failed", "route disabled route=" + route + " reason=" + reason);
-    }
+    disableSnapshotRoute(token->surfaceId, reason);
     host_->failSurface(token->surfaceId, reason);
   };
   // Animated paint the views already show is folded into the nodes first, so what the job reads and

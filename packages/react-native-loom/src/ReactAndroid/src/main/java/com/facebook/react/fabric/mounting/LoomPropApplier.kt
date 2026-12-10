@@ -169,7 +169,7 @@ internal class LoomPropApplier private constructor(managerClass: Class<*>) {
     manager.loomAfterUpdateTransaction(view)
   }
 
-  private val paint = LoomPaint()
+  private val paint = LoomVisualUpdate()
 
   /**
    * The animation case: only opacity and a numeric translation on a core view, written as
@@ -178,7 +178,7 @@ internal class LoomPropApplier private constructor(managerClass: Class<*>) {
    * layer effects, all derived from other props) would change nothing and is skipped. False,
    * changing nothing, when the view has a transform origin or a skew animation.
    */
-  private fun applyPaint(view: ReactViewGroup, paint: LoomPaint): Boolean {
+  private fun applyPaint(view: ReactViewGroup, paint: LoomVisualUpdate): Boolean {
     if (paint.hasTranslation) {
       if (view.getTag(R.id.transform_origin) != null ||
           view.getTag(R.id.skew_animation_matrix) != null) {

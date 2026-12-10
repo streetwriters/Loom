@@ -1,0 +1,28 @@
+{
+  "name": "@react-native-loom/list",
+  "version": "0.89.0-rc.4",
+  "description": "LoomList for react-native-loom: a native, recycled list.",
+  "author": "Ammar Ahmed",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/streetwriters/Loom.git",
+    "directory": "packages/list"
+  },
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "!src/**/tests",
+    "babel",
+    "index.js",
+    "index.d.ts"
+  ],
+  "loomFeature": {
+    "name": "lists",
+    "cpp": "loomRegisterLists",
+    "android": "com.facebook.react.views.loomlist.LoomListsFeature"
+  },
+  "peerDependencies": {
+    "react-native-loom": "*"
+  }
+}

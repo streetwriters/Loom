@@ -3,7 +3,6 @@
 // LoomRenderer: props and style. The style table and Yoga style parsing, prop merging,
 // role flags, and the animated-prop classification.
 
-#include "LoomPaint.h"
 #include "LoomRendererShared.h"
 #include "LoomSignalTable.h"
 #include "LoomSources.h"
@@ -366,13 +365,12 @@ bool isLayoutOnlyView(bool isBox, const LoomProps& props) {
   if (collapsable != nullptr && collapsable->isBool() && !collapsable->asBool()) {
     return false;
   }
-  // A view that paints or warps draws into its own view, however its props reached here.
-  static const auto paintKey = LoomPropKeys::idOf("paint");
-  static const auto warpKey = LoomPropKeys::idOf("warp");
-  for (const auto key : {paintKey, warpKey}) {
-    const auto* value = props.get(key);
-    if (value != nullptr && !value->isNull()) {
-      return false;
+  // A node with a prop an extension acts on through its view keeps the view, however its props reached here.
+  if (LoomExtensions::active()) {
+    for (const auto& entry : props) {
+      if (!entry.value.isNull() && LoomPropKeys::has(entry.key, kLoomKeyKeepsView)) {
+        return false;
+      }
     }
   }
   // Fast path: a props map with only layout and paint keys that can never form a view needs no parse.
@@ -1316,61 +1314,6 @@ void LoomRenderer::applyYogaProps(Node& node) {
 
 #pragma mark - Commit
 
-void LoomRenderer::syncPaint(Node& node) {
-  static const auto paintKey = LoomPropKeys::idOf("paint");
-  static const auto warpKey = LoomPropKeys::idOf("warp");
-  const auto* value = node.props.get(paintKey);
-  const auto* warp = node.props.get(warpKey);
-  const bool hasPaint = value != nullptr && !value->isNull();
-  const bool hasWarp = warp != nullptr && !warp->isNull();
-  if (!hasPaint && !hasWarp) {
-    if (!paintNodes_.empty() && paintNodes_.erase(node.tag) != 0) {
-      warpNodes_.erase(node.tag);
-      LoomPaint::shared().removeProgram(node.tag);
-    }
-    return;
-  }
-  const auto known = paintNodes_.find(node.tag);
-  const auto knownWarp = warpNodes_.find(node.tag);
-  const bool sameWarp = hasWarp ? knownWarp != warpNodes_.end() && knownWarp->second == *warp : knownWarp == warpNodes_.end();
-  if (known != paintNodes_.end() && (hasPaint ? known->second == *value : known->second.isNull()) && sameWarp) {
-    return;
-  }
-  try {
-    if (hasPaint && !hasWarp && value->isObject() && lastPaintProgram_ != nullptr && value->identical(lastPaintValue_)) {
-      LoomPaint::shared().setProgram(node.tag, lastPaintProgram_);
-    } else {
-      folly::dynamic program = hasPaint ? value->toDynamic() : folly::dynamic::object("v", 1)("below", folly::dynamic::array())("above", folly::dynamic::array());
-      if (hasWarp) {
-        program["warp"] = warp->toDynamic();
-      }
-      auto handle = LoomPaint::shared().compileProgram(program);
-      LoomPaint::shared().setProgram(node.tag, handle);
-      if (hasPaint && !hasWarp) {
-        lastPaintValue_ = *value;
-        lastPaintProgram_ = std::move(handle);
-      }
-    }
-    paintNodes_[node.tag] = hasPaint ? *value : LoomValue();
-    if (hasWarp) {
-      warpNodes_[node.tag] = *warp;
-    } else {
-      warpNodes_.erase(node.tag);
-    }
-  } catch (const std::exception& error) {
-    LOG(ERROR) << "Loom paint: " << error.what();
-  }
-}
-
-void LoomRenderer::publishPaintSizes() {
-  for (const auto& [tag, program] : paintNodes_) {
-    const auto* node = find(tag);
-    if (node != nullptr && node->yogaNode != nullptr) {
-      LoomPaint::shared().setSize(tag, YGNodeLayoutGetWidth(node->yogaNode), YGNodeLayoutGetHeight(node->yogaNode));
-    }
-  }
-}
-
 void LoomRenderer::refreshRoleFlags(Node& node) {
   const auto& roles = node.componentRoles;
   node.roleIsText = roles.isText();
@@ -1423,7 +1366,6 @@ void LoomRenderer::refreshRoleFlags(Node& node) {
       }
     }
   }
-  syncPaint(node);
   const auto previousZIndex = node.roleZIndex;
   node.roleZIndex = useShape ? node.shape->zIndex
                              : numberProp(node.props, LoomKey::ZIndex).value_or(0);

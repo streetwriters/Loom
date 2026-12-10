@@ -1,0 +1,29 @@
+{
+  "name": "@react-native-loom/paint",
+  "version": "0.89.0-rc.4",
+  "description": "paint and warp for react-native-loom: draw lists, shapes, gradients and shader effects driven by native values.",
+  "author": "Ammar Ahmed",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/streetwriters/Loom.git",
+    "directory": "packages/paint"
+  },
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "!src/**/tests",
+    "babel",
+    "index.js",
+    "index.d.ts"
+  ],
+  "loomFeature": {
+    "name": "paint",
+    "cpp": "loomRegisterPaint",
+    "android": "com.facebook.react.views.view.paint.LoomPaintFeature",
+    "ios": "RCTLoomPaintRegister"
+  },
+  "peerDependencies": {
+    "react-native-loom": "*"
+  }
+}

@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <folly/dynamic.h>
+#include <react/loom/LoomExtensions.h>
 #include <react/renderer/loom/props/LoomProps.h>
 #include <react/renderer/core/ComponentDescriptor.h>
 #include <react/renderer/core/InstanceHandle.h>
@@ -52,24 +53,14 @@ enum Opcode : int {
   DefineTemplate = 15,
   /** One mounted instance of a template: the reader expands it into the `Create` ops of its nodes. */
   Instantiate = 16,
-  /** LoomList: the list's settings (`[17, tag, n, word...]`). */
-  ListConfig = 17,
-  /** LoomList: rows replaced at `start` (`[18, tag, start, deleteCount, count, (key, type, flags)...]`). */
-  ListSplice = 18,
+  /** Definition: a channel by name (`[17, id, side]`; the side value is its name). */
+  DefineChannel = 17,
   /**
-   * LoomList: item fields, merged (`[19, tag, count, (key, n, (slot, kind, value) * n)...]`). `kind` is a `FieldKind`:
-   * a number or a boolean is the word itself, a string or an object is a side index.
+   * A message on a channel (`[18, channel, tag, wordCount, word..., valueCount, side...]`): numbers, and values that
+   * go through as typed values. An extension decides what they mean (`Extension::channel`).
    */
-  ListFields = 19,
-  /** LoomList: a command (`[20, tag, command, a, b, c]`). */
-  ListCommand = 20,
-  /** LoomList: binding programs (`[21, tag, firstIndex, side]`; the side value is an array of programs). */
-  ListTemplate = 21,
-  /** LoomList: one cell (`[22, tag, slot, cellTag, type, mode, side]`; the side value lists its bindings). */
-  ListCell = 22,
-  /** LoomList: an item-scoped signal write (`[23, tag, key, side]`; the side value is `[id, value]`). */
-  ListSignal = 23,
-  OpcodeCount = 24,
+  Channel = 18,
+  OpcodeCount = 19,
 };
 
 // Template node flags (LoomBuffer.js `defineTemplate`, LoomBlock.js `templateOf`).
@@ -152,31 +143,6 @@ struct Template {
   std::vector<TemplateNode> nodes;
 };
 
-/** How a `ListFields` value is written. */
-enum class FieldKind : uint8_t { Null = 0, Number = 1, Boolean = 2, Side = 3 };
-
-/** One decoded list op (`ListConfig`, `ListSplice`, `ListFields`, `ListCommand`, `ListTemplate`, `ListCell`, `ListSignal`). */
-struct ListOp {
-  Opcode code{Opcode::ListConfig};
-  Tag tag{0};
-  /** ListConfig: the settings; ListCommand: `command, a, b, c`; ListCell: `slot, cellTag, type, mode`; ListTemplate:
-   * `firstIndex`; ListSignal: `key`. */
-  std::vector<double> words;
-  /** ListSplice. */
-  uint32_t start{0};
-  uint32_t deleteCount{0};
-  struct Row {
-    uint64_t key;
-    uint32_t type;
-    uint8_t flags;
-  };
-  std::vector<Row> rows;
-  /** ListFields: per item, the fields that changed, as (path slot, value). */
-  std::vector<std::pair<uint64_t, std::vector<std::pair<uint32_t, LoomValue>>>> fields;
-  /** ListTemplate: the programs; ListCell: the bindings; ListSignal: `[id, value]`. */
-  folly::dynamic payload{nullptr};
-};
-
 /** What the reader needs to parse the props of components that have a descriptor of their own. */
 struct CompatNode {
   const ComponentDescriptor* descriptor{nullptr};
@@ -207,6 +173,8 @@ class Tables {
   std::vector<std::unique_ptr<const StyleDefinition>> styles;
   /** Indexed by template ID; index 0 is unused. */
   std::vector<std::unique_ptr<const Template>> templates;
+  /** Indexed by the channel ID JS defined; each is the registry index of the extension channel, or -1. Index 0 is unused. */
+  std::vector<int32_t> channels{-1};
   /** The props last parsed for each node of a component with a descriptor of its own. JS thread only. */
   std::unordered_map<Tag, CompatNode> compatNodes;
   /** Tags the renderer dropped: filled by whoever applies a commit, drained by the JS thread. */
@@ -250,8 +218,8 @@ struct Op {
 struct Commit {
   SurfaceId surface{0};
   std::vector<Op> ops;
-  /** LoomList ops, in the order JS wrote them. Applied after the node ops, before the commit's layout. */
-  std::vector<ListOp> listOps;
+  /** Channel messages, in the order JS wrote them, with the registry index of their channel. Applied with the list ops. */
+  std::vector<std::pair<int32_t, loom::ChannelMessage>> channelOps;
   std::vector<Entry> entries;
   /** The commit creates or changes text, so applying it may measure text. */
   bool hasText{false};

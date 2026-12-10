@@ -12,7 +12,7 @@
 #import <React/RCTAssert.h>
 #import <React/RCTComponent.h>
 #import <React/RCTLog.h>
-#import <React/RCTLoomPaintHost.h>
+#import <React/RCTLoomViewDecoration.h>
 #import <React/RCTUtils.h>
 #import <cxxreact/TraceSection.h>
 #import <react/featureflags/ReactNativeFeatureFlags.h>

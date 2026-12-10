@@ -14,7 +14,7 @@ namespace facebook::react {
 
 /**
  * Loom: one view's animated props in Loom's typed form, for the animation backend and Loom's library
- * API (`loom::Runtime::updateAnimatedProps`).
+ * API (`loom::Renderer::updateAnimatedProps`).
  *
  * `loomProps` (C++ Animated, or a library that writes Loom's form) is taken as it is; `rawProps` is
  * read in place (a JS object through JSI, as Reanimated sends its worklet updates, or a

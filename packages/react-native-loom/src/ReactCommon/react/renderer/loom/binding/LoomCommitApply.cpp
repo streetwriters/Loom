@@ -537,9 +537,10 @@ void applyCommit(
     }
   }
 
-  if (!commit.listOps.empty() && state.lists != nullptr) {
-    // LoomList: the list ops of this commit, in the same batch as the nodes they belong to.
-    state.lists->process(renderer, commit);
+  if (state.extensions != nullptr) {
+    LoomExtensions::attach(*state.extensions, renderer);
+    // Channel messages: in the order JS sent them, in the same batch as the nodes they belong to.
+    LoomExtensions::deliverAll(*state.extensions, renderer, commit.channelOps);
   }
 
   {
@@ -577,8 +578,8 @@ void applyCommit(
 }
 
 void forgetNodes(SurfaceState& state, const std::vector<Tag>& tags) {
-  if (state.lists != nullptr) {
-    state.lists->forget(tags);
+  if (state.extensions != nullptr && state.extensions->renderer != nullptr && LoomExtensions::wantsNodesDeleted()) {
+    LoomExtensions::nodesDeleted(*state.extensions, *state.extensions->renderer, tags);
   }
   if (state.styleBaseline.empty()) {
     return;

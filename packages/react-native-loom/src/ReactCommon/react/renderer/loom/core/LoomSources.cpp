@@ -2,7 +2,6 @@
 
 #include "LoomSources.h"
 #include "LoomValues.h"
-#include "LoomPaint.h"
 #include "LoomStyleMath.h"
 #include "LoomInteraction.h"
 #include "LoomInput.h"
@@ -1123,11 +1122,17 @@ LoomProps LoomSources::layoutOf(Tag tag) const {
 }
 
 thread_local const double* LoomSources::ext_ = nullptr;
+std::atomic<const std::function<void(uint64_t)>*> LoomSources::changeListener_{nullptr};
+
+void LoomSources::setChangeListener(std::function<void(uint64_t)> listener) {
+  // Set once, before sources move; the function lives for the process.
+  changeListener_.store(new std::function<void(uint64_t)>(std::move(listener)), std::memory_order_release);
+}
 
 void LoomSources::update(const std::vector<uint64_t>& keys, Tag scrollTag, bool onUIThread) {
-  if (LoomPaint::used()) {
+  if (auto listener = changeListener_.load(std::memory_order_acquire); listener != nullptr) {
     for (const auto key : keys) {
-      LoomPaint::shared().sourceChanged(key);
+      (*listener)(key);
     }
   }
   std::unordered_set<Tag> tags;

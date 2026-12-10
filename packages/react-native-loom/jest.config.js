@@ -4,10 +4,13 @@
 // `react`, `react-test-renderer` and the reconciler resolve from the workspace install.
 module.exports = {
   rootDir: __dirname,
+  roots: ['<rootDir>', '<rootDir>/../list/src', '<rootDir>/../paint/src', '<rootDir>/../transitions/src', '<rootDir>/../startup/src'],
   testMatch: [
     '<rootDir>/src/Libraries/Renderer/loom/__tests__/*-test.js',
     '<rootDir>/src/Libraries/Renderer/loom/__tests__/*-test.jsx',
-    '<rootDir>/src/Libraries/Lists/__tests__/*-test.js',
+    '<rootDir>/../list/src/Libraries/Lists/__tests__/*-test.js',
+    '<rootDir>/../paint/src/Libraries/Renderer/loom/__tests__/*-test.js',
+    '<rootDir>/../startup/src/Libraries/Renderer/loom/__tests__/*-test.js',
     '<rootDir>/src/Libraries/Components/__tests__/*-test.js',
     '<rootDir>/src/Libraries/Animated/__tests__/*-test.js',
   ],
@@ -21,7 +24,7 @@ module.exports = {
   // The compiled blocks of a `*-test.jsx` file load the block runtime of the test's current module registry.
   transform: {
     '/node_modules/react-native/(src|Libraries)/.*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
-    '/src/Libraries/Lists/(__tests__/)?[^/]*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
+    '/(list/)?src/Libraries/Lists/(__tests__/)?[^/]*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
     '/src/Libraries/Components/.*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
     '/src/Libraries/ReactNative/.*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
     '/src/Libraries/Animated/.*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
@@ -30,7 +33,7 @@ module.exports = {
   },
   moduleNameMapper: {
     '^react-native-loom/runtime/blocks$': '<rootDir>/tests/helpers/blockRuntime.js',
-    '^react-native-loom/runtime/listBind$': '<rootDir>/src/Libraries/Lists/LoomListBind.js',
+    '^react-native-loom/runtime/listBind$': '<rootDir>/../list/src/Libraries/Lists/LoomListBind.js',
   },
   transformIgnorePatterns: ['/node_modules/(?!react-native/(src|Libraries)/)'],
 };

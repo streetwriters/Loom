@@ -38,6 +38,35 @@ const PATCHES = [
   },
 ];
 
+/**
+ * The host capabilities Loom's host config (`LoomHostConfig.js`) declares, as constants. The reconciler reads each from
+ * the config at runtime and branches on it; with the values fixed, a branch for a capability Loom lacks (persistent
+ * mode, resources, singletons, test selectors) is code the bytecode no longer carries.
+ */
+const HOST_CAPABILITIES = {
+  supportsMutation: '!0',
+  supportsPersistence: '!1',
+  supportsHydration: '!0',
+  supportsMicrotasks: '!0',
+  supportsTestSelectors: '!1',
+  supportsResources: '!1',
+  supportsSingletons: '!1',
+};
+
+function fixHostCapabilities(source, file) {
+  let out = source;
+  for (const [name, value] of Object.entries(HOST_CAPABILITIES)) {
+    const declaration = new RegExp(`(?<![.\\w])${name} = \\$\\$\\$config\\.${name}`, 'g');
+    const count = (out.match(declaration) || []).length;
+    if (count !== 1) {
+      throw new Error(`Loom's react-reconciler host capability "${name}" is declared ${count} times in ${file} (expected 1): update lib/reconcilerPatch.js for this reconciler.`);
+    }
+    out = out.replace(declaration, `_unused_${name} = $$$$$$config.${name}`);
+    out = out.replace(new RegExp(`(?<![.\\w])${name}\\b(?! = \\$\\$\\$)`, 'g'), `(${value})`);
+  }
+  return out;
+}
+
 function patchSource(source, file) {
   let out = source;
   for (const patch of PATCHES) {
@@ -48,7 +77,7 @@ function patchSource(source, file) {
     }
     out = out.replace(patch.find, patch.replace);
   }
-  return out;
+  return fixHostCapabilities(out, file);
 }
 
 function patchesHash() {

@@ -15,9 +15,8 @@
 //   LoomBindingNodes.cpp      node references, drafts and Fabric compat props
 
 #include <ReactCommon/LoomUICallFence.h>
-#include "LoomTransitions.h"
+#include "../core/LoomMountHooks.h"
 #include <react/renderer/loom/core/LoomSources.h>
-#include <react/renderer/loom/core/LoomViewTransitions.h>
 #include "LoomBindingInternals.h"
 
 #include "../core/LoomMarks.h"
@@ -46,7 +45,7 @@ LoomBinding::LoomBinding(
            "FabricUIManagerBinding::installFabricUIManager).";
   }
   host_ = hostOwner_.get();
-  // The library API's per-instance state lives in the same container, so `loom::Runtime::from` with
+  // The library API's per-instance state lives in the same container, so `loom::Renderer::from` with
   // the container (before JavaScript) and with the JS runtime (after) reach the same state.
   apiInstance_ = loom::internal::Instance::in(*getUIManager().getContextContainer());
   apiInstance_->attach(lifetime_);
@@ -714,30 +713,18 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
                               SurfaceId surface,
                               LoomMountBatch batch) {
     LOOM_TRACE("loom.ui.applyBatch");
-    // `<ViewTransition>`: the old views are captured before this batch changes them.
-    std::shared_ptr<LoomViewTransitions::Pending> viewTransition;
-    if (LoomViewTransitions::armed() && !batch.animationFrame) {
-      std::vector<Tag> tags;
-      for (const auto& operation : batch.operations) {
-        std::visit(
-            [&](const auto& op) {
-              using T = std::decay_t<decltype(op)>;
-              if constexpr (
-                  std::is_same_v<T, DirectCreateOperation> || std::is_same_v<T, DirectDeleteOperation> ||
-                  std::is_same_v<T, DirectLayoutOperation> || std::is_same_v<T, DirectRemoveOperation> ||
-                  std::is_same_v<T, DirectInsertOperation> || std::is_same_v<T, DirectUpdatePropsOperation>) {
-                tags.push_back(op.tag);
-              }
-            },
-            operation);
+    // Feature packages (transitions) see the batch before the platform applies it.
+    std::vector<std::shared_ptr<void>> hookTokens;
+    if (LoomMountHooks::active()) {
+      const auto liveRenderer = findRenderer(surface);
+      std::optional<RendererGeometry> geometry;
+      if (liveRenderer) {
+        geometry.emplace(*liveRenderer, /*inCommit*/ true);
       }
-      viewTransition = LoomViewTransitions::beforeBatch(surface, tags);
-    }
-    // `transition` styles: one key lookup per batch until a view uses one.
-    if (LoomTransitions::used() || loomNextLayoutAnimationArmed().load(std::memory_order_relaxed)) {
-      if (auto liveRenderer = findRenderer(surface)) {
-        const RendererGeometry geometry(*liveRenderer, /*inCommit*/ true);
-        transitions().processBatch(surface, batch, geometry);
+      auto& mountHostRef = mountHost();
+      for (const auto& hook : LoomMountHooks::all()) {
+        hookTokens.push_back(
+            hook.before ? hook.before(mountHostRef, surface, batch, geometry ? &*geometry : nullptr) : nullptr);
       }
     }
     // Layout animations (Reanimated adapter): the driver sees the batch the
@@ -830,8 +817,13 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
     if (LoomSources::used()) {
       LoomSources::shared().flushSticky();
     }
-    if (viewTransition != nullptr) {
-      LoomViewTransitions::afterBatch(viewTransition);
+    if (!hookTokens.empty()) {
+      const auto& all = LoomMountHooks::all();
+      for (size_t i = 0; i < hookTokens.size() && i < all.size(); ++i) {
+        if (all[i].after) {
+          all[i].after(hookTokens[i]);
+        }
+      }
     }
   };
   operations.registerEventTarget =
@@ -1100,9 +1092,18 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
   operations.updateScrollContentBounds =
       worker_->defer(std::move(operations.updateScrollContentBounds));
   operations.commitFinished = {};
-  operations.textTransition = [this, surfaceId](Tag tag, const LoomValue& from, const LoomValue& to, const LoomValue& transition) {
-    return transitions().textColor(surfaceId, tag, from, to, transition);
-  };
+  if (LoomMountHooks::rewritesText()) {
+    operations.rewriteTextProps = [this, surfaceId](Tag tag, const LoomProps& current, const LoomProps& patch) {
+      for (const auto& hook : LoomMountHooks::all()) {
+        if (hook.rewriteTextProps) {
+          if (auto rewritten = hook.rewriteTextProps(mountHost(), surfaceId, tag, current, patch)) {
+            return rewritten;
+          }
+        }
+      }
+      return std::optional<LoomProps>{};
+    };
+  }
   auto created =
       std::make_shared<LoomRenderer>(surfaceId, std::move(operations));
   created->setPointScaleFactor(directPointScaleFactorValue());
@@ -1263,9 +1264,9 @@ LoomBinding::readOnUIThread<std::pair<float, float>>(
     std::function<std::optional<std::pair<float, float>>(LoomHost&)>,
     std::optional<std::pair<float, float>>);
 
-LoomTransitions& LoomBinding::transitions() {
+LoomMountHost& LoomBinding::mountHost() {
   // Batches of different surfaces can be applied on different threads: one instance, made once.
-  std::call_once(transitionsOnce_, [this] {
+  std::call_once(mountHostOnce_, [this] {
     std::weak_ptr<Lifetime> weakLifetime = lifetime_;
     auto withBinding = [weakLifetime](auto&& use) {
       if (auto lifetime = weakLifetime.lock()) {
@@ -1275,28 +1276,28 @@ LoomTransitions& LoomBinding::transitions() {
         }
       }
     };
-    LoomTransitions::Host host;
-    host.applyBatch = [withBinding](SurfaceId surfaceId, LoomMountBatch batch) {
+    auto host = std::make_shared<LoomMountHost>();
+    host->applyBatch = [withBinding](SurfaceId surfaceId, LoomMountBatch batch) {
       withBinding([&](LoomBinding& binding) { binding.host()->applyBatch(surfaceId, std::move(batch)); });
     };
-    host.applyPaint = [withBinding](const std::vector<std::pair<Tag, LoomProps>>& updates) {
+    host->applyViewProps = [withBinding](const std::vector<std::pair<Tag, LoomProps>>& updates) {
       withBinding([&](LoomBinding& binding) { binding.host()->updateViewPropsBatch(updates); });
     };
-    host.applyText = [withBinding](SurfaceId surfaceId, Tag tag, LoomProps props) {
+    host->applyTextProps = [withBinding](SurfaceId surfaceId, Tag tag, LoomProps props) {
       bool applied = false;
       withBinding([&](LoomBinding& binding) {
         applied = binding.apiRecordNativeProps(surfaceId, tag, std::move(props), /*knownPaint=*/false, /*viewApplied=*/false);
       });
       return applied;
     };
-    host.isSurfaceActive = [withBinding](SurfaceId surfaceId) {
+    host->isSurfaceActive = [withBinding](SurfaceId surfaceId) {
       bool active = false;
       withBinding([&](LoomBinding& binding) { active = binding.findRenderer(surfaceId) != nullptr; });
       return active;
     };
-    transitions_ = std::make_shared<LoomTransitions>(std::move(host));
+    mountHost_ = std::move(host);
   });
-  return *transitions_;
+  return *mountHost_;
 }
 
 } // namespace facebook::react
