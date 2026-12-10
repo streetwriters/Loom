@@ -596,6 +596,13 @@
     },
     {
       "type": "patch",
+      "file": "Libraries/Text/TextNativeComponent.js",
+      "area": "js-renderer",
+      "layer": "core",
+      "baseHash": "1cd95261a1914696e33b1acd824f43db704b735642c8a95e00a1a729c04d6723"
+    },
+    {
+      "type": "patch",
       "file": "Libraries/Utilities/useColorScheme.js",
       "area": "js-renderer",
       "layer": "core",

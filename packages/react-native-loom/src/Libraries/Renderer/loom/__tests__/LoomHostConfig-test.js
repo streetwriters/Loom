@@ -86,6 +86,15 @@ function guarded(config) {
   });
 }
 
+describe('LoomHostConfig host context', () => {
+  it('treats a selectable text as a text, so text nested in it stays virtual', () => {
+    const root = hostConfig.getRootHostContext();
+    for (const type of ['RCTText', 'RCTSelectableText']) {
+      expect(hostConfig.getChildHostContext(root, type).isInAParentText).toBe(true);
+    }
+  });
+});
+
 describe('LoomHostConfig against react-reconciler 0.34', () => {
   it('renders, updates and unmounts a non-hydrating root with no unknown host method', () => {
     const reconciler = createReconciler(guarded({...hostConfig, ...hooks}));
