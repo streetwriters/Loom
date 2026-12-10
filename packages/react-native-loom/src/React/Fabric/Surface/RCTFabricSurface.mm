@@ -7,6 +7,7 @@
 
 #import "RCTFabricSurface.h"
 
+#import <atomic>
 #import <mutex>
 
 #import <React/RCTAssert.h>
@@ -53,6 +54,8 @@ using namespace facebook::react;
   // To make the API easy to use, we check the status of the surface before calling `start` or `stop`,
   // and we need this mutex to prevent races.
   std::mutex _surfaceMutex;
+  // A snapshot replay is mounted on the root view before the surface has started.
+  std::atomic<bool> _replayMounted;
 
   // Can be accessed from the main thread only.
   RCTSurfaceView *_Nullable _view;
@@ -138,6 +141,7 @@ using namespace facebook::react;
 - (void)stop
 {
   std::lock_guard<std::mutex> lock(_surfaceMutex);
+  _replayMounted = false;
 
   if (_surfaceHandler->getStatus() != SurfaceHandler::Status::Running) {
     return;
@@ -181,9 +185,22 @@ using namespace facebook::react;
 
 - (RCTSurfaceStage)stage
 {
-  return _surfaceHandler->getStatus() == SurfaceHandler::Status::Running ? RCTSurfaceStageRunning
-                                                                         : RCTSurfaceStagePreparing;
+  const auto status = _surfaceHandler->getStatus();
+  return status == SurfaceHandler::Status::Running ||
+          (_replayMounted && status == SurfaceHandler::Status::Registered)
+      ? RCTSurfaceStageRunning
+      : RCTSurfaceStagePreparing;
 }
+
+#if LOOM_RENDERER
+- (void)loomReplayDidMount
+{
+  if (_replayMounted.exchange(true)) {
+    return;
+  }
+  [self _propagateStageChange];
+}
+#endif
 
 - (void)_propagateStageChange
 {
