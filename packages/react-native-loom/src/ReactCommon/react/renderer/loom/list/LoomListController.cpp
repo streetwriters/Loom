@@ -1043,6 +1043,18 @@ void ListController::applyFrame(LoomRenderer& renderer, const Frame& frame) {
       }
     }
   }
+  // A cell made visible by measuring its row has no place yet: it takes the core's placement now, or stays hidden.
+  for (auto& cell : cells_) {
+    if (!cell.live || !cell.attached || !cell.shown || cell.placed.start.has_value()) {
+      continue;
+    }
+    const Placement* placement = core_.attachedPlacement(cell.key);
+    if (placement != nullptr && !placement->pending && (!cell.values || cell.renderedKey == cell.key)) {
+      applyPlacement(renderer, cell, *placement);
+    } else {
+      hideCell(renderer, cell);
+    }
+  }
   // The places moved (a jump or a shift): a free cell left shown is at a place that is not its item's any more.
   hideLingering(renderer, lingeringMoved_ || frame.hasOffset() || frame.shift != 0);
   lingeringMoved_ = false;

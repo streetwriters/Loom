@@ -8,6 +8,8 @@
 package com.facebook.react.views.loomlist
 
 import android.animation.ValueAnimator
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.content.Context
 import android.os.Build
 import android.view.MotionEvent
@@ -210,6 +212,10 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private var dragView: View? = null
   private var dragStartTranslation = 0f
   private var dragTouchStart = 0f
+  // The lifted row's main-axis start when it was lifted and the finger's content coordinate now. The core moves the
+  // row's slot while it is dragged, so the row's visual position comes from these, not from its current layout.
+  private var dragOrigin = 0f
+  private var dragFinger = 0f
   private var longPressSent = false
   private val longPress = Runnable {
     if (reorderable && !dragging) {
@@ -919,18 +925,32 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     dragView = view
     dragStartTranslation = if (horizontal) view.translationX else view.translationY
     dragTouchStart = if (horizontal) pressX else pressY
+    dragOrigin = (if (horizontal) view.left else view.top).toFloat()
+    dragFinger = dragTouchStart
+    postOnAnimation(dragFrameStep)
     view.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start()
     view.elevation = 12f * density
     parent?.requestDisallowInterceptTouchEvent(true)
     LoomListNative.publishDrag(id, 1, view.id, 0.0)
   }
 
+  /** Keeps the lifted row under the finger whatever slot the core has given it. */
+  private fun applyDragTranslation() {
+    val view = dragView ?: return
+    val start = (if (horizontal) view.left else view.top).toFloat()
+    val translation = dragOrigin + (dragFinger - dragTouchStart) - start
+    if (horizontal) view.translationX = translation else view.translationY = translation
+    // Props applied to the row while it is lifted (its new slot, a transition) must not take it below its neighbours.
+    view.elevation = 12f * density
+    view.translationZ = 12f * density
+  }
+
   private fun moveReorder(position: Float) {
     val view = dragView ?: return
-    val finger = position + scrollPos()
-    val translation = finger - dragTouchStart
-    if (horizontal) view.translationX = translation else view.translationY = translation
-    val center = (if (horizontal) view.left + view.width / 2f else view.top + view.height / 2f) + translation
+    dragFinger = position + scrollPos()
+    applyDragTranslation()
+    val size = if (horizontal) view.width else view.height
+    val center = dragOrigin + (dragFinger - dragTouchStart) + size / 2f
     LoomListNative.publishDrag(id, 2, view.id, center / density.toDouble())
     // Autoscroll near the edges, faster the closer the finger is to them.
     val edge = viewportPx() * 0.15f
@@ -943,25 +963,49 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     if (autoScroll != 0f) postOnAnimation(autoScrollStep)
   }
 
+  private val dragFrameStep = object : Runnable {
+    override fun run() {
+      if (dragView == null) return
+      applyDragTranslation()
+      postOnAnimation(this)
+    }
+  }
+
   private val autoScrollStep = object : Runnable {
     override fun run() {
       val view = dragView ?: return
       if (autoScroll == 0f) return
       val applied = autoScroll.roundToInt()
       scrollByInternal(applied)
-      dragTouchStart -= 0f
-      if (horizontal) view.translationX += applied else view.translationY += applied
+      dragFinger += applied
+      applyDragTranslation()
+      val size = if (horizontal) view.width else view.height
+      LoomListNative.publishDrag(id, 2, view.id, (dragOrigin + (dragFinger - dragTouchStart) + size / 2f) / density.toDouble())
       postOnAnimation(this)
     }
+  }
+
+  private fun clearLifted(view: View) {
+    view.animate().setListener(null)
+    view.scaleX = 1f
+    view.scaleY = 1f
+    view.translationX = 0f
+    view.translationY = 0f
+    view.elevation = 0f
+    view.translationZ = 0f
   }
 
   private fun endReorder(cancelled: Boolean) {
     val view = dragView ?: return
     dragView = null
     autoScroll = 0f
-    view.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setDuration(160).withEndAction {
-      view.elevation = 0f
-    }.start()
+    // The row's cell can be given another item while it settles, so the lifted look is cleared when the animation
+    // ends or is cancelled, not left to the animation's end action alone.
+    view.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setDuration(160)
+      .setListener(object : AnimatorListenerAdapter() {
+        override fun onAnimationEnd(animation: Animator) = clearLifted(view)
+        override fun onAnimationCancel(animation: Animator) = clearLifted(view)
+      }).start()
     LoomListNative.publishDrag(id, if (cancelled) 4 else 3, view.id, 0.0)
   }
 
