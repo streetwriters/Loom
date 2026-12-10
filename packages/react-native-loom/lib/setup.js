@@ -354,10 +354,14 @@ function versionStep(root) {
     return {status: 'failed', detail: 'react-native is not installed', manual: 'Install your app dependencies first (npm install), then run setup again.'};
   }
   if (minor(rn) !== minor(loom)) {
+    const upstream = require('../overrides.json').upstream;
+    const supported = upstream.supported || [upstream.version];
     return {
       status: 'failed',
-      detail: `react-native ${rn} needs Loom ${minor(rn)}, this is Loom ${loom}`,
-      manual: `npm install ${MARK}@${minor(rn)}`,
+      detail: `react-native ${rn} is not supported by Loom ${loom}, which supports react-native ${supported.join(', ')}`,
+      manual:
+        `Upgrade react-native to ${supported[supported.length - 1]}, or install a Loom release made for react-native ${minor(rn)} ` +
+        `if one is published (npm view ${MARK} versions).`,
     };
   }
   return {status: 'already', detail: `react-native ${rn}, Loom ${loom}`};
