@@ -146,7 +146,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     _tap.cancelsTouchesInView = NO;
     [_scrollView addGestureRecognizer:_tap];
     _longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleLongPress:)];
-    _longPress.minimumPressDuration = 0.5;
+    _longPress.minimumPressDuration = 0.35;
+    _longPress.allowableMovement = 24;
     _longPress.cancelsTouchesInView = NO;
     [_scrollView addGestureRecognizer:_longPress];
     // A held touch is a long press, a quick one a tap: never both (the Android host's longPressSent/touch-slop rule).
@@ -1040,11 +1041,12 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   if (_dragView == nil) {
     return;
   }
-  const CGRect frame = _dragView.frame;
-  const CGFloat main = _dragCenter + (_dragFinger - _dragStartContent) - (_horizontal ? CGRectGetMidX(frame) : CGRectGetMidY(frame));
+  // `center` is the layout position: `frame` already carries the transform this sets.
+  const CGPoint at = _dragView.center;
+  const CGFloat main = _dragCenter + (_dragFinger - _dragStartContent) - (_horizontal ? at.x : at.y);
   CGFloat cross = 0;
   if (_dragFree) {
-    cross = _dragCenterCross + (_dragFingerCross - _dragStartCross) - (_horizontal ? CGRectGetMidY(frame) : CGRectGetMidX(frame));
+    cross = _dragCenterCross + (_dragFingerCross - _dragStartCross) - (_horizontal ? at.y : at.x);
   }
   _dragView.transform = _horizontal ? CGAffineTransformMakeTranslation(main, cross) : CGAffineTransformMakeTranslation(cross, main);
 }

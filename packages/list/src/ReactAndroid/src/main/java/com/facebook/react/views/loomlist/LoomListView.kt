@@ -233,7 +233,8 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private var liftPending = false
   private var longPressSent = false
   private val longPress = Runnable {
-    if (reorderable && !dragging) {
+    if (reorderable) {
+      dragging = false
       beginReorder()
     } else if (!dragging) {
       // A held touch is not a tap: it does not dismiss the keyboard. The row's Pressable handles the long press.
@@ -662,13 +663,14 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
         pressY = event.y + scrollY
         longPressSent = false
         removeCallbacks(longPress)
-        postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
+        postDelayed(longPress, if (reorderable) min(ViewConfiguration.getLongPressTimeout(), 350).toLong() else ViewConfiguration.getLongPressTimeout().toLong())
         startTouch = if (horizontal) event.x else event.y
         startCross = if (horizontal) event.y else event.x
       }
       MotionEvent.ACTION_MOVE -> {
-        val moved = abs((if (horizontal) event.x else event.y) - startTouch)
-        if (moved > touchSlop) removeCallbacks(longPress)
+        // A held finger drifts: a long press survives twice the slop, on either axis.
+        val moved = max(abs((if (horizontal) event.x else event.y) - startTouch), abs((if (horizontal) event.y else event.x) - startCross))
+        if (moved > (if (reorderable) 2 * touchSlop else touchSlop)) removeCallbacks(longPress)
       }
       MotionEvent.ACTION_UP -> {
         touchHeld = false
@@ -729,7 +731,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       MotionEvent.ACTION_MOVE -> {
         val main = abs((if (horizontal) event.x else event.y) - lastTouch)
         val cross = abs((if (horizontal) event.y else event.x) - lastCross)
-        if (main > touchSlop && main > cross) {
+        if (main > (if (reorderable) 2 * touchSlop else touchSlop) && main > cross) {
           // Direction lock: mostly along the list's axis is ours.
           dragging = true
           // The drag starts here, before onTouchEvent sees a move: keyboardDismissMode has to fire from this path.
@@ -1164,6 +1166,8 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     target.foreignLeft(id)
     dropProxy(false)
     view.alpha = 1f
+    view.elevation = 12f * density
+    view.translationZ = 12f * density
     view.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start()
   }
 

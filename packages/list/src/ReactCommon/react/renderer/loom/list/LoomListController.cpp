@@ -1041,7 +1041,21 @@ void ListController::hideLingering(loom::NodeTree& renderer, bool all) {
 }
 
 void ListController::applyFrame(loom::NodeTree& renderer, const Frame& frame) {
+  // The cell of a row dragged out to another list stays with it: the host holds that view for the drag, and the row
+  // takes it back if it returns. It is freed once the drag settles without the row in this list.
+  const auto& drag = core_.dragState();
+  const Key floating = drag.active && drag.floating ? drag.key : kNoKey;
+  if (floatedKey_ != kNoKey && floatedKey_ != floating) {
+    if (core_.indexOf(floatedKey_) < 0) {
+      releaseRow(renderer, floatedKey_, false);
+    }
+    floatedKey_ = kNoKey;
+  }
   for (const Key key : frame.detach) {
+    if (floating != kNoKey && key == floating) {
+      floatedKey_ = key;
+      continue;
+    }
     releaseRow(renderer, key, true);
   }
   const auto place = [&](const Placement& p) {

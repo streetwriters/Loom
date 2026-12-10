@@ -330,6 +330,7 @@ class ListController {
   std::vector<double> lastSticky_;
   bool released_{false};
   uint32_t lastAnchorIndex_{~0u};
+  Key floatedKey_{kNoKey};
   std::chrono::steady_clock::time_point lastViewableAt_{};
   bool viewableComputed_{false};
   std::chrono::steady_clock::time_point overlayDeadline_{};
