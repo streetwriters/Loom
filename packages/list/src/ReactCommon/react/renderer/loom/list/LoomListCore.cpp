@@ -1663,7 +1663,7 @@ bool ListCore::dragToPoint(double center, double cross) {
 }
 
 bool ListCore::dragTo(double center, double cross) {
-  if (!dragLive_) {
+  if (!dragLive_ || drag_.floating) {
     return false;
   }
   if (cfg_.kind != LayoutKind::List) {
@@ -1714,10 +1714,104 @@ ListCore::DragState ListCore::endDrag() {
   return drag_;
 }
 
+bool ListCore::floatDrag() {
+  if (!drag_.active || drag_.foreign) {
+    return false;
+  }
+  if (drag_.floating) {
+    return true;
+  }
+  const uint32_t at = drag_.toIndex;
+  if (at >= keys_.size() || keys_[at] != drag_.key) {
+    return false;
+  }
+  keys_.erase(keys_.begin() + at);
+  if (anchorIndex_ > at) {
+    --anchorIndex_;
+  }
+  anchorIndex_ = clampIndex(anchorIndex_, keys_.size());
+  if (!keys_.empty()) {
+    anchorKey_ = keys_[anchorIndex_];
+  }
+  drag_.floating = true;
+  indexDirty_ = true;
+  rebuildFlagIndexes();
+  recomputeSums();
+  placed_.clear();
+  return true;
+}
+
+bool ListCore::unfloatDrag(double center, double cross) {
+  if (!drag_.active || !drag_.floating) {
+    return false;
+  }
+  const uint32_t at = std::min<uint32_t>(drag_.toIndex, static_cast<uint32_t>(keys_.size()));
+  keys_.insert(keys_.begin() + at, drag_.key);
+  if (anchorIndex_ >= at && keys_.size() > 1) {
+    ++anchorIndex_;
+  }
+  anchorIndex_ = clampIndex(anchorIndex_, keys_.size());
+  anchorKey_ = keys_[anchorIndex_];
+  drag_.floating = false;
+  drag_.toIndex = at;
+  indexDirty_ = true;
+  rebuildFlagIndexes();
+  recomputeSums();
+  placed_.clear();
+  return dragTo(center, cross);
+}
+
+bool ListCore::enterForeign(float size, double center, double cross) {
+  if (drag_.active) {
+    return false;
+  }
+  base_ = keys_;
+  Record record;
+  record.measured = true;
+  record.size = size;
+  record.sizeWidth = cfg_.kind == LayoutKind::List ? crossAvailable() : columnWidth();
+  records_[kForeignKey] = record;
+  if (placed_.empty()) {
+    placeAnchorUnit();
+    uint32_t budget = kMaxUnitsPerPlan;
+    extendTo(lastScroll_ - lastViewport_, lastScroll_ + 2 * lastViewport_, budget);
+  }
+  // The slot nearest the finger: before the row it is over when above its middle, else after it.
+  uint32_t at = static_cast<uint32_t>(keys_.size());
+  double best = std::numeric_limits<double>::max();
+  for (const Placed& row : placed_) {
+    const double mid = row.p.start + row.p.size * 0.5;
+    const double distance = std::fabs(center - mid);
+    if (distance < best) {
+      best = distance;
+      at = center < mid ? row.p.index : row.p.index + 1;
+    }
+  }
+  at = std::min<uint32_t>(at, static_cast<uint32_t>(keys_.size()));
+  keys_.insert(keys_.begin() + at, kForeignKey);
+  if (anchorIndex_ >= at && keys_.size() > 1) {
+    ++anchorIndex_;
+  }
+  drag_ = DragState{};
+  drag_.key = kForeignKey;
+  drag_.fromIndex = at;
+  drag_.toIndex = at;
+  drag_.active = true;
+  drag_.foreign = true;
+  dragLive_ = true;
+  indexDirty_ = true;
+  rebuildFlagIndexes();
+  recomputeSums();
+  placed_.clear();
+  dragTo(center, cross);
+  return true;
+}
+
 void ListCore::cancelOverlay() {
   if (!drag_.active) {
     return;
   }
+  records_.erase(kForeignKey);
   keys_ = base_;
   base_.clear();
   drag_ = DragState{};

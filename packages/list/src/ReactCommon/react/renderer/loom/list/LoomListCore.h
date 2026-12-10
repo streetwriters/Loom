@@ -116,6 +116,10 @@ class ListCore {
     uint32_t fromIndex{0};
     uint32_t toIndex{0};
     bool active{false};
+    /** The row left its list (it is over another one): its slot is closed, `fromIndex` is where it was. */
+    bool floating{false};
+    /** A row of another list is over this one: `kForeignKey` holds its place. */
+    bool foreign{false};
   };
   /** False when the row cannot be dragged (unknown, or a full-span row). */
   bool beginDrag(Key key);
@@ -130,6 +134,15 @@ class ListCore {
   }
   /** Ends the drag; the overlay stays until the data confirms it (`settleOverlay`) or `cancelOverlay`. */
   DragState endDrag();
+  /** Closes the lifted row's slot: it is over another list. */
+  bool floatDrag();
+  /** The lifted row came back over this list: it takes a slot again and follows `center` and `cross`. */
+  bool unfloatDrag(double center, double cross);
+  /** A row of another list, `size` long, is over this list at `center` and `cross`: a gap of its size follows it. */
+  bool enterForeign(float size, double center, double cross);
+  bool foreignActive() const {
+    return drag_.active && drag_.foreign;
+  }
   bool dragging() const {
     return drag_.active && dragLive_;
   }

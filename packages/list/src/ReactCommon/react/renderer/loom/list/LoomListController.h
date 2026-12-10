@@ -68,6 +68,21 @@ struct HostState {
    * an event reaches a cell (the catch-up render). 0 while a cell shows nothing.
    */
   std::array<std::atomic<uint64_t>, kMaxCells> cellKeys{};
+  /** The drag group (0: none) and the instance id JS gave this list: rows move between lists of one group. */
+  std::atomic<int> group{0};
+  std::atomic<int> instance{0};
+  /** The row this list is dragging, for the list it is over. */
+  std::atomic<uint64_t> draggedKey{0};
+  /** The newest word from a host dragging a row of another list over this one. */
+  struct ForeignOp {
+    int op{0};
+    Tag sourceTag{0};
+    double size{0};
+    double center{0};
+    double cross{0};
+  };
+  std::mutex foreignMutex;
+  ForeignOp foreignOp;
   std::function<void()> wake;
 };
 
@@ -90,6 +105,11 @@ class ListInbox {
   void publish(Tag tag, double offset, double velocity, bool touching, int64_t applied = INT64_MAX);
   void publishDrag(Tag tag, int phase, uint64_t key, double center, double cross);
   int dragStatus(Tag tag);
+  int dragGroup(Tag tag);
+  /** A row of list `sourceTag` is over `tag`: op 1 hover (centre and cross in `tag`'s content dip), 2 left, 3 dropped. */
+  void publishForeign(Tag tag, int op, Tag sourceTag, double size, double center, double cross);
+  int instanceOf(Tag tag);
+  uint64_t draggedKeyOf(Tag tag);
   /** A pull-to-refresh gesture completed on the host. */
   void publishRefresh(Tag tag);
   void publishCosts(Tag tag, float create, float patch, float attach);
@@ -234,6 +254,7 @@ class ListController {
   void emitEvents(loom::NodeTree& renderer, const Frame& frame, double scroll);
   void requestCells(loom::NodeTree& renderer);
   void handleDrag(loom::NodeTree& renderer);
+  void handleForeign(loom::NodeTree& renderer, std::chrono::steady_clock::time_point now);
   void handleRefresh(loom::NodeTree& renderer);
   Key keyOfRowTag(Tag rowTag) const;
   Tag rootTagOf(Key key) const;

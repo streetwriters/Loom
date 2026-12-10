@@ -15,6 +15,7 @@ import android.os.Build
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.DecelerateInterpolator
@@ -220,6 +221,14 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private var dragOriginCross = 0f
   private var dragFingerCross = 0f
   private var freeDrag = false
+
+  // Cross-list drag: the row's list group, the list the finger is over (never this one), and the picture that follows it.
+  private var dragGroup = 0
+  private var hover: LoomListView? = null
+  private var grabX = 0f
+  private var grabY = 0f
+  private var proxy: android.graphics.drawable.BitmapDrawable? = null
+  private var proxyRoot: ViewGroup? = null
   private var touchHeld = false
   private var liftPending = false
   private var longPressSent = false
@@ -752,7 +761,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
           return true
         }
         if (dragView != null) {
-          moveReorder(position, if (horizontal) event.y else event.x)
+          moveReorder(position, if (horizontal) event.y else event.x, event.rawX, event.rawY)
           return true
         }
         var delta = (lastTouch - position).roundToInt()
@@ -963,6 +972,9 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private fun lift(view: View, free: Boolean) {
     liftPending = false
     dragView = view
+    dragGroup = LoomListNative.dragGroup(id)
+    grabX = pressX - view.left
+    grabY = pressY - view.top
     freeDrag = free
     dragTouchStartCross = if (horizontal) pressY else pressX
     dragOriginCross = (if (horizontal) view.top else view.left).toFloat()
@@ -981,6 +993,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   /** Keeps the lifted row under the finger whatever slot the core has given it. */
   private fun applyDragTranslation() {
     val view = dragView ?: return
+    if (hover != null) return
     val start = (if (horizontal) view.left else view.top).toFloat()
     val translation = dragOrigin + (dragFinger - dragTouchStart) - start
     if (horizontal) view.translationX = translation else view.translationY = translation
@@ -999,14 +1012,18 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     return dragOriginCross + (if (freeDrag) dragFingerCross - dragTouchStartCross else 0f) + size / 2f
   }
 
-  private fun moveReorder(position: Float, crossPosition: Float) {
+  private fun moveReorder(position: Float, crossPosition: Float, rawX: Float, rawY: Float) {
     val view = dragView ?: return
     dragFinger = position + scrollPos()
     dragFingerCross = crossPosition
     applyDragTranslation()
     val size = if (horizontal) view.width else view.height
     val center = dragOrigin + (dragFinger - dragTouchStart) + size / 2f
-    LoomListNative.publishDrag(id, 2, view.id, center / density.toDouble(), dragCrossCenter(view) / density.toDouble())
+    if (dragGroup != 0) routeToList(view, rawX, rawY)
+    if (hover == null) {
+      // With a group, the core takes the row back into this list first if it had closed its slot.
+      LoomListNative.publishDrag(id, if (dragGroup != 0) 6 else 2, view.id, center / density.toDouble(), dragCrossCenter(view) / density.toDouble())
+    }
     // Autoscroll near the edges, faster the closer the finger is to them.
     val edge = viewportPx() * 0.15f
     val local = position
@@ -1035,7 +1052,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       dragFinger += applied
       applyDragTranslation()
       val size = if (horizontal) view.width else view.height
-      LoomListNative.publishDrag(id, 2, view.id, (dragOrigin + (dragFinger - dragTouchStart) + size / 2f) / density.toDouble(), dragCrossCenter(view) / density.toDouble())
+      if (hover == null) LoomListNative.publishDrag(id, if (dragGroup != 0) 6 else 2, view.id, (dragOrigin + (dragFinger - dragTouchStart) + size / 2f) / density.toDouble(), dragCrossCenter(view) / density.toDouble())
       postOnAnimation(this)
     }
   }
@@ -1060,6 +1077,17 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     dragView = null
     view.removeOnLayoutChangeListener(dragLayoutListener)
     autoScroll = 0f
+    val target = hover
+    hover = null
+    if (target != null) {
+      // Over another list: it takes the row, this list closes the slot and both wait for the app's data.
+      if (cancelled) {
+        target.foreignLeft(id)
+      } else {
+        target.foreignDrop(id)
+      }
+      dropProxy(!cancelled)
+    }
     // The row's cell can be given another item while it settles, so the lifted look is cleared when the animation
     // ends or is cancelled, not left to the animation's end action alone.
     view.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setDuration(160)
@@ -1067,7 +1095,168 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
         override fun onAnimationEnd(animation: Animator) = clearLifted(view)
         override fun onAnimationCancel(animation: Animator) = clearLifted(view)
       }).start()
-    LoomListNative.publishDrag(id, if (cancelled) 4 else 3, view.id, 0.0, 0.0)
+    LoomListNative.publishDrag(id, if (cancelled) 4 else if (target != null) 8 else 3, view.id, 0.0, 0.0)
+  }
+
+  // ---- Cross-list drag
+
+  /** The list of this row's group under the finger (the innermost one), or null. */
+  private fun listUnder(rawX: Float, rawY: Float): LoomListView? {
+    val root = rootView
+    val rootAt = IntArray(2)
+    root.getLocationOnScreen(rootAt)
+    val rect = android.graphics.Rect()
+    var best: LoomListView? = null
+    var bestArea = Long.MAX_VALUE
+    for (candidate in liveViews()) {
+      if (!candidate.isShown || LoomListNative.dragGroup(candidate.id) != dragGroup) continue
+      if (!candidate.getGlobalVisibleRect(rect)) continue
+      rect.offset(rootAt[0], rootAt[1])
+      if (!rect.contains(rawX.toInt(), rawY.toInt())) continue
+      val area = rect.width().toLong() * rect.height()
+      if (area < bestArea) {
+        best = candidate
+        bestArea = area
+      }
+    }
+    return best
+  }
+
+  private fun routeToList(view: View, rawX: Float, rawY: Float) {
+    val over = listUnder(rawX, rawY)
+    val target = if (over === this) null else over
+    if (target !== hover) {
+      leaveForeign(view)
+      if (target != null) enterForeign(view, target)
+    }
+    val list = hover ?: return
+    movePicture(rawX, rawY)
+    list.foreignHover(id, rawX, rawY, grabX, grabY, view.width, view.height)
+  }
+
+  private fun enterForeign(view: View, target: LoomListView) {
+    hover = target
+    LoomListNative.publishDrag(id, 5, view.id, 0.0, 0.0)
+    val bitmap = android.graphics.Bitmap.createBitmap(max(1, view.width), max(1, view.height), android.graphics.Bitmap.Config.ARGB_8888)
+    view.draw(android.graphics.Canvas(bitmap))
+    val picture = android.graphics.drawable.BitmapDrawable(resources, bitmap)
+    val root = rootView as? ViewGroup
+    if (root != null) {
+      root.overlay.add(picture)
+      proxyRoot = root
+      proxy = picture
+    }
+    // The core closes the row's slot and its cell goes hidden; the picture stands in for it.
+    view.animate().cancel()
+    view.scaleX = 1f
+    view.scaleY = 1f
+    view.translationX = 0f
+    view.translationY = 0f
+    view.elevation = 0f
+    view.translationZ = 0f
+  }
+
+  private fun leaveForeign(view: View) {
+    val target = hover ?: return
+    hover = null
+    target.foreignLeft(id)
+    dropProxy(false)
+    view.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start()
+  }
+
+  private fun movePicture(rawX: Float, rawY: Float) {
+    val picture = proxy ?: return
+    val rootAt = IntArray(2)
+    proxyRoot?.getLocationOnScreen(rootAt)
+    val left = (rawX - rootAt[0] - grabX).toInt()
+    val top = (rawY - rootAt[1] - grabY).toInt()
+    val bitmap = picture.bitmap
+    picture.setBounds(left, top, left + bitmap.width, top + bitmap.height)
+  }
+
+  private fun dropProxy(fade: Boolean) {
+    val picture = proxy ?: return
+    val root = proxyRoot
+    proxy = null
+    proxyRoot = null
+    if (!fade || root == null) {
+      root?.overlay?.remove(picture)
+      return
+    }
+    android.animation.ValueAnimator.ofInt(255, 0).apply {
+      duration = 160
+      addUpdateListener { picture.alpha = it.animatedValue as Int }
+      addListener(object : AnimatorListenerAdapter() {
+        override fun onAnimationEnd(animation: Animator) {
+          root.overlay.remove(picture)
+        }
+      })
+      start()
+    }
+  }
+
+  // The target list's side: a row of another list is over it.
+  private var foreignSource = 0
+  private var foreignRawX = 0f
+  private var foreignRawY = 0f
+  private var foreignGrabX = 0f
+  private var foreignGrabY = 0f
+  private var foreignWidth = 0
+  private var foreignHeight = 0
+  private var foreignScroll = 0f
+
+  private fun foreignHover(source: Int, rawX: Float, rawY: Float, grabX: Float, grabY: Float, width: Int, height: Int) {
+    foreignSource = source
+    foreignRawX = rawX
+    foreignRawY = rawY
+    foreignGrabX = grabX
+    foreignGrabY = grabY
+    foreignWidth = width
+    foreignHeight = height
+    publishForeign(1)
+    val at = IntArray(2)
+    getLocationOnScreen(at)
+    val local = (if (horizontal) rawX - at[0] else rawY - at[1])
+    val edge = viewportPx() * 0.15f
+    foreignScroll = when {
+      local < edge -> -(edge - local) / edge * 18f * density
+      local > viewportPx() - edge -> (local - (viewportPx() - edge)) / edge * 18f * density
+      else -> 0f
+    }
+    if (foreignScroll != 0f) postOnAnimation(foreignScrollStep)
+  }
+
+  private val foreignScrollStep = object : Runnable {
+    override fun run() {
+      if (foreignSource == 0 || foreignScroll == 0f) return
+      scrollByInternal(foreignScroll.roundToInt())
+      publishForeign(1)
+      postOnAnimation(this)
+    }
+  }
+
+  private fun publishForeign(op: Int) {
+    val at = IntArray(2)
+    getLocationOnScreen(at)
+    val rowLeft = foreignRawX - at[0] - foreignGrabX
+    val rowTop = foreignRawY - at[1] - foreignGrabY
+    val main = if (horizontal) foreignWidth else foreignHeight
+    val cross = if (horizontal) foreignHeight else foreignWidth
+    val center = (if (horizontal) rowLeft else rowTop) + scrollPos() + main / 2f
+    val crossCenter = (if (horizontal) rowTop else rowLeft) + cross / 2f
+    LoomListNative.publishForeign(id, op, foreignSource, main / density.toDouble(), center / density.toDouble(), crossCenter / density.toDouble())
+  }
+
+  private fun foreignLeft(source: Int) {
+    foreignScroll = 0f
+    LoomListNative.publishForeign(id, 2, source, 0.0, 0.0, 0.0)
+    foreignSource = 0
+  }
+
+  private fun foreignDrop(source: Int) {
+    foreignScroll = 0f
+    publishForeign(3)
+    foreignSource = 0
   }
 
   // ---- Edge glow
@@ -1154,6 +1343,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
     liveTags.add(id)
+    synchronized(views) { views.add(java.lang.ref.WeakReference(this)) }
     publishBudget()
     publishScroll(0.0)
   }
@@ -1162,6 +1352,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     stopFling()
     removeCallbacks(longPress)
     liveTags.remove(id)
+    synchronized(views) { views.removeAll { it.get() == null || it.get() === this } }
     if (rowChecks != null) logCheck()
     super.onDetachedFromWindow()
   }
@@ -1312,5 +1503,9 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   companion object {
     /** The lists mounted on this process: apply costs are published to each after a batch. */
     internal val liveTags: MutableSet<Int> = java.util.Collections.synchronizedSet(java.util.HashSet())
+    private val views = java.util.ArrayList<java.lang.ref.WeakReference<LoomListView>>()
+
+    internal fun liveViews(): List<LoomListView> =
+        synchronized(views) { views.mapNotNull { it.get() } }
   }
 }

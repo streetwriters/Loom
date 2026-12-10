@@ -97,6 +97,35 @@ void ListInbox::publishRefresh(Tag tag) {
   }
 }
 
+int ListInbox::dragGroup(Tag tag) {
+  const auto state = find(tag);
+  return state == nullptr ? 0 : state->group.load(std::memory_order_relaxed);
+}
+
+int ListInbox::instanceOf(Tag tag) {
+  const auto state = find(tag);
+  return state == nullptr ? 0 : state->instance.load(std::memory_order_relaxed);
+}
+
+uint64_t ListInbox::draggedKeyOf(Tag tag) {
+  const auto state = find(tag);
+  return state == nullptr ? 0 : state->draggedKey.load(std::memory_order_relaxed);
+}
+
+void ListInbox::publishForeign(Tag tag, int op, Tag sourceTag, double size, double center, double cross) {
+  const auto state = find(tag);
+  if (state == nullptr) {
+    return;
+  }
+  {
+    std::lock_guard lock(state->foreignMutex);
+    state->foreignOp = {op, sourceTag, size, center, cross};
+  }
+  if (!state->queued.exchange(true) && state->wake) {
+    state->wake();
+  }
+}
+
 int ListInbox::dragStatus(Tag tag) {
   const auto state = find(tag);
   return state == nullptr ? 0 : state->dragStatus.load(std::memory_order_acquire);
@@ -229,6 +258,8 @@ void ListController::configure(const std::vector<double>& words) {
   itemDuration_ = words.size() > 25 ? std::max(0.0, words[23]) : 0;
   itemEasing_ = words.size() > 25 && words[24] >= 0 && words[24] < 5 ? kEasings[static_cast<int>(words[24])] : "ease";
   itemDelay_ = words.size() > 25 ? std::max(0.0, words[25]) : 0;
+  host_->group.store(words.size() > 28 ? static_cast<int>(words[28]) : 0, std::memory_order_relaxed);
+  host_->instance.store(words.size() > 29 ? static_cast<int>(words[29]) : 0, std::memory_order_relaxed);
   if (itemDuration_ == 0 && reorderable_) {
     itemDuration_ = 160; // a reorderable list moves the rows a drag displaces
   }
@@ -1014,6 +1045,9 @@ void ListController::applyFrame(loom::NodeTree& renderer, const Frame& frame) {
     releaseRow(renderer, key, true);
   }
   const auto place = [&](const Placement& p) {
+    if (p.key == kForeignKey) {
+      return; // a gap for a row of another list: nothing to draw
+    }
     if (p.pending) {
       // Not measured yet: nothing is drawn for it (its cell, if it has one, stays hidden until it is).
       const auto found = rows_.find(p.key);
@@ -1231,6 +1265,39 @@ void ListController::handleRefresh(loom::NodeTree& renderer) {
   renderer.sendEvent(tag_, "topLoomListEvent", folly::dynamic::object("type", "refresh"));
 }
 
+void ListController::handleForeign(loom::NodeTree& renderer, std::chrono::steady_clock::time_point now) {
+  HostState::ForeignOp op;
+  {
+    std::lock_guard lock(host_->foreignMutex);
+    op = host_->foreignOp;
+    host_->foreignOp.op = 0;
+  }
+  if (op.op == 0) {
+    return;
+  }
+  if (op.op == 1) {
+    if (core_.foreignActive()) {
+      core_.dragTo(op.center, op.cross);
+    } else {
+      core_.enterForeign(static_cast<float>(op.size), op.center, op.cross);
+    }
+  } else if (op.op == 2) {
+    if (core_.foreignActive()) {
+      core_.cancelOverlay();
+    }
+  } else if (op.op == 3 && core_.foreignActive()) {
+    const auto state = core_.endDrag();
+    overlayWaiting_ = true;
+    overlayDeadline_ = now + kOverlayTimeout;
+    ListInbox& inbox = ListInbox::get();
+    renderer.sendEvent(
+        tag_,
+        "topLoomListEvent",
+        folly::dynamic::object("type", "reorderIn")("source", inbox.instanceOf(op.sourceTag))(
+            "key", static_cast<double>(inbox.draggedKeyOf(op.sourceTag)))("to", state.toIndex));
+  }
+}
+
 void ListController::handleDrag(loom::NodeTree& renderer) {
   const int phase = host_->dragPhase.exchange(0, std::memory_order_acquire);
   const auto now = std::chrono::steady_clock::now();
@@ -1243,6 +1310,9 @@ void ListController::handleDrag(loom::NodeTree& renderer) {
   }
   if (phase == 1) {
     const bool lifted = core_.beginDrag(keyOfRowTag(static_cast<Tag>(host_->dragKey.load(std::memory_order_relaxed))));
+    if (lifted) {
+      host_->draggedKey.store(core_.dragState().key, std::memory_order_relaxed);
+    }
     host_->dragStatus.store(!lifted ? 2 : core_.freeDrag() ? 3 : 1, std::memory_order_release);
   } else if (phase == 2) {
     core_.dragTo(host_->dragCenter.load(std::memory_order_relaxed), host_->dragCross.load(std::memory_order_relaxed));
@@ -1262,7 +1332,27 @@ void ListController::handleDrag(loom::NodeTree& renderer) {
   } else if (phase == 4) {
     core_.endDrag();
     core_.cancelOverlay();
+  } else if (phase == 5) {
+    core_.floatDrag();
+  } else if (phase == 6) {
+    // A move of a row whose list has a group: it takes its slot back first when it had left for another list.
+    const double center = host_->dragCenter.load(std::memory_order_relaxed);
+    const double cross = host_->dragCross.load(std::memory_order_relaxed);
+    if (core_.dragState().floating) {
+      core_.unfloatDrag(center, cross);
+    } else {
+      core_.dragTo(center, cross);
+    }
+  } else if (phase == 8) {
+    // Dropped on another list: this one closes the row's slot and waits for the app to remove it.
+    core_.floatDrag();
+    const auto state = core_.endDrag();
+    if (state.active) {
+      overlayWaiting_ = true;
+      overlayDeadline_ = now + kOverlayTimeout;
+    }
   }
+  handleForeign(renderer, now);
 }
 
 void ListController::requestCells(loom::NodeTree& renderer) {
@@ -1355,10 +1445,16 @@ void ListController::emitEvents(loom::NodeTree& renderer, const Frame& frame, do
     folly::dynamic entered = folly::dynamic::array();
     folly::dynamic left = folly::dynamic::array();
     for (const Key key : frame.viewable.entered) {
+      if (key == kForeignKey) {
+        continue;
+      }
       entered.push_back(static_cast<double>(key));
       shownPending_.push_back(key);
     }
     for (const Key key : frame.viewable.left) {
+      if (key == kForeignKey) {
+        continue;
+      }
       left.push_back(static_cast<double>(key));
     }
     emit(folly::dynamic::object("type", "viewable")("entered", std::move(entered))("left", std::move(left)));

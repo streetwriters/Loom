@@ -328,7 +328,15 @@ export interface LoomListProps<T, S extends LoomListSection<T> = LoomListSection
   /** Long-press and drag to reorder; `onReorder` reports the move, and `settleReorder` accepts or undoes it. */
   reorderable?: boolean;
   reorderScope?: 'list' | 'section';
-  onReorder?: (info: {key: string; fromIndex: number; toIndex: number; toSection?: string | null}) => void;
+  /** Lists with the same `reorderGroup` exchange rows: a row dragged from one onto another is dropped into it. */
+  reorderGroup?: string;
+  /**
+   * A row was moved. When it came from another list of the group, `item` is the row's item, `fromIndex` its index there
+   * and `fromList` that list's `listId`; the other list gets `onReorderOut` in the same update.
+   */
+  onReorder?: (info: {key: string; fromIndex: number; toIndex: number; toSection?: string | null; item?: T; fromList?: string | null}) => void;
+  /** A row of this list was dropped onto another list of the group. */
+  onReorderOut?: (info: {key: string; item: T; fromIndex: number; toIndex: number}) => void;
   /** A RefreshControl: its `refreshing` and `onRefresh` drive the list's own pull to refresh. */
   refreshControl?: React.ReactElement;
   /** Anything that is not item data but changes what rows show: a change renders the cells again. */

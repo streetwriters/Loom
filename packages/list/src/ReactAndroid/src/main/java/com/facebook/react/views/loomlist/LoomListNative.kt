@@ -28,6 +28,12 @@ internal object LoomListNative {
   /** The core's answer to the last begin: 0 pending, 1 lifted, 2 refused. */
   @JvmStatic external fun dragStatus(tag: Int): Int
 
+  /** The list's drag group (0: none); rows move between lists of one group. */
+  @JvmStatic external fun dragGroup(tag: Int): Int
+
+  /** A row of list `sourceTag` is over `tag`: op 1 hover (centre and cross in content dip), 2 left, 3 dropped. */
+  @JvmStatic external fun publishForeign(tag: Int, op: Int, sourceTag: Int, size: Double, center: Double, cross: Double)
+
   /** A completed pull-to-refresh; the core emits the list's `refresh` event. */
   @JvmStatic external fun publishRefresh(tag: Int)
 

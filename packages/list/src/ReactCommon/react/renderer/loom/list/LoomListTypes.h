@@ -18,6 +18,8 @@ namespace facebook::react::loom_list {
 /** An interned item key. JS keeps the string-to-ID map; 0 is "no key". */
 using Key = uint64_t;
 constexpr Key kNoKey = 0;
+/** The placeholder a list holds while a row from another list is dragged over it. */
+constexpr Key kForeignKey = ~Key(0);
 constexpr int kMaxLanes = 8;
 
 enum class LayoutKind : uint8_t { List, Grid, Masonry };

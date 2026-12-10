@@ -66,7 +66,9 @@ export type LoomListProps = {
   onItemsShown?: ?(keys: Array<string>) => void,
   reorderable?: boolean,
   reorderScope?: 'list' | 'section',
-  onReorder?: ?(info: {key: string, fromIndex: number, toIndex: number, toSection?: ?string}) => void,
+  reorderGroup?: string,
+  onReorder?: ?(info: {key: string, fromIndex: number, toIndex: number, toSection?: ?string, item?: any, fromList?: ?string}) => void,
+  onReorderOut?: ?(info: {key: string, item: any, fromIndex: number, toIndex: number}) => void,
   extraData?: mixed,
   listId?: string,
   style?: any,
@@ -82,6 +84,23 @@ export type LoomListHandle = {
   getAnchor: () => ?{key: string, index: number, offset: number},
   settleReorder: (accepted: boolean) => void,
 };
+
+// Lists of one `reorderGroup` exchange rows: native reports a drop with the source list's instance id.
+const groupIds = new Map<string, number>();
+const reorderLists = new Map<number, {controller: LoomListController, propsRef: {current: LoomListProps}, flatRef: {current: any}}>();
+let nextInstance = 1;
+
+function groupIdOf(group: ?string): number {
+  if (group == null) {
+    return 0;
+  }
+  let id = groupIds.get(group);
+  if (id == null) {
+    id = groupIds.size + 1;
+    groupIds.set(group, id);
+  }
+  return id;
+}
 
 function hashId(id: ?string): number {
   if (id == null) {
@@ -122,7 +141,7 @@ function viewabilityWords(config: ?{itemVisiblePercentThreshold?: number, viewAr
   return config.itemVisiblePercentThreshold != null ? [1, config.itemVisiblePercentThreshold] : [0, 0];
 }
 
-function configWords(props: LoomListProps, hasSections: boolean, rowTransition: Array<number>): Array<number> {
+function configWords(props: LoomListProps, hasSections: boolean, rowTransition: Array<number>, instance: number): Array<number> {
   const columns = Math.max(1, props.numColumns || 1);
   const kind = columns > 1 ? (props.masonry === true ? KIND.masonry : KIND.grid) : KIND.list;
   const padding = StyleSheet.flatten(props.contentContainerStyle) || {};
@@ -159,6 +178,8 @@ function configWords(props: LoomListProps, hasSections: boolean, rowTransition: 
     props.loomTestHooks === true ? 1 : 0, // 22: bench-only stale-frame check (LoomListController publishes loomRows)
     ...rowTransition, // 23-25: a `<ViewTransition>` row: duration ms (0: off), easing, delay ms
     ...viewabilityWords(props.viewabilityConfig), // 26-27: viewability mode and threshold
+    groupIdOf(props.reorderGroup), // 28: rows move between lists of this group
+    instance, // 29: this list's id for the other lists of its group
   ];
 }
 
@@ -216,6 +237,12 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
   }
   const controller: LoomListController = controllerRef.current;
 
+  const instanceRef = React.useRef(0);
+  if (instanceRef.current === 0 && props.reorderGroup != null) {
+    instanceRef.current = nextInstance++;
+  }
+  const flatRef = React.useRef<any>(null);
+
   const hasSections = props.sections != null;
   const sectionCache = React.useRef<any>(null);
   const flat = React.useMemo(
@@ -232,6 +259,17 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
   const keyExtractor = hasHeader || hasFooter || hasEmpty ? (row: any, index: number) => (isChrome(row) ? '__loom_' + row.loomChrome : baseKey(row, index)) : baseKey;
   const propsRef = React.useRef<LoomListProps>(props);
   propsRef.current = props;
+  flatRef.current = flat;
+  React.useEffect(() => {
+    const instance = instanceRef.current;
+    if (instance === 0) {
+      return undefined;
+    }
+    reorderLists.set(instance, {controller, propsRef, flatRef});
+    return () => {
+      reorderLists.delete(instance);
+    };
+  }, [controller, props.reorderGroup]);
   const viewability = React.useRef<{now: Set<string>, reported: Set<string>, timer: ?TimeoutID}>({now: new Set(), reported: new Set(), timer: null});
   const anchorRef = React.useRef<any>(null);
   const stickyKey = props.stickyHeaderIndices != null ? props.stickyHeaderIndices.join(',') : null;
@@ -366,6 +404,25 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
             toSection: event.section != null ? String(event.section) : null,
           });
           break;
+        case 'reorderIn': {
+          // A row of another list was dropped here: both lists' callbacks run together, so one render updates both.
+          const source = reorderLists.get(event.source);
+          const state: any = source?.controller.state;
+          if (source == null || state == null) {
+            break;
+          }
+          const index = source.controller.indexOfStateKey(event.key);
+          const row = index < 0 ? undefined : state.data[index];
+          const info = {
+            key: source.controller.interner.nameOf(event.key),
+            item: source.flatRef.current != null ? row?.item : row,
+            fromIndex: index,
+            toIndex: event.to,
+          };
+          source.propsRef.current.onReorderOut?.(info);
+          current.onReorder?.({...info, fromList: source.propsRef.current.listId ?? null});
+          break;
+        }
         case 'refresh':
           // The host's pull-to-refresh: run the app's RefreshControl handler (the element itself is never mounted).
           current.refreshControl?.props?.onRefresh?.();
@@ -393,7 +450,7 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
   };
 
   const config = React.useMemo(
-    () => configWords(props, hasSections, rowTransition),
+    () => configWords(props, hasSections, rowTransition, instanceRef.current),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       props.numColumns,
@@ -408,6 +465,7 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
       props.onEndReachedThreshold,
       props.reorderable,
       props.reorderScope,
+      props.reorderGroup,
       props.stickySectionHeaders,
       props.listId,
       props.maintainScrollAtEnd,

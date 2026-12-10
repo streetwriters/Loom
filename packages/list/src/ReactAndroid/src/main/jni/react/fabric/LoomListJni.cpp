@@ -43,6 +43,23 @@ JNIEXPORT jint JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_dra
   return ListInbox::get().dragStatus(static_cast<facebook::react::Tag>(tag));
 }
 
+JNIEXPORT jint JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_dragGroup(JNIEnv*, jclass, jint tag) {
+  return ListInbox::get().dragGroup(static_cast<facebook::react::Tag>(tag));
+}
+
+JNIEXPORT void JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_publishForeign(
+    JNIEnv*,
+    jclass,
+    jint tag,
+    jint op,
+    jint sourceTag,
+    jdouble size,
+    jdouble center,
+    jdouble cross) {
+  ListInbox::get().publishForeign(
+      static_cast<facebook::react::Tag>(tag), op, static_cast<facebook::react::Tag>(sourceTag), size, center, cross);
+}
+
 JNIEXPORT void JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_publishRefresh(JNIEnv*, jclass, jint tag) {
   ListInbox::get().publishRefresh(static_cast<facebook::react::Tag>(tag));
 }
