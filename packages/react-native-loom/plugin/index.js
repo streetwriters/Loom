@@ -183,6 +183,7 @@ function withLoomIosSwitches(config, options) {
 }
 
 // metro.config.js lives in the project, not in a platform folder; either platform's prebuild patches it.
+let warnedNoMetroConfig = false;
 function withLoomMetro(config, options) {
   const patch = (cfg, platform) =>
     withDangerousMod(cfg, [
@@ -190,6 +191,8 @@ function withLoomMetro(config, options) {
       async c => {
         const file = path.join(c.modRequest.projectRoot, 'metro.config.js');
         if (!fs.existsSync(file)) {
+          if (warnedNoMetroConfig) return c;
+          warnedNoMetroConfig = true;
           console.warn(
             'react-native-loom: no metro.config.js. Create one with `npx expo customize metro.config.js` and wrap it with withLoom from react-native-loom/integration/metro.',
           );
