@@ -36,7 +36,7 @@ A change is one unit of work: a feature, a fix, a refactor. It can span several 
 
 ## Docs
 
-- `website/` on `main` documents the unreleased Loom ("next"). A release keeps its docs: `node website/scripts/snapshot-version.mjs <react-native minor>` copies them to `website/versioned/<minor>/` and lists the version in `website/versions.json` (newest first; the first is the latest, served at the site root). `npm run build:versions` in `website/` builds every version.
-- A fix to a released behaviour's docs goes to `versioned/<minor>/` as well as `website/`; never edit a snapshot for a change that is not released.
+- `website/` is the docs of the unreleased Loom ("next"). `website/versions.json` holds each release's values (React Native minor, upstream version, React version, Expo SDK or null) and which one is the latest (served at the site root); pages use `@@rn@@`, `@@react@@`, `@@expo@@` and the other tokens, and Expo-only text sits between `<!--expo-->` and `<!--/expo-->`, so one page serves every version.
+- `website/versioned/<version>/` holds only the pages that differ from `website/`. Before changing a page in `website/` in a way that does not apply to a released version, run `node scripts/freeze-page.mjs <page> <versions...>` in `website/`; a fix to released behaviour is made in `website/` and in any frozen copy. A release is added with `node scripts/add-version.mjs`, which copies nothing. `npm run build` in `website/` builds every version.
 - No tables for props, options or settings: one heading each.
 - Say Loom tracks upstream and supports React Native 0.87+; don't pin docs to one release.

@@ -36,10 +36,10 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci
-      - run: npm run build:versions
+      - run: npm run build
         env:
           LOOM_DOCS_BASE: /${{ github.event.repository.name }}/
-          LOOM_DOCS_ORIGIN: https://${{ github.repository_owner }}.github.io
+          
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

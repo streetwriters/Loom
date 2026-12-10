@@ -50,3 +50,4 @@ __pycache__/
 .watchman-cookie*
 # Which Loom variant the compat app's pods were last installed for (scripts/build.sh).
 apps/loom-compat-app/ios/.variant
+.vitepress/.versions/
