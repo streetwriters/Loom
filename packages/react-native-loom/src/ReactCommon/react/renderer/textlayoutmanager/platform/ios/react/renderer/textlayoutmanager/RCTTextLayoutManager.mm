@@ -43,6 +43,9 @@ struct LoomLaidOutText {
   CGSize size;
   CGFloat containerWidth;
   bool fromMeasure;
+  // Every line starts at the container's left edge, so the glyphs sit where they are in any container
+  // at least as wide as the text (not so for centered, right or right-to-left text).
+  bool leftEdge;
   AttributedString text;
   ParagraphAttributes paragraph;
   // A draw is using the storage (a TextKit stack must not be used by two threads at once). Draws
@@ -284,6 +287,20 @@ static NSLineBreakMode RCTNSLineBreakModeFromEllipsizeMode(EllipsizeMode ellipsi
 #if LOOM_RENDERER
 static constexpr size_t kLoomLaidOutIdleEntries = 32;
 
+static bool LoomLinesStartAtLeftEdge(NSTextStorage *storage)
+{
+  NSLayoutManager *layoutManager = storage.layoutManagers.firstObject;
+  __block bool leftEdge = true;
+  [layoutManager enumerateLineFragmentsForGlyphRange:NSMakeRange(0, layoutManager.numberOfGlyphs)
+                                          usingBlock:^(CGRect, CGRect usedRect, NSTextContainer *, NSRange, BOOL *stop) {
+                                            if (usedRect.origin.x > 0.01) {
+                                              leftEdge = false;
+                                              *stop = YES;
+                                            }
+                                          }];
+  return leftEdge;
+}
+
 // Content identity of a paragraph: text and attributes only. AttributedString's own hash and
 // operator== also include every fragment's shadow view tag and layout metrics, so two views that
 // show the same text never compared equal. Attachments (inline views) carry their size in the
@@ -334,7 +351,8 @@ static bool LoomSameText(const AttributedString &a, const AttributedString &b)
     // with used width <= W2 <= W1 (a longer line would not have fit W1 either), so the measuring
     // layout is the drawing layout.
     sizeMatches = entry.size.width <= size.width + 0.5 && size.width <= entry.containerWidth + 0.5 &&
-        entry.size.height <= size.height + 0.5;
+        entry.size.height <= size.height + 0.5 &&
+        (entry.leftEdge || std::abs(entry.containerWidth - size.width) < 0.01);
   } else {
     sizeMatches = std::abs(entry.size.width - size.width) < 0.01 && std::abs(entry.size.height - size.height) < 0.01;
   }
@@ -376,12 +394,13 @@ static bool LoomSameText(const AttributedString &a, const AttributedString &b)
                 size:(CGSize)size
       containerWidth:(CGFloat)containerWidth
          fromMeasure:(bool)fromMeasure
+            leftEdge:(bool)leftEdge
 {
   std::lock_guard<std::mutex> lock(_laidOutMutex);
   if (_laidOut.find(key) == _laidOut.end()) {
     _laidOutOrder.push_back(key);
   }
-  _laidOut[key] = {storage, size, containerWidth, fromMeasure, text, paragraph};
+  _laidOut[key] = {storage, size, containerWidth, fromMeasure, leftEdge, text, paragraph};
   while (_laidOutOrder.size() > 1024) {
     _laidOut.erase(_laidOutOrder.front());
     _laidOutOrder.pop_front();
@@ -497,7 +516,8 @@ static bool LoomMeasureLayoutIsDrawable(
              paragraph:paragraphAttributes
                   size:CGSize{measurement.size.width, measurement.size.height}
         containerWidth:maximumSize.width
-           fromMeasure:true];
+           fromMeasure:true
+              leftEdge:LoomLinesStartAtLeftEdge(textStorage)];
     return measurement;
   }
 #endif
@@ -836,7 +856,8 @@ static bool LoomMeasureLayoutIsDrawable(
                paragraph:claimed->paragraph
                     size:claimed->size
           containerWidth:claimed->containerWidth
-             fromMeasure:claimed->fromMeasure];
+             fromMeasure:claimed->fromMeasure
+                leftEdge:claimed->leftEdge];
     } else {
       [self _keepLaidOut:textStorage
                      key:laidOutKey
@@ -844,7 +865,8 @@ static bool LoomMeasureLayoutIsDrawable(
                paragraph:paragraphAttributes
                     size:frame.size
           containerWidth:frame.size.width
-             fromMeasure:false];
+             fromMeasure:false
+                leftEdge:false];
     }
   }
 #endif
