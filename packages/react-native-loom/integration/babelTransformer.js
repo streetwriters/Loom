@@ -67,6 +67,8 @@ function directImports(args, result) {
     args.options.platform === 'web' ||
     result == null ||
     result.ast == null ||
+    // A shim reads the export from the app's own `react-native`, which must stay a plain require.
+    args.filename.includes(`${path.sep}direct-shims${path.sep}`) ||
     // Codegen's view configs require `react-native` without the source naming it.
     (!directSources.some(source => args.src.includes(`'${source}'`) || args.src.includes(`"${source}"`)) &&
       !args.src.includes('codegenNativeComponent'))
