@@ -32,7 +32,8 @@ const {KeyInterner, diffData} = require('./LoomListDiff');
 // Row flags, as in LoomListTypes.h.
 const FLAG_FULL = 1;
 const FLAG_STICKY = 2;
-const FLAG_LOCKED = 4;
+const FLAG_NO_DRAG = 4;
+const FLAG_NO_DROP = 8;
 
 // Commands (LoomListController.cpp `command`).
 const CMD_SCROLL_TO_INDEX = 1;
@@ -1720,4 +1721,4 @@ class LoomListController {
   }
 }
 
-module.exports = {LoomListController, CellRecord, FLAG_FULL, FLAG_STICKY, FLAG_LOCKED, CMD_SETTLE_REORDER, INDEX_PATH};
+module.exports = {LoomListController, CellRecord, FLAG_FULL, FLAG_STICKY, FLAG_NO_DRAG, FLAG_NO_DROP, CMD_SETTLE_REORDER, INDEX_PATH};

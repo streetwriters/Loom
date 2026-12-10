@@ -557,7 +557,7 @@ TEST(LoomListCoreTest, DragMovesTheOverlayOneStepPerCrossing) {
   const Key dragged = sim.core.keyAt(2);
   ASSERT_TRUE(sim.core.beginDrag(dragged));
   // Move the centre down past two neighbours (rows are 50 high).
-  EXPECT_TRUE(sim.core.dragTo(2 * 50 + 25 + 110));
+  EXPECT_TRUE(sim.core.dragTo(2 * 50 + 25 + 110, 0));
   const auto state = sim.core.dragState();
   EXPECT_EQ(state.fromIndex, 2u);
   EXPECT_EQ(state.toIndex, 4u);

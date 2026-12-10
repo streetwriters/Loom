@@ -274,11 +274,10 @@ export interface LoomListProps<T, S extends LoomListSection<T> = LoomListSection
   /** In a grid or masonry layout, `'full'` makes the item span every column. */
   getItemSpan?: (item: T, index: number) => 'full' | 1;
   isStickyItem?: (item: T, index: number) => boolean;
-  /**
-   * With `reorderable`: `false` locks the row. It cannot be lifted, and a lifted row cannot be moved past it. Read when
-   * `data` or `extraData` changes.
-   */
+  /** With `reorderable`: `false` keeps the row from being lifted. Read when `data` or `extraData` changes. */
   isItemDraggable?: (item: T, index: number) => boolean;
+  /** With `reorderable`: `false` keeps a lifted row from being moved onto or past this row. Read when `data` or `extraData` changes. */
+  isItemDroppable?: (item: T, index: number) => boolean;
   /** FlatList's form of `isStickyItem`: row indices, with ListHeaderComponent as 0 when there is one. */
   stickyHeaderIndices?: number[];
   /** Accepted for FlatList code: LoomList always keeps what the user sees in place when rows are added above. */

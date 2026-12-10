@@ -123,7 +123,11 @@ class ListCore {
    * The dragged row's centre moved to `center` (content coordinates). Moves it one step at a time through the overlay
    * order while the centre crosses a neighbour's midpoint. Returns true when the order changed.
    */
-  bool dragTo(double center);
+  bool dragTo(double center, double cross);
+  /** The lifted row follows the finger on both axes (grid and masonry). */
+  bool freeDrag() const {
+    return cfg_.kind != LayoutKind::List;
+  }
   /** Ends the drag; the overlay stays until the data confirms it (`settleOverlay`) or `cancelOverlay`. */
   DragState endDrag();
   bool dragging() const {
@@ -186,7 +190,7 @@ class ListCore {
   float advanceOf(const Record& record) const;
   float scale() const;
   bool isFull(uint32_t index) const;
-  bool isLocked(uint32_t index) const;
+  bool hasFlag(uint32_t index, uint8_t flag) const;
   uint32_t unitFirstOf(uint32_t index) const;
   uint32_t unitLastOf(uint32_t first) const;
   uint32_t nextFullAfter(uint32_t index) const;
@@ -251,6 +255,7 @@ class ListCore {
   void rebuildFlagIndexes();
   void recomputeSums();
   void moveOverlay(uint32_t from, uint32_t to);
+  bool dragToPoint(double center, double cross);
   double maxScrollFor(float viewport) const;
 
   Config cfg_;

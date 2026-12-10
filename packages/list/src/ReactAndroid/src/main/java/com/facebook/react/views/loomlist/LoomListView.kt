@@ -216,7 +216,12 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   // row's slot while it is dragged, so the row's visual position comes from these, not from its current layout.
   private var dragOrigin = 0f
   private var dragFinger = 0f
+  private var dragTouchStartCross = 0f
+  private var dragOriginCross = 0f
+  private var dragFingerCross = 0f
+  private var freeDrag = false
   private var touchHeld = false
+  private var liftPending = false
   private var longPressSent = false
   private val longPress = Runnable {
     if (reorderable && !dragging) {
@@ -642,7 +647,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        touchHeld = true
+            touchHeld = true
         downTime = event.eventTime
         pressX = event.x + scrollX
         pressY = event.y + scrollY
@@ -696,6 +701,8 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   }
 
   override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+    // A lifted row owns the touch whichever way the finger goes (a grid drag is often mostly sideways).
+    if (dragView != null || liftPending) return true
     if (!scrollEnabled) return false
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
@@ -740,8 +747,12 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       }
       MotionEvent.ACTION_MOVE -> {
         val position = if (horizontal) event.x else event.y
+        if (liftPending) {
+          lastTouch = position
+          return true
+        }
         if (dragView != null) {
-          moveReorder(position)
+          moveReorder(position, if (horizontal) event.y else event.x)
           return true
         }
         var delta = (lastTouch - position).roundToInt()
@@ -767,6 +778,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       MotionEvent.ACTION_UP,
       MotionEvent.ACTION_CANCEL -> {
         if (dragView != null) {
+          dragging = false
           endReorder(event.actionMasked == MotionEvent.ACTION_CANCEL)
           recycleTracker()
           return true
@@ -928,25 +940,33 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
 
   private fun beginReorder() {
     val view = rowAt(pressX - scrollX, pressY - scrollY) ?: return
-    LoomListNative.publishDrag(id, 1, view.id, 0.0)
+    liftPending = true
+    LoomListNative.publishDrag(id, 1, view.id, 0.0, 0.0)
     awaitLift(view, 0)
   }
 
   // The core decides whether the row can be lifted (a locked row cannot); the row is lifted once it says so.
   private fun awaitLift(view: View, frames: Int) {
     if (!touchHeld) {
-      LoomListNative.publishDrag(id, 4, view.id, 0.0)
+      liftPending = false
+      LoomListNative.publishDrag(id, 4, view.id, 0.0, 0.0)
       return
     }
     when (LoomListNative.dragStatus(id)) {
-      1 -> lift(view)
-      2 -> Unit
-      else -> if (frames < 30) postOnAnimation { awaitLift(view, frames + 1) }
+      1 -> lift(view, false)
+      3 -> lift(view, true)
+      2 -> liftPending = false
+      else -> if (frames < 120) postOnAnimation { awaitLift(view, frames + 1) } else liftPending = false
     }
   }
 
-  private fun lift(view: View) {
+  private fun lift(view: View, free: Boolean) {
+    liftPending = false
     dragView = view
+    freeDrag = free
+    dragTouchStartCross = if (horizontal) pressY else pressX
+    dragOriginCross = (if (horizontal) view.top else view.left).toFloat()
+    dragFingerCross = dragTouchStartCross
     dragStartTranslation = if (horizontal) view.translationX else view.translationY
     dragTouchStart = if (horizontal) pressX else pressY
     dragOrigin = (if (horizontal) view.left else view.top).toFloat()
@@ -964,18 +984,29 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     val start = (if (horizontal) view.left else view.top).toFloat()
     val translation = dragOrigin + (dragFinger - dragTouchStart) - start
     if (horizontal) view.translationX = translation else view.translationY = translation
+    if (freeDrag) {
+      val crossStart = (if (horizontal) view.top else view.left).toFloat()
+      val cross = dragOriginCross + (dragFingerCross - dragTouchStartCross) - crossStart
+      if (horizontal) view.translationY = cross else view.translationX = cross
+    }
     // Props applied to the row while it is lifted (its new slot, a transition) must not take it below its neighbours.
     view.elevation = 12f * density
     view.translationZ = 12f * density
   }
 
-  private fun moveReorder(position: Float) {
+  private fun dragCrossCenter(view: View): Float {
+    val size = if (horizontal) view.height else view.width
+    return dragOriginCross + (if (freeDrag) dragFingerCross - dragTouchStartCross else 0f) + size / 2f
+  }
+
+  private fun moveReorder(position: Float, crossPosition: Float) {
     val view = dragView ?: return
     dragFinger = position + scrollPos()
+    dragFingerCross = crossPosition
     applyDragTranslation()
     val size = if (horizontal) view.width else view.height
     val center = dragOrigin + (dragFinger - dragTouchStart) + size / 2f
-    LoomListNative.publishDrag(id, 2, view.id, center / density.toDouble())
+    LoomListNative.publishDrag(id, 2, view.id, center / density.toDouble(), dragCrossCenter(view) / density.toDouble())
     // Autoscroll near the edges, faster the closer the finger is to them.
     val edge = viewportPx() * 0.15f
     val local = position
@@ -1004,7 +1035,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       dragFinger += applied
       applyDragTranslation()
       val size = if (horizontal) view.width else view.height
-      LoomListNative.publishDrag(id, 2, view.id, (dragOrigin + (dragFinger - dragTouchStart) + size / 2f) / density.toDouble())
+      LoomListNative.publishDrag(id, 2, view.id, (dragOrigin + (dragFinger - dragTouchStart) + size / 2f) / density.toDouble(), dragCrossCenter(view) / density.toDouble())
       postOnAnimation(this)
     }
   }
@@ -1036,7 +1067,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
         override fun onAnimationEnd(animation: Animator) = clearLifted(view)
         override fun onAnimationCancel(animation: Animator) = clearLifted(view)
       }).start()
-    LoomListNative.publishDrag(id, if (cancelled) 4 else 3, view.id, 0.0)
+    LoomListNative.publishDrag(id, if (cancelled) 4 else 3, view.id, 0.0, 0.0)
   }
 
   // ---- Edge glow

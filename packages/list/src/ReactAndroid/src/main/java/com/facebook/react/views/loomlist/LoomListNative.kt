@@ -22,8 +22,8 @@ internal object LoomListNative {
    */
   @JvmStatic external fun publish(tag: Int, offset: Double, velocity: Double, touching: Boolean, applied: Int)
 
-  /** Drag: phase 1 begin (with the row's view tag), 2 move (centre in content dip), 3 end, 4 cancel. */
-  @JvmStatic external fun publishDrag(tag: Int, phase: Int, rowTag: Int, center: Double)
+  /** Drag: phase 1 begin (with the row's view tag), 2 move (centre in content dip, and the cross-axis centre), 3 end, 4 cancel. */
+  @JvmStatic external fun publishDrag(tag: Int, phase: Int, rowTag: Int, center: Double, cross: Double)
 
   /** The core's answer to the last begin: 0 pending, 1 lifted, 2 refused. */
   @JvmStatic external fun dragStatus(tag: Int): Int

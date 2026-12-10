@@ -12,8 +12,8 @@ void LoomListPublish(int tag, double offset, double velocity, int touching, long
   ListInbox::get().publish(static_cast<facebook::react::Tag>(tag), offset, velocity, touching != 0, applied);
 }
 
-void LoomListPublishDrag(int tag, int phase, int rowTag, double center) {
-  ListInbox::get().publishDrag(static_cast<facebook::react::Tag>(tag), phase, static_cast<uint64_t>(rowTag), center);
+void LoomListPublishDrag(int tag, int phase, int rowTag, double center, double cross) {
+  ListInbox::get().publishDrag(static_cast<facebook::react::Tag>(tag), phase, static_cast<uint64_t>(rowTag), center, cross);
 }
 
 int LoomListDragStatus(int tag) {
@@ -28,7 +28,7 @@ void LoomListPublishRefresh(int tag) {
 #else
 extern "C" {
 void LoomListPublish(int, double, double, int, long long) {}
-void LoomListPublishDrag(int, int, int, double) {}
+void LoomListPublishDrag(int, int, int, double, double) {}
 int LoomListDragStatus(int) { return 0; }
 void LoomListPublishRefresh(int) {}
 }

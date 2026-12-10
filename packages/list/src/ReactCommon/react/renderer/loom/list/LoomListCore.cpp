@@ -62,12 +62,12 @@ float ListCore::columnWidth() const {
   return std::max(0.0f, (available - cfg_.columnGap * static_cast<float>(cfg_.columns - 1)) / static_cast<float>(cfg_.columns));
 }
 
-bool ListCore::isLocked(uint32_t index) const {
+bool ListCore::hasFlag(uint32_t index, uint8_t flag) const {
   if (index >= keys_.size()) {
     return false;
   }
   const auto found = records_.find(keys_[index]);
-  return found != records_.end() && (found->second.flags & Locked) != 0;
+  return found != records_.end() && (found->second.flags & flag) != 0;
 }
 
 bool ListCore::isFull(uint32_t index) const {
@@ -1598,7 +1598,7 @@ ListCore::AnchorInfo ListCore::anchor() const {
 
 bool ListCore::beginDrag(Key key) {
   const int64_t index = indexOf(key);
-  if (index < 0 || isFull(static_cast<uint32_t>(index)) || isLocked(static_cast<uint32_t>(index)) || drag_.active) {
+  if (index < 0 || isFull(static_cast<uint32_t>(index)) || hasFlag(static_cast<uint32_t>(index), NoDrag) || drag_.active) {
     return false;
   }
   base_ = keys_;
@@ -1621,9 +1621,53 @@ void ListCore::moveOverlay(uint32_t from, uint32_t to) {
   placed_.clear();
 }
 
-bool ListCore::dragTo(double center) {
+bool ListCore::dragToPoint(double center, double cross) {
+  bool changed = false;
+  uint32_t current = drag_.toIndex;
+  for (uint32_t guard = 0; guard < 64; ++guard) {
+    if (placed_.empty()) {
+      placeAnchorUnit();
+      uint32_t budget = kMaxUnitsPerPlan;
+      extendTo(lastScroll_ - lastViewport_, lastScroll_ + 2 * lastViewport_, budget);
+    }
+    // The placed row nearest the lifted row's centre (0 when it is over it): the lifted row goes to its slot.
+    uint32_t target = current;
+    double best = std::numeric_limits<double>::max();
+    for (const Placed& row : placed_) {
+      const double dMain = center < row.p.start ? row.p.start - center : center > row.p.start + row.p.size ? center - (row.p.start + row.p.size) : 0;
+      const double dCross = cross < row.p.cross ? row.p.cross - cross : cross > row.p.cross + row.p.width ? cross - (row.p.cross + row.p.width) : 0;
+      const double distance = dMain * dMain + dCross * dCross;
+      if (distance < best || (distance == best && row.p.index == current)) {
+        best = distance;
+        target = row.p.index;
+      }
+    }
+    if (target == current) {
+      break;
+    }
+    const uint32_t next = target > current ? current + 1 : current - 1;
+    if (isFull(next) || hasFlag(next, NoDrop)) {
+      break;
+    }
+    moveOverlay(current, next);
+    current = next;
+    changed = true;
+  }
+  drag_.toIndex = current;
+  if (placed_.empty()) {
+    placeAnchorUnit();
+    uint32_t budget = kMaxUnitsPerPlan;
+    extendTo(lastScroll_ - lastViewport_, lastScroll_ + 2 * lastViewport_, budget);
+  }
+  return changed;
+}
+
+bool ListCore::dragTo(double center, double cross) {
   if (!dragLive_) {
     return false;
+  }
+  if (cfg_.kind != LayoutKind::List) {
+    return dragToPoint(center, cross);
   }
   bool changed = false;
   uint32_t current = drag_.toIndex;
@@ -1637,7 +1681,7 @@ bool ListCore::dragTo(double center) {
     bool moved = false;
     if (current + 1 < keys_.size()) {
       const Placed* next = placedAt(current + 1);
-      if (next != nullptr && !isFull(current + 1) && !isLocked(current + 1) && center > next->p.start + next->extent * 0.5) {
+      if (next != nullptr && !isFull(current + 1) && !hasFlag(current + 1, NoDrop) && center > next->p.start + next->extent * 0.5) {
         moveOverlay(current, current + 1);
         ++current;
         moved = true;
@@ -1645,7 +1689,7 @@ bool ListCore::dragTo(double center) {
     }
     if (!moved && current > 0) {
       const Placed* prev = placedAt(current - 1);
-      if (prev != nullptr && !isFull(current - 1) && !isLocked(current - 1) && center < prev->p.start + prev->extent * 0.5) {
+      if (prev != nullptr && !isFull(current - 1) && !hasFlag(current - 1, NoDrop) && center < prev->p.start + prev->extent * 0.5) {
         moveOverlay(current, current - 1);
         --current;
         moved = true;

@@ -34,8 +34,9 @@ JNIEXPORT void JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_pub
     jint tag,
     jint phase,
     jint rowTag,
-    jdouble center) {
-  ListInbox::get().publishDrag(static_cast<facebook::react::Tag>(tag), phase, static_cast<uint64_t>(rowTag), center);
+    jdouble center,
+    jdouble cross) {
+  ListInbox::get().publishDrag(static_cast<facebook::react::Tag>(tag), phase, static_cast<uint64_t>(rowTag), center, cross);
 }
 
 JNIEXPORT jint JNICALL Java_com_facebook_react_views_loomlist_LoomListNative_dragStatus(JNIEnv*, jclass, jint tag) {

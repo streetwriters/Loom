@@ -16,7 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
  */
 typedef struct {
   void (*publish)(int tag, double offset, double velocity, int touching, long long applied);
-  void (*publishDrag)(int tag, int phase, int rowTag, double center);
+  void (*publishDrag)(int tag, int phase, int rowTag, double center, double cross);
   void (*publishRefresh)(int tag);
   int (*dragStatus)(int tag);
 } RCTLoomListPublishers;

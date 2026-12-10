@@ -102,7 +102,7 @@ int ListInbox::dragStatus(Tag tag) {
   return state == nullptr ? 0 : state->dragStatus.load(std::memory_order_acquire);
 }
 
-void ListInbox::publishDrag(Tag tag, int phase, uint64_t key, double center) {
+void ListInbox::publishDrag(Tag tag, int phase, uint64_t key, double center, double cross) {
   const auto state = find(tag);
   if (state == nullptr) {
     return;
@@ -112,6 +112,7 @@ void ListInbox::publishDrag(Tag tag, int phase, uint64_t key, double center) {
   }
   state->dragKey.store(key, std::memory_order_relaxed);
   state->dragCenter.store(center, std::memory_order_relaxed);
+  state->dragCross.store(cross, std::memory_order_relaxed);
   state->dragPhase.store(phase, std::memory_order_release);
   if (!state->queued.exchange(true) && state->wake) {
     state->wake();
@@ -560,8 +561,12 @@ void ListController::command(const std::vector<double>& w) {
     case 6: // the app confirmed (1) or rejected (0) a reorder
       if (w[1] == 0) {
         core_.cancelOverlay();
+        overlayWaiting_ = false;
+      } else if (core_.overlayActive()) {
+        // The data change that confirms it is on its way; if it never arrives the rows go back.
+        overlayWaiting_ = true;
+        overlayDeadline_ = std::chrono::steady_clock::now() + kOverlayTimeout;
       }
-      overlayWaiting_ = false;
       break;
     default:
       break;
@@ -1229,14 +1234,23 @@ void ListController::handleRefresh(loom::NodeTree& renderer) {
 void ListController::handleDrag(loom::NodeTree& renderer) {
   const int phase = host_->dragPhase.exchange(0, std::memory_order_acquire);
   const auto now = std::chrono::steady_clock::now();
+  if (overlayWaiting_ && core_.overlayActive() && now > overlayDeadline_) {
+    // The app never confirmed or applied the move: rows go back to the store order.
+    overlayWaiting_ = false;
+    core_.cancelOverlay();
+  } else if (!core_.overlayActive()) {
+    overlayWaiting_ = false;
+  }
   if (phase == 1) {
     const bool lifted = core_.beginDrag(keyOfRowTag(static_cast<Tag>(host_->dragKey.load(std::memory_order_relaxed))));
-    host_->dragStatus.store(lifted ? 1 : 2, std::memory_order_release);
+    host_->dragStatus.store(!lifted ? 2 : core_.freeDrag() ? 3 : 1, std::memory_order_release);
   } else if (phase == 2) {
-    core_.dragTo(host_->dragCenter.load(std::memory_order_relaxed));
+    core_.dragTo(host_->dragCenter.load(std::memory_order_relaxed), host_->dragCross.load(std::memory_order_relaxed));
   } else if (phase == 3) {
     const auto state = core_.endDrag();
-    if (state.active) {
+    if (state.active && state.fromIndex == state.toIndex) {
+      core_.cancelOverlay();
+    } else if (state.active) {
       overlayWaiting_ = true;
       overlayDeadline_ = now + kOverlayTimeout;
       renderer.sendEvent(
@@ -1248,13 +1262,6 @@ void ListController::handleDrag(loom::NodeTree& renderer) {
   } else if (phase == 4) {
     core_.endDrag();
     core_.cancelOverlay();
-  }
-  if (overlayWaiting_ && core_.overlayActive() && now > overlayDeadline_) {
-    // The app never confirmed the move: rows go back to the store order.
-    overlayWaiting_ = false;
-    core_.cancelOverlay();
-  } else if (!core_.overlayActive()) {
-    overlayWaiting_ = false;
   }
 }
 

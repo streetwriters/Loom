@@ -89,8 +89,13 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   BOOL _reorderActive;
   UIView *_dragView;
   CGFloat _dragStartContent;
+  CGFloat _dragStartCross;
   CGFloat _dragCenter;
-  CGFloat _dragTranslation;
+  CGFloat _dragCenterCross;
+  CGFloat _dragFinger;
+  CGFloat _dragFingerCross;
+  BOOL _dragFree;
+  CADisplayLink *_dragLink;
   CGFloat _autoScroll;
   CADisplayLink *_reorderLink;
   // ScrollView surface.
@@ -956,7 +961,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   if (view == nil || view.tag == 0 || !sPublishers.publishDrag || !sPublishers.dragStatus) {
     return;
   }
-  sPublishers.publishDrag((int)self.reactTag.integerValue, 1, (uint64_t)view.tag, 0);
+  sPublishers.publishDrag((int)self.reactTag.integerValue, 1, (uint64_t)view.tag, 0, 0);
   [self awaitLiftOfView:view atPoint:point frames:0 gesture:_longPress];
 }
 
@@ -965,12 +970,12 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 {
   const BOOL held = gesture.state == UIGestureRecognizerStateBegan || gesture.state == UIGestureRecognizerStateChanged;
   if (!held) {
-    sPublishers.publishDrag((int)self.reactTag.integerValue, 4, (uint64_t)view.tag, 0);
+    sPublishers.publishDrag((int)self.reactTag.integerValue, 4, (uint64_t)view.tag, 0, 0);
     return;
   }
   const int status = sPublishers.dragStatus((int)self.reactTag.integerValue);
-  if (status == 1) {
-    [self liftView:view atPoint:point];
+  if (status == 1 || status == 3) {
+    [self liftView:view atPoint:point free:status == 3];
   } else if (status == 0 && frames < 30) {
     __weak RCTLoomListView *weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.008 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -979,31 +984,51 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
 }
 
-- (void)liftView:(UIView *)view atPoint:(CGPoint)point
+- (void)liftView:(UIView *)view atPoint:(CGPoint)point free:(BOOL)free
 {
   _reorderActive = YES;
   _dragView = view;
   _dragStartContent = _horizontal ? point.x : point.y;
+  _dragStartCross = _horizontal ? point.y : point.x;
   _dragCenter = _horizontal ? CGRectGetMidX(view.frame) : CGRectGetMidY(view.frame);
-  _dragTranslation = 0;
+  _dragCenterCross = _horizontal ? CGRectGetMidY(view.frame) : CGRectGetMidX(view.frame);
+  _dragFinger = _dragStartContent;
+  _dragFingerCross = _dragStartCross;
+  _dragFree = free;
   view.layer.zPosition = 10;
   // The drag owns the touch until it ends; scrolling is the core's own command while it lasts.
   _scrollView.panGestureRecognizer.enabled = NO;
+  _dragLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(dragFrameStep:)];
+  [_dragLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+}
+
+// A new slot arrives as a layout: the transform follows it each frame so the row stays under the finger.
+- (void)dragFrameStep:(CADisplayLink *)link
+{
+  [self applyDragTransform];
 }
 
 - (void)moveReorderToPoint:(CGPoint)point
 {
-  CGFloat finger = _horizontal ? point.x : point.y;
-  [self setDragTranslation:finger - _dragStartContent];
+  _dragFinger = _horizontal ? point.x : point.y;
+  _dragFingerCross = _horizontal ? point.y : point.x;
+  [self applyDragTransform];
   [self publishDragCenter];
   [self updateAutoScroll:point];
 }
 
-- (void)setDragTranslation:(CGFloat)translation
+- (void)applyDragTransform
 {
-  _dragTranslation = translation;
-  _dragView.transform =
-      _horizontal ? CGAffineTransformMakeTranslation(translation, 0) : CGAffineTransformMakeTranslation(0, translation);
+  if (_dragView == nil) {
+    return;
+  }
+  const CGRect frame = _dragView.frame;
+  const CGFloat main = _dragCenter + (_dragFinger - _dragStartContent) - (_horizontal ? CGRectGetMidX(frame) : CGRectGetMidY(frame));
+  CGFloat cross = 0;
+  if (_dragFree) {
+    cross = _dragCenterCross + (_dragFingerCross - _dragStartCross) - (_horizontal ? CGRectGetMidY(frame) : CGRectGetMidX(frame));
+  }
+  _dragView.transform = _horizontal ? CGAffineTransformMakeTranslation(main, cross) : CGAffineTransformMakeTranslation(cross, main);
 }
 
 - (void)publishDragCenter
@@ -1011,7 +1036,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   if (_dragView == nil) {
     return;
   }
-  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, 2, (uint64_t)_dragView.tag, _dragCenter + _dragTranslation);
+  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, 2, (uint64_t)_dragView.tag, _dragCenter + (_dragFinger - _dragStartContent), _dragCenterCross + (_dragFree ? _dragFingerCross - _dragStartCross : 0));
 }
 
 /** Autoscroll near the edges, faster the closer the finger is to them (the Android host's 15% band and cap). */
@@ -1049,7 +1074,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
   [self setMainOffset:next];
   // The dragged row stays under the finger while the content moves.
-  [self setDragTranslation:_dragTranslation + applied];
+  _dragFinger += applied;
+  [self applyDragTransform];
   [self publishDragCenter];
 }
 
@@ -1064,6 +1090,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   _autoScroll = 0;
   [_reorderLink invalidate];
   _reorderLink = nil;
+  [_dragLink invalidate];
+  _dragLink = nil;
   _scrollView.panGestureRecognizer.enabled = YES;
   [UIView animateWithDuration:0.16
                    animations:^{
@@ -1072,7 +1100,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
                    completion:^(BOOL finished) {
                      view.layer.zPosition = 0;
                    }];
-  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, cancelled ? 4 : 3, (uint64_t)view.tag, 0);
+  if (sPublishers.publishDrag) sPublishers.publishDrag((int)self.reactTag.integerValue, cancelled ? 4 : 3, (uint64_t)view.tag, 0, 0);
 }
 
 #pragma mark - Accessibility
@@ -1100,6 +1128,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 {
   [self stopMomentum];
   [_reorderLink invalidate];
+  [_dragLink invalidate];
 }
 
 @end
