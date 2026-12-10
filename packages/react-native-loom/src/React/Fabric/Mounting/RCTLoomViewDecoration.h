@@ -48,5 +48,7 @@ FOUNDATION_EXPORT void RCTLoomSetViewDecorator(
 FOUNDATION_EXPORT BOOL RCTLoomViewDecoratorActive(void);
 FOUNDATION_EXPORT RCTLoomViewDecorator _Nullable RCTLoomViewDecoratorGet(void);
 FOUNDATION_EXPORT void RCTLoomLayersChanged(void);
+/** Reconciles a mounted view's decoration with what the feature has for it now (a program that arrived after the mount). */
+FOUNDATION_EXPORT void RCTLoomDecorationSync(UIView *view);
 
 NS_ASSUME_NONNULL_END
