@@ -1251,7 +1251,7 @@ export interface LoomMotionSource {
   /** 0 at rest, above 1 for a hard shake, falling back within a second. */
   readonly shake: LoomNativeValue;
 }
-/** The motion sensors run while the component is mounted. */
+/** The motion sensors run only while something reads them (a style, a watch or a `paint`), and stop when the last reader goes. */
 export function useMotionSource(): LoomMotionSource;
 export interface LoomImage {
   uri: string;
