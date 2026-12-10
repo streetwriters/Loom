@@ -557,7 +557,7 @@
       "file": "Libraries/Text/TextNativeComponent.js",
       "area": "js-renderer",
       "layer": "core",
-      "baseHash": "1cd95261a1914696e33b1acd824f43db704b735642c8a95e00a1a729c04d6723"
+      "baseHash": "3e783f0b9fcf2e2905d4be23449c77970d29de39755b966cdd259b2f671d5740"
     },
     {
       "type": "patch",

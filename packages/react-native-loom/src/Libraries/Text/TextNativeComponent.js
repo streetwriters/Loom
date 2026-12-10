@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @flow strict-local
+ * @flow
  * @format
  */
 
@@ -48,8 +48,6 @@ const textViewConfig = {
     onTextLayout: true,
     dataDetectorType: true,
     android_hyphenationFrequency: true,
-    lineBreak: true,
-    wordBreak: true,
     lineBreakStrategyIOS: true,
   },
   directEventTypes: {
@@ -80,33 +78,25 @@ const virtualTextViewConfig = {
 // Additional note: Our long term plan is to reduce the overhead of the <Text>
 // and <View> wrappers so that we no longer have any reason to export these APIs.
 export const NativeText: HostComponent<NativeTextProps> =
-  createReactNativeComponentClass(
-    'RCTText',
-    () => createViewConfig(textViewConfig),
-    // $FlowFixMe[unclear-type]
+  createReactNativeComponentClass('RCTText', () =>
+    createViewConfig(textViewConfig),
   ) as any;
 
 export const NativeVirtualText: HostComponent<NativeTextProps> =
-  global.RN$Bridgeless !== true &&
-  !UIManager.hasViewManagerConfig('RCTVirtualText')
+  !global.RN$Bridgeless && !UIManager.hasViewManagerConfig('RCTVirtualText')
     ? NativeText
-    : (createReactNativeComponentClass(
-        'RCTVirtualText',
-        () => createViewConfig(virtualTextViewConfig),
-        // $FlowFixMe[unclear-type]
+    : (createReactNativeComponentClass('RCTVirtualText', () =>
+        createViewConfig(virtualTextViewConfig),
       ) as any);
 
 // Loom: on Android RCTText is always PreparedLayoutTextViewManager (MainReactPackage), which rejects `selectable`,
 // so a selectable text is RCTSelectableText there whatever enablePreparedTextLayout says.
 export const NativeSelectableText: HostComponent<NativeTextProps> =
   Platform.OS === 'android' || enablePreparedTextLayout()
-    ? (createReactNativeComponentClass(
-        'RCTSelectableText',
-        () =>
-          createViewConfig({
-            ...textViewConfig,
-            uiViewClassName: 'RCTSelectableText',
-          }),
-        // $FlowFixMe[unclear-type]
+    ? (createReactNativeComponentClass('RCTSelectableText', () =>
+        createViewConfig({
+          ...textViewConfig,
+          uiViewClassName: 'RCTSelectableText',
+        }),
       ) as any)
     : NativeText;
