@@ -58,15 +58,25 @@ LoomPropKey loomStateKey(LoomStateKind kind) {
 }
 
 bool loomQueryKeysUsed() {
-  if (gStateKeysUsed.load(std::memory_order_relaxed) || loomWhenKey() != 0) {
+  if (gStateKeysUsed.load(std::memory_order_relaxed)) {
     return true;
   }
-  // A state key is registered by the first style that writes it: look once per kind until one is.
+  // Called for every node a props patch touches. The keys are registered by the first style that writes one, so the
+  // answer can only change when the registry grows: look again only then.
+  static std::atomic<size_t> checkedCount{0};
+  const auto count = LoomPropKeys::count();
+  if (count == checkedCount.load(std::memory_order_relaxed)) {
+    return false;
+  }
+  if (loomWhenKey() != 0) {
+    return true;
+  }
   for (size_t i = 0; i < kLoomStateCount; ++i) {
     if (loomStateKey(static_cast<LoomStateKind>(i)) != 0) {
       return true;
     }
   }
+  checkedCount.store(count, std::memory_order_relaxed);
   return false;
 }
 

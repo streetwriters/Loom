@@ -95,10 +95,16 @@ function Many50({batched}: {batched: boolean}) {
   );
 }
 
-function Many() {
-  const c = useLoomSignal(COLORS[0]);
+function Many({native, spin = 0}: {native?: boolean; spin?: number}) {
+  const c = useLoomSignal(COLORS[0], native === undefined ? undefined : {native});
   write = i => {
     c.value = COLORS[i % COLORS.length];
+    if (spin > 0) {
+      const until = performance.now() + spin;
+      while (performance.now() < until) {
+        // keeps the JS thread's CPU clock up, as a JS-lane write does
+      }
+    }
   };
   return (
     <View style={styles.wrap}>
@@ -169,7 +175,7 @@ function Subtree() {
   );
 }
 
-type Case = 'fan5' | 'fan15' | 'fan50' | 'batch50' | 'sep50' | 'leaf' | 'siblings50' | 'style' | 'list200' | 'write300' | 'unbound' | 'churn';
+type Case = 'write300j' | 'write300n' | 'write300nb' | 'fan5' | 'fan15' | 'fan50' | 'batch50' | 'sep50' | 'leaf' | 'siblings50' | 'style' | 'list200' | 'write300' | 'unbound' | 'churn';
 
 function CaseView({id}: {id: Case}) {
   switch (id) {
@@ -193,6 +199,12 @@ function CaseView({id}: {id: Case}) {
       return <List />;
     case 'write300':
       return <Many />;
+    case 'write300j':
+      return <Many native={false} />;
+    case 'write300n':
+      return <Many native />;
+    case 'write300nb':
+      return <Many native spin={8} />;
     case 'unbound':
       return <Unbound />;
     default:
@@ -239,25 +251,14 @@ export function BindingsScreen() {
       );
     };
 
-    const run = async () => {
-      await settle(1500);
-      await measure('fan5', 10, 30);
-      await measure('fan15', 10, 30);
-      await measure('fan50', 10, 30);
-      await measure('batch50', 10, 30);
-      await measure('sep50', 10, 30);
-      await measure('leaf', 10, 30);
-      await measure('siblings50', 10, 30);
-      await measure('style', 10, 30);
-      await measure('list200', 4, 5);
-      // write300: one write, timed alone; a window around each of 20 writes.
+    const single = async (id: Case) => {
       write = null;
-      setActive('write300');
+      setActive(id);
       await settle(1200);
       const call: number[] = [];
       const toFrame: number[] = [];
       for (let k = 1; k <= 20 && alive; k++) {
-        const label = `bd-write300-${k}`;
+        const label = `bd-${id}-${k}`;
         await frame();
         windowStart(label);
         const t0 = nowMs();
@@ -274,12 +275,29 @@ export function BindingsScreen() {
       await settle(300);
       log(
         `[bench] bindings ${JSON.stringify({
-          case: 'write300',
+          case: id,
           writes: call.length,
           writeCallMs: {median: round(median(call)), p95: round(p95(call))},
           writeToSecondFrameMs: {median: round(median(toFrame)), p95: round(p95(toFrame))},
         })}`,
       );
+    };
+
+    const run = async () => {
+      await settle(1500);
+      await measure('fan5', 10, 30);
+      await measure('fan15', 10, 30);
+      await measure('fan50', 10, 30);
+      await measure('batch50', 10, 30);
+      await measure('sep50', 10, 30);
+      await measure('leaf', 10, 30);
+      await measure('siblings50', 10, 30);
+      await measure('style', 10, 30);
+      await measure('list200', 4, 5);
+      await single('write300');
+      await single('write300j');
+      await single('write300n');
+      await single('write300nb');
       await measure('unbound', 10, 30);
       // churn: mount and unmount a 100-view bound subtree 50 times.
       const cycle: number[] = [];
