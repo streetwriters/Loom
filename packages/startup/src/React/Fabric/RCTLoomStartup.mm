@@ -157,9 +157,8 @@ void RCTLoomStartupFirstFrame(UIWindow *window)
   firstFramePosted = true;
     // `<LoomSnapshotSplash>`: the stored splash goes up in the same Core Animation commit as the replayed tree.
     [RCTLoomSplash presentInWindow:window];
-    // Posted synchronously, on the main thread, in the turn that applied the last mount slice: an
-    // observer that hides a splash does it in the same Core Animation commit that puts the replayed
-    // tree on screen (a completion block would run a frame later, after the tree is already shown).
+    // Posted on the main thread from the completion block of a transaction committed in the turn that applied the
+    // last mount slice: after the commit that puts the replayed tree on screen.
     [CATransaction begin];
     [CATransaction setCompletionBlock:^{
       LoomMarks::mark(LoomMarks::kFirstFrame);
