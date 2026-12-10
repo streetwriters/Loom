@@ -64,7 +64,42 @@ function fixHostCapabilities(source, file) {
     out = out.replace(declaration, `_unused_${name} = $$$$$$config.${name}`);
     out = out.replace(new RegExp(`(?<![.\\w])${name}\\b(?! = \\$\\$\\$)`, 'g'), `(${value})`);
   }
-  return out;
+  return declareHoistedVars(out, file);
+}
+
+/**
+ * Metro before 0.88 removes a dead `if` branch together with the `var` declarations hoisted out of it, which strict mode
+ * then rejects at the later assignments. The names the reconciler declares inside capability branches are declared at
+ * the top of each function that uses them, so every one stays local to its function (and to each recursive call), as
+ * the original `var` made it.
+ */
+const HOISTED_VARS = ['type', 'nextResource', 'prevHostParent', 'prevHostParentIsContainer'];
+
+function declareHoistedVars(source, file) {
+  const header = /^( *)function ([\w$]+)\(([^)]*)\) \{\n/gm;
+  const all = [...source.matchAll(header)];
+  if (all.length === 0) {
+    throw new Error(`Loom's react-reconciler functions were not found in ${file}: update lib/reconcilerPatch.js for this reconciler.`);
+  }
+  const indent = Math.min(...all.map(m => m[1].length));
+  const starts = all.filter(m => m[1].length === indent);
+  let out = '';
+  let last = 0;
+  starts.forEach((start, i) => {
+    const bodyAt = start.index + start[0].length;
+    const end = i + 1 < starts.length ? starts[i + 1].index : source.length;
+    const body = source.slice(bodyAt, end);
+    const params = start[3].split(',').map(name => name.trim());
+    const used = HOISTED_VARS.filter(
+      name => !params.includes(name) && new RegExp(`(?<![.\\w$])${name}\\s*=[^=]`).test(body),
+    );
+    out += source.slice(last, bodyAt);
+    if (used.length > 0) {
+      out += `${' '.repeat(indent + 2)}var ${used.join(', ')};\n`;
+    }
+    last = bodyAt;
+  });
+  return out + source.slice(last);
 }
 
 function patchSource(source, file) {
