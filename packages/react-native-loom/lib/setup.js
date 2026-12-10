@@ -552,4 +552,4 @@ async function setup(args, log = console.log) {
   return manual.length ? 2 : 0;
 }
 
-module.exports = {setup, tsconfig, settingsGradle, appBuildGradle, podfile, metroConfig, rnConfig, babelConfig, gradleProperties, podfileProperties, androidManifest, infoPlist, plan};
+module.exports = {setup, versionStep, linkerStep, runStep, tsconfig, settingsGradle, appBuildGradle, podfile, metroConfig, rnConfig, babelConfig, gradleProperties, podfileProperties, androidManifest, infoPlist, plan};
