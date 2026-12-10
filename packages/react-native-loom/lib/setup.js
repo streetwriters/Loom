@@ -161,7 +161,8 @@ function podfile(text) {
   }
   if (!found) return skipped('no use_react_native!( call', manual);
   // react_native_post_install takes the same path as its second argument.
-  out = out.replace(/(react_native_post_install\(\s*installer,\s*)config\[:reactNativePath\]/g, '$1Loom.react_native_path(__dir__)');
+  // Whatever the Podfile passes (config[:reactNativePath], a constant, a path expression) would be the stock tree.
+  out = out.replace(/(react_native_post_install\(\s*installer,\s*)(?!Loom\.react_native_path)((?:[^,()\n]|\([^()]*\))+)/g, '$1Loom.react_native_path(__dir__)');
   return {...done(), contents: out};
 }
 
