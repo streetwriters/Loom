@@ -35,6 +35,7 @@ const {inBoundUpdates} = require('./LoomListHost');
 const {isSignal, isSignalsUsed, observeWith, unobserve, linkTable, releaseTableLink, upgradeExpr, peekBound, BOUND_FAILED} = require('./LoomSignals');
 const Sources = require('./LoomSources');
 const Animated = require('./LoomAnimated');
+const {STYLE_ID_KEY, MAX_STYLES} = require('./LoomStyleIds');
 
 // Development only (LoomDevtools.js); production bundles drop the require.
 const Devtools = __DEV__ ? require('./LoomDevtools') : null;
@@ -686,6 +687,79 @@ function collectNested(value, prefix, depth, found) {
   return found;
 }
 
+/** Whether `collectNested` would find a signal in `value`, without building its paths. */
+function holdsNestedSignal(value, depth) {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const item = value[i];
+      if (isSignal(item) || (depth < 3 && item !== null && typeof item === 'object' && holdsNestedSignal(item, depth + 1))) {
+        return true;
+      }
+    }
+    return false;
+  }
+  for (const key in value) {
+    const item = value[key];
+    if (isSignal(item) || (depth < 3 && item !== null && typeof item === 'object' && holdsNestedSignal(item, depth + 1))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// A registered style's scan, by style ID: 0 not scanned, 1 no signal, 2 a signal. Native takes a
+// registered style once, by ID, so its values are fixed from registration on.
+const registeredScan = new Uint8Array(MAX_STYLES + 1);
+
+/** Whether a style layer has a key `bindStyleValue` would bind. */
+function styleHoldsSignal(styles) {
+  const id = styles[STYLE_ID_KEY];
+  if (id !== undefined) {
+    let scan = registeredScan[id];
+    if (scan === 0) {
+      scan = scanStyle(styles) ? 2 : 1;
+      registeredScan[id] = scan;
+    }
+    return scan === 2;
+  }
+  return scanStyle(styles);
+}
+
+function scanStyle(styles) {
+  for (const styleKey in styles) {
+    const styleValue = styles[styleKey];
+    if (styleValue !== null && typeof styleValue === 'object' && (isSignal(styleValue) || holdsNestedSignal(styleValue, 0))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether `resolveProps` would bind anything in `props`: the same walk, with no allocation. */
+function propsHoldSignal(props) {
+  for (const key in props) {
+    if (key === 'children') {
+      continue;
+    }
+    const value = props[key];
+    if (key === 'style') {
+      if (Array.isArray(value)) {
+        for (let layer = 0; layer < value.length; layer++) {
+          const styles = value[layer];
+          if (styles !== null && typeof styles === 'object' && !Array.isArray(styles) && styleHoldsSignal(styles)) {
+            return true;
+          }
+        }
+      } else if (value !== null && typeof value === 'object' && styleHoldsSignal(value)) {
+        return true;
+      }
+    } else if (isSignal(value)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * A bound prop or style key. A native-lane binding is a member of its signal's `NativeGroup`; any other has a
  * member of the signal's JS-lane group, which writes the key into the commit buffer once per flush.
@@ -981,6 +1055,9 @@ function resolveProps(instance, props) {
     props = resolveSources(instance, props);
   }
   if (isSignalsUsed() !== true) {
+    return props;
+  }
+  if (instance.bindings == null && !propsHoldSignal(props)) {
     return props;
   }
   const state = {props, resolved: props, style: null, layers: null, next: null};

@@ -474,6 +474,25 @@ describe('LoomBind', () => {
       expect(instance.bindings[0].path).toBe('style[1].shadowOffset.width');
     });
 
+    it('binds a signal in a StyleSheet style on every view that uses it', async () => {
+      const {registerStyle} = require('../LoomStyleIds');
+      const fade = signal(1);
+      const bound = {opacity: fade, transform: [{scale: 1}]};
+      const plain = {width: 1, transform: [{scale: 1}]};
+      registerStyle(bound);
+      registerStyle(plain);
+      for (const tag of [4, 5]) {
+        const instance = makeView(tag);
+        const props = {style: [plain, bound]};
+        const resolved = resolveProps(instance, props);
+        expect(resolved).not.toBe(props);
+        expect(resolved.style[1].opacity).toBe(1);
+        expect(instance.bindings.map(b => b.path)).toEqual(['style[1].opacity']);
+      }
+      const props = {style: plain};
+      expect(resolveProps(makeView(6), props)).toBe(props);
+    });
+
     it('keeps its bindings across a re-resolve with a new element, and drops the one that went', async () => {
       const scale = signal(1);
       const instance = makeView(4);

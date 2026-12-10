@@ -26,4 +26,4 @@ function getRegisteredStyle(id) {
   return styles[id];
 }
 
-module.exports = {STYLE_ID_KEY, registerStyle, getRegisteredStyle};
+module.exports = {STYLE_ID_KEY, MAX_STYLES, registerStyle, getRegisteredStyle};
