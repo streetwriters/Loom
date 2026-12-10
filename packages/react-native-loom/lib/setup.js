@@ -344,6 +344,31 @@ function findInfoPlist(root) {
 }
 
 /** Checks that the installed react-native minor matches this Loom release. */
+/**
+ * Yarn Berry installs Plug'n'Play by default, which has no node_modules for native builds to read. Sets
+ * `nodeLinker: node-modules` in the project's .yarnrc.yml; returns null when nothing is needed, else what was done.
+ */
+function linkerStep(root, dryRun) {
+  let rc = null;
+  let pnp = false;
+  for (let dir = root; ; dir = path.dirname(dir)) {
+    if (rc === null && fs.existsSync(path.join(dir, '.yarnrc.yml'))) rc = path.join(dir, '.yarnrc.yml');
+    if (fs.existsSync(path.join(dir, '.pnp.cjs')) || fs.existsSync(path.join(dir, '.pnp.js'))) pnp = true;
+    if (path.dirname(dir) === dir) break;
+  }
+  if (rc === null && !pnp) return null;
+  rc = rc || path.join(root, '.yarnrc.yml');
+  const text = read(rc) || '';
+  if (/^nodeLinker:\s*['"]?node-modules['"]?\s*$/m.test(text) && !pnp) return null;
+  if (!dryRun) {
+    const out = /^nodeLinker:.*$/m.test(text)
+      ? text.replace(/^nodeLinker:.*$/m, 'nodeLinker: node-modules')
+      : `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}nodeLinker: node-modules\n`;
+    fs.writeFileSync(rc, out);
+  }
+  return rc;
+}
+
 function versionStep(root) {
   const loom = require('../package.json').version;
   const minor = v => (/^(\d+)\.(\d+)/.exec(v) || []).slice(1, 3).join('.');
@@ -451,6 +476,16 @@ async function setup(args, log = console.log) {
   }
 
   log(`Loom setup${dryRun ? ' (dry run: nothing is written)' : ''}\n`);
+  const linker = linkerStep(root, dryRun);
+  if (linker !== null) {
+    log(
+      `${dryRun ? '! Yarn: would set' : '✓ Yarn: set'} nodeLinker: node-modules in ${path.relative(root, linker) || linker}\n` +
+        "    React Native's native builds read node_modules, which Yarn's Plug'n'Play does not create.\n" +
+        '    Delete .pnp.cjs and .pnp.loader.mjs, run yarn install, then run setup again.\n' +
+        `    ${DOCS}#yarn`,
+    );
+    return dryRun ? 0 : 1;
+  }
   const version = versionStep(root);
   if (version.status === 'failed') {
     log(`✗ Versions: ${version.detail}\n    ${version.manual}\n    ${DOCS}#loom-and-react-native-versions`);

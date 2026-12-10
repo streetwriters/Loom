@@ -185,7 +185,7 @@ function assertSupportedLinker(projectRoot) {
     if (fs.existsSync(path.join(dir, '.pnp.cjs')) || fs.existsSync(path.join(dir, '.pnp.js'))) {
       throw new Error(
         'loom: Yarn Plug\'n\'Play is not supported (React Native\'s native builds need a node_modules tree). ' +
-          'Set `nodeLinker: node-modules` in .yarnrc.yml.',
+          'Set `nodeLinker: node-modules` in .yarnrc.yml (loom setup does it), then delete .pnp.cjs and run yarn install.',
       );
     }
     if (path.dirname(dir) === dir) return;
