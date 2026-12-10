@@ -218,8 +218,38 @@ function babelConfig(text) {
 const TYPES_CONFIG = './node_modules/.loom/tsconfig.json';
 
 /** Makes the app's tsconfig extend the one `loom materialize` writes: Loom's props and style types. */
-function tsconfig(text) {
+const PROPS_TYPES = 'react-native-loom/props';
+
+/** The `types` the app's tsconfig resolves to now (from its `extends` chain), or null when none is set. */
+function inheritedTypes(root, file) {
+  try {
+    const ts = require(require.resolve('typescript', {paths: [root]}));
+    const read = ts.readConfigFile(path.join(root, file), ts.sys.readFile);
+    const types = ts.parseJsonConfigFileContent(read.config, ts.sys, root).options.types;
+    return Array.isArray(types) ? types : null;
+  } catch {
+    return null;
+  }
+}
+
+/** TypeScript replaces `types` across `extends`, so Loom's entry would drop the base's (`jest`, ...): list both. */
+function withTypes(text, types) {
+  const list = JSON.stringify([...types, PROPS_TYPES]).replace(/","/g, '", "');
+  const own = /("compilerOptions"\s*:\s*\{)/.exec(text);
+  if (!own) return text.replace(/\{/, `{\n  "compilerOptions": {\n    "types": ${list}\n  },`);
+  if (/"types"\s*:/.test(text)) return text;
+  return text.replace(own[1], `${own[1]}\n    "types": ${list},`);
+}
+
+function tsconfig(text, root, file) {
   if (text.includes('.loom/tsconfig.json')) return already();
+  const types = inheritedTypes(root, file);
+  const result = tsconfigExtends(text);
+  if (result.status !== 'done' || types === null || types.includes(PROPS_TYPES)) return result;
+  return {...result, contents: withTypes(result.contents, types)};
+}
+
+function tsconfigExtends(text) {
   const manual = `In tsconfig.json, extend Loom's types:\n  "extends": ["<your current base>", "${TYPES_CONFIG}"]`;
   const array = /("extends"\s*:\s*\[)([^\]]*)\]/.exec(text);
   if (array) {
@@ -426,7 +456,7 @@ function plan(root, options) {
   else missing('Metro', 'metro.config.js', '#install', `module.exports = withLoom(<your config>, __dirname);`);
   steps.push({name: 'React Native CLI', file: rnc, docs: '#install', create: true, run: rnConfig});
   const tsconfigFile = firstExisting(root, ['tsconfig.json']);
-  if (tsconfigFile) steps.push({name: 'TypeScript', file: tsconfigFile, docs: '/reference/build-tools#prop-types', run: tsconfig});
+  if (tsconfigFile) steps.push({name: 'TypeScript', file: tsconfigFile, docs: '/reference/build-tools#prop-types', run: t => tsconfig(t, root, tsconfigFile)});
   if (babel) steps.push({name: 'Babel plugin', file: babel, docs: '/guide/state/compiler', run: babelConfig});
   else missing('Babel plugin', 'babel.config.js', '/guide/state/compiler', `plugins: ['${MARK}/babel']`);
   return steps;
