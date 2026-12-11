@@ -438,6 +438,38 @@ function sameAsMirror(fresh, mirror) {
   return drop === null && mirror.propsHash === hash;
 }
 
+/** Same node, and the children React gave it start the way the replayed ones do (two views with the same props are told apart by what is inside). */
+function plausible(fresh, mirror) {
+  if (!sameAsMirror(fresh, mirror)) {
+    return false;
+  }
+  const pending = fresh.children;
+  if (fresh.type === undefined || pending == null || pending.length === 0) {
+    return true;
+  }
+  const first = firstUnadopted(mirror.firstHydratable);
+  return first === null || (adoptable(pending[0]) && plausible(pending[0], first));
+}
+
+// Adopted nodes that still wait for children: their replayed children go when React fills them, or after the hold limit.
+const waitingParents = new Set();
+let waitingSince = 0;
+
+/** End of a commit: the replayed children a filled node did not take go, and so do those no children came for in time. */
+function dropWaitingMirrors() {
+  const expired = Date.now() - waitingSince > HOLD_LIMIT_MS;
+  for (const parent of waitingParents) {
+    if (parent.filled === true || expired) {
+      waitingParents.delete(parent);
+      dropStaleMirror(parent);
+      parent.hydrated = undefined;
+    }
+  }
+  if (waitingParents.size === 0) {
+    waitingSince = 0;
+  }
+}
+
 function adoptLate(fresh, mirror) {
   fresh.nativeTag = mirror.nativeTag;
   fresh.placed = true;
@@ -460,7 +492,7 @@ function adoptLate(fresh, mirror) {
     for (let i = 0; i < pending.length; i++) {
       const child = pending[i];
       const candidate = fresh.adoptClosed === true ? null : firstUnadopted(fresh.firstHydratable);
-      if (candidate !== null && adoptable(child) && sameAsMirror(child, candidate)) {
+      if (candidate !== null && adoptable(child) && plausible(child, candidate)) {
         adoptLate(child, candidate);
       } else {
         fresh.adoptClosed = true;
@@ -471,6 +503,15 @@ function adoptLate(fresh, mirror) {
   if (firstUnadopted(fresh.firstHydratable) === null) {
     fresh.firstHydratable = null;
     fresh.hydrated = undefined;
+  } else if (pending !== null && pending.length > 0) {
+    // React gave this node its children: the replayed ones it did not take are not part of this screen.
+    dropStaleMirror(fresh);
+    fresh.hydrated = undefined;
+  } else {
+    if (waitingSince === 0) {
+      waitingSince = Date.now();
+    }
+    waitingParents.add(fresh);
   }
 }
 
@@ -479,9 +520,10 @@ function tryAdopt(parent, child) {
     return false;
   }
   const candidate = firstUnadopted(parent.firstHydratable);
-  if (candidate === null || !sameAsMirror(child, candidate)) {
+  if (candidate === null || !plausible(child, candidate)) {
     return false;
   }
+  parent.filled = true;
   if (tracing()) {
     snapshotTrace('late adopt parent=' + parent.nativeTag + ' tag=' + candidate.nativeTag + ' type=' + String(child.hostType));
   }
@@ -490,6 +532,9 @@ function tryAdopt(parent, child) {
 }
 
 function appendChild(parent, child) {
+  if (parent.hydrated === true && parent.firstHydratable != null && tryAdopt(parent, child)) {
+    return;
+  }
   releaseHeldForContent(child);
   if (parent.isSlot === true) {
     slotAppend(parent, child, place);
@@ -500,9 +545,6 @@ function appendChild(parent, child) {
     return;
   }
   if (parent.hydrated === true) {
-    if (parent.firstHydratable != null && tryAdopt(parent, child)) {
-      return;
-    }
     parent.adoptClosed = true;
     dropOrHoldStaleMirror(parent, child);
   }
@@ -1422,6 +1464,9 @@ function prepareForCommit(container) {
 }
 
 function resetAfterCommit(container) {
+  if (waitingParents.size !== 0) {
+    dropWaitingMirrors();
+  }
   if (heldSince !== 0 && Date.now() - heldSince > HOLD_LIMIT_MS) {
     releaseHeldMirrors();
   }
