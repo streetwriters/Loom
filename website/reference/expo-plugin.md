@@ -30,7 +30,7 @@ Every option is optional. A wrong type fails the prebuild with a message naming 
 
 Loom's renderer, or plain React Native. See [Configuration](/reference/configuration).
 
-With the renderer on, the plugin sets the iOS build to compile React Native from source and turns off Expo's precompiled modules, because both link React Native's own prebuilt core. Static frameworks (`useFrameworks: "static"` in `expo-build-properties`) do not build with a source build of React Native; leave it unset.
+With the renderer on, the plugin sets the iOS build to compile React Native from source and turns off Expo's precompiled modules, because both link React Native's own prebuilt core. Static frameworks (`useFrameworks: "static"` in `expo-build-properties`) build too.
 
 <p class="api-meta"><code>boolean</code> · default <code>true</code></p>
 
