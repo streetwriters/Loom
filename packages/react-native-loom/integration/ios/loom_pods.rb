@@ -252,7 +252,10 @@ module Loom
     return unless path && path.end_with?(File.join('node_modules', '.loom', 'react-native'))
     Dir.glob(File.join(sandbox_root.to_s, 'Target Support Files', '*', '*.xcconfig')).each do |file|
       text = File.read(file)
-      fixed = text.gsub(%r{node_modules/react-native/}, 'node_modules/.loom/react-native/')
+      # Absolute: a pod's relative path to node_modules/react-native climbs to wherever the package is hoisted (a
+      # monorepo's root), while the materialized tree sits in the app's own node_modules.
+      fixed = text.gsub(%r{(?:\$[({]\w+[)}]/)?(?:\.\./)+node_modules/react-native/}) { "#{path}/" }
+      fixed = fixed.gsub(%r{(?<![\w/.])node_modules/react-native/}, 'node_modules/.loom/react-native/')
       File.write(file, fixed) unless fixed == text
     end
   end
