@@ -72,6 +72,8 @@ RCT_EXTERN void RCTLoomListSetPublishers(RCTLoomListPublishers publishers);
 @property (nonatomic, copy, nullable) RCTDirectEventBlock onScroll;
 @property (nonatomic, copy, nullable) RCTDirectEventBlock onScrollBeginDrag;
 @property (nonatomic, copy, nullable) RCTDirectEventBlock onScrollEndDrag;
+/** Every offset change, unthrottled: the content offset an app sees, for native sources. */
+@property (nonatomic, copy, nullable) void (^onOffset)(double x, double y);
 @property (nonatomic, copy, nullable) RCTDirectEventBlock onMomentumScrollBegin;
 @property (nonatomic, copy, nullable) RCTDirectEventBlock onMomentumScrollEnd;
 

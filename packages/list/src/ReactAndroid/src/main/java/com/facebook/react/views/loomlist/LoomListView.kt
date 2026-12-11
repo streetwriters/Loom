@@ -318,6 +318,12 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     return delta - (target - current)
   }
 
+  override fun onScrollChanged(x: Int, y: Int, oldX: Int, oldY: Int) {
+    super.onScrollChanged(x, y, oldX, oldY)
+    val offsetPx = appOffsetPx().toInt()
+    com.facebook.react.fabric.LoomPlatform.scrolled(this, if (horizontal) offsetPx else 0, if (horizontal) 0 else offsetPx)
+  }
+
   private fun onScrolled() {
     publishScroll((if (dragging) dragVelocity else lastVelocity) / density.toDouble())
     applySticky()
@@ -339,6 +345,9 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     return if (x >= mapX0 || mapX0 <= 0.0) x + mapBias else x * (mapX0 + mapBias) / mapX0
   }
 
+  /** The offset an app sees, as a ScrollView reports it (right-to-left: from the content's left edge). */
+  private fun appOffsetPx(): Float = (reported() * density).toFloat().let { if (rtl) max(0f, contentPx() - width - it) else it }
+
   private fun emitScroll(type: ScrollEventType) {
     val now = System.currentTimeMillis()
     if (type == ScrollEventType.SCROLL && scrollEventThrottle >= max(17, now - lastDispatch)) {
@@ -347,7 +356,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     val reactContext = context as? ReactContext ?: return
     val dispatcher = UIManagerHelper.getEventDispatcher(reactContext) ?: return
     val surfaceId = UIManagerHelper.getSurfaceId(reactContext)
-    val offsetPx = (reported() * density).toFloat().let { if (rtl) max(0f, contentPx() - width - it) else it }
+    val offsetPx = appOffsetPx()
     val v = lastVelocity
     dispatcher.dispatchEvent(
         ScrollEvent.obtain(

@@ -1,5 +1,5 @@
 // Phase 3 feature check screens: each runs its sequence by itself on a timer (for recording).
-import React, {startTransition, useEffect, useRef, useState, ViewTransition} from 'react';
+import React, {startTransition, useEffect, useMemo, useRef, useState, ViewTransition} from 'react';
 import {Appearance, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {FlashList} from '@shopify/flash-list';
 import {LegendList} from '@legendapp/list/react-native';
@@ -689,5 +689,34 @@ export function FeatReaRowScreen() {
       viewabilityConfig={REA_VIEWABILITY}
       onViewableItemsChanged={() => {}}
     />
+  );
+}
+
+// feat-list-scroll-source: a LoomList scrolled by itself; a bar and a badge follow its offset natively, with no JavaScript.
+export function FeatListScrollSourceScreen() {
+  useScreenReady('feat-list-scroll-source', true);
+  const scroll = useScrollSource();
+  const ref = useRef<any>(null);
+  const rows = useMemo(() => Array.from({length: 300}, (_, i) => ({key: String(i), title: `Row ${i}`})), []);
+  useSequence([1000, 2200, 3400, 4600].map((ms, i) => [ms, () => ref.current?.scrollToOffset({offset: (i + 1) * 900, animated: true})] as [number, () => void]));
+  return (
+    <View style={{flex: 1}}>
+      <LoomList
+        ref={ref}
+        data={rows}
+        onScroll={scroll}
+        keyExtractor={(r: any) => r.key}
+        estimatedItemSize={56}
+        renderItem={({item}: any) => <Text style={{height: 56, padding: 16, fontSize: 16}}>{item.title}</Text>}
+      />
+      <View
+        pointerEvents="none"
+        style={{position: 'absolute', top: 0, left: 0, height: 8, width: 360, backgroundColor: '#e11', transform: [{translateX: scroll.y.multiply(-0.05).add(-360)}]}}
+      />
+      <View
+        pointerEvents="none"
+        style={{position: 'absolute', right: 16, top: 80, width: 48, height: 48, borderRadius: 24, backgroundColor: '#16c', opacity: scroll.y.interpolate([0, 1500], [1, 0.1]), transform: [{translateY: scroll.y.multiply(0.1)}]}}
+      />
+    </View>
   );
 }

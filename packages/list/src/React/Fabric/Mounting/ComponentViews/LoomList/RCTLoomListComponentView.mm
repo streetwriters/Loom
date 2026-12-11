@@ -18,6 +18,9 @@
 
 #import "LoomListViewProps.h"
 #import <react/renderer/loom/list/LoomListC.h>
+#if LOOM_RENDERER
+#import <react/renderer/loom/core/LoomSources.h>
+#endif
 
 using namespace facebook::react;
 
@@ -71,6 +74,14 @@ using LoomListViewComponentDescriptor = ConcreteComponentDescriptor<LoomListView
   _host.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
   [self addSubview:_host];
   __weak RCTLoomListComponentView *weakSelf = self;
+#if LOOM_RENDERER
+  _host.onOffset = ^(double x, double y) {
+    RCTLoomListComponentView *strongSelf = weakSelf;
+    if (strongSelf != nil) {
+      loom_sources::scrolled((facebook::react::Tag)strongSelf.tag, x, y);
+    }
+  };
+#endif
   _host.onScroll = ^(NSDictionary *payload) {
     [weakSelf dispatch:@"topScroll" payload:payload];
   };

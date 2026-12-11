@@ -65,7 +65,7 @@ import {WarpKidScreen, WarpListScreen, WarpLiveScreen, WarpOffScreen, WarpScreen
 import {AnimLoomApiScreen, AnimTextScreen} from '../screens/animLoomApi';
 import {InputFormatScreen, InputFormatSignalScreen, InputFormatMultilineScreen, InputFormatSignalMultilineScreen, InputUpperSingleScreen, InputUpperMultilineScreen, InputUpperStateSingleScreen, InputUpperStateMultilineScreen, InputUpperNativeSingleScreen, InputUpperNativeMultilineScreen} from '../screens/inputFormat';
 import {FeatTransitionScreen, FeatWhenScreen, FeatMeasureScreen, FeatActivityScreen, FeatPerfScreen} from '../screens/features';
-import {FeatTextChurnScreen, FeatSpringScreen, FeatScreenSnapshotScreen, FeatVtFlashScreen, FeatVtLegendScreen, FeatViewTransitionScreen, FeatEnvChatScreen, FeatEnvFormScreen, FeatEnvScreen, FeatSourcesHeaderScreen, FeatSourcesKbScreen, FeatSourcesPanScreen, FeatSourcesStickyScreen, FeatSourceHorizontalScreen, FeatPrerenderScreen, FeatPrerenderOpenScreen, FeatStatesScreen, FeatSourcesScreen, FeatStickyListScreen, FeatCountersScreen, FeatFlashReverseScreen, FeatPreloadNavScreen, FeatPreloadNavTargetScreen, FeatValuesFeedScreen, FeatReaRowScreen, FeatInvertedScreen} from '../screens/features3';
+import {FeatTextChurnScreen, FeatSpringScreen, FeatScreenSnapshotScreen, FeatVtFlashScreen, FeatVtLegendScreen, FeatViewTransitionScreen, FeatEnvChatScreen, FeatEnvFormScreen, FeatEnvScreen, FeatSourcesHeaderScreen, FeatSourcesKbScreen, FeatSourcesPanScreen, FeatSourcesStickyScreen, FeatSourceHorizontalScreen, FeatPrerenderScreen, FeatPrerenderOpenScreen, FeatStatesScreen, FeatSourcesScreen, FeatStickyListScreen, FeatCountersScreen, FeatFlashReverseScreen, FeatPreloadNavScreen, FeatPreloadNavTargetScreen, FeatValuesFeedScreen, FeatListScrollSourceScreen, FeatReaRowScreen, FeatInvertedScreen} from '../screens/features3';
 import {TrackCostScreen} from '../screens/trackcost';
 import {LongList} from '../screens/longlist';
 import {LLBenchChat, LLBenchFeed} from '../screens/llbench';
@@ -246,6 +246,7 @@ const PROFILE_SCREENS: [string, () => React.ComponentType<any>][] = [
   ['feat-sticky-list', () => FeatStickyListScreen],
   ['feat-counters', () => FeatCountersScreen],
   ['feat-values-feed', () => FeatValuesFeedScreen],
+  ['feat-list-scroll-source', () => FeatListScrollSourceScreen],
   ['feat-rea-row', () => FeatReaRowScreen],
   ['feat-inverted', () => FeatInvertedScreen],
   ['feat-pre-nav', () => FeatPreloadNavScreen],

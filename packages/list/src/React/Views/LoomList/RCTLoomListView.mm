@@ -874,21 +874,30 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   return scale > 0 ? reported / scale : reported;
 }
 
-- (void)emitScroll:(RCTDirectEventBlock)block
+// The offset an app sees: the native content offset, which includes the content inset (RN ScrollView semantics).
+// NO when there is no viewport yet to measure a right-to-left offset from.
+- (BOOL)appOffset:(double *)out
 {
-  if (block == nil) {
-    return;
-  }
-  // The app sees the native content offset, which includes the content inset (RN ScrollView semantics).
   double offset = [self reportedOffset] - [self mainInset];
-  CGSize viewport = _scrollView.bounds.size;
   if ([self rtl]) {
-    if (viewport.width <= 0) {
-      return; // no viewport yet: the offset from the content's left edge is not known
+    CGFloat width = _scrollView.bounds.size.width;
+    if (width <= 0) {
+      return NO;
     }
     // Right-to-left, as a horizontal ScrollView reports it: from the content's left edge.
-    offset = MAX(0, _contentSize - viewport.width - offset);
+    offset = MAX(0, _contentSize - width - offset);
   }
+  *out = offset;
+  return YES;
+}
+
+- (void)emitScroll:(RCTDirectEventBlock)block
+{
+  double offset;
+  if (block == nil || ![self appOffset:&offset]) {
+    return;
+  }
+  CGSize viewport = _scrollView.bounds.size;
   block(@{
     @"contentOffset" : @{@"x" : @(_horizontal ? offset : 0), @"y" : @(_horizontal ? 0 : offset)},
     @"contentSize" : @{@"width" : @(_horizontal ? _contentSize : viewport.width), @"height" : @(_horizontal ? viewport.height : _contentSize)},
@@ -909,6 +918,10 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   _lastOffset = offset;
   [self publishScroll:_velocity];
   [self applySticky];
+  double appOffset;
+  if (_onOffset != nil && [self appOffset:&appOffset]) {
+    _onOffset(_horizontal ? appOffset : 0, _horizontal ? 0 : appOffset);
+  }
   // `scrollEventThrottle`: the same 16 ms floor the Android host uses; begin/end and momentum events always go out.
   if (_scrollEventThrottle > 0 && _onScroll != nil &&
       now - _lastScrollDispatch < MAX(0.017, _scrollEventThrottle / 1000.0)) {

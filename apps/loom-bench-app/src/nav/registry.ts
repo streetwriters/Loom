@@ -97,6 +97,7 @@ export const SCREEN_TAB: Record<string, TabName> = {
   'feat-sticky-list': 'ProfileTab',
   'feat-counters': 'ProfileTab',
   'feat-values-feed': 'ProfileTab',
+  'feat-list-scroll-source': 'ProfileTab',
   'feat-rea-row': 'ProfileTab',
   'feat-inverted': 'ProfileTab',
   'feat-pre-nav': 'ProfileTab',

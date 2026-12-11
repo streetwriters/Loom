@@ -125,6 +125,7 @@ export const SCREEN_TITLES: Record<string, string> = {
   'feat-sticky-list': 'Sticky rows',
   'feat-counters': 'Memory counters',
   'feat-values-feed': 'Values in rows',
+  'feat-list-scroll-source': 'List scroll source',
   'feat-rea-row': 'Reanimated row',
   'feat-inverted': 'Inverted list',
   'feat-flash-reverse': 'FlashList reversed',
