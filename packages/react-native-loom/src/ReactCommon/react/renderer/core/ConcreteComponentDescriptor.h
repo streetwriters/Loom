@@ -9,6 +9,8 @@
 
 #include <memory>
 #include <optional>
+#include <string_view>
+#include <unordered_set>
 #include <vector>
 
 #include <folly/dynamic.h>
@@ -25,6 +27,22 @@
 #include <react/renderer/graphics/Float.h>
 
 namespace facebook::react {
+
+/**
+ * Loom: whether a component's props are built key by key through `setProp`. A library's props class may declare a
+ * `setProp` that handles only some of its props and reads the rest in its parsing constructor, as stock React Native
+ * runs it with `enableCppPropsIteratorSetter` off; only React Native's own components are known to set every prop.
+ * The others take the parsing constructor.
+ */
+inline bool loomPropsSetKeyByKey(std::string_view name)
+{
+  static const std::unordered_set<std::string_view> components{
+      "View", "Image", "Paragraph", "Text", "RawText", "ScrollView", "ScrollContentView", "Switch", "AndroidSwitch",
+      "ActivityIndicatorView", "AndroidProgressBar", "SafeAreaView", "ModalHostView", "TextInput", "AndroidTextInput",
+      "PullToRefreshView", "InputAccessoryView", "AndroidSwipeRefreshLayout", "AndroidHorizontalScrollContentView",
+      "DebuggingOverlay", "UnimplementedNativeView", "RootView"};
+  return components.count(name) > 0;
+}
 
 /**
  * Loom: while Loom runs a library's shadow-tree commit against its on-demand
@@ -66,13 +84,17 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
     // per-field `convertRawProp` path. When `ConcreteProps` opts into the
     // iterator-setter path and the runtime flag is on, `parse()` is never
     // called, so the O(n²) preparation here is wasted. Skip it.
-    // Loom: props that support the iterator setter always take it (see `cloneProps`).
+    // Loom: React Native's own props that support the iterator setter always take it (see `cloneProps`).
     if constexpr (!HasIteratorSetterCtor<ConcreteProps>) {
+      rawPropsParser_.prepare<ConcreteProps>();
+    } else if (!loomPropsSetKeyByKey(ShadowNodeT::Name())) {
       rawPropsParser_.prepare<ConcreteProps>();
     }
 #ifndef RN_SERIALIZABLE_STATE // the dynamic props accumulation reads RawProps
     if constexpr (HasIteratorSetterCtor<ConcreteProps> && !RawPropsFilterable<ShadowNodeT>) {
-      loomRegisterCloneProps(ShadowNodeT::Handle(), &loomClonePropsOf);
+      if (loomPropsSetKeyByKey(ShadowNodeT::Name())) {
+        loomRegisterCloneProps(ShadowNodeT::Handle(), &loomClonePropsOf);
+      }
     }
 #endif
   }
@@ -155,10 +177,10 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
     //    and the only path when the flag is off): parse + per-field
     //    `convertRawProp` via the 3-arg ctor.
     constexpr bool kSupportsIteratorSetter = HasIteratorSetterCtor<ConcreteProps>;
-    // Loom: always, not behind the flag. Props are built from Loom's typed props off the JS thread
-    // (on iOS on the main thread), so a full parse of every field per create or patch is the cost
-    // to avoid; only the keys present are set.
-    constexpr bool useIteratorSetter = kSupportsIteratorSetter;
+    // Loom: always, not behind the flag, for React Native's own props. Props are built from Loom's typed props off
+    // the JS thread (on iOS on the main thread), so a full parse of every field per create or patch is the cost
+    // to avoid; only the keys present are set. A library's props are parsed by their constructor.
+    static const bool useIteratorSetter = kSupportsIteratorSetter && loomPropsSetKeyByKey(ShadowNodeT::Name());
 
     std::shared_ptr<ConcreteProps> shadowNodeProps;
     if constexpr (kSupportsIteratorSetter) {
