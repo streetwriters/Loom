@@ -178,6 +178,11 @@ function withLoomIos(config, options) {
 function withLoomIosSwitches(config, options) {
   return withPodfileProperties(config, c => {
     Object.assign(c.modResults, switches(options));
+    // Loom replaces React Native's core, so Expo's prebuilt React Native and the modules precompiled against it cannot be used.
+    if (options.renderer) {
+      c.modResults['ios.buildReactNativeFromSource'] = 'true';
+      c.modResults.EXPO_USE_PRECOMPILED_MODULES = 'false';
+    }
     return c;
   });
 }
