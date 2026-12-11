@@ -32,13 +32,12 @@ import java.io.File
 /**
  * Loom: starts React Native's work from the moment the process starts instead of when the first activity is created.
  *
- * Android creates content providers before `Application.onCreate`. SoLoader is initialized here as
- * `loadReactNative` does it (the app's later `SoLoader.init` call keeps its own mapping and returns), and a background
- * thread loads the libraries in the order `DefaultNewArchitectureEntryPoint.load` asks for them, then Hermes, then
+ * Android creates content providers before `Application.onCreate`. A background thread initializes SoLoader as
+ * `loadReactNative` does it (a later `SoLoader.init` call from the app waits for it, or runs it first and this one
+ * returns), then loads the libraries in the order `DefaultNewArchitectureEntryPoint.load` asks for them, then Hermes, then
  * warms the text engine and lays out text saved for the current configuration again (`LoomTextWarm`), then loads the
  * other libraries the previous launch of this app version loaded in its first seconds (worklets, image pipeline...),
- * then builds the prop appliers of the view managers that launch mounted (`LoomPropApplier.prepare`: their setters
- * are found by reflection, otherwise in the first mount on the UI thread), then resolves the local image names it
+ * then resolves the local image names it
  * showed (`ResourceDrawableIdHelper`: a resource lookup by name, otherwise on the UI thread when the image's source
  * is set), and hands the view pool the views its first surface created (`LoomViewPool.prewarmLaunch`).
  * SoLoader loads each library once however many threads ask, so a library still loading when another thread needs it
@@ -52,17 +51,19 @@ import java.io.File
 public class LoomNativePreload : ContentProvider() {
   override fun onCreate(): Boolean {
     val context = context ?: return false
-    try {
-      SoLoader.init(context, OpenSourceMergedSoMapping)
-    } catch (ignored: Throwable) {
-      return false
-    }
     loadsDefaults = true
+    LoomPropApplier.attach(context)
     Thread(
             {
+              try {
+                SoLoader.init(context, OpenSourceMergedSoMapping)
+              } catch (ignored: Throwable) {
+                return@Thread
+              }
               for (library in LIBRARIES) {
                 load(library)
               }
+              LoomPropApplier.load()
               try {
                 warmText()
                 LoomTextWarm.onNativeReady(context)
@@ -140,7 +141,6 @@ public class LoomNativePreload : ContentProvider() {
           return
         }
     val librariesFile = File(context.noBackupFilesDir, "$FILE_PREFIX$version")
-    val managersFile = File(context.noBackupFilesDir, "$MANAGERS_FILE_PREFIX$version")
     val imagesFile = File(context.noBackupFilesDir, "$IMAGES_FILE_PREFIX$version")
     val viewsFile = File(context.noBackupFilesDir, "$VIEWS_FILE_PREFIX$version")
     val savedViews = readLines(viewsFile)
@@ -150,17 +150,11 @@ public class LoomNativePreload : ContentProvider() {
           line.substring(at + 1).toIntOrNull()?.let { line.substring(0, at) to it }
         }.toMap().takeIf { it.isNotEmpty() }
     val savedLibraries = readLines(librariesFile)
-    val savedManagers = readLines(managersFile)
     val savedImages = readLines(imagesFile)
     for (library in savedLibraries) {
       if (library !in LIBRARIES) {
         load(library)
       }
-    }
-    for (name in savedManagers) {
-      try {
-        LoomPropApplier.prepare(Class.forName(name, false, context.classLoader))
-      } catch (ignored: Throwable) {}
     }
     for (name in savedImages) {
       try {
@@ -178,7 +172,6 @@ public class LoomNativePreload : ContentProvider() {
     loadedLibraries()?.let { loaded ->
       save(librariesFile, FILE_PREFIX, savedLibraries, loaded.filter { it !in LIBRARIES })
     }
-    save(managersFile, MANAGERS_FILE_PREFIX, savedManagers, LoomPropApplier.managerClassNames())
     save(imagesFile, IMAGES_FILE_PREFIX, savedImages, ResourceDrawableIdHelper.names())
     save(viewsFile, VIEWS_FILE_PREFIX, savedViews, LoomViewPool.launchRecord())
   }
@@ -229,7 +222,6 @@ public class LoomNativePreload : ContentProvider() {
         arrayOf("react_featureflagsjni", "react_newarchdefaults", "appmodules", "hermesinstancejni")
     private const val TEXT_SAMPLE = "Aa 0123 😂"
     private const val FILE_PREFIX = "loom-launch-libraries-"
-    private const val MANAGERS_FILE_PREFIX = "loom-launch-managers-"
     private const val IMAGES_FILE_PREFIX = "loom-launch-images-"
     private const val VIEWS_FILE_PREFIX = "loom-launch-views-"
     private const val RECORD_AFTER_MS = 4000L

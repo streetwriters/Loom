@@ -6,6 +6,11 @@
 // at runtime) leaves the package out, and the app creates it to learn its names, as React Native does.
 //
 // Output: assets/loom/view-managers.txt, one `package.Class<TAB>Name,Name` line per recorded package.
+//
+// The same scan records what the runtime would find by reflection about each view manager class (LoomPropApplier):
+// assets/loom/prop-appliers.txt, one `Class<TAB>needsMap<TAB>typedCreate<TAB>reactView<TAB>loomOwned<TAB>props` line
+// per class (flags 0/1, props a comma list or `*`). A class the scan cannot fully resolve is left out and the app
+// reflects on it at run time.
 
 import groovy.transform.CompileStatic
 import java.util.zip.ZipFile
@@ -23,6 +28,9 @@ class LoomClassFile {
   int[] refB
   Map<String, byte[]> code = [:]
   Map<String, String> constants = [:]
+  // Every method declared (name + descriptor), with or without code, and the prop names its annotations declare.
+  Set<String> methods = new LinkedHashSet<>()
+  List<String> propNames = []
 
   String className(int index) { return utf8[refA[index]] }
   String string(int index) { return tags[index] == 8 ? utf8[refA[index]] : null }
@@ -80,6 +88,7 @@ class LoomClassFile {
     for (int i = 0; i < methodCount; i++) {
       input.readUnsignedShort()
       String key = c.utf8[input.readUnsignedShort()] + c.utf8[input.readUnsignedShort()]
+      c.methods.add(key)
       int attributes = input.readUnsignedShort()
       for (int a = 0; a < attributes; a++) {
         String attribute = c.utf8[input.readUnsignedShort()]
@@ -90,12 +99,65 @@ class LoomClassFile {
           input.readFully(body)
           c.code[key] = body
           input.skipBytes(length - 8 - body.length)
+        } else if (attribute == 'RuntimeVisibleAnnotations') {
+          byte[] body = new byte[length]
+          input.readFully(body)
+          try {
+            c.readPropAnnotations(new DataInputStream(new ByteArrayInputStream(body)))
+          } catch (Exception e) {
+            c.propNames.add('\u0000' + e) // unreadable: marks the class as not resolvable
+          }
         } else {
           input.skipBytes(length)
         }
       }
     }
     return c
+  }
+
+  static final String REACT_PROP = 'Lcom/facebook/react/uimanager/annotations/ReactProp;'
+  static final String REACT_PROP_GROUP = 'Lcom/facebook/react/uimanager/annotations/ReactPropGroup;'
+
+  /** Adds the names of the `@ReactProp` / `@ReactPropGroup` annotations in a RuntimeVisibleAnnotations body. */
+  void readPropAnnotations(DataInputStream input) {
+    int count = input.readUnsignedShort()
+    for (int i = 0; i < count; i++) readAnnotation(input, true)
+  }
+
+  private void readAnnotation(DataInputStream input, boolean top) {
+    String type = utf8[input.readUnsignedShort()]
+    int pairs = input.readUnsignedShort()
+    for (int p = 0; p < pairs; p++) {
+      String element = utf8[input.readUnsignedShort()]
+      List<String> values = readElement(input)
+      if (top && ((type == REACT_PROP && element == 'name') || (type == REACT_PROP_GROUP && element == 'names'))) {
+        propNames.addAll(values)
+      }
+    }
+  }
+
+  /** The string constants of an annotation element value (nested annotations and other kinds are consumed). */
+  private List<String> readElement(DataInputStream input) {
+    int tag = input.readUnsignedByte()
+    List<String> values = []
+    switch (tag) {
+      case 115: // 's': a string
+        values.add(utf8[input.readUnsignedShort()])
+        break
+      case 101: // 'e': an enum, two indexes
+        input.readUnsignedShort()
+        input.readUnsignedShort()
+        break
+      case 64: // '@': a nested annotation
+        readAnnotation(input, false)
+        break
+      case 91: // '[': an array
+        int n = input.readUnsignedShort()
+        for (int i = 0; i < n; i++) values.addAll(readElement(input))
+        break
+      default: input.readUnsignedShort() // B C D F I J S Z c: one index
+    }
+    return values
   }
 }
 
@@ -307,6 +369,106 @@ class LoomViewManagerScanner {
     }
   }
 
+
+  static final String REACT_VIEW_MANAGER = 'com/facebook/react/views/view/ReactViewManager'
+  static final String STYLES_DIFF_MAP = 'Lcom/facebook/react/uimanager/ReactStylesDiffMap;'
+  // `updateState` of these does not read the props it is handed (LoomPropApplier.UPDATE_STATE_IGNORES_PROPS).
+  static final List<String> UPDATE_STATE_IGNORES_PROPS = [
+      'com/facebook/react/views/text/PreparedLayoutTextViewManager',
+      'com/facebook/react/views/scroll/ReactScrollViewManager',
+      'com/facebook/react/views/scroll/ReactHorizontalScrollViewManager',
+      'com/facebook/react/views/textinput/ReactTextInputManager',
+      'com/facebook/react/views/modal/ReactModalHostManager',
+      'com/facebook/react/views/safeareaview/ReactSafeAreaViewManager']
+
+  /** The parameter descriptors of a method key (`name(Lx;I)V`). */
+  static List<String> parameters(String key) {
+    String list = key.substring(key.indexOf('(' as String) + 1, key.indexOf(')' as String))
+    List<String> out = []
+    int i = 0
+    while (i < list.length()) {
+      int start = i
+      while (list.charAt(i) == ('[' as char)) i++
+      if (list.charAt(i) == ('L' as char)) i = list.indexOf(';' as String, i)
+      i++
+      out.add(list.substring(start, i))
+    }
+    return out
+  }
+
+  /**
+   * One line for a view manager class: what LoomPropApplier would find by reflection, or null when any class of its
+   * hierarchy is not in the scan or the class has a generated property setter (the app reflects on it then).
+   */
+  List<String> skipped = []
+
+  String applierLine(LoomClassFile manager) {
+    boolean overridesUpdateProperties = false
+    boolean readsPropsInUpdateState = false
+    boolean overridesUpdateState = false
+    boolean overridesCreate = false
+    boolean overridesDelegate = false
+    Set<String> props = new TreeSet<>()
+    String current = manager.name
+    while (current != VIEW_MANAGER) {
+      LoomClassFile c = classes[current]
+      if (c == null) { skipped.add(manager.name + ': ' + current + ' is not in the scan'); return null }
+      if (c.propNames.any { it.startsWith('\u0000') }) { skipped.add(manager.name + ': annotations of ' + current + ' unreadable ' + c.propNames.find { it.startsWith('\u0000') }.substring(1)); return null }
+      if (classes.containsKey(current + '$$PropsSetter')) { skipped.add(manager.name + ': generated setter'); return null }
+      for (String key : c.methods) {
+        String name = key.substring(0, key.indexOf('(' as String))
+        List<String> params = parameters(key)
+        if (name == 'updateProperties') {
+          if (params.size() == 2 && params[1] == STYLES_DIFF_MAP && current != REACT_VIEW_MANAGER) overridesUpdateProperties = true
+        } else if (name == 'updateState') {
+          if (params.size() == 3 && params[1] == STYLES_DIFF_MAP) {
+            overridesUpdateState = true
+            if (!UPDATE_STATE_IGNORES_PROPS.contains(current)) readsPropsInUpdateState = true
+          }
+        } else if (name == 'createViewInstance') {
+          if (params.size() == 4) overridesCreate = true
+        } else if (name == 'createView') {
+          if (params.size() == 5) overridesCreate = true
+        } else if (name == 'getDelegate') {
+          if (params.isEmpty()) overridesDelegate = true
+        }
+      }
+      props.addAll(c.propNames)
+      current = c.superName
+      if (current == null) { skipped.add(manager.name + ': no ViewManager above ' + c.name); return null }
+    }
+    boolean needsMap = overridesUpdateProperties || readsPropsInUpdateState
+    boolean typedCreate = !needsMap && !overridesCreate && !overridesUpdateState
+    boolean reactView = extendsClass(manager.name, REACT_VIEW_MANAGER) && !overridesDelegate
+    boolean loomOwned = manager.name == REACT_VIEW_MANAGER
+    return [manager.name.replace('/', '.'), needsMap ? '1' : '0', typedCreate ? '1' : '0', reactView ? '1' : '0',
+        loomOwned ? '1' : '0', overridesDelegate ? '*' : props.join(',')].join('\t')
+  }
+
+  int viewManagerCount() {
+    int n = 0
+    for (LoomClassFile c : classes.values()) {
+      if ((c.access & 0x0600) == 0 && c.name != VIEW_MANAGER && extendsClass(c.name, VIEW_MANAGER)) n++
+    }
+    return n
+  }
+
+  /** The applier lines of the concrete view manager classes in the scan. */
+  List<String> applierLines() {
+    List<String> lines = []
+    for (LoomClassFile c : classes.values()) {
+      if ((c.access & 0x0600) != 0 || c.name == VIEW_MANAGER || !extendsClass(c.name, VIEW_MANAGER)) continue
+      try {
+        String line = applierLine(c)
+        if (line != null) lines.add(line)
+      } catch (Exception e) {
+        skipped.add(c.name + ': ' + e)
+      }
+    }
+    lines.sort()
+    return lines
+  }
+
   /** The index lines: concrete ReactPackage classes that are not on-demand, with their names. */
   List<String> index() {
     List<String> lines = []
@@ -340,6 +502,15 @@ abstract class LoomViewManagerIndexTask extends DefaultTask {
     def out = outputDir.get().dir('loom').asFile
     out.mkdirs()
     new File(out, 'view-managers.txt').text = lines.join('\n') + '\n'
+    List<String> appliers = []
+    try {
+      appliers = scanner.applierLines()
+    } catch (Exception e) {
+      logger.warn("Loom: the prop applier scan failed (${e}); view managers are analyzed at run time")
+    }
+    new File(out, 'prop-appliers.txt').text = appliers.isEmpty() ? '' : appliers.join('\n') + '\n'
+    logger.info("Loom: recorded ${appliers.size()} of ${scanner.viewManagerCount()} view manager classes")
+    scanner.skipped.take(8).each { logger.info("Loom: skipped ${it}") }
     logger.info("Loom: recorded the view manager names of ${lines.size()} packages")
   }
 }

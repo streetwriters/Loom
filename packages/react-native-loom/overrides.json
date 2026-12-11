@@ -2425,6 +2425,13 @@
       "file": "ReactCommon/react/utils/React/Utils.h",
       "area": "renderer-core",
       "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/runtime/CoreReactPackage.kt",
+      "area": "startup",
+      "layer": "android",
+      "baseHash": "4ee818c94ab94b951ac0274f940abeae12cb8da9c65ae40ba758dc76fde110de"
     }
   ]
 }

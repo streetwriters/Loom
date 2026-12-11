@@ -36,64 +36,21 @@ import java.util.concurrent.ConcurrentHashMap
  *    directly only for the exact class Loom ships ([loomOwnedView]).
  * 3. Values are what a ReadableMap holds (Double, Boolean, String, maps, arrays, null).
  */
-internal class LoomPropApplier private constructor(managerClass: Class<*>) {
-  /** Overrides `updateProperties` or reads props in `updateState`: takes the props map. */
-  val needsMap: Boolean
-
-  /** `createView` without a props map, then [apply], does what `createView` with the map does. */
-  val typedCreate: Boolean
-
-  /** A `ReactViewManager` with the generic delegate: typed opacity and transform, and its override. */
-  private val reactView: Boolean
-
-  /** Exactly `ReactViewManager`: its views may be written directly. */
-  private val loomOwnedView: Boolean
-
-  /** The keys the generic delegate has a setter for (null: a custom delegate, which gets every key). */
-  private val setterNames: Set<String>?
+internal class LoomPropApplier
+private constructor(
+    /** Overrides `updateProperties` or reads props in `updateState`: takes the props map. */
+    val needsMap: Boolean,
+    /** `createView` without a props map, then [apply], does what `createView` with the map does. */
+    val typedCreate: Boolean,
+    /** A `ReactViewManager` with the generic delegate: typed opacity and transform, and its override. */
+    private val reactView: Boolean,
+    /** Exactly `ReactViewManager`: its views may be written directly. */
+    private val loomOwnedView: Boolean,
+    /** The keys the generic delegate has a setter for (null: a custom delegate, which gets every key). */
+    private val setterNames: Set<String>?,
+) {
   private val withSetter = LoomKeySet()
   private val withoutSetter = LoomKeySet()
-
-  init {
-    var overridesUpdateProperties = false
-    var readsPropsInUpdateState = false
-    var overridesUpdateState = false
-    var overridesCreate = false
-    var overridesDelegate = false
-    var cls: Class<*>? = managerClass
-    while (cls != null && cls != ViewManager::class.java) {
-      for (method in declaredMethods(cls)) {
-        val params = method.parameterTypes
-        when (method.name) {
-          "updateProperties" ->
-              if (params.size == 2 && params[1] == ReactStylesDiffMap::class.java &&
-                  cls != ReactViewManager::class.java) {
-                overridesUpdateProperties = true
-              }
-          "updateState" ->
-              if (params.size == 3 && params[1] == ReactStylesDiffMap::class.java) {
-                overridesUpdateState = true
-                if (cls.name !in UPDATE_STATE_IGNORES_PROPS) readsPropsInUpdateState = true
-              }
-          "createViewInstance" -> if (params.size == 4) overridesCreate = true
-          "createView" -> if (params.size == 5) overridesCreate = true
-          "getDelegate" -> if (params.isEmpty()) overridesDelegate = true
-        }
-      }
-      cls = cls.superclass
-    }
-    needsMap = overridesUpdateProperties || readsPropsInUpdateState
-    typedCreate = !needsMap && !overridesCreate && !overridesUpdateState
-    reactView = ReactViewManager::class.java.isAssignableFrom(managerClass) && !overridesDelegate
-    loomOwnedView = managerClass == ReactViewManager::class.java
-    setterNames =
-        if (overridesDelegate) null
-        else
-            @Suppress("UNCHECKED_CAST")
-            ViewManagerPropertyUpdater.getNativeProps(
-                    managerClass as Class<out ViewManager<Nothing, *>>, null)
-                .keys
-  }
 
   private fun hasSetter(key: Int): Boolean {
     val names = setterNames ?: return true
@@ -274,25 +231,111 @@ internal class LoomPropApplier private constructor(managerClass: Class<*>) {
   companion object {
     private val appliers = ConcurrentHashMap<Class<*>, LoomPropApplier>()
 
+    /**
+     * What the build recorded about each view manager class, by class name (`assets/loom/prop-appliers.txt`, written
+     * by loom-view-managers.gradle from the app's classes). A class not in it, or any failure reading it, is analyzed
+     * by reflection when its first view is created.
+     */
+    @Volatile private var recorded: Map<String, String>? = null
+    @Volatile private var assets: android.content.res.AssetManager? = null
+
+    /** Gives the applier a place to read the build's record from; reading is deferred to the first use. */
+    fun attach(context: android.content.Context) {
+      if (assets == null) assets = context.applicationContext?.assets ?: context.assets
+    }
+
+    /** Reads the build's record now (any thread, once). */
+    fun load() {
+      if (recorded != null) return
+      synchronized(this) {
+        if (recorded != null) return
+        recorded =
+            try {
+              val manager = assets
+              if (manager == null) emptyMap()
+              else
+                  manager.open(RECORD_ASSET).bufferedReader().useLines { lines ->
+                    val map = HashMap<String, String>()
+                    for (line in lines) {
+                      val name = line.substringBefore('\t')
+                      if (name.isNotEmpty()) map[name] = line
+                    }
+                    map
+                  }
+            } catch (ignored: Throwable) {
+              emptyMap()
+            }
+      }
+    }
+
     /** The applier of [manager]'s class (UI thread). */
     fun of(manager: ViewManager<*, *>): LoomPropApplier {
       val managerClass = manager.javaClass
-      return appliers[managerClass]
-          ?: LoomPropApplier(managerClass).let { appliers.putIfAbsent(managerClass, it) ?: it }
+      return appliers[managerClass] ?: build(managerClass).let { appliers.putIfAbsent(managerClass, it) ?: it }
     }
 
-    /**
-     * Any thread: builds the applier of a manager class ahead of its first view. Its setters are found by reflection
-     * (tens of milliseconds for a launch's managers on a low-end phone), which otherwise runs in the first mount.
-     */
-    fun prepare(managerClass: Class<*>) {
-      if (!ViewManager::class.java.isAssignableFrom(managerClass) || appliers.containsKey(managerClass)) return
-      val applier = LoomPropApplier(managerClass)
-      appliers.putIfAbsent(managerClass, applier)
+    private fun build(managerClass: Class<*>): LoomPropApplier {
+      load()
+      val line = recorded?.get(managerClass.name)
+      return (if (line != null) fromDescriptor(line) else null) ?: analyze(managerClass)
     }
 
-    /** The manager classes this process built appliers for. */
-    fun managerClassNames(): List<String> = appliers.keys.map { it.name }
+    private fun fromDescriptor(line: String): LoomPropApplier? {
+      val parts = line.split('\t')
+      if (parts.size != 6) return null
+      return LoomPropApplier(
+          needsMap = parts[1] == "1",
+          typedCreate = parts[2] == "1",
+          reactView = parts[3] == "1",
+          loomOwnedView = parts[4] == "1",
+          setterNames = if (parts[5] == "*") null else if (parts[5].isEmpty()) emptySet() else parts[5].split(',').toHashSet(),
+      )
+    }
+
+    /** What [LoomPropApplier] needs to know about [managerClass], found by reflection. */
+    private fun analyze(managerClass: Class<*>): LoomPropApplier {
+      var overridesUpdateProperties = false
+      var readsPropsInUpdateState = false
+      var overridesUpdateState = false
+      var overridesCreate = false
+      var overridesDelegate = false
+      var cls: Class<*>? = managerClass
+      while (cls != null && cls != ViewManager::class.java) {
+        for (method in declaredMethods(cls)) {
+          val params = method.parameterTypes
+          when (method.name) {
+            "updateProperties" ->
+                if (params.size == 2 && params[1] == ReactStylesDiffMap::class.java &&
+                    cls != ReactViewManager::class.java) {
+                  overridesUpdateProperties = true
+                }
+            "updateState" ->
+                if (params.size == 3 && params[1] == ReactStylesDiffMap::class.java) {
+                  overridesUpdateState = true
+                  if (cls.name !in UPDATE_STATE_IGNORES_PROPS) readsPropsInUpdateState = true
+                }
+            "createViewInstance" -> if (params.size == 4) overridesCreate = true
+            "createView" -> if (params.size == 5) overridesCreate = true
+            "getDelegate" -> if (params.isEmpty()) overridesDelegate = true
+          }
+        }
+        cls = cls.superclass
+      }
+      val needsMap = overridesUpdateProperties || readsPropsInUpdateState
+      return LoomPropApplier(
+          needsMap = needsMap,
+          typedCreate = !needsMap && !overridesCreate && !overridesUpdateState,
+          reactView = ReactViewManager::class.java.isAssignableFrom(managerClass) && !overridesDelegate,
+          loomOwnedView = managerClass == ReactViewManager::class.java,
+          setterNames =
+              if (overridesDelegate) null
+              else
+                  @Suppress("UNCHECKED_CAST")
+                  ViewManagerPropertyUpdater.getNativeProps(
+                          managerClass as Class<out ViewManager<Nothing, *>>, null)
+                      .keys,
+      )
+    }
 
     /**
      * Core managers whose `updateState` does not read the props it is handed: the stored props need
@@ -307,6 +350,7 @@ internal class LoomPropApplier private constructor(managerClass: Class<*>) {
             "com.facebook.react.views.modal.ReactModalHostManager",
             "com.facebook.react.views.safeareaview.ReactSafeAreaViewManager")
 
+    private const val RECORD_ASSET = "loom/prop-appliers.txt"
     private const val DEFAULT_CAMERA_DISTANCE = -1f / 0.00078125f
     private val CAMERA_DISTANCE_NORMALIZATION: Float = Math.sqrt(5.0).toFloat()
 

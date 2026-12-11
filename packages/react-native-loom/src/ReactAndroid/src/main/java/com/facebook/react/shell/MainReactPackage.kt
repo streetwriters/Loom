@@ -225,80 +225,61 @@ constructor(private val config: MainPackageConfig? = null) :
   }
 
   override fun getReactModuleInfoProvider(): ReactModuleInfoProvider {
-    if (!ClassFinder.canLoadClassesFromAnnotationProcessors()) {
-      return fallbackForMissingClass()
-    }
-    try {
-      val reactModuleInfoProviderClass =
-          ClassFinder.findClass(
-              "com.facebook.react.shell.MainReactPackage$\$ReactModuleInfoProvider",
-          )
-      @Suppress("DEPRECATION")
-      return reactModuleInfoProviderClass?.newInstance() as? ReactModuleInfoProvider
-          ?: fallbackForMissingClass()
-    } catch (e: ClassNotFoundException) {
-      return fallbackForMissingClass()
-    } catch (e: InstantiationException) {
-      throw RuntimeException(
-          "No ReactModuleInfoProvider for MainReactPackage$\$ReactModuleInfoProvider",
-          e,
-      )
-    } catch (e: IllegalAccessException) {
-      throw RuntimeException(
-          "No ReactModuleInfoProvider for MainReactPackage$\$ReactModuleInfoProvider",
-          e,
+    // A table, not `@ReactModule` reads: reflection over every module costs milliseconds on a low-end phone's first
+    // launch, on the thread that starts the JavaScript runtime. Names are the specs' `NAME` constants.
+    val modules = ArrayList<ReactModuleInfo>(MODULES.size)
+    for (entry in MODULES) {
+      if (entry.animated && ReactNativeFeatureFlags.cxxNativeAnimatedEnabled()) continue
+      modules.add(
+          ReactModuleInfo(entry.name, entry.className, false, entry.eager, false, true),
       )
     }
+    val moduleMap = HashMap<String, ReactModuleInfo>(modules.size * 2)
+    for (info in modules) moduleMap[info.name] = info
+    return ReactModuleInfoProvider { moduleMap }
   }
 
-  private fun fallbackForMissingClass(): ReactModuleInfoProvider {
-    // In the OSS case, the annotation processor does not run.
-    // We fall back to creating this by hand
-    val moduleList: Array<Class<*>> = arrayOf(
-        AccessibilityInfoModule::class.java,
-        AppearanceModule::class.java,
-        AppStateModule::class.java,
-        BlobModule::class.java,
-        DevLoadingModule::class.java,
-        FileReaderModule::class.java,
-        ClipboardModule::class.java,
-        DialogModule::class.java,
-        FrescoModule::class.java,
-        I18nManagerModule::class.java,
-        ImageLoaderModule::class.java,
-        ImageStoreManager::class.java,
-        IntentModule::class.java,
-        if (ReactNativeFeatureFlags.cxxNativeAnimatedEnabled()) null
-        else NativeAnimatedModule::class.java,
-        NetworkingModule::class.java,
-        PermissionsModule::class.java,
-        ReactDevToolsSettingsManagerModule::class.java,
-        ReactDevToolsRuntimeSettingsModule::class.java,
-        ShareModule::class.java,
-        StatusBarModule::class.java,
-        SoundManagerModule::class.java,
-        ToastModule::class.java,
-        VibrationModule::class.java,
-        WebSocketModule::class.java,
-    )
-        .filterNotNull()
-        .toTypedArray()
+  private class Module(
+      val name: String,
+      val className: String,
+      val eager: Boolean = false,
+      val animated: Boolean = false,
+  )
 
-    val moduleMap =
-        moduleList
-            .filter { it.isAnnotationPresent(ReactModule::class.java) }
-            .associate { moduleClass ->
-              val reactModule = checkNotNull(moduleClass.getAnnotation(ReactModule::class.java))
-              reactModule.name to
-                  ReactModuleInfo(
-                      reactModule.name,
-                      moduleClass.name,
-                      reactModule.canOverrideExistingModule,
-                      reactModule.needsEagerInit,
-                      reactModule.isCxxModule,
-                      classIsTurboModule(moduleClass),
-                  )
-            }
-    return ReactModuleInfoProvider { moduleMap }
+  private companion object {
+    private const val MODULES_PACKAGE = "com.facebook.react.modules."
+    private val MODULES =
+        arrayOf(
+            Module("AccessibilityInfo", MODULES_PACKAGE + "accessibilityinfo.AccessibilityInfoModule"),
+            Module("Appearance", MODULES_PACKAGE + "appearance.AppearanceModule"),
+            Module("AppState", MODULES_PACKAGE + "appstate.AppStateModule"),
+            Module("BlobModule", MODULES_PACKAGE + "blob.BlobModule"),
+            Module("DevLoadingView", MODULES_PACKAGE + "devloading.DevLoadingModule"),
+            Module("FileReaderModule", MODULES_PACKAGE + "blob.FileReaderModule"),
+            Module("Clipboard", MODULES_PACKAGE + "clipboard.ClipboardModule"),
+            Module("DialogManagerAndroid", MODULES_PACKAGE + "dialog.DialogModule"),
+            Module("FrescoModule", MODULES_PACKAGE + "fresco.FrescoModule", eager = true),
+            Module("I18nManager", MODULES_PACKAGE + "i18nmanager.I18nManagerModule"),
+            Module("ImageLoader", MODULES_PACKAGE + "image.ImageLoaderModule"),
+            Module("ImageStoreManager", MODULES_PACKAGE + "camera.ImageStoreManager"),
+            Module("IntentAndroid", MODULES_PACKAGE + "intent.IntentModule"),
+            Module("NativeAnimatedModule", "com.facebook.react.animated.NativeAnimatedModule", animated = true),
+            Module("Networking", MODULES_PACKAGE + "network.NetworkingModule"),
+            Module("PermissionsAndroid", MODULES_PACKAGE + "permissions.PermissionsModule"),
+            Module(
+                "ReactDevToolsSettingsManager",
+                MODULES_PACKAGE + "reactdevtoolssettings.ReactDevToolsSettingsManagerModule",
+            ),
+            Module(
+                "ReactDevToolsRuntimeSettingsModule",
+                MODULES_PACKAGE + "devtoolsruntimesettings.ReactDevToolsRuntimeSettingsModule",
+            ),
+            Module("ShareModule", MODULES_PACKAGE + "share.ShareModule"),
+            Module("StatusBarManager", MODULES_PACKAGE + "statusbar.StatusBarModule"),
+            Module("SoundManager", MODULES_PACKAGE + "sound.SoundManagerModule"),
+            Module("ToastAndroid", MODULES_PACKAGE + "toast.ToastModule"),
+            Module("Vibration", MODULES_PACKAGE + "vibration.VibrationModule"),
+            Module("WebSocketModule", MODULES_PACKAGE + "websocket.WebSocketModule"),
+        )
   }
 }
