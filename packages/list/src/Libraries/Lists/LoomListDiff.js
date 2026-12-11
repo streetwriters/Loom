@@ -85,7 +85,7 @@ function diffData<T>(
     maybeChanged.push(keyPrefix);
     keyPrefix++;
   }
-  let keySuffix = suffix;
+  let keySuffix = Math.min(suffix, limit - keyPrefix);
   while (keySuffix < limit - keyPrefix) {
     const newIndex = newLength - 1 - keySuffix;
     if (keyOf(next[newIndex], newIndex) !== previousKeys[oldLength - 1 - keySuffix]) {

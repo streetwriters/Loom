@@ -22,6 +22,12 @@ describe('diffData', () => {
     expect(diffData(old, ['a', 'b'], next, keyOf)).toEqual({start: 2, deleteCount: 0, keys: ['c'], maybeChanged: []});
   });
 
+  it('keeps the suffix and prefix apart when every key is unchanged and only the last item keeps its identity', () => {
+    const old = make('a', 'b', 'c');
+    const next = [{id: 'a'}, {id: 'b'}, old[2]];
+    expect(diffData(old, ['a', 'b', 'c'], next, keyOf)).toEqual({start: 3, deleteCount: 0, keys: [], maybeChanged: [0, 1, 2]});
+  });
+
   it('finds a prepend by identity', () => {
     const old = make('a', 'b');
     const next = [{id: 'z'}, ...old];
