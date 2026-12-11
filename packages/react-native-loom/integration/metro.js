@@ -27,6 +27,44 @@ function warnIfPluginMissing(projectRoot) {
 }
 
 /**
+ * Worklets' Bundle Mode writes `react-native-worklets/.worklets/<hash>.js` while Babel transforms a file, and Metro then
+ * asks for the new file's SHA-1. A one-shot bundle (a release build) has no file watcher, so Metro never learns of it and
+ * fails the first build after the folder was cleaned. The SHA-1 of a generated file is read from disk instead.
+ */
+function allowGeneratedWorkletFiles(projectRoot) {
+  const fs = require('fs');
+  let DependencyGraph;
+  try {
+    DependencyGraph = require(require.resolve('metro/src/node-haste/DependencyGraph', {paths: [path.resolve(projectRoot)]})).default;
+  } catch {
+    return;
+  }
+  const proto = DependencyGraph != null ? DependencyGraph.prototype : null;
+  if (proto == null || typeof proto.getOrComputeSha1 !== 'function' || proto.loomGeneratedWorkletFiles) {
+    return;
+  }
+  const original = proto.getOrComputeSha1;
+  const marker = `${path.sep}react-native-worklets${path.sep}.worklets${path.sep}`;
+  proto.getOrComputeSha1 = async function (mixedPath) {
+    try {
+      return await original.call(this, mixedPath);
+    } catch (error) {
+      if (typeof mixedPath !== 'string' || !mixedPath.includes(marker)) {
+        throw error;
+      }
+      let content;
+      try {
+        content = fs.readFileSync(mixedPath);
+      } catch {
+        throw error;
+      }
+      return {sha1: require('crypto').createHash('sha1').update(content).digest('hex'), content};
+    }
+  };
+  proto.loomGeneratedWorkletFiles = true;
+}
+
+/**
  * Point every `react-native` / `react-native/...` import at the materialized
  * tree so JS overrides (e.g. LayoutAnimation.js) are what gets bundled.
  *
@@ -125,6 +163,7 @@ function withLoom(config, projectRoot, options = {}) {
     throw new Error(`withLoom: "jsRenderer" must be "loom" or "fabric", got ${JSON.stringify(jsRenderer)}`);
   }
   warnIfPluginMissing(projectRoot);
+  allowGeneratedWorkletFiles(projectRoot);
   const {materialize, materializedDir} = require('../lib/materialize');
   if (process.env.LOOM_SKIP_MATERIALIZE !== '1') {
     materialize({projectRoot, log: () => {}});
