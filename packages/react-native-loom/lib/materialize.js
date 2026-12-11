@@ -7,6 +7,7 @@ const {loadManifest, overridePath, sha256File, PKG_ROOT} = require('./manifest')
 const {findInstalledReactNative} = require('./upstream');
 const {validateDetailed} = require('./validate');
 const featurePackages = require('./featurePackages');
+const {findAppPatches, applyAppPatches} = require('./appPatches');
 
 const STAMP = '.loom-stamp.json';
 /** Files materialize wrote last time (relative paths), so a refresh removes only its own files. */
@@ -48,7 +49,7 @@ function materializedDir(projectRoot) {
  * are deliberately not part of it: they only change the small gradle.properties block written on
  * every run, so flipping an Android switch never rewrites the tree under a running iOS build.
  */
-function computeStamp(manifest, upstream, features) {
+function computeStamp(manifest, upstream, features, appPatches) {
   const h = crypto.createHash('sha256');
   h.update(upstream.version);
   h.update(upstream.dir);
@@ -58,6 +59,10 @@ function computeStamp(manifest, upstream, features) {
       h.update(o.file);
       h.update(sha256File(overridePath(o)));
     }
+  }
+  for (const file of appPatches) {
+    h.update(file);
+    h.update(sha256File(file));
   }
   for (const feature of features) {
     h.update(feature.packageName);
@@ -255,7 +260,8 @@ function materialize({projectRoot, force = false, out, log = console.log}) {
   const switches = readGradleSwitches(projectRoot);
   const pkgVersion = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8')).version;
   const features = featurePackages.discover(projectRoot, pkgVersion);
-  const stamp = computeStamp(manifest, upstream, features);
+  const appPatches = findAppPatches(projectRoot);
+  const stamp = computeStamp(manifest, upstream, features, appPatches);
   return withLock(path.dirname(dest), log, () => {
     const stampFile = path.join(dest, STAMP);
     let previousHash = null;
@@ -265,6 +271,10 @@ function materialize({projectRoot, force = false, out, log = console.log}) {
     const upToDate = !force && previousHash === stamp.hash;
     if (!upToDate) {
       syncTree({manifest, upstream, dest, features});
+      const replaced = new Set(
+        manifest.overrides.filter(o => o.type === 'patch' || o.type === 'platform').map(o => path.normalize(o.file)),
+      );
+      applyAppPatches({patchFiles: appPatches, replaced, dest, log});
     }
     if (previousHash !== null && previousHash !== stamp.hash) {
       // React Native's `preparePrefab` copies the headers for native libraries and tracks their paths, not their
