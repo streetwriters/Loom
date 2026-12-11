@@ -426,9 +426,10 @@ add_library(reactnative
 target_merge_so(reactnative)
 # Size, no behaviour: dynamic relocations in Android's packed format (read by the dynamic linker since
 # API 23, our minSdk is 24) and identical-code folding that keeps address-taken functions distinct
-# (--icf=safe), neither of which changes what the library exports.
+# (--icf=safe), neither of which changes what the library exports. -Bsymbolic-functions binds a call to a function
+# the library defines itself at link time, so the dynamic linker does not look it up when the library loads.
 if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
-  target_link_options(reactnative PRIVATE -Wl,--pack-dyn-relocs=android -Wl,--icf=safe)
+  target_link_options(reactnative PRIVATE -Wl,--pack-dyn-relocs=android -Wl,--icf=safe -Wl,-Bsymbolic-functions)
 endif()
 if(LOOM_STUBS AND LOOM_STUBS_MODE STREQUAL "pass1")
   target_link_options(reactnative PRIVATE -Wl,--unresolved-symbols=ignore-all)
