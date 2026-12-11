@@ -34,6 +34,10 @@ With the renderer on, the plugin sets the iOS build to compile React Native from
 
 <p class="api-meta"><code>boolean</code> · default <code>true</code></p>
 
+### Source builds of React Native
+
+`expo-build-properties` with `android.buildReactNativeFromSource` adds a second include of `react-native` to `android/settings.gradle`. The plugin removes it after the prebuild, because Loom includes the materialized tree instead, so an app that already builds from source needs no change.
+
 ### `js`
 
 Where JavaScript runs. See [Choosing a mode](/guide/start/modes).
