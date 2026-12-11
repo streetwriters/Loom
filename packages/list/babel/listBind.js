@@ -2172,6 +2172,16 @@ module.exports = function listBindFeature(api) {
       return t.objectExpression([t.objectProperty(t.identifier('$c'), t.arrayExpression(names.map(name => t.identifier(name))))]);
     }
 
+    // Whether `path` is still the node its parent holds: replacing an outer call leaves the paths of what was inside it stale.
+    function attachedTo(path) {
+      const parent = path.parentPath;
+      if (path.removed || parent === null) {
+        return false;
+      }
+      const holder = path.listKey != null ? parent.node[path.listKey] : parent.node;
+      return holder === path.container && holder[path.key] === path.node;
+    }
+
     function transformGetter(getterPath, plan, hookKinds, hParam) {
       // Hooks, in the same order as the render's.
       const hooks = [];
@@ -2183,6 +2193,9 @@ module.exports = function listBindFeature(api) {
         },
       });
       hooks.forEach((call, i) => {
+        if (!attachedTo(call)) {
+          return; // inside the arguments of a hook call replaced before it
+        }
         const kind = hookKinds[i] !== undefined ? hookKinds[i].kind : 'keep';
         const first = call.node.arguments[0];
         if (kind === 'none') {
