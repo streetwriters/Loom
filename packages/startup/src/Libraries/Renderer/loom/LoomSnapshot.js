@@ -685,6 +685,7 @@ module.exports = {
   isCapturing,
   isSnapshotEnabled,
   digestProps,
+  digestOf,
   validAttributesOf,
   flattenStyle,
   unsafeKeys,

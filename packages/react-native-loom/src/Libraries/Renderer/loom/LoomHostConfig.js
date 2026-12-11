@@ -53,7 +53,7 @@ const {registerHostBind, flushLists, inBoundUpdates, setBoundUpdates} = require(
 // Development only (LoomDevtools.js); production bundles drop the require.
 const Devtools = __DEV__ ? require('./LoomDevtools') : null;
 const PropCheck = __DEV__ ? require('./LoomPropCheck') : null;
-const {digestProps, setHydrating, isHydrating, boundaryClaimed, boundaryResolved, trace: snapshotTrace, tracing} = Snapshot;
+const {digestProps, digestOf, setHydrating, isHydrating, boundaryClaimed, boundaryResolved, trace: snapshotTrace, tracing} = Snapshot;
 
 // Hydration counters and trace state (snapshot trace only; no effect on behaviour). `misses` counts probes
 // that found no matching node; React retries the next sibling once, so a miss is not by itself a mismatch.
@@ -308,7 +308,189 @@ function dropStaleMirror(parent) {
   }
 }
 
+// The replayed children a hydrated parent keeps while React's first commits under it hold nothing to show yet (an app that
+// gates its content on async state): React's new children stay hidden, and the replay is dropped when content arrives.
+const HOLD_LIMIT_MS = 3000;
+const heldParents = new Set();
+const heldChildren = [];
+let heldSince = 0;
+
+const CONTENT_TYPE = /Image|Text|Scroll|Input|Svg|List|Video|Map|WebView/;
+
+/** True when the subtree renders something visible by itself (text, an image, a list, an input), as against wrapper views. */
+function hasContent(node) {
+  if (node.type === undefined) {
+    return true;
+  }
+  if (node.isSlot !== true && node.block === undefined && CONTENT_TYPE.test(node.type.name)) {
+    return true;
+  }
+  const children = node.children;
+  if (children != null) {
+    for (let i = 0; i < children.length; i++) {
+      if (hasContent(children[i])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function describe(node, out) {
+  if (out.length < 14) {
+    out.push(node.type === undefined ? '#text' : node.type.name);
+    const children = node.children;
+    if (children != null) {
+      for (let i = 0; i < children.length; i++) {
+        describe(children[i], out);
+      }
+    }
+  }
+  return out;
+}
+
+function releaseHeldMirrors() {
+  if (heldParents.size === 0) {
+    return;
+  }
+  const parents = [...heldParents];
+  const children = heldChildren.splice(0);
+  heldParents.clear();
+  heldSince = 0;
+  for (let i = 0; i < parents.length; i++) {
+    dropStaleMirror(parents[i]);
+  }
+  for (let i = 0; i < children.length; i++) {
+    unhide(children[i]);
+  }
+}
+
+/** A child is added to a hydrated parent: its un-adopted replayed children go now, or when React's content arrives. */
+function dropOrHoldStaleMirror(parent, child) {
+  if (parent.firstHydratable == null || parent.shellPlaceholders != null) {
+    releaseHeldMirrors();
+    dropStaleMirror(parent);
+    return;
+  }
+  if (hasContent(child) || (heldSince !== 0 && Date.now() - heldSince > HOLD_LIMIT_MS)) {
+    if (tracing()) {
+      snapshotTrace('stale mirror release child=' + describe(child, []).join(','));
+    }
+    releaseHeldMirrors();
+    dropStaleMirror(parent);
+    return;
+  }
+  if (heldSince === 0) {
+    heldSince = Date.now();
+  }
+  if (!heldParents.has(parent)) {
+    heldParents.add(parent);
+    if (tracing()) {
+      snapshotTrace('stale mirror held parent=' + parent.nativeTag + ' child=' + describe(child, []).join(','));
+    }
+  }
+  hide(child);
+  heldChildren.push(child);
+}
+
+/** Content appended anywhere under the root ends the hold: the replay goes in the commit that shows the real content. */
+function releaseHeldForContent(child) {
+  if (heldParents.size !== 0 && hasContent(child)) {
+    if (tracing()) {
+      snapshotTrace('stale mirror release child=' + describe(child, []).join(','));
+    }
+    releaseHeldMirrors();
+  }
+}
+
+// A view React attaches under a replayed parent after hydration (content an app renders once its state is ready) takes
+// over the replayed native view when both are the same, so the pixels already on screen stay and nothing is created.
+function adoptable(node) {
+  if (node.type === undefined) {
+    return node.signalText !== true;
+  }
+  const props = node.currentProps;
+  return (
+    node.block === undefined &&
+    node.isSlot !== true &&
+    node.loomTextOwned !== true &&
+    node.hidden !== true &&
+    (props == null || (props.loomCell == null && props.loomBind == null && props.loomProps == null && props.loomListController === undefined))
+  );
+}
+
+function firstUnadopted(node) {
+  while (node != null && node.hydrated !== false) {
+    node = node.nextHydratable;
+  }
+  return node;
+}
+
+/** The replayed node stands for this one: same host type and, for a view, the same props (a text, the same string). */
+function sameAsMirror(fresh, mirror) {
+  if (fresh.type === undefined) {
+    return mirror.isText === true && mirror.text === fresh.text;
+  }
+  if (mirror.isText === true || mirror.shellPlaceholders != null || mirror.hostType !== fresh.hostType) {
+    return false;
+  }
+  const {hash, drop} = digestOf(fresh);
+  return drop === null && mirror.propsHash === hash;
+}
+
+function adoptLate(fresh, mirror) {
+  fresh.nativeTag = mirror.nativeTag;
+  fresh.placed = true;
+  mirror.hydrated = true;
+  if (fresh.type === undefined) {
+    Snapshot.record(fresh);
+    return;
+  }
+  writeOp(OP_ADOPT, fresh.nativeTag, sideIndex(fresh.internalInstanceHandle));
+  if (typeof fresh.currentProps.nativeID === 'string') {
+    writeUpdate(fresh, EMPTY_PROPS, {nativeID: fresh.currentProps.nativeID});
+  }
+  fresh.propCount = countProps(fresh.currentProps);
+  Snapshot.record(fresh);
+  const pending = fresh.children;
+  fresh.children = null;
+  fresh.firstHydratable = mirror.firstHydratable;
+  fresh.hydrated = true;
+  if (pending !== null) {
+    for (let i = 0; i < pending.length; i++) {
+      const child = pending[i];
+      const candidate = fresh.adoptClosed === true ? null : firstUnadopted(fresh.firstHydratable);
+      if (candidate !== null && adoptable(child) && sameAsMirror(child, candidate)) {
+        adoptLate(child, candidate);
+      } else {
+        fresh.adoptClosed = true;
+        place(child, fresh.nativeTag);
+      }
+    }
+  }
+  if (firstUnadopted(fresh.firstHydratable) === null) {
+    fresh.firstHydratable = null;
+    fresh.hydrated = undefined;
+  }
+}
+
+function tryAdopt(parent, child) {
+  if (parent.adoptClosed === true || child.placed || parent.shellPlaceholders != null || !adoptable(child)) {
+    return false;
+  }
+  const candidate = firstUnadopted(parent.firstHydratable);
+  if (candidate === null || !sameAsMirror(child, candidate)) {
+    return false;
+  }
+  if (tracing()) {
+    snapshotTrace('late adopt parent=' + parent.nativeTag + ' tag=' + candidate.nativeTag + ' type=' + String(child.hostType));
+  }
+  adoptLate(child, candidate);
+  return true;
+}
+
 function appendChild(parent, child) {
+  releaseHeldForContent(child);
   if (parent.isSlot === true) {
     slotAppend(parent, child, place);
     return;
@@ -318,7 +500,11 @@ function appendChild(parent, child) {
     return;
   }
   if (parent.hydrated === true) {
-    dropStaleMirror(parent);
+    if (parent.firstHydratable != null && tryAdopt(parent, child)) {
+      return;
+    }
+    parent.adoptClosed = true;
+    dropOrHoldStaleMirror(parent, child);
   }
   if (parent.loomTextOwned === true && child.type === undefined) {
     ownText(parent, child);
@@ -370,6 +556,7 @@ function checkPortalRoot(container) {
 }
 
 function appendChildToContainer(container, child) {
+  releaseHeldForContent(child);
   if (__DEV__) {
     checkPortalRoot(container);
   }
@@ -382,6 +569,7 @@ function appendChildToContainer(container, child) {
 }
 
 function insertBefore(parent, child, before) {
+  releaseHeldForContent(child);
   if (parent.isSlot === true) {
     slotInsert(parent, child, before, place);
     return;
@@ -391,7 +579,7 @@ function insertBefore(parent, child, before) {
     return;
   }
   if (parent.hydrated === true) {
-    dropStaleMirror(parent);
+    dropOrHoldStaleMirror(parent, child);
   }
   if (parent.loomTextOwned === true && child.type === undefined) {
     ownText(parent, child);
@@ -1234,6 +1422,9 @@ function prepareForCommit(container) {
 }
 
 function resetAfterCommit(container) {
+  if (heldSince !== 0 && Date.now() - heldSince > HOLD_LIMIT_MS) {
+    releaseHeldMirrors();
+  }
   flushLists(container);
   if (hasOps()) {
     foldNativeSets(container);

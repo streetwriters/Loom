@@ -299,26 +299,61 @@ describe('LoomSnapshot', () => {
     expect(node.type.name).toBe('RCTVirtualText');
   });
 
-  it('drops unadopted mirror children before the first real child is appended', () => {
+  it('keeps unadopted mirror children while React appends only plain views, and drops them when content arrives', () => {
     const props = {opacity: 1};
     const hash = digestProps(props);
     const container = {containerTag: 1, publicInstance: null};
     const tree = [[2, 'RCTView', '', hash, null, [
-      [4, 'RCTView', '', hash, null, []],
-      [6, 'RCTView', '', hash, null, []],
+      [4, 'RCTView', '', hash + 1, null, []],
+      [6, 'RCTView', '', hash + 1, null, []],
+      [8, 'RCTView', '', hash + 1, null, []],
+    ]]];
+    container.hydratable = createHydratable(tree, container);
+    const parent = container.hydratable.first;
+    hostConfig.hydrateInstance(parent, 'RCTView', props, {}, {});
+    LoomBuffer.writeOp.mockClear();
+    const plain = hostConfig.createInstance('RCTView', props, container, {isInAParentText: false}, null);
+    hostConfig.appendChild(parent, plain);
+    expect(LoomBuffer.writeOp.mock.calls.filter(call => call[0] === 11)).toEqual([]);
+    expect(parent.firstHydratable).not.toBeNull();
+    const text = hostConfig.createInstance('RCTText', props, container, {isInAParentText: false}, null);
+    hostConfig.appendChild(parent, text);
+    const removes = LoomBuffer.writeOp.mock.calls.filter(call => call[0] === 11);
+    expect(removes.map(call => call[2])).toEqual([4, 6, 8]);
+    expect(parent.firstHydratable).toBeNull();
+    const ops = LoomBuffer.writeOp.mock.calls.filter(call => call[1] === plain.nativeTag).map(call => call[0]);
+    expect(ops.length).toBe(2); // hidden while held, shown when content arrived
+    expect(ops[0]).not.toBe(ops[1]);
+    // The append/place follows the removes.
+    expect(LoomBuffer.writeCreate).toHaveBeenCalled();
+  });
+
+  it('adopts the replayed view a view React appends after hydration is the same as', () => {
+    const props = {opacity: 1};
+    const hash = digestProps(props);
+    const container = {containerTag: 1, publicInstance: null};
+    const tree = [[2, 'RCTView', '', hash, null, [
+      [4, 'RCTView', '', hash, null, [[6, 'RCTView', '', hash, null, []]]],
       [8, 'RCTView', '', hash, null, []],
     ]]];
     container.hydratable = createHydratable(tree, container);
     const parent = container.hydratable.first;
     hostConfig.hydrateInstance(parent, 'RCTView', props, {}, {});
     LoomBuffer.writeOp.mockClear();
-    const child = hostConfig.createInstance('RCTView', props, container, {isInAParentText: false}, null);
-    hostConfig.appendChild(parent, child);
-    const removes = LoomBuffer.writeOp.mock.calls.filter(call => call[0] === 11);
-    expect(removes.map(call => call[2])).toEqual([4, 6, 8]);
-    expect(parent.firstHydratable).toBeNull();
-    // The append/place follows the removes.
-    expect(LoomBuffer.writeCreate).toHaveBeenCalled();
+    LoomBuffer.writeCreate.mockClear();
+    const outer = hostConfig.createInstance('RCTView', props, container, {isInAParentText: false}, null);
+    const inner = hostConfig.createInstance('RCTView', props, container, {isInAParentText: false}, null);
+    hostConfig.appendInitialChild(outer, inner);
+    hostConfig.appendChild(parent, outer);
+    expect(outer.nativeTag).toBe(4);
+    expect(inner.nativeTag).toBe(6);
+    expect(LoomBuffer.writeCreate).not.toHaveBeenCalled();
+    expect(LoomBuffer.writeOp.mock.calls.filter(call => call[0] === 11)).toEqual([]);
+    const other = hostConfig.createInstance('RCTView', {opacity: 0.5}, container, {isInAParentText: false}, null);
+    hostConfig.appendChild(parent, other);
+    expect(LoomBuffer.writeCreate).toHaveBeenCalledTimes(1);
+    hostConfig.appendChild(parent, hostConfig.createInstance('RCTText', props, container, {isInAParentText: false}, null));
+    expect(LoomBuffer.writeOp.mock.calls.filter(call => call[0] === 11).map(call => call[2])).toEqual([8]);
   });
 
   it('removes unadopted root-level mirror nodes before a container child is appended', () => {
