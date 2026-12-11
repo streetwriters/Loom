@@ -29,10 +29,17 @@ function warnIfPluginMissing(projectRoot) {
 /**
  * Worklets' Bundle Mode writes `react-native-worklets/.worklets/<hash>.js` while Babel transforms a file, and Metro then
  * asks for the new file's SHA-1. A one-shot bundle (a release build) has no file watcher, so Metro never learns of it and
- * fails the first build after the folder was cleaned. The SHA-1 of a generated file is read from disk instead.
+ * fails the first build after the folder was cleaned. The SHA-1 of a generated file is read from disk instead. The
+ * Babel plugin does not create the folder, so it is created here.
  */
 function allowGeneratedWorkletFiles(projectRoot) {
   const fs = require('fs');
+  try {
+    const workletsDir = path.join(path.dirname(require.resolve('react-native-worklets/package.json', {paths: [path.resolve(projectRoot)]})), '.worklets');
+    fs.mkdirSync(workletsDir, {recursive: true});
+  } catch {
+    // Worklets is not installed.
+  }
   let DependencyGraph;
   try {
     DependencyGraph = require(require.resolve('metro/src/node-haste/DependencyGraph', {paths: [path.resolve(projectRoot)]})).default;
