@@ -26,17 +26,27 @@ function warnIfPluginMissing(projectRoot) {
   );
 }
 
+/** Whether the app's Metro config has Worklets' Bundle Mode (its polyfill is in the serializer). */
+function usesWorkletsBundleMode(config) {
+  const names = config.serializer != null && Array.isArray(config.serializer.polyfillModuleNames) ? config.serializer.polyfillModuleNames : [];
+  return names.some(name => typeof name === 'string' && name.includes('prepareBundleMode'));
+}
+
 /**
  * Worklets' Bundle Mode writes `react-native-worklets/.worklets/<hash>.js` while Babel transforms a file, and Metro then
  * asks for the new file's SHA-1. A one-shot bundle (a release build) has no file watcher, so Metro never learns of it and
  * fails the first build after the folder was cleaned. The SHA-1 of a generated file is read from disk instead. The
- * Babel plugin does not create the folder, so it is created here.
+ * Babel plugin does not create the folder, so it is created here. Returns 'empty' or 'files' for the folder, or '' when
+ * Worklets is not installed: a cached transform of a file with worklets does not run the plugin, so it would point at
+ * files an emptied folder no longer has, and `withLoom` gives the transforms a fresh cache key then.
  */
 function allowGeneratedWorkletFiles(projectRoot) {
   const fs = require('fs');
+  let generated = '';
   try {
     const workletsDir = path.join(path.dirname(require.resolve('react-native-worklets/package.json', {paths: [path.resolve(projectRoot)]})), '.worklets');
     fs.mkdirSync(workletsDir, {recursive: true});
+    generated = fs.readdirSync(workletsDir).length > 0 ? 'files' : 'empty';
   } catch {
     // Worklets is not installed.
   }
@@ -45,11 +55,11 @@ function allowGeneratedWorkletFiles(projectRoot) {
     const metroDir = path.dirname(require.resolve('metro/package.json', {paths: [path.resolve(projectRoot)]}));
     DependencyGraph = require(path.join(metroDir, 'src', 'node-haste', 'DependencyGraph.js')).default;
   } catch {
-    return;
+    return generated;
   }
   const proto = DependencyGraph != null ? DependencyGraph.prototype : null;
   if (proto == null || typeof proto.getOrComputeSha1 !== 'function' || proto.loomGeneratedWorkletFiles) {
-    return;
+    return generated;
   }
   const original = proto.getOrComputeSha1;
   const marker = `${path.sep}react-native-worklets${path.sep}.worklets${path.sep}`;
@@ -70,6 +80,7 @@ function allowGeneratedWorkletFiles(projectRoot) {
     }
   };
   proto.loomGeneratedWorkletFiles = true;
+  return generated;
 }
 
 /**
@@ -171,7 +182,7 @@ function withLoom(config, projectRoot, options = {}) {
     throw new Error(`withLoom: "jsRenderer" must be "loom" or "fabric", got ${JSON.stringify(jsRenderer)}`);
   }
   warnIfPluginMissing(projectRoot);
-  allowGeneratedWorkletFiles(projectRoot);
+  const workletsFiles = allowGeneratedWorkletFiles(projectRoot);
   const {materialize, materializedDir} = require('../lib/materialize');
   if (process.env.LOOM_SKIP_MATERIALIZE !== '1') {
     materialize({projectRoot, log: () => {}});
@@ -400,7 +411,7 @@ function withLoom(config, projectRoot, options = {}) {
     // Metro's transform cache keys on the Babel config, not on the plugins' sources: a new Loom compiler must not
     // reuse a module compiled by the old one (a row the old one could not mark stays a React row).
     // The flow hash covers what one file's output can take from others: a changed flow compiles everything again.
-    cacheVersion: [config.cacheVersion || '', 'loom-babel-' + babelPluginHash(), flowIndex !== null ? 'loom-flow-' + flowIndex.hash : '', rowIndex !== null ? 'loom-rows-' + rowIndex.hash : '', 'loom-lazy-' + lazyImports, 'loom-features-' + process.env.LOOM_FEATURES + (features.enableReleaseTooling ? '+tooling' : ''), direct !== null ? 'loom-direct-' + direct.hash : ''].join(':'),
+    cacheVersion: [config.cacheVersion || '', 'loom-babel-' + babelPluginHash(), flowIndex !== null ? 'loom-flow-' + flowIndex.hash : '', rowIndex !== null ? 'loom-rows-' + rowIndex.hash : '', 'loom-lazy-' + lazyImports, workletsFiles === 'empty' && usesWorkletsBundleMode(config) ? 'loom-worklets-' + Date.now() : '', 'loom-features-' + process.env.LOOM_FEATURES + (features.enableReleaseTooling ? '+tooling' : ''), direct !== null ? 'loom-direct-' + direct.hash : ''].join(':'),
     transformer: {
       ...transformer,
       babelTransformerPath: require.resolve('./babelTransformer'),
