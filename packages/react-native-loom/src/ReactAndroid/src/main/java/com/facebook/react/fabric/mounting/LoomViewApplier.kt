@@ -7,11 +7,14 @@
 
 package com.facebook.react.fabric.mounting
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.UiThread
 import com.facebook.common.logging.FLog
 import com.facebook.react.BuildConfig
+import com.facebook.react.bridge.JavaOnlyMap
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.UiThreadUtil
@@ -766,19 +769,36 @@ internal class LoomViewApplier(
             profileTimed(profile, "createView") {
               // A plain RCTView with only the typed keys: one composite background, no setters by
               // name. Any other view whose manager allows it: typed props, no map. Else the map.
-              val created =
-                  (typed && manager.createViewTyped(tag, typedViewProps, initialState)) ||
-                      (javaProps == null && propsTable != null && isLayoutable &&
-                          propsTable.has(propsSlot) &&
-                          manager.createViewFromTable(componentName, tag, propsTable, propsSlot, initialState))
-              if (!created) {
-                manager.createView(
-                    componentName,
-                    tag,
-                    javaProps ?: propsTable?.mapAt(propsSlot) ?: error("Direct create $tag has no props"),
-                    initialState,
-                    null,
-                    isLayoutable)
+              try {
+                val created =
+                    (typed && manager.createViewTyped(tag, typedViewProps, initialState)) ||
+                        (javaProps == null && propsTable != null && isLayoutable &&
+                            propsTable.has(propsSlot) &&
+                            manager.createViewFromTable(componentName, tag, propsTable, propsSlot, initialState))
+                if (!created) {
+                  manager.createView(
+                      componentName,
+                      tag,
+                      javaProps ?: propsTable?.mapAt(propsSlot) ?: error("Direct create $tag has no props"),
+                      initialState,
+                      null,
+                      isLayoutable)
+                }
+              } catch (failure: Throwable) {
+                // A replayed view is created before the app's JavaScript runs, so a library view whose props need state
+                // JavaScript sets up (a registry, a module) can throw. It must not stop the surface: the view is created
+                // without props and they are applied again once JavaScript is running.
+                if (!isReplayTag(tag)) {
+                  throw failure
+                }
+                FLog.w("LoomViewApplier", "Replayed $componentName $tag: its props are applied later", failure)
+                if (manager.getViewExists(tag)) {
+                  manager.deleteView(tag)
+                }
+                val props = javaProps ?: propsTable?.mapAt(propsSlot) ?: throw failure
+                manager.createView(componentName, tag, JavaOnlyMap(), initialState, null, isLayoutable)
+                pendingReplayProps.add(tag)
+                retryReplayProps(manager, tag, props, 8)
               }
             }
           }
@@ -787,6 +807,7 @@ internal class LoomViewApplier(
         }
         OP_UPDATE_PROPS -> {
           val tag = instructions[index++]
+          pendingReplayProps.remove(tag)
           val propsSlot = objectIndex++
           val patchStart = System.nanoTime()
           traced({ "loom.updateProps" }) {
@@ -1105,6 +1126,38 @@ internal class LoomViewApplier(
     private fun noteCost(current: Float, startNanos: Long): Float {
       val us = (System.nanoTime() - startNanos) / 1000f
       return current * 0.9f + us * 0.1f
+    }
+
+    // Snapshot replay tags start here (LoomRenderer::kReplayTagOffset).
+    private const val REPLAY_TAG_OFFSET = 1_000_000_000
+
+    private fun isReplayTag(tag: Int) = tag >= REPLAY_TAG_OFFSET
+
+    // Replayed views created bare whose props JavaScript has not written itself yet.
+    private val pendingReplayProps = ConcurrentHashMap.newKeySet<Int>()
+
+    private val replayRetryHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** Applies the props of a replayed view that was created bare; each failure waits for the next try. */
+    private fun retryReplayProps(manager: SurfaceMountingManager, tag: Int, props: ReadableMap, tries: Int) {
+      replayRetryHandler.postDelayed(
+          {
+            if (manager.isStopped || !manager.getViewExists(tag) || !pendingReplayProps.contains(tag)) {
+              pendingReplayProps.remove(tag)
+              return@postDelayed
+            }
+            try {
+              manager.updateProps(tag, props)
+              pendingReplayProps.remove(tag)
+            } catch (failure: Throwable) {
+              if (tries > 1) {
+                retryReplayProps(manager, tag, props, tries - 1)
+              } else {
+                FLog.w("LoomViewApplier", "Replayed view $tag keeps its props unapplied", failure)
+              }
+            }
+          },
+          250)
     }
 
     private val applyCostListeners = java.util.concurrent.CopyOnWriteArrayList<(Float, Float, Float) -> Unit>()

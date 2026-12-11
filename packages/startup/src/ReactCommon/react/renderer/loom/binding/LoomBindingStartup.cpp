@@ -208,6 +208,7 @@ void LoomBinding::startSnapshotReplayInternal(SurfaceId surfaceId, std::string a
     std::lock_guard lock(snapshotMutex_);
     surfaceAppKeys_[surfaceId] = appKey;
   }
+  LoomMarks::trace("replay start", "binding=" + std::to_string(reinterpret_cast<uintptr_t>(this) & 0xffffff) + " surface=" + std::to_string(surfaceId) + " appKey=" + appKey);
   if (LoomSettings::get(LoomSettingId::Snapshot) == 0) {
     LoomMarks::trace(
         "replay skipped", "surface=" + std::to_string(surfaceId) + " reason=setting-off");
@@ -425,6 +426,7 @@ bool LoomBinding::snapshotReplayed(SurfaceId surfaceId) {
     std::lock_guard lock(snapshotMutex_);
     const auto state = snapshotReplays_.find(surfaceId);
     if (state == snapshotReplays_.end()) {
+      LoomMarks::trace("replayed?", "binding=" + std::to_string(reinterpret_cast<uintptr_t>(this) & 0xffffff) + " surface=" + std::to_string(surfaceId) + " no-state");
       return false; // the setting is off, or this surface was started without a replay
     }
     if (state->second.gate.phase() == LoomReplayGate::Phase::InFlight) {
@@ -453,6 +455,7 @@ bool LoomBinding::snapshotReplayed(SurfaceId surfaceId) {
 }
 
 void LoomBinding::clearSnapshotReplay(SurfaceId surfaceId) {
+  LoomMarks::trace("replay cleared", "binding=" + std::to_string(reinterpret_cast<uintptr_t>(this) & 0xffffff) + " surface=" + std::to_string(surfaceId));
   std::lock_guard lock(snapshotMutex_);
   snapshotReplays_.erase(surfaceId);
   hydrationMirrors_.erase(surfaceId);
@@ -504,6 +507,10 @@ void LoomBinding::snapshotCapture(
     if (key != surfaceAppKeys_.end()) {
       appKey = key->second;
     }
+    LoomMarks::trace(
+        "capture",
+        "surface=" + std::to_string(surfaceId) + " route=" + routeKey + " appKey=" +
+            (key != surfaceAppKeys_.end() ? "'" + appKey + "'" : std::string("unknown")));
   }
   auto job = std::make_unique<LoomWorker::Job>();
   job->compute = [owner,
