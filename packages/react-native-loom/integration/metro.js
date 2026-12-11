@@ -42,7 +42,8 @@ function allowGeneratedWorkletFiles(projectRoot) {
   }
   let DependencyGraph;
   try {
-    DependencyGraph = require(require.resolve('metro/src/node-haste/DependencyGraph', {paths: [path.resolve(projectRoot)]})).default;
+    const metroDir = path.dirname(require.resolve('metro/package.json', {paths: [path.resolve(projectRoot)]}));
+    DependencyGraph = require(path.join(metroDir, 'src', 'node-haste', 'DependencyGraph.js')).default;
   } catch {
     return;
   }
