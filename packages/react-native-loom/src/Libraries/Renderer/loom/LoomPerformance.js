@@ -152,11 +152,12 @@ function isProfiling() {
 }
 
 /** Long frames so far in this session (taken from the monitor as they come). */
-function sessionFrames() {
+function sessionFrames(quiet) {
   if (session === null) {
     return [];
   }
-  if (session.frameMonitor) {
+  // Rendering only reads the frames taken so far: taking more notifies the listeners, which must not happen in render.
+  if (session.frameMonitor && quiet !== true) {
     const taken = takeLongFrames();
     if (taken != null && taken.frames != null && taken.frames.length > 0) {
       session.frames.push(...taken.frames);

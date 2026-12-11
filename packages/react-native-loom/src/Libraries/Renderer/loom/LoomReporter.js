@@ -100,7 +100,7 @@ function Floating({onOpen}) {
     [window.width, window.height],
   );
   const {tti} = LoomPerformance._launchWaterfall();
-  const frames = LoomPerformance._sessionFrames().length;
+  const frames = LoomPerformance._sessionFrames(true).length;
   const color = ttiColor(tti);
 
   if (collapsed) {
