@@ -8,7 +8,7 @@ module.exports = __DEV__
   : {
       LoomPerformance: {
         ...inert('enableReleaseTooling', 'LoomPerformance.', [
-          'start', 'stop', 'takeLongFrames', 'launchTimings', 'memoryCounters', 'mark', 'markReady', 'startProfiling', 'report', 'enableReporter',
+          'start', 'stop', 'takeLongFrames', 'launchTimings', 'memoryCounters', 'foldStats', 'mark', 'markReady', 'startProfiling', 'report', 'enableReporter',
         ]),
         isRunning: () => false,
         isProfiling: () => false,

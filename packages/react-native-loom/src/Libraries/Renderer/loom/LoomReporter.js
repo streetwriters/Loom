@@ -322,6 +322,18 @@ function Report({report, onClose}) {
                 <Section title="Launch">
                   <Waterfall launch={report.launch} />
                 </Section>
+                {report.fold != null ? (
+                  <Section title="Folding" note={`${report.fold.trees} compiled trees`}>
+                    <Text style={styles.caption}>
+                      {`${report.fold.folded} renders folded · ${report.fold.unfolded} unfolded`}
+                    </Text>
+                    {report.fold.unfolded > 0 ? (
+                      <Text style={styles.caption}>
+                        {`unfolded: ${report.fold.unfoldedByReason.component} other component · ${report.fold.unfoldedByReason.folding} folding off · ${report.fold.unfoldedByReason.text} text`}
+                      </Text>
+                    ) : null}
+                  </Section>
+                ) : null}
               </>
             ) : null}
             {tab === 'jank' ? (

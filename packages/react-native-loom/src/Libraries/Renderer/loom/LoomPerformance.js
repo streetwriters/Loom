@@ -64,6 +64,14 @@ function launchTimings() {
 }
 
 /**
+ * How much of the app's JSX Loom folds: compiled trees in use, renders folded into native nodes, and renders that stayed
+ * unfolded with the reason (a component that is not React Native's, folding off, text that is not a string or number).
+ */
+function foldStats() {
+  return require('./LoomBlockRuntime').foldStats();
+}
+
+/**
  * What Loom holds in memory now, read on demand (nothing is counted until asked): native views mounted, views waiting
  * in the platform's recycle pool, renderer nodes and shared text attributes (as of the last commit), and the stored
  * first-screen snapshot files.
@@ -391,6 +399,7 @@ function report() {
       slow: slowCommits.slice(0, 20),
     },
     js,
+    fold: foldStats(),
     targets,
     cpuProfile,
   };
@@ -416,6 +425,7 @@ module.exports = {
     takeLongFrames,
     launchTimings,
     memoryCounters,
+    foldStats,
     mark,
     markReady,
     startProfiling,

@@ -24,6 +24,22 @@ const JsxRuntime = require('./LoomJsxRuntime');
 const {isSignal} = require('./LoomSignals');
 const Devtools = __DEV__ ? require('./LoomDevtools') : null;
 
+// Fold counters, read by LoomPerformance.foldStats(): trees compiled and used, then renders folded or not (and why).
+let statTrees = 0;
+let statFolded = 0;
+let statUnfoldedComponent = 0;
+let statUnfoldedOff = 0;
+let statUnfoldedText = 0;
+
+function foldStats() {
+  return {
+    trees: statTrees,
+    folded: statFolded,
+    unfolded: statUnfoldedComponent + statUnfoldedOff + statUnfoldedText,
+    unfoldedByReason: {component: statUnfoldedComponent, folding: statUnfoldedOff, text: statUnfoldedText},
+  };
+}
+
 let nextId = 1;
 let View = null;
 let Text = null;
@@ -229,6 +245,7 @@ function prepare(desc) {
   }
   bindHost(desc.spec);
   desc.ready = true;
+  statTrees++;
   if (__DEV__) {
     Devtools.foldCompiled(desc.type, desc.place);
   }
@@ -243,6 +260,11 @@ function block(desc, key, values, holes) {
     holes = placeComponents(desc, values, holes);
   }
   if (desc.unfold || !JsxRuntime.isFolding()) {
+    if (desc.unfold) {
+      statUnfoldedComponent++;
+    } else {
+      statUnfoldedOff++;
+    }
     if (__DEV__) {
       Devtools.foldUnfolded();
     }
@@ -252,11 +274,13 @@ function block(desc, key, values, holes) {
     prepare(desc);
   }
   if (desc.textValues.length !== 0 && !normalizeText(desc, values)) {
+    statUnfoldedText++;
     if (__DEV__) {
       Devtools.foldUnfolded();
     }
     return interpret(desc, desc.spec, values, holes, key);
   }
+  statFolded++;
   for (let i = 0; i < desc.textHoles.length; i++) {
     const at = desc.textHoles[i];
     holes[at] = real.jsx('LoomTextSlot', {children: holes[at]}); // the text host context for what the hole holds
@@ -271,4 +295,4 @@ function fallback(reason, place) {
   }
 }
 
-module.exports = {define, block, fallback, proven: require('./LoomAnimated').proven, s: slot, ss: signalSlot, x: textSlot, h: hole, none, paintConst: (value, encoding) => require('./LoomPaint').constant(value, encoding), paintProgram: (value, encoding) => require('./LoomPaint').program(value, encoding)};
+module.exports = {define, block, fallback, foldStats, proven: require('./LoomAnimated').proven, s: slot, ss: signalSlot, x: textSlot, h: hole, none, paintConst: (value, encoding) => require('./LoomPaint').constant(value, encoding), paintProgram: (value, encoding) => require('./LoomPaint').program(value, encoding)};
