@@ -129,4 +129,9 @@ function expoCoreModuleKt(contents) {
   return done(contents.replace(new RegExp(call.source, 'g'), m => m.replace('Dispatchers.Main', 'Dispatchers.Main.immediate')));
 }
 
-module.exports = {settingsGradle, appBuildGradle, podfile, metroConfig, expoCoreModuleKt, MARK};
+// expo-build-properties wraps its React Native source include in these markers.
+function stripExpoSourceBuild(contents) {
+  return contents.replace(/\n?\/\/ @generated begin expo-build-properties-react-native-source[\s\S]*?\/\/ @generated end expo-build-properties-react-native-source[ \t]*\r?\n?/, '\n');
+}
+
+module.exports = {stripExpoSourceBuild, settingsGradle, appBuildGradle, podfile, metroConfig, expoCoreModuleKt, MARK};

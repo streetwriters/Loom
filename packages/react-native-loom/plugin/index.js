@@ -16,7 +16,7 @@ function loadConfigPlugins() {
   throw new Error('react-native-loom: the Expo config plugin needs the app to depend on expo');
 }
 
-const {withSettingsGradle, withAppBuildGradle, withGradleProperties, withPodfile, withPodfileProperties, withDangerousMod, withAndroidManifest, withInfoPlist, withXcodeProject, AndroidConfig} =
+const {withSettingsGradle, withAppBuildGradle, withGradleProperties, withPodfile, withPodfileProperties, withDangerousMod, withFinalizedMod, withAndroidManifest, withInfoPlist, withXcodeProject, AndroidConfig} =
   loadConfigPlugins();
 
 const DEFAULTS = {renderer: true, js: 'background', jsRenderer: 'loom', jsFold: true, snapshot: false, snapshotTrace: false, snapshotIgnoreSystemScheme: false, snapshots: null, compileFromSource: false, releaseProfiling: false};
@@ -149,6 +149,20 @@ function withLoomAndroid(config, options) {
     c.modResults.contents = apply(transforms.settingsGradle, c.modResults.contents, 'android/settings.gradle');
     return c;
   });
+  // expo-build-properties' buildReactNativeFromSource adds a second include of react-native, which Loom's own include of the
+  // materialized tree cannot coexist with. It runs after this plugin, so the block is removed once every mod has written.
+  config = withFinalizedMod(config, [
+    'android',
+    c => {
+      const file = path.join(c.modRequest.platformProjectRoot, 'settings.gradle');
+      if (fs.existsSync(file)) {
+        const contents = fs.readFileSync(file, 'utf8');
+        const stripped = transforms.stripExpoSourceBuild(contents);
+        if (stripped !== contents) fs.writeFileSync(file, stripped);
+      }
+      return c;
+    },
+  ]);
   config = withAppBuildGradle(config, c => {
     c.modResults.contents = apply(transforms.appBuildGradle, c.modResults.contents, 'android/app/build.gradle');
     return c;

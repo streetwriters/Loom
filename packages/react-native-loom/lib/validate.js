@@ -71,7 +71,7 @@ function validateDetailed({upstreamDir, upstreamVersion, manifest = loadManifest
         } else if (verified) {
           warnings.push(
             `${o.file}: differs from react-native@${upstreamVersion} (patched by the app?); Loom's copy replaces it, ` +
-              'so a patch to this file has no effect',
+              'and the app\'s patch is applied to Loom\'s copy when it fits',
           );
         } else {
           errors.push(
