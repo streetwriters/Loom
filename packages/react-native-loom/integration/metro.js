@@ -577,6 +577,11 @@ function prepareDirectImports(rnDir, upstream) {
     }
     return target;
   };
+  if (upstream) {
+    // Written before Metro indexes the project: a shim written while bundling is unknown to Metro's file map, which a
+    // one-shot bundle then fails to read.
+    for (const sub of new Set(Object.values(map['react-native']).map(([sub]) => sub))) shim(sub);
+  }
   return {file, hash: hash + (upstream ? '-shim' : ''), shimDir, shim};
 }
 
