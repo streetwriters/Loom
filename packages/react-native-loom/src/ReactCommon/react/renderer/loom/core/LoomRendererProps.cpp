@@ -1450,8 +1450,10 @@ bool LoomRenderer::hoistsChildrenUnder(Node& parent, Node& child) {
   }
   // sliceChildShadowNodeViewPairs: a child of a ChildrenFormStackingContext
   // parent keeps its children; otherwise they are flattened unless the child
-  // forms a stacking context itself.
-  refreshStackingRoles(parent);
+  // forms a stacking context itself. Only the parent's role flags are read, not its stacking role.
+  if (!parent.roleFlagsValid) {
+    refreshRoleFlags(parent);
+  }
   if (parent.roleCollapsableChildrenFalse) {
     return false;
   }
