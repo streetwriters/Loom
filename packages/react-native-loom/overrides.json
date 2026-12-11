@@ -2412,6 +2412,19 @@
       "devOnly": true,
       "area": "renderer-core",
       "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/utils/React-utils.podspec",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "a4f97f5f9d52f9239e8e4a5a795c834e16454ce74fcdfbb04b73634ec4fcc0e3"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/utils/React/Utils.h",
+      "area": "renderer-core",
+      "layer": "core"
     }
   ]
 }
