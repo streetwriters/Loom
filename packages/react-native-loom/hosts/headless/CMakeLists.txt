@@ -46,6 +46,13 @@ set(LOOM_PROFILE OFF CACHE BOOL "")
 # Counters and a mode reset that only tests see (LoomJavaScriptThread.h).
 add_compile_definitions(LOOM_TEST_HOOKS=1)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # The core's static libraries reference each other in both directions; lld resolves them in any order, as
+  # Apple's linker does. 16-byte atomics (the feature flags accessor) come from libatomic.
+  add_link_options(-fuse-ld=lld)
+  link_libraries(atomic)
+endif()
+
 set(REACT_COMMON_DIR "${LOOM_REACT_NATIVE_DIR}/ReactCommon")
 set(REACT_ANDROID_DIR "${LOOM_REACT_NATIVE_DIR}/ReactAndroid")
 set(REACT_NATIVE_DEBUG_OPTIMIZED OFF)

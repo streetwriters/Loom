@@ -85,7 +85,7 @@ jobs:
           node-version: 22
           cache: yarn
       - run: yarn install --frozen-lockfile --non-interactive
-      - run: sudo apt-get update -q && sudo apt-get install -yq ninja-build ccache libc++-dev libc++abi-dev
+      - run: sudo apt-get update -q && sudo apt-get install -yq ninja-build ccache lld libc++-dev libc++abi-dev
       - name: App manifest for materialize
         run: |
           mkdir -p build/ci-app
