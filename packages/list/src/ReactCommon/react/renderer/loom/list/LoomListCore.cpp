@@ -373,7 +373,7 @@ void ListCore::splice(const Splice& s) {
     newAnchor = oldAnchor + ins - del;
   } else if (oldAnchor >= start) {
     anchorRemoved = true;
-    // The anchor key survives when the splice moved it; otherwise the next surviving row takes over.
+    // The anchor key survives when the splice moved it.
     uint32_t position = ins;
     for (uint32_t t = 0; t < ins; ++t) {
       if (s.inserted[t].key == anchorKey_) {
@@ -381,7 +381,8 @@ void ListCore::splice(const Splice& s) {
         break;
       }
     }
-    newAnchor = position < ins ? start + position : start + ins;
+    // The rows that replaced the anchor start where it was; with none inserted, the next surviving row is at `start`.
+    newAnchor = position < ins ? start + position : start;
   }
 
   keys_.erase(keys_.begin() + start, keys_.begin() + start + del);

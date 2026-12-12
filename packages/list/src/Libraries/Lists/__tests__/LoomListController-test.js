@@ -80,6 +80,7 @@ jest.mock('react-native', () => {
       absoluteFillObject: {},
     },
     Dimensions: {get: () => ({width: 400, height: 800})},
+    useWindowDimensions: () => ({width: 400, height: 800}),
   };
 });
 jest.mock('react-native/Libraries/Image/Image', () => ({__esModule: true, default: require('react-native').Image}), {virtual: true});

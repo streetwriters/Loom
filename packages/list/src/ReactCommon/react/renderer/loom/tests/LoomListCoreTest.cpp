@@ -583,6 +583,21 @@ TEST(LoomListCoreTest, ASpliceDuringADragCancelsTheOverlay) {
   EXPECT_FALSE(sim.core.overlayActive());
 }
 
+TEST(LoomListCoreTest, ReplacingTheAnchorRowKeepsTheReaderAtTheReplacement) {
+  Sim sim;
+  sim.loadRows(2); // a placeholder row and a footer
+  sim.settle();
+  Splice s;
+  s.start = 0;
+  s.deleteCount = 1;
+  for (Key k = 100; k < 140; ++k) {
+    s.inserted.push_back({k, 0, 0});
+  }
+  sim.core.splice(s);
+  sim.settle();
+  EXPECT_EQ(sim.core.anchor().key, 100u);
+}
+
 TEST(LoomListCoreTest, StartAndEndReachedFireOncePerEdge) {
   Sim sim;
   sim.loadRows(200);

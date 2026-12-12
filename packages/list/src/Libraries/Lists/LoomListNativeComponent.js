@@ -13,6 +13,7 @@
 'use strict';
 
 const NativeComponentRegistry = require('../NativeComponent/NativeComponentRegistry');
+const processColor = require('../StyleSheet/processColor').default;
 
 const LoomListNativeComponent: $FlowFixMe = NativeComponentRegistry.get('LoomListView', () => ({
   uiViewClassName: 'LoomListView',
@@ -62,6 +63,9 @@ const LoomListNativeComponent: $FlowFixMe = NativeComponentRegistry.get('LoomLis
     loomRefresh: true,
     loomRefreshing: true,
     loomRefreshTint: true,
+    loomRefreshColors: {process: (colors: $ReadOnlyArray<mixed>) => colors.map(c => processColor(c))},
+    loomRefreshBackground: {process: processColor},
+    loomRefreshOffset: true,
     loomRefreshTitle: true,
     loomRefreshTitleColor: true,
     onLoomListEvent: true,

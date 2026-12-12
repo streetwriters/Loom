@@ -98,12 +98,49 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
       return
     }
     refreshing = value
-    refreshPull = if (value) refreshThreshold else 0f
-    invalidate()
+    if (value) {
+      refreshAnimator?.cancel()
+      refreshPull = refreshThreshold
+      refreshSpinner.start()
+      invalidate()
+    } else {
+      refreshSpinner.stop()
+      animateRefreshTo(0f)
+    }
   }
 
   fun setRefreshTint(value: String?) {
     refreshTint = value
+    applyRefreshColors()
+  }
+
+  fun setRefreshColors(value: IntArray?) {
+    refreshColors = value
+    applyRefreshColors()
+  }
+
+  fun setRefreshBackground(value: Int?) {
+    refreshBackground.color = value ?: android.graphics.Color.WHITE
+    invalidate()
+  }
+
+  /** `progressViewOffset`: where the indicator's travel starts, below an overlaid header. */
+  fun setRefreshOffset(valueDip: Float) {
+    refreshOffset = valueDip * density
+    invalidate()
+  }
+
+  private fun applyRefreshColors() {
+    val colors = refreshColors?.takeIf { it.isNotEmpty() }
+        ?: refreshTint?.let { tint ->
+          try {
+            intArrayOf(android.graphics.Color.parseColor(tint))
+          } catch (error: IllegalArgumentException) {
+            null
+          }
+        }
+        ?: intArrayOf(android.graphics.Color.BLACK)
+    refreshSpinner.setColorSchemeColors(*colors)
     invalidate()
   }
 
@@ -136,6 +173,8 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     }
     if (!refreshing && refreshPull >= refreshThreshold) {
       refreshing = true
+      refreshSpinner.arrowEnabled = false
+      refreshSpinner.start()
       LoomListNative.publishRefresh(id)
       animateRefreshTo(refreshThreshold)
     } else if (!refreshing) {
@@ -150,14 +189,20 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   private var refreshEnabled = false
   private var refreshing = false
   private var refreshTint: String? = null
+  private var refreshColors: IntArray? = null
+  private var refreshOffset = 0f
+  private val refreshSpinner =
+      androidx.swiperefreshlayout.widget.CircularProgressDrawable(context).apply {
+        setStyle(androidx.swiperefreshlayout.widget.CircularProgressDrawable.DEFAULT)
+        setColorSchemeColors(android.graphics.Color.BLACK)
+      }
+  private val refreshBackground = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+    color = android.graphics.Color.WHITE
+  }
   private var refreshPull = 0f
   private var refreshAnimator: ValueAnimator? = null
   private val refreshThreshold: Float
   private val refreshMax: Float
-  private val refreshPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-    style = android.graphics.Paint.Style.STROKE
-    strokeCap = android.graphics.Paint.Cap.ROUND
-  }
 
   private val density = PixelUtil.getDisplayMetricDensity()
   private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -255,7 +300,8 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     clipChildren = true
     refreshThreshold = 80f * density
     refreshMax = 140f * density
-    refreshPaint.strokeWidth = 3f * density
+    refreshSpinner.callback = this
+    refreshBackground.setShadowLayer(2f * density, 0f, 1f * density, 0x40000000)
   }
 
   // ---- Offsets
@@ -1321,26 +1367,41 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     }
   }
 
+  override fun verifyDrawable(who: android.graphics.drawable.Drawable): Boolean =
+      who === refreshSpinner || super.verifyDrawable(who)
+
+  // The platform's pull-to-refresh disc: it travels down from under `progressViewOffset` to rest 64dp below it,
+  // an arrow while pulled and a spinner while refreshing. It stays fixed in the viewport over the rows.
+  private fun drawRefresh(canvas: android.graphics.Canvas) {
+    val diameter = 40f * density
+    val pulled = refreshPull / refreshThreshold
+    val progress = pulled.coerceIn(0f, 1f)
+    // Past the threshold the disc resists the finger, as the platform's does.
+    val top = refreshOffset - diameter + (progress + 0.25f * max(0f, pulled - 1f)) * (64f * density + diameter)
+    if (!refreshing) {
+      refreshSpinner.arrowEnabled = true
+      refreshSpinner.setArrowScale(progress)
+      refreshSpinner.setStartEndTrim(0f, 0.8f * progress)
+      refreshSpinner.progressRotation = (-0.25f + 0.4f * progress + 2f * max(0f, pulled - 1f)) * 0.5f
+      refreshSpinner.alpha = (76 + 179 * progress).toInt()
+    } else {
+      refreshSpinner.alpha = 255
+    }
+    val save = canvas.save()
+    canvas.translate(scrollX + (width - diameter) / 2f, scrollY + top)
+    val r = diameter / 2f
+    canvas.drawCircle(r, r, r, refreshBackground)
+    refreshSpinner.setBounds(0, 0, diameter.toInt(), diameter.toInt())
+    refreshSpinner.draw(canvas)
+    canvas.restoreToCount(save)
+  }
+
   // Hardware-accelerated rendering records the view through dispatchDraw, not draw(Canvas): the edge glow and the
   // bench check have to live here or they never run.
   override fun dispatchDraw(canvas: android.graphics.Canvas) {
     super.dispatchDraw(canvas)
-    if (refreshEnabled && !horizontal && (refreshPull > 0f || refreshing)) {
-      val centerY = refreshPull * 0.6f
-      val radius = 9f * density
-      val progress = if (refreshing) 1f else (refreshPull / refreshThreshold).coerceIn(0f, 1f)
-      refreshPaint.color =
-          try {
-            android.graphics.Color.parseColor(refreshTint ?: "#888888")
-          } catch (error: IllegalArgumentException) {
-            android.graphics.Color.GRAY
-          }
-      val save = canvas.save()
-      canvas.translate(width / 2f, centerY)
-      canvas.drawArc(
-          -radius, -radius, radius, radius, -90f, 270f * progress, false, refreshPaint)
-      canvas.restoreToCount(save)
-      if (refreshing) invalidate()
+    if (refreshEnabled && !horizontal && refreshPull > 0f) {
+      drawRefresh(canvas)
     }
     if (rowChecks != null) checkRows()
     if (!bounces) return

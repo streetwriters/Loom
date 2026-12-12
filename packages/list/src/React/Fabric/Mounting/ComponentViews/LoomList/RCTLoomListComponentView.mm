@@ -19,6 +19,7 @@
 #import "LoomListViewProps.h"
 #import <react/renderer/loom/list/LoomListC.h>
 #if LOOM_RENDERER
+#import <react/renderer/loom/core/LoomInteraction.h>
 #import <react/renderer/loom/core/LoomSources.h>
 #endif
 
@@ -59,6 +60,7 @@ using LoomListViewComponentDescriptor = ConcreteComponentDescriptor<LoomListView
 - (instancetype)initWithFrame:(CGRect)frame
 {
   if (self = [super initWithFrame:frame]) {
+    _props = LoomListViewShadowNode::defaultSharedProps();
     [self setupHost];
     self.clipsToBounds = YES;
   }

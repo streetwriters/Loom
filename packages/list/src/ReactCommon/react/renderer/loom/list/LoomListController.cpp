@@ -563,7 +563,9 @@ void ListController::command(const std::vector<double>& w) {
     }
     case 3: { // scrollToOffset(reported, animated)
       const bool animated = w[2] != 0;
-      const double native = core_.nativeOffsetFor(w[1]);
+      // Clamped to the scrollable range, as a ScrollView clamps it (apps scroll to minus a header inset).
+      const double native = std::clamp(
+          core_.nativeOffsetFor(w[1]), 0.0, std::max(0.0, static_cast<double>(core_.contentSize()) - lastViewport_));
       const double distance = std::fabs(native - lastScroll_);
       if (distance < 2.0 * lastViewport_ || n == 0) {
         pendingOffset_ = {true, native, animated};

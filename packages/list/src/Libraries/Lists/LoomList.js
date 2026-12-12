@@ -14,7 +14,7 @@
 'use strict';
 
 const React = require('react');
-const {Dimensions, StyleSheet, View} = require('react-native');
+const {Dimensions, StyleSheet, View, useWindowDimensions} = require('react-native');
 const LoomListNativeComponent = require('./LoomListNativeComponent').default;
 const {LoomListController, FLAG_FULL, FLAG_STICKY, FLAG_NO_DRAG, FLAG_NO_DROP, INDEX_PATH} = require('./LoomListController');
 const {ItemScope, bindableOf, noteList} = require('./LoomListBind');
@@ -141,10 +141,51 @@ function viewabilityWords(config: ?{itemVisiblePercentThreshold?: number, viewAr
   return config.itemVisiblePercentThreshold != null ? [1, config.itemVisiblePercentThreshold] : [0, 0];
 }
 
+// Rows are absolute, so the host has no size of its own along its scroll axis: unless the app sizes it, it asks an
+// auto-sized parent for one window (a constrained parent still shrinks it).
+function autoBasis(style: any, horizontal: boolean, extent: number): any {
+  const flat = StyleSheet.flatten(style) || {};
+  const sized = horizontal ? flat.width ?? flat.minWidth : flat.height ?? flat.minHeight;
+  if (extent <= 0 || sized != null || flat.flex != null || flat.flexBasis != null) {
+    return null;
+  }
+  return {flexBasis: extent};
+}
+
+// The scrolled content starts inside the list's own padding, as a scroll view's does: both paddings add up.
+function paddingSides(style: any): any {
+  const flat = StyleSheet.flatten(style) || {};
+  const all = flat.padding;
+  const v = flat.paddingVertical ?? all;
+  const h = flat.paddingHorizontal ?? all;
+  return {
+    top: flat.paddingTop ?? v,
+    bottom: flat.paddingBottom ?? v,
+    left: flat.paddingLeft ?? h,
+    right: flat.paddingRight ?? h,
+    start: flat.paddingStart,
+    end: flat.paddingEnd,
+  };
+}
+
+function contentPadding(style: any, contentContainerStyle: any): any {
+  const a = paddingSides(style);
+  const b = paddingSides(contentContainerStyle);
+  const sum = (x: ?number, y: ?number): ?number => (x == null && y == null ? undefined : (x ?? 0) + (y ?? 0));
+  return {
+    paddingTop: sum(a.top, b.top),
+    paddingBottom: sum(a.bottom, b.bottom),
+    paddingLeft: sum(a.left, b.left),
+    paddingRight: sum(a.right, b.right),
+    paddingStart: sum(a.start, b.start),
+    paddingEnd: sum(a.end, b.end),
+  };
+}
+
 function configWords(props: LoomListProps, hasSections: boolean, rowTransition: Array<number>, instance: number): Array<number> {
   const columns = Math.max(1, props.numColumns || 1);
   const kind = columns > 1 ? (props.masonry === true ? KIND.masonry : KIND.grid) : KIND.list;
-  const padding = StyleSheet.flatten(props.contentContainerStyle) || {};
+  const padding = contentPadding(props.style, props.contentContainerStyle);
   const horizontal = props.horizontal === true;
   const p = padding.padding;
   // Start and end along x for each direction: the core takes the one of the list's resolved direction.
@@ -464,6 +505,7 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
       props.columnGap,
       props.itemGap,
       props.contentContainerStyle,
+      props.style,
       props.horizontal,
       props.estimatedItemSize,
       props.alignItemsAtEnd,
@@ -583,9 +625,17 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
     children.push(<LoomCell key={cell.slot} cell={cell} version={version} flip={flip} />);
   }
 
+  const hostRef = React.useRef<any>(null);
   React.useImperativeHandle(
     ref,
     () => ({
+      // `findNodeHandle` and `findHostInstance_DEPRECATED` resolve a ref to its host view, as for a FlatList.
+      get canonical() {
+        const host = hostRef.current;
+        const tag = host != null ? require('../ReactNative/RendererProxy').findNodeHandle(host) : null;
+        return tag != null ? {nativeTag: tag, publicInstance: host} : null;
+      },
+      getNativeScrollRef: () => hostRef.current,
       scrollToIndex: ({index, animated, align, offset}) => controller.scrollToIndex(index, align ?? 'start', offset ?? 0, animated === true),
       scrollToKey: ({key, animated, align, offset}) => controller.scrollToKey(key, align ?? 'start', offset ?? 0, animated === true),
       scrollToOffset: ({offset, animated}) => controller.scrollToOffset(offset, animated === true),
@@ -601,6 +651,9 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
     warnUnsupportedProps(props);
   }
   const horizontal = props.horizontal === true;
+  const window = useWindowDimensions();
+  const extent = horizontal ? window.width : window.height;
+  const basis = React.useMemo(() => autoBasis(props.style, horizontal, extent), [props.style, horizontal, extent]);
   const refreshControl = props.refreshControl;
   const refreshProps = refreshControl != null && refreshControl.props != null ? refreshControl.props : null;
   // RN's ScrollView resolves the two named deceleration rates in JS; the hosts take a number.
@@ -609,7 +662,8 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
   return (
     <LoomListNativeComponent
       {...(props: any)}
-      style={[styles.list, horizontal ? styles.horizontal : null, props.style, flip]}
+      ref={hostRef}
+      style={[styles.list, horizontal ? styles.horizontal : null, basis, props.style, flip]}
       horizontal={horizontal}
       decelerationRate={decelerationRate}
       loomListController={controller}
@@ -618,11 +672,16 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
       // A screen reader announces the host as a list and can say how many rows it has.
       accessibilityRole={props.accessibilityRole ?? 'list'}
       loomItemCount={data.length}
+      // Cells are recycled and hidden off screen already; the host's own clipping ignores its scroll and would detach them.
+      removeClippedSubviews={undefined}
       // refreshControl is read in JS: the host gets its props, never the RN element.
       refreshControl={undefined}
       loomRefresh={refreshProps != null}
       loomRefreshing={refreshProps != null && refreshProps.refreshing === true}
       loomRefreshTint={refreshProps?.tintColor ?? undefined}
+      loomRefreshColors={refreshProps?.colors ?? undefined}
+      loomRefreshBackground={refreshProps?.progressBackgroundColor ?? undefined}
+      loomRefreshOffset={refreshProps?.progressViewOffset ?? undefined}
       loomRefreshTitle={refreshProps?.title ?? undefined}
       loomRefreshTitleColor={refreshProps?.titleColor ?? undefined}
       onLoomListEvent={(event: any) => controller.handleEvent(event.nativeEvent)}>
