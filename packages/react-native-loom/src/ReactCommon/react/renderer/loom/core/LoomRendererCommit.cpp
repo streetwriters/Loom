@@ -985,8 +985,9 @@ void LoomRenderer::finishCommitAfterLayout() {
           node->yogaNode == nullptr || node->hostDeferred) {
         continue;
       }
+      // Fabric's ScrollViewShadowNode: the union starts at the origin, so the scroll view's padding before the
+      // content is part of the content size and the container stays at the origin.
       Rect contentBounds{};
-      bool hasContentBounds = false;
       for (const Tag childTag : node->children) {
         const auto* child = find(childTag);
         if (child == nullptr || child->yogaNode == nullptr ||
@@ -1000,12 +1001,7 @@ void LoomRenderer::finishCommitAfterLayout() {
             .size = {
                 YGNodeLayoutGetWidth(child->yogaNode),
                 YGNodeLayoutGetHeight(child->yogaNode)}};
-        if (!hasContentBounds) {
-          contentBounds = childBounds;
-          hasContentBounds = true;
-        } else {
-          contentBounds.unionInPlace(childBounds);
-        }
+        contentBounds.unionInPlace(childBounds);
       }
       if (node->cold == nullptr || !node->cold->hasScrollContentBounds ||
           node->cold->mountedScrollContentBounds != contentBounds) {

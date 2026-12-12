@@ -3389,6 +3389,28 @@ TEST(LoomRendererTest, ScrollContentBoundsUseLaidOutContentChild) {
   EXPECT_FLOAT_EQ(reportedBounds.size.height, 600);
 }
 
+TEST(LoomRendererTest, ScrollContentBoundsIncludeTheScrollViewPadding) {
+  Rect reportedBounds{};
+  auto operations = testOperations();
+  operations.updateScrollContentBounds =
+      [&reportedBounds](SurfaceId, Tag, const LoomProps&, const Rect& bounds) {
+        reportedBounds = bounds;
+      };
+
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer, 100, 100);
+  auto scrollProps = sizedProps(80);
+  scrollProps["paddingHorizontal"] = 16.0;
+  renderer.createNode(2, "RCTScrollView", scrollProps);
+  renderer.createNode(
+      3, "RCTView", folly::dynamic::object("height", 48.0)("collapsable", false));
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2});
+
+  EXPECT_FLOAT_EQ(reportedBounds.origin.x, 0);
+  EXPECT_FLOAT_EQ(reportedBounds.size.width, 64);
+}
+
 TEST(LoomRendererTest, HorizontalScrollViewKeepsItsHostName) {
   std::string createdName;
   Rect reportedBounds{};
