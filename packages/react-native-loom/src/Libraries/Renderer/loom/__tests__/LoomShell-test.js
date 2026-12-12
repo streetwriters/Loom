@@ -16,7 +16,7 @@ jest.mock('../LoomSnapshot', () => ({
 }));
 
 jest.mock('../../../StyleSheet/processColor', () => ({default: color => (typeof color === 'string' ? 1234 : null)}));
-jest.mock('../../../Utilities/useColorScheme', () => ({default: () => 'light'}), {virtual: true});
+jest.mock('../../../Utilities/useColorScheme', () => ({default: () => 'light'}));
 
 jest.mock('../../../Components/View/View', () => {
   const ReactMock = require('react');

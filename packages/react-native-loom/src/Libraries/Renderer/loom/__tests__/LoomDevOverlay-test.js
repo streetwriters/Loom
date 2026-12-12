@@ -15,8 +15,7 @@ jest.mock(
     ScrollView: 'ScrollView',
     Pressable: 'Pressable',
     useColorScheme: () => 'dark',
-  }),
-  {virtual: true},
+  })
 );
 
 const React = require('react');

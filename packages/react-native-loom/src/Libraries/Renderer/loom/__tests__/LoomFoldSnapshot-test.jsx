@@ -35,9 +35,8 @@ jest.mock('../../../../../../../node_modules/react-native/src/private/webapis/do
 }));
 // The block runtime and the JSX runtime load RN's own `View` and `Text`; they are stand-ins here.
 jest.mock('../../../Components/View/View', () => ({__esModule: true, default: function View() {}, loomHostViewProps: props => props}));
-jest.mock('../../../Components/View/ViewNativeComponent', () => ({__esModule: true, default: 'RCTView'}), {virtual: true});
-jest.mock('../../../Text/TextNativeComponent', () => ({NativeText: 'RCTText', NativeVirtualText: 'RCTVirtualText'}), {virtual: true});
-jest.mock('../../../Text/Text', () => ({__esModule: true, default: function Text() {}, loomHostTextProps: props => props, loomBlockTextProps: props => ({...props})}), {virtual: true});
+jest.mock('../../../Text/TextNativeComponent', () => ({NativeText: 'RCTText', NativeVirtualText: 'RCTVirtualText'}));
+jest.mock('../../../Text/Text', () => ({__esModule: true, default: function Text() {}, loomHostTextProps: props => props, loomBlockTextProps: props => ({...props})}));
 
 const {setup} = require('../../../../../tests/helpers/eventsHarness');
 

@@ -83,13 +83,12 @@ jest.mock('react-native', () => {
     useWindowDimensions: () => ({width: 400, height: 800}),
   };
 });
-jest.mock('react-native/Libraries/Image/Image', () => ({__esModule: true, default: require('react-native').Image}), {virtual: true});
+jest.mock('react-native/Libraries/Image/Image', () => ({__esModule: true, default: require('react-native').Image}));
 jest.mock(
   'react-native/Libraries/Image/resolveAssetSource',
-  () => ({__esModule: true, default: source => (typeof source === 'number' ? {uri: 'asset:' + source, width: 8, height: 8} : source)}),
-  {virtual: true},
+  () => ({__esModule: true, default: source => (typeof source === 'number' ? {uri: 'asset:' + source, width: 8, height: 8} : source)})
 );
-jest.mock('../LoomListNativeComponent', () => ({__esModule: true, default: 'LoomListView'}), {virtual: true});
+jest.mock('../LoomListNativeComponent', () => ({__esModule: true, default: 'LoomListView'}));
 
 const babel = require('@babel/core');
 const path = require('node:path');
