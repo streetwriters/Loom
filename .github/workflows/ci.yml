@@ -72,6 +72,8 @@ jobs:
       CCACHE_MAXSIZE: 1500M
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CMAKE_C_COMPILER_LAUNCHER: ccache
+      CC: clang
+      CXX: clang++
       LOOM_APP: build/ci-app
       LOOM_BUILD_DIR: ${{ github.workspace }}/build/loom-core
     steps:

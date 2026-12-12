@@ -42,7 +42,9 @@ function overlay(resolved, options) {
 
 module.exports = (request, options) => {
   try {
-    return overlay(options.defaultResolver(request, options), options);
+    const out = overlay(options.defaultResolver(request, options), options);
+    if (process.env.CI && /ViewNativeComponent|NativeSourceCode/.test(request)) console.log('RESOLVE', request, 'from', options.basedir, '->', out);
+    return out;
   } catch (error) {
     const feature = FEATURE_SRCS.find(dir => options.basedir.startsWith(dir));
     if (feature !== undefined && request.startsWith('.')) {
@@ -56,6 +58,8 @@ module.exports = (request, options) => {
     }
     const upstreamRoot = path.dirname(require.resolve('react-native/package.json', {paths: [options.rootDir || __dirname]}));
     const upstreamBase = path.join(upstreamRoot, options.basedir.slice(base.length));
-    return options.defaultResolver(request, {...options, basedir: upstreamBase});
+    const out = options.defaultResolver(request, {...options, basedir: upstreamBase});
+    if (process.env.CI && /ViewNativeComponent|NativeSourceCode/.test(request)) console.log('RESOLVE-FALLBACK', request, 'from', options.basedir, '->', out);
+    return out;
   }
 };

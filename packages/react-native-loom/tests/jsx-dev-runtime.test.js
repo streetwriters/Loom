@@ -50,7 +50,7 @@ test('the development JSX transform imports react/jsx-dev-runtime, which Loom\'s
 test('Metro routes both JSX runtimes to Loom\'s runtime, but not from the renderer itself', () => {
   process.env.LOOM_SKIP_MATERIALIZE = '1';
   const {withLoom} = require('../integration/metro');
-  const config = withLoom({resolver: {}, transformer: {babelTransformerPath: 'upstream-transformer'}}, path.resolve(__dirname, '..'));
+  const config = withLoom({resolver: {}, transformer: {babelTransformerPath: 'upstream-transformer'}}, path.resolve(__dirname, '..'), {directImports: false});
   const resolveRequest = config.resolver.resolveRequest;
   const context = {
     originModulePath: '/app/src/App.js',
