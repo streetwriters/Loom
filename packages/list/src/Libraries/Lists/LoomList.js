@@ -629,6 +629,12 @@ function LoomListImpl(props: LoomListProps, ref: any): React.Node {
   React.useImperativeHandle(
     ref,
     () => ({
+      // `findNodeHandle` and `findHostInstance_DEPRECATED` resolve a ref to its host view, as for a FlatList.
+      get canonical() {
+        const host = hostRef.current;
+        const tag = host != null ? require('../ReactNative/RendererProxy').findNodeHandle(host) : null;
+        return tag != null ? {nativeTag: tag, publicInstance: host} : null;
+      },
       getNativeScrollRef: () => hostRef.current,
       scrollToIndex: ({index, animated, align, offset}) => controller.scrollToIndex(index, align ?? 'start', offset ?? 0, animated === true),
       scrollToKey: ({key, animated, align, offset}) => controller.scrollToKey(key, align ?? 'start', offset ?? 0, animated === true),
