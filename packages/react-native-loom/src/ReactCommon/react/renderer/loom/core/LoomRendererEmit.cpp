@@ -126,7 +126,8 @@ void LoomRenderer::emitCreate(Node& node) {
 }
 
 void LoomRenderer::emitUpdateProps(Node& node) {
-  if (node.hostOwned || node.layoutOnlyNode || !node.propsDirty) {
+  // A virtual or layout-only node has no native view to update (its create carried the props).
+  if (node.hostOwned || node.layoutOnlyNode || node.virtualNode || !node.propsDirty) {
     return;
   }
   if (!node.roleFlagsValid) {
