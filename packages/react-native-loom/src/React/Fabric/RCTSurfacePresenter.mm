@@ -8,6 +8,7 @@
 #import "RCTLoomViewLookup.h"
 #import "RCTSurfacePresenter.h"
 #import "RCTSurfacePresenter+Loom.h"
+#include <stdexcept>
 #include <chrono>
 #import <UIKit/UIKit.h>
 
@@ -1914,7 +1915,23 @@ static void RCTLoomNoteFirstMount()
 
   for (applyingPhase = 0; applyingPhase < LoomMountBatch::PhaseCount; ++applyingPhase) {
     for (const auto operationIndex : batch.phaseOperationIndexes[applyingPhase]) {
-      applyOperation(operationIndex);
+      @try {
+        applyOperation(operationIndex);
+      } @catch (NSException *exception) {
+        // The surface fails with what was being applied, not only the exception.
+        static const char *const kinds[] = {
+            "create", "update props", "insert", "remove", "layout", "delete", "padding", "overflow inset"};
+        const auto &operation = batch.operations.at(operationIndex);
+        const Tag tag = std::visit([](const auto &op) { return static_cast<Tag>(op.tag); }, operation);
+        const auto name = _directComponentNames.find(tag);
+        std::string message = std::string("applying ") + kinds[operation.index()] + " to view " + std::to_string(tag);
+        if (name != _directComponentNames.end()) {
+          message += " (" + name->second + ")";
+        }
+        message += " threw " + std::string(exception.name.UTF8String) + ": " +
+            std::string(exception.reason != nil ? exception.reason.UTF8String : "no reason");
+        throw std::runtime_error(message);
+      }
     }
   }
   [self directFinalizeUpdates];
@@ -2074,7 +2091,7 @@ static void RCTLoomNoteFirstMount()
 
 - (void)schedulerDirectRendererFailSurface:(SurfaceId)surfaceId reason:(const std::string &)reason
 {
-  RCTLogError(@"Direct iOS renderer failed surface %d: %s", surfaceId, reason.c_str());
+  RCTLogError(@"Loom renderer failed surface %d: %s", surfaceId, reason.c_str());
 }
 
 - (void)directUpdateImageStateForTag:(Tag)tag surfaceId:(SurfaceId)surfaceId rawProps:(const folly::dynamic &)rawProps
