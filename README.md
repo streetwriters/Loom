@@ -38,6 +38,25 @@ npm install react-native-loom
 
 See [Getting started](website/docs/start/getting-started.md) for the Android, iOS, Metro and Jest setup. Loom tracks React Native releases and supports React Native 0.87 and newer.
 
+## Try it
+
+[`apps/loom-test-app`](apps/loom-test-app) is a stock React Native app with Loom set up, built against the packages in this repository. Its first screen mounts, updates and tears down views under the Loom renderer.
+
+```sh
+cd apps/loom-test-app
+npm install
+npm run android
+```
+
+For iOS, install the pods first:
+
+```sh
+cd ios && bundle install && bundle exec pod install && cd ..
+npm run ios
+```
+
+[`examples/loom-example-library`](examples/loom-example-library) is a native library that supports Fabric and Loom from one codebase; the test app's `example` screen uses it.
+
 ## Status
 
 Alpha. Android and iOS are supported.
