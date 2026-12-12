@@ -19,7 +19,8 @@
 #import "LoomListViewProps.h"
 #import <react/renderer/loom/list/LoomListC.h>
 #if LOOM_RENDERER
-#import <react/loom/Loom.h>
+#import <react/renderer/loom/core/LoomInteraction.h>
+#import <react/renderer/loom/core/LoomSources.h>
 #endif
 
 using namespace facebook::react;
