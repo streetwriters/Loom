@@ -7,7 +7,10 @@
 // Append only. The Java table (LoomPropKeys.kt) is generated from this file by
 // scripts/gen-prop-keys.js; `LoomPropKeysTest` checks the two agree.
 //
-// LOOM_PROP_KEY(Id, "name"). An X-macro list: no include guard, included once per expansion.
+// LOOM_PROP_KEY(Id, "name"). An X-macro list, included once per expansion; on its own (a module or umbrella
+// header) it expands to nothing.
+
+#ifdef LOOM_PROP_KEY
 
 // Layout (Yoga) keys.
 LOOM_PROP_KEY(Width, "width")
@@ -198,3 +201,5 @@ LOOM_PROP_KEY(Horizontal, "horizontal")
 
 // Loom's reserved layout-patch key (LoomRenderer::kMeasuredSizeKey).
 LOOM_PROP_KEY(LoomMeasuredSize, "__loomMeasuredSize")
+
+#endif
