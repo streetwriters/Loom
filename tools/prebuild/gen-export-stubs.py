@@ -79,7 +79,7 @@ def main(aar, pass1, out):
     tmp = tempfile.mkdtemp()
     with zipfile.ZipFile(aar) as z:
         z.extractall(tmp, [n for n in z.namelist() if n.startswith("jni/") and n.endswith("/libreactnative.so")])
-    for abi in sorted(os.listdir(os.path.join(tmp, "jni"))):
+    for abi in os.environ.get("LOOM_ABIS", "").split() or sorted(os.listdir(os.path.join(tmp, "jni"))):
         base = exports(os.path.join(tmp, "jni", abi, "libreactnative.so"))
         have = exports(os.path.join(pass1, abi, "libreactnative.so"))
         lines = [HEAD[abi]]

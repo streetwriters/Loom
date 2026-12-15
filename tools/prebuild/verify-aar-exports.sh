@@ -17,7 +17,8 @@ ARTIFACTS='^(_ZTINSt6__ndk120__shared_ptr_emplace|_ZN8facebook3jni14jmethod_trai
 
 mkdir "$t/o" "$t/b"; bad=0
 unzip -q "$ours" 'jni/*' -d "$t/o"; unzip -q "$base" 'jni/*' -d "$t/b"
-for abi in $(ls "$t/b/jni"); do
+# LOOM_ABIS (space-separated) limits the check to the ABIs a trimmed local build has.
+for abi in ${LOOM_ABIS:-$(ls "$t/b/jni")}; do
   for lib in libreactnative.so libjsi.so libhermestooling.so; do
     [ -f "$t/b/jni/$abi/$lib" ] || continue
     [ -f "$t/o/jni/$abi/$lib" ] || { echo "FAIL: $abi/$lib missing"; bad=1; continue; }

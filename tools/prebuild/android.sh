@@ -9,7 +9,9 @@
 # Every flavor compiles Fabric's renderer out and keeps every export of React Native's library of the same
 # flavor: two passes per flavor (gen-export-stubs.py). Release (not profiling) is also lean: no inspector,
 # DevTools or tracing code. Disk: one variant at a time, objects dropped after each.
-# LOOM_SKIP_PASS1=1 reuses the pass-1 libraries of an earlier run.
+# LOOM_SKIP_PASS1=1 reuses the pass-1 libraries of an earlier run for the variants that have them.
+# A local build for one device can be trimmed: LOOM_VARIANTS="release debug" and LOOM_ABIS="armeabi-v7a"
+# (space-separated). The release workflow sets neither.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/tools/prebuild/casefs.sh"
@@ -38,13 +40,19 @@ else
   GRADLE+=(-Ploom.leanRelease=true)
   STUBS="$WORK/loom-stubs"; P1="$WORK/loom-pass1"
   VARIANTS=(release debugOptimized debug)
+  [ -n "${LOOM_VARIANTS:-}" ] && read -r -a VARIANTS <<< "$LOOM_VARIANTS"
+  GRADLE+=("-Ploom.publishVariants=$(IFS=,; echo "${VARIANTS[*]}")")
+fi
+if [ -n "${LOOM_ABIS:-}" ]; then
+  GRADLE+=("-PreactNativeArchitectures=$(echo $LOOM_ABIS | tr ' ' ',')")
+  export LOOM_ABIS
 fi
 GRADLE+=("-Ploom.exportStubsDir=$STUBS")
 CXX="$SRC/packages/react-native/ReactAndroid/.cxx"
 cap() { echo "$(echo "${1:0:1}" | tr a-z A-Z)${1:1}"; }
 
 for v in "${VARIANTS[@]}"; do
-  if [ "${LOOM_SKIP_PASS1:-0}" != 1 ]; then
+  if [ "${LOOM_SKIP_PASS1:-0}" != 1 ] || [ ! -d "$P1/$v" ]; then
     # Pass 1: no stubs, unresolved names tolerated: which of RN's exports have no real code?
     python3 "$ROOT/tools/prebuild/gen-export-stubs.py" --pass1 "$STUBS/$v"
     "${GRADLE[@]}" ":packages:react-native:ReactAndroid:assemble$(cap $v)" "$@"

@@ -17,6 +17,8 @@ for slice in "$t"/b/React.xcframework/*/; do
   s="$(basename "$slice")"
   [ -d "$slice/React.framework" ] || continue
   bin_b="$slice/React.framework/React"; bin_o="$t/o/React.xcframework/$s/React.framework/React"
+  # LOOM_IOS_SLICES (ios.sh) trims a local build: only the slices it built are checked.
+  [ -f "$bin_o" ] || [ -z "${LOOM_IOS_SLICES:-}" ] || continue
   [ -f "$bin_o" ] || { echo "FAIL: slice $s missing"; bad=1; continue; }
   for arch in $(lipo -archs "$bin_b"); do
     nm -gUm -arch "$arch" "$bin_b" | grep -v ' weak ' | awk '{print $NF}' | sort -u > "$t/b.sym"; nm -gjU -arch "$arch" "$bin_o" | sort -u > "$t/o.sym"

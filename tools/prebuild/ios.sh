@@ -9,6 +9,8 @@
 # Flavors: Debug, Release (lean), ReleaseProfiling (Release with DevTools/tracing). Every flavor compiles Fabric's
 # renderer out and keeps all of RN's exports of the same flavor (two passes, export stubs).
 # Usage: ios.sh [Debug] [Release] [ReleaseProfiling]   (default: all three)
+# A local build for one device can be trimmed to some slices: LOOM_IOS_SLICES="ios" (space-separated, of
+# ios, ios-simulator, mac-catalyst). The release workflow does not set it.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/tools/prebuild/casefs.sh"
@@ -23,6 +25,13 @@ export RCT_LOOM_RENDERER_IOS=1
 mkdir -p "$OUT"
 cd "$SRC"
 if [ $# -gt 0 ]; then FLAVORS=("$@"); else FLAVORS=(Debug Release ReleaseProfiling); fi
+read -r -a SLICES <<< "${LOOM_IOS_SLICES:-ios ios-simulator mac-catalyst}"
+slice_dir() {
+  case "$1" in
+    ios) echo ios-arm64 ;; ios-simulator) echo ios-arm64_x86_64-simulator ;; mac-catalyst) echo ios-arm64_x86_64-maccatalyst ;;
+    *) echo "unknown slice $1" >&2; exit 2 ;;
+  esac
+}
 BASE_DIR="${LOOM_BASELINE_DIR:-$ROOT/.local/rn-baseline/ios}"
 VERSION="$(node -p "require('$ROOT/packages/react-native-loom/overrides.json').upstream.version")"
 STUBS="$SRC/loom-stubs"
@@ -32,10 +41,8 @@ build_flavor() {
   local C="$1" G="$2" S SLICE
   rm -rf ".build/output/spm/$C" ".build/output/xcframeworks/$C"   # macros changed between variants
   node scripts/ios-prebuild.js -s -f "$C"
-  for S in ios ios-simulator mac-catalyst; do
-    case "$S" in
-      ios) SLICE=ios-arm64 ;; ios-simulator) SLICE=ios-arm64_x86_64-simulator ;; *) SLICE=ios-arm64_x86_64-maccatalyst ;;
-    esac
+  for S in "${SLICES[@]}"; do
+    SLICE="$(slice_dir "$S")"
     rm -rf "$STUBS"; cp -R "$G/$SLICE" "$STUBS"
     node scripts/ios-prebuild -b -f "$C" -p "$S"
   done
@@ -43,7 +50,12 @@ build_flavor() {
 }
 package_flavor() {
   local C="$1" N="$2" X=".build/output/xcframeworks/$1"
-  node scripts/ios-prebuild/headers-verify.js --flavor "$C"
+  # headers-verify checks the composed headers against the simulator slice; a trimmed build without it skips it.
+  if [[ " ${SLICES[*]} " == *" ios-simulator "* ]]; then
+    node scripts/ios-prebuild/headers-verify.js --flavor "$C"
+  else
+    echo "headers-verify skipped: no ios-simulator slice (LOOM_IOS_SLICES)"
+  fi
   (cd "$X" && tar -cz -f "$OUT/ReactCore$N.xcframework.tar.gz" React.xcframework ReactNativeHeaders.xcframework)
   (cd "$X/Symbols" && tar -cz -f "$OUT/ReactCore$N.framework.dSYM.tar.gz" .)
   cp "$X/ReactNativeHeaders.xcframework.tar.gz" "$OUT/ReactNativeHeaders$N.xcframework.tar.gz"
@@ -54,9 +66,10 @@ two_pass() {
   local C="$1" N="$2" B="$3"
   local G="$WORK/loom-ios-stubs-$N" P="$WORK/loom-ios-pass1-$N"
   export RCT_LOOM_STUBS_IOS=1
-  if [ "${LOOM_SKIP_PASS1:-0}" != 1 ]; then
+  if [ "${LOOM_SKIP_PASS1:-0}" != 1 ] || [ ! -d "$P/React.xcframework" ]; then
     rm -rf "$G" "$P" "$STUBS"; mkdir -p "$P" "$G"
-    for SLICE in ios-arm64 ios-arm64_x86_64-simulator ios-arm64_x86_64-maccatalyst; do
+    for S in "${SLICES[@]}"; do
+      SLICE="$(slice_dir "$S")"
       python3 "$ROOT/tools/prebuild/gen-export-stubs-ios.py" --pass1 "$G/$SLICE"
     done
     export RCT_LOOM_STUBS_PASS1_IOS=1

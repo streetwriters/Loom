@@ -91,6 +91,8 @@ def main(baseline, pass1, out):
         bin_p = os.path.join(pass1, slice_, "React.framework", "React")
         if not os.path.exists(bin_b):
             continue
+        if not os.path.exists(bin_p) and os.environ.get("LOOM_IOS_SLICES"):
+            continue  # a trimmed local build (ios.sh LOOM_IOS_SLICES) has only some slices
         parts = []
         for arch in archs(bin_b):
             everything = nm_exports(bin_b, arch)          # for data sizes: distance to the next symbol
