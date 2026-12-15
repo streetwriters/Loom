@@ -26,7 +26,8 @@ loom_ccache_setup() {
     mkdir -p "$dir"
     printf '#!/bin/sh\nexec "%s" "$(xcrun -f clang)" "$@"\n' "$ccache" > "$dir/clang"
     printf '#!/bin/sh\nexec "%s" "$(xcrun -f clang++)" "$@"\n' "$ccache" > "$dir/clang++"
-    printf '#!/bin/sh\nexec "$(xcrun -f clang)" "$@"\n' > "$dir/ld"
+    # Xcode links Swift-driven products (a package's framework) through LD with swiftc's arguments.
+    printf '#!/bin/sh\ncase " $* " in *" -emit-library "*) exec "$(xcrun -f swiftc)" "$@" ;; esac\nexec "$(xcrun -f clang)" "$@"\n' > "$dir/ld"
     printf '#!/bin/sh\nexec "$(xcrun -f clang++)" "$@"\n' > "$dir/ldplusplus"
     chmod +x "$dir"/*
     printf 'CC = %s\nCXX = %s\nLD = %s\nLDPLUSPLUS = %s\n' \
