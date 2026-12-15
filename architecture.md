@@ -270,7 +270,7 @@ Related (outside `loom/` but Loom-owned):
 Keep wire formats in sync when you touch them:
 
 - Commit buffer: `LoomBuffer.js` `PROTOCOL_VERSION` ↔ `LoomCommitFormat.h` `kProtocolVersion`
-- Prop keys: edit `LoomPropKeys.def`, then `node packages/react-native-loom/scripts/gen-prop-keys.js`
+- Prop keys: edit `LoomPropKeyTable.h`, then `node packages/react-native-loom/scripts/gen-prop-keys.js`
 
 ---
 

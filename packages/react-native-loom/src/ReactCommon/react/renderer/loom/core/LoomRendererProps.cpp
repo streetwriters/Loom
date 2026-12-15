@@ -82,7 +82,7 @@ struct StylePropEntry {
 
 /**
  * Every style prop this renderer understands, in the order of their fixed key ids
- * (`LoomKey::Width` ..< `LoomKey::InsetBlockEnd`, see LoomPropKeys.def): entry `i` is key
+ * (`LoomKey::Width` ..< `LoomKey::InsetBlockEnd`, see LoomPropKeyTable.h): entry `i` is key
  * `LoomKey::Width + i`. Base props come first and logical-property aliases after them, so an alias
  * wins when both are present - the same precedence React Native's own props parser uses.
  */
@@ -158,7 +158,7 @@ constexpr std::array<StylePropEntry, 67> kStyleProps = {{
 }};
 static_assert(
     LoomKey::InsetBlockEnd - LoomKey::Width + 1 == kStyleProps.size(),
-    "kStyleProps and the Yoga keys of LoomPropKeys.def are out of step");
+    "kStyleProps and the Yoga keys of LoomPropKeyTable.h are out of step");
 
 bool isYogaStyleKey(LoomPropKey key) {
   return LoomProps::isYogaStyleKey(key);

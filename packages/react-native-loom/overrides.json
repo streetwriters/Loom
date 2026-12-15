@@ -1973,7 +1973,7 @@
     },
     {
       "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/props/LoomPropKeys.def",
+      "file": "ReactCommon/react/renderer/loom/props/LoomPropKeyTable.h",
       "area": "renderer-core",
       "layer": "core"
     },

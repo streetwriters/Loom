@@ -397,17 +397,7 @@ val preparePrefab by
       // a loom.renderer=false build must send libraries down their Fabric branch.
       val rendererValue = if (loomRenderer) "1" else "0"
       inputs.property("loomRenderer", rendererValue)
-      // <react/renderer/loom/props/LoomProps.h> includes its key table (LoomPropKeys.def), which the
-      // headers-only copy leaves out: a library including <react/loom/Loom.h> needs it next to the header.
-      val loomPropsDir = project.file("../ReactCommon/react/renderer/loom/props")
-      val loomKeyTables = project.fileTree(loomPropsDir) { include("*.def") }
-      inputs.files(loomKeyTables)
       doLast {
-        loomKeyTables.files.forEach { table ->
-          table.copyTo(
-              File(prefabHeadersDir, "reactnative/react/renderer/loom/props/${table.name}"),
-              overwrite = true)
-        }
         val config = File(prefabHeadersDir, "reactnative/react/renderer/LoomConfig.h")
         val real = File(prefabHeadersDir, "reactnative/react/renderer/config/LoomConfig.h")
         listOf(config, real).filter { it.exists() }.forEach { header ->

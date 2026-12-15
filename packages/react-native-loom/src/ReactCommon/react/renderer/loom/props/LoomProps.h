@@ -4,7 +4,7 @@
 
 // Typed props (design: .local/loom-typed-props-spec.md).
 //
-// `LoomPropKey`  a process-wide id per prop name; the core keys have fixed ids (LoomPropKeys.def).
+// `LoomPropKey`  a process-wide id per prop name; the core keys have fixed ids (LoomPropKeyTable.h).
 // `LoomValue`    a 16-byte tagged value: null, bool, int, double, string, object, array, transform.
 // `LoomProps`    an immutable, shared, sorted list of (key, value): node props, patches, frames.
 //
@@ -37,7 +37,7 @@ namespace LoomKey {
 enum : LoomPropKey {
   None = 0,
 #define LOOM_PROP_KEY(id, name) id,
-#include "LoomPropKeys.def"
+#include "LoomPropKeyTable.h"
 #undef LOOM_PROP_KEY
   FixedCount,
 };

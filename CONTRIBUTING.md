@@ -89,7 +89,7 @@ Apps run against a materialized tree at `<app>/node_modules/.loom/react-native` 
 ### Keeping shared contracts in sync
 
 - **Prop keys**: If you add or change fixed prop keys in
-  `src/ReactCommon/react/renderer/loom/props/LoomPropKeys.def`, regenerate the matching tables with
+  `src/ReactCommon/react/renderer/loom/props/LoomPropKeyTable.h`, regenerate the matching tables with
   `node packages/react-native-loom/scripts/gen-prop-keys.js`.
 - **Commit wire format**: If you change commit buffer opcodes, entry kinds, or definition layouts,
   bump both `PROTOCOL_VERSION` in JS (`LoomBuffer.js`) and `kProtocolVersion` in C++

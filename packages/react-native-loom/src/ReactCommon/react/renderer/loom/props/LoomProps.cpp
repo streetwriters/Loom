@@ -181,7 +181,7 @@ class KeyRegistry {
     static constexpr std::array<const char*, LoomKey::FixedCount> kNames = {{
         "",
 #define LOOM_PROP_KEY(id, name) name,
-#include "LoomPropKeys.def"
+#include "LoomPropKeyTable.h"
 #undef LOOM_PROP_KEY
     }};
     for (size_t id = 1; id < kNames.size(); ++id) {

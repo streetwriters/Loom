@@ -7,7 +7,7 @@
 // Append only. The Java table (LoomPropKeys.kt) is generated from this file by
 // scripts/gen-prop-keys.js; `LoomPropKeysTest` checks the two agree.
 //
-// LOOM_PROP_KEY(Id, "name")
+// LOOM_PROP_KEY(Id, "name"). An X-macro list: no include guard, included once per expansion.
 
 // Layout (Yoga) keys.
 LOOM_PROP_KEY(Width, "width")
