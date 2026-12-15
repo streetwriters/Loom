@@ -17,7 +17,7 @@ bad=0
 if [ -s "$t/missing" ]; then echo "FAIL: $(wc -l < "$t/missing") baseline header paths missing (case-sensitive):"; head -20 "$t/missing"; bad=1; fi
 # Loom's own headers: a name matching $RE, or a file that exists in Loom's overlay (packages/react-native-loom/src).
 LOOMSRC="${LOOM_SRC:-$(cd "$(dirname "$0")/../.." && pwd)/packages/react-native-loom/src}"
-find "$LOOMSRC" -name '*.h' -o -name '*.hpp' | sed -E 's#.*/(react|React)/#\1/#' | sort -u > "$t/overlay"
+find "$LOOMSRC" -name '*.h' -o -name '*.hpp' | perl -ne 'chomp; my @p = split m{/}; for my $i (0..$#p-1) { print join("/", @p[$i..$#p]), "\n" if $p[$i] =~ /^(react|React)$/ }' | sort -u > "$t/overlay"
 sed -E 's#^prefab/modules/[^/]+/include/##' "$t/extra" | paste -d'\t' - "$t/extra" > "$t/extra2"
 awk -F'\t' 'NR==FNR{o[$0]=1;next} !($1 in o){print $2}' "$t/overlay" "$t/extra2" | grep -vE "$RE" > "$t/extra-unknown" || true
 [ -n "${LOOM_EXTRA_ALLOW:-}" ] && [ -f "$LOOM_EXTRA_ALLOW" ] && { grep -vxFf "$LOOM_EXTRA_ALLOW" "$t/extra-unknown" > "$t/e2" || true; mv "$t/e2" "$t/extra-unknown"; }
