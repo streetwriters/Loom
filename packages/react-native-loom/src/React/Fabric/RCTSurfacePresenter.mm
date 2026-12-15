@@ -1667,7 +1667,16 @@ static void RCTLoomNoteFirstMount()
                                  mask:RNComponentViewUpdateMaskProps |
                                  (eventEmitter ? RNComponentViewUpdateMaskEventEmitter : RNComponentViewUpdateMaskNone)];
             auto pendingState = _directPendingStates.find(operation.tag);
-            if (pendingState != _directPendingStates.end()) {
+            if (operation.state != nullptr) {
+              // A component's state arrives with its create, as in Fabric: a view that reads it in its
+              // first finalizeUpdates (the legacy interop's coordinator) must not be finalized without it.
+              [viewDescriptor.view updateState:operation.state oldState:nullptr];
+              [self directDeferFinalize:viewDescriptor.view mask:RNComponentViewUpdateMaskState];
+              _directCompatStates[operation.tag] = operation.state;
+              if (pendingState != _directPendingStates.end()) {
+                _directPendingStates.erase(pendingState);
+              }
+            } else if (pendingState != _directPendingStates.end()) {
               [viewDescriptor.view updateState:pendingState->second oldState:nullptr];
               [self directDeferFinalize:viewDescriptor.view mask:RNComponentViewUpdateMaskState];
               _directPendingStates.erase(pendingState);
@@ -2437,6 +2446,9 @@ static void RCTLoomNoteFirstMount()
   // the Loom renderer the way it reaches the shadow tree in Fabric.
   _directSurfaceByTag[tag] = surfaceId;
   auto oldState = _directCompatStates.find(tag);
+  if (oldState != _directCompatStates.end() && oldState->second == state) {
+    return; // already applied with the view's create
+  }
   if (auto *view = [_mountingManager.componentViewRegistry findComponentViewWithTag:tag]) {
     [view updateState:state oldState:oldState == _directCompatStates.end() ? nullptr : oldState->second];
     [self directDeferFinalize:view mask:RNComponentViewUpdateMaskState];

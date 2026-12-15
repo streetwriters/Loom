@@ -18,6 +18,7 @@
 
 #include <react/renderer/loom/props/LoomProps.h>
 #include <react/renderer/core/Props.h>
+#include <react/renderer/core/State.h>
 #include <react/renderer/core/ReactPrimitives.h>
 
 namespace facebook::react {
@@ -60,6 +61,11 @@ struct DirectCreateOperation {
    * re-parsing `props`, which cannot carry JS-only values.
    */
   std::shared_ptr<const Props> parsedProps{};
+  /**
+   * For a component with its own descriptor: its state when the view is created. As with Fabric's
+   * create mutation, a host applies it before the view's first `finalizeUpdates`.
+   */
+  std::shared_ptr<const State> state{};
 };
 
 struct DirectUpdatePropsOperation {

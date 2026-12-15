@@ -124,7 +124,8 @@ void LoomRenderer::emitCreate(Node& node) {
       !node.virtualNode,
       node.componentName,
       node.props,
-      currentCompatProps(node)});
+      currentCompatProps(node),
+      node.compatNode() != nullptr ? node.compatNode()->state() : nullptr});
   node.hostCreated = true;
   node.hostLayoutable = !node.virtualNode;
   node.createdThisCommit = true;
