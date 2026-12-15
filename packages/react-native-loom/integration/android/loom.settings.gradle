@@ -200,11 +200,12 @@ if (!loomFromSource && !loomRendererOn) {
             .using(module("io.github.ammarahm-ed:${loomArtifactFor(cfg)}:${loomVersion}"))
       }
     }
-    p.configurations.configureEach { cfg -> loomSubstitute(cfg) }
-    // React Native's Gradle plugin rewrites react-native to react-android while the projects are
-    // configured, and a later rule wins. Register once more after every project is evaluated.
-    gradle.projectsEvaluated {
-      p.configurations.configureEach { cfg ->
+    p.configurations.configureEach { cfg ->
+      loomSubstitute(cfg)
+      // React Native's Gradle plugin rewrites react-native to react-android while the projects are
+      // configured, and a later rule wins. Register once more as the configuration resolves, after
+      // every such rule, whenever a plugin resolves it (some do while configuring).
+      cfg.incoming.beforeResolve {
         loomSubstitute(cfg)
         cfg.resolutionStrategy.eachDependency { details ->
           if (details.requested.group == "com.facebook.react" &&
