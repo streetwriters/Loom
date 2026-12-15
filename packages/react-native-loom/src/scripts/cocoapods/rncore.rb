@@ -384,7 +384,9 @@ class ReactNativeCoreUtils
     # Loom: prebuilts are published under Loom's own version (react-native-loom's package.json, recorded
     # by `loom materialize` in .loom-stamp.json), not React Native's: only 0.<minor> is shared.
     def self.loom_version(fallback)
-        stamp = File.join(@@react_native_path.to_s, ".loom-stamp.json")
+        # react_native_path is relative to the Podfile's folder, and podspecs are evaluated from elsewhere.
+        root = defined?(Pod::Config) ? Pod::Config.instance.installation_root.to_s : Dir.pwd
+        stamp = File.join(File.expand_path(@@react_native_path.to_s, root), ".loom-stamp.json")
         return fallback unless File.exist?(stamp)
         JSON.parse(File.read(stamp))["loomVersion"] || fallback
     end
