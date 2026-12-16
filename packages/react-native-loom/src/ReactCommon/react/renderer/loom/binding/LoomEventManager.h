@@ -13,6 +13,7 @@
 #include <react/renderer/core/EventEmitter.h>
 #include <react/renderer/core/RawEvent.h>
 #include <react/renderer/core/ReactPrimitives.h>
+#include <react/renderer/components/view/TouchEventEmitter.h>
 
 namespace facebook::react {
 
@@ -25,6 +26,8 @@ class LoomEventManager final {
   ~LoomEventManager();
   void registerTarget(SurfaceId, Tag, InstanceHandle::Shared);
   void unregisterTarget(SurfaceId, Tag);
+  /** A touch emitter for a registered node that has no component view (a text span), or null. */
+  static SharedTouchEventEmitter touchEmitter(SurfaceId, Tag);
   /** Removes every target of the surface and returns them: they hold JS references, so the caller frees them on the JS thread. */
   std::vector<SharedEventTarget> takeSurfaceTargets(SurfaceId);
   static void clearSurface(SurfaceId);
@@ -98,6 +101,8 @@ class LoomEventManager final {
     bool complete{false};
   };
   EventDispatcher::Shared eventDispatcher_;
+  static std::mutex instanceMutex_;
+  static LoomEventManager* instance_;
   EventDispatcher::Shared replayDispatcher_;
   std::mutex targetsMutex_;
   std::unordered_map<uint64_t, SharedEventTarget> targets_;

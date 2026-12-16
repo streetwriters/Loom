@@ -79,6 +79,24 @@ static void UpdateActiveTouchWithUITouch(
   }
 }
 
+#if LOOM_RENDERER
+@protocol RCTLoomTextSpanHitTesting
+- (facebook::react::Tag)loomTagAtPoint:(CGPoint)point;
+@end
+
+/** The nested text under `point` in `view` when it is a paragraph, so a span takes `:pressed` and `:hovered`. */
+static Tag LoomTextSpanTag(UIView *view, CGPoint point, Tag fallback)
+{
+  if ([view respondsToSelector:@selector(loomTagAtPoint:)]) {
+    const Tag span = [(id<RCTLoomTextSpanHitTesting>)view loomTagAtPoint:point];
+    if (span != 0) {
+      return span;
+    }
+  }
+  return fallback;
+}
+#endif
+
 static ActiveTouch CreateTouchWithUITouch(UITouch *uiTouch, UIView *rootComponentView, CGPoint rootViewOriginOffset)
 {
   ActiveTouch activeTouch = {};
@@ -292,7 +310,10 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithTarget : (id)target action : (SEL)act
     if (eventType == RCTTouchEventTypeTouchStart) {
       if (_loomPressTag == 0 && _loomPressIdentifier == -1 && activeTouch.touch.target != 0) {
         _loomPressIdentifier = identifier;
-        _loomPressTag = activeTouch.touch.target;
+        _loomPressTag = LoomTextSpanTag(
+            activeTouch.componentView,
+            CGPointMake(activeTouch.touch.offsetPoint.x, activeTouch.touch.offsetPoint.y),
+            activeTouch.touch.target);
         loom_interaction::setState(_loomPressTag, LoomStateKind::Pressed, true);
       }
       continue;
@@ -327,7 +348,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithTarget : (id)target action : (SEL)act
     UIView *view = [_rootComponentView hitTest:[recognizer locationInView:_rootComponentView] withEvent:nil];
     while (view != nil && view != _rootComponentView.superview) {
       if ([view respondsToSelector:@selector(touchEventEmitterAtPoint:)]) {
-        tag = (Tag)view.tag;
+        tag = LoomTextSpanTag(view, [recognizer locationInView:view], (Tag)view.tag);
         break;
       }
       view = view.superview;

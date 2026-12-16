@@ -166,6 +166,7 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
       // As `getEffectiveTextAttributes`: these apply to the view, not the text.
       effective.backgroundColor = clearColor();
       effective.opacity = 1;
+      clearViewBox(effective);
       outParagraphAttributes = paragraph;
       return effective;
     }
@@ -173,6 +174,7 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
       // As `BaseParagraphProps`: these apply to the view, not the text.
       text.textAttributes.opacity = std::numeric_limits<Float>::quiet_NaN();
       text.textAttributes.backgroundColor = {};
+      clearViewBox(text.textAttributes);
       attributes.apply(text.textAttributes);
       outParagraphAttributes = paragraph;
     } else {
@@ -182,6 +184,17 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
   }
 
  private:
+  /** The border and padding of a paragraph or a TextInput belong to its view; only a nested span draws them as text. */
+  static void clearViewBox(TextAttributes& attributes) {
+    attributes.borderRadius = attributes.borderTopLeftRadius = attributes.borderTopRightRadius = {};
+    attributes.borderBottomLeftRadius = attributes.borderBottomRightRadius = {};
+    attributes.borderWidth = attributes.borderTopWidth = attributes.borderRightWidth = {};
+    attributes.borderBottomWidth = attributes.borderLeftWidth = {};
+    attributes.borderColor = attributes.borderTopColor = attributes.borderRightColor = {};
+    attributes.borderBottomColor = attributes.borderLeftColor = {};
+    attributes.paddingLeft = attributes.paddingRight = {};
+  }
+
   /**
    * `BaseTextProps` (and `ParagraphAttributes` when `paragraph` is given) from typed props, as React
    * Native's per-key setters would set them: the common keys are read from their typed values; any

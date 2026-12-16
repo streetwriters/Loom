@@ -16,6 +16,9 @@
 #import <react/renderer/components/text/RawTextComponentDescriptor.h>
 #import <react/renderer/components/text/TextComponentDescriptor.h>
 #import <react/renderer/runtimescheduler/LoomSettings.h>
+#if LOOM_RENDERER
+#import <react/renderer/loom/binding/LoomEventManager.h>
+#endif
 #import <react/renderer/textlayoutmanager/RCTAttributedTextUtils.h>
 #import <react/renderer/textlayoutmanager/RCTTextLayoutManager.h>
 #import <react/renderer/textlayoutmanager/TextLayoutManager.h>
@@ -404,6 +407,16 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
                                                                             frame:frame
                                                                           atPoint:point];
 
+#if LOOM_RENDERER
+  if (!eventEmitter && _eventEmitter) {
+    const Tag spanTag = [self loomTagAtPoint:point];
+    if (spanTag != 0 && spanTag != (Tag)self.tag) {
+      if (auto spanEmitter = LoomEventManager::touchEmitter(_eventEmitter->getEventTarget()->getSurfaceId(), spanTag)) {
+        return spanEmitter;
+      }
+    }
+  }
+#endif
   if (!eventEmitter) {
     return _eventEmitter;
   }
@@ -411,6 +424,27 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   assert(std::dynamic_pointer_cast<const TouchEventEmitter>(eventEmitter));
   return std::static_pointer_cast<const TouchEventEmitter>(eventEmitter);
 }
+
+#if LOOM_RENDERER
+- (Tag)loomTagAtPoint:(CGPoint)point
+{
+  const auto &state = _textView.state;
+  if (!state) {
+    return 0;
+  }
+  const auto &stateData = state->getData();
+  auto textLayoutManager = stateData.layoutManager.lock();
+  if (!textLayoutManager) {
+    return 0;
+  }
+  RCTTextLayoutManager *nativeTextLayoutManager =
+      (RCTTextLayoutManager *)unwrapManagedObject(textLayoutManager->getNativeTextLayoutManager());
+  return [nativeTextLayoutManager getTagWithAttributeString:stateData.attributedString
+                                        paragraphAttributes:_paragraphAttributes
+                                                      frame:_textLayoutFrame
+                                                    atPoint:point];
+}
+#endif
 
 #pragma mark - Context Menu
 

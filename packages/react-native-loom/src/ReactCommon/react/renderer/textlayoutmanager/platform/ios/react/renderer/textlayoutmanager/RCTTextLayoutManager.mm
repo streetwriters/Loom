@@ -10,6 +10,7 @@
 #import <array>
 
 #import "RCTAttributedTextUtils.h"
+#import "RCTTextLayoutManagerWithBorderRadius.h"
 
 #import <React/NSTextStorage+FontScaling.h>
 #import <React/RCTUtils.h>
@@ -979,7 +980,7 @@ static bool LoomMeasureLayoutIsDrawable(
       : NSLineBreakByClipping;
   textContainer.maximumNumberOfLines = paragraphAttributes.maximumNumberOfLines;
 
-  NSLayoutManager *layoutManager = [NSLayoutManager new];
+  NSLayoutManager *layoutManager = [RCTTextLayoutManagerWithBorderRadius new];
   layoutManager.usesFontLeading = NO;
   [layoutManager addTextContainer:textContainer];
 
@@ -1026,6 +1027,29 @@ static bool LoomMeasureLayoutIsDrawable(
   }
 
   return nil;
+}
+
+- (Tag)getTagWithAttributeString:(const AttributedString &)attributedString
+             paragraphAttributes:(ParagraphAttributes)paragraphAttributes
+                           frame:(CGRect)frame
+                         atPoint:(CGPoint)point
+{
+  NSTextStorage *textStorage = [self
+      _textStorageAndLayoutManagerWithAttributesString:[self _nsAttributedStringFromAttributedString:attributedString]
+                                   paragraphAttributes:paragraphAttributes
+                                                  size:frame.size];
+  NSLayoutManager *layoutManager = textStorage.layoutManagers.firstObject;
+  NSTextContainer *textContainer = layoutManager.textContainers.firstObject;
+
+  CGFloat fraction;
+  NSUInteger characterIndex = [layoutManager characterIndexForPoint:point
+                                                    inTextContainer:textContainer
+                           fractionOfDistanceBetweenInsertionPoints:&fraction];
+  if (textStorage.length > 0 && (fraction > 0 || characterIndex > 0) &&
+      (fraction < 1 || characterIndex < textStorage.length - 1)) {
+    return RCTFragmentTagAtCharacterIndex(attributedString, characterIndex);
+  }
+  return 0;
 }
 
 - (void)getRectWithAttributedString:(AttributedString)attributedString
@@ -1144,6 +1168,48 @@ static bool LoomMeasureLayoutIsDrawable(
 
   if (textDidWrap) {
     size.width = textContainer.size.width;
+  } else if (!textDidWrap) {
+    // Make the line long enough to fit the advance reserved around bordered / inline-code spans, so
+    // neither the border nor trailing content (e.g. the "(edited)" suffix) is clipped. usedRect
+    // already includes mid-line kerns (RCTAttributedTextUtils), but NOT the firstLineHeadIndent
+    // offset (it lives in usedRect.origin, not .size) nor the paragraph-end right border (usedRect is
+    // glyph-tight). Reserve exactly those two:
+    //   - paragraph-start span: 2x borderWidth (the firstLineHeadIndent that shifts the line right),
+    //   - paragraph-end span:   3x borderWidth (right border reaches 2x past the glyph + a margin).
+    // Surplus is empty space at the line end (invisible).
+    NSString *string = textStorage.string;
+    NSUInteger length = string.length;
+    __block CGFloat reservation = 0;
+    [textStorage enumerateAttribute:RCTTextBorderRadiusAttributeName
+                            inRange:NSMakeRange(0, length)
+                            options:0
+                         usingBlock:^(id value, NSRange range, __unused BOOL *stop) {
+      if (![value isKindOfClass:[NSArray class]] || range.length == 0) {
+        return;
+      }
+      NSArray *attrs = (NSArray *)value;
+      if (attrs.count < 15) {
+        return;
+      }
+      const CGFloat rightW = [attrs[10] floatValue];
+      const CGFloat leftW = [attrs[12] floatValue];
+      const CGFloat leftPad = [attrs[13] floatValue];
+      const CGFloat rightPad = [attrs[14] floatValue];
+      const BOOL atParagraphStart =
+          range.location == 0 || [string characterAtIndex:range.location - 1] == '\n';
+      const BOOL atParagraphEnd =
+          NSMaxRange(range) >= length || [string characterAtIndex:NSMaxRange(range)] == '\n';
+      if ((leftW > 0 || leftPad > 0) && atParagraphStart) {
+        // firstLineHeadIndent (excluded from usedRect width) = inner padding + border outer.
+        reservation += leftPad + leftW;
+      }
+      if ((rightW > 0 || rightPad > 0) && atParagraphEnd) {
+        // Right border outer reaches (padding + border) past the last glyph; +border margin so the
+        // glyph-tight usedRect doesn't clip it.
+        reservation += rightPad + rightW * 2.0;
+      }
+    }];
+    size.width += reservation;
   }
 
   if (paragraphAttributes.maximumNumberOfLines != 0) {

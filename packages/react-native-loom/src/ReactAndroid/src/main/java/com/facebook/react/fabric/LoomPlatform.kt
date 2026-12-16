@@ -64,12 +64,24 @@ internal object LoomPlatform {
 
   @JvmStatic private external fun nativeState(tag: Int, kind: Int, on: Boolean)
 
+  private const val KIND_HOVERED = 0
   private const val KIND_FOCUSED = 2
   private const val KIND_PRESSED = 3
   /** Pressable's retention: the press ends when the finger leaves the view's bounds by more than this (dp). */
   private const val PRESS_RETENTION_DP = 20f
   private var pressTag = -1
   private var pressView: WeakReference<View>? = null
+
+  private var hoverTag = 0
+
+  /** The pointer is over the view `tag` (0: none): a nested text's own tag when over a span (`:hovered`). */
+  @JvmStatic
+  fun hovered(tag: Int) {
+    if (installed && tag != hoverTag) {
+      hoverTag = tag
+      nativeState(tag, KIND_HOVERED, tag != 0)
+    }
+  }
 
   /** A text input gained or lost focus (`:focused`). */
   @JvmStatic

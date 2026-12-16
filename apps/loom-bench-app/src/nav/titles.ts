@@ -19,6 +19,7 @@ export const SCREEN_TITLES: Record<string, string> = {
   reader: 'Reader',
   sheets: 'Bottom sheets',
   inline: 'Inline views',
+  'nested-text': 'Nested text',
   signals: 'Signals',
   'ticker-loom': 'Watchlist',
   'ticker-stock': 'Watchlist',

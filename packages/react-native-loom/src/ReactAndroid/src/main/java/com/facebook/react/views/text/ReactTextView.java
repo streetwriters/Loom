@@ -281,6 +281,12 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
           }
         } else {
           super.onDraw(canvas);
+          // getLayout() is null on this draw (typically right after setText() during view
+          // recycling, before the measure pass has rebuilt mLayout). super.onDraw above
+          // will call assumeLayout() and draw the text. Schedule another frame so the next
+          // onDraw — which will find a non-null layout — can paint the CanvasEffectSpan
+          // backgrounds underneath. Without this the no-background frame becomes final state.
+          postInvalidateOnAnimation();
         }
       } else {
         super.onDraw(canvas);

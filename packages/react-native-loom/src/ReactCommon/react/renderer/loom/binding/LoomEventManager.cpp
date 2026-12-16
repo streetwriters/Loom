@@ -22,9 +22,38 @@ namespace facebook::react {
 
 LoomEventManager::LoomEventManager(
     EventDispatcher::Shared eventDispatcher)
-    : eventDispatcher_(std::move(eventDispatcher)) {}
+    : eventDispatcher_(std::move(eventDispatcher)) {
+  std::lock_guard lock(instanceMutex_);
+  instance_ = this;
+}
+
+std::mutex LoomEventManager::instanceMutex_;
+LoomEventManager* LoomEventManager::instance_ = nullptr;
+
+SharedTouchEventEmitter LoomEventManager::touchEmitter(SurfaceId surfaceId, Tag tag) {
+  std::lock_guard lock(instanceMutex_);
+  if (instance_ == nullptr) {
+    return nullptr;
+  }
+  SharedEventTarget target;
+  {
+    std::lock_guard targets(instance_->targetsMutex_);
+    const auto entry = instance_->targets_.find(key(surfaceId, tag));
+    if (entry == instance_->targets_.end()) {
+      return nullptr;
+    }
+    target = entry->second;
+  }
+  return std::make_shared<const TouchEventEmitter>(std::move(target), instance_->eventDispatcher_);
+}
 
 LoomEventManager::~LoomEventManager() {
+  {
+    std::lock_guard lock(instanceMutex_);
+    if (instance_ == this) {
+      instance_ = nullptr;
+    }
+  }
   std::unordered_set<uint64_t> ownedTargets;
   {
     std::lock_guard lock(targetsMutex_);

@@ -8,7 +8,10 @@
 package com.facebook.react.views.text
 
 import android.content.res.AssetManager
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
 import android.text.BoringLayout
@@ -21,6 +24,9 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
+import android.text.style.LeadingMarginSpan
+import android.text.style.LineHeightSpan
+import android.text.style.ReplacementSpan
 import android.util.LayoutDirection
 import android.view.Gravity
 import android.view.View
@@ -46,11 +52,13 @@ import com.facebook.react.views.text.internal.span.CustomLineHeightSpan
 import com.facebook.react.views.text.internal.span.CustomStyleSpan
 import com.facebook.react.views.text.internal.span.ReactAbsoluteSizeSpan
 import com.facebook.react.views.text.internal.span.ReactBackgroundColorSpan
+import com.facebook.react.views.text.internal.span.ReactBackgroundDrawSpan
 import com.facebook.react.views.text.internal.span.ReactClickableSpan
 import com.facebook.react.views.text.internal.span.ReactForegroundColorSpan
 import com.facebook.react.views.text.internal.span.ReactFragmentIndexSpan
 import com.facebook.react.views.text.internal.span.ReactLinkSpan
 import com.facebook.react.views.text.internal.span.ReactOpacitySpan
+import com.facebook.react.views.text.internal.span.ReactSpan
 import com.facebook.react.views.text.internal.span.ReactStrikethroughSpan
 import com.facebook.react.views.text.internal.span.ReactTagSpan
 import com.facebook.react.views.text.internal.span.ReactTextPaintHolderSpan
@@ -67,6 +75,65 @@ import kotlin.math.max
 import kotlin.math.min
 import org.json.JSONArray
 import org.json.JSONObject
+
+// A LeadingMarginSpan that is also a ReactSpan, so it can be added via SetSpanOperation (whose `what`
+// is typed ReactSpan). Used to reserve leading room for a bordered / inline-code span at a line start.
+// Standard(margin, 0): indent only the first line of the paragraph (rest = 0).
+private class ReactLeadingMarginSpan(margin: Int) : LeadingMarginSpan.Standard(margin, 0), ReactSpan
+
+// A zero-content ReplacementSpan that reserves horizontal advance (real space, so neighbours move)
+// around a bordered / inline-code span — Android has no per-character kern. Draws nothing.
+private class ReactInlinePaddingSpan(private val spacerWidth: Int) :
+    ReplacementSpan(), ReactSpan, LineHeightSpan {
+  override fun getSize(
+      paint: Paint,
+      text: CharSequence?,
+      start: Int,
+      end: Int,
+      fm: Paint.FontMetricsInt?,
+  ): Int {
+    if (fm != null) {
+      fm.ascent = 0
+      fm.descent = 0
+      fm.top = 0
+      fm.bottom = 0
+      fm.leading = 0
+    }
+    return spacerWidth
+  }
+
+  override fun chooseHeight(
+      text: CharSequence,
+      start: Int,
+      end: Int,
+      spanstartv: Int,
+      lineHeight: Int,
+      fm: Paint.FontMetricsInt,
+  ) {
+    for (i in start until end) {
+      val c = text[i]
+      if (c != '\u2060' && c != '\n') {
+        return
+      }
+    }
+    fm.ascent = 0
+    fm.descent = 0
+    fm.top = 0
+    fm.bottom = 0
+  }
+
+  override fun draw(
+      canvas: Canvas,
+      text: CharSequence?,
+      start: Int,
+      end: Int,
+      x: Float,
+      top: Int,
+      y: Int,
+      bottom: Int,
+      paint: Paint,
+  ) {}
+}
 
 /** Class responsible of creating [Spanned] object for the JS representation of Text */
 internal object TextLayoutManager {
@@ -281,10 +348,56 @@ internal object TextLayoutManager {
 
     for (i in 0 until fragments.count) {
       val fragment = fragments.getMapBuffer(i)
-      val start = sb.length
 
       val textAttributes =
           TextAttributeProps.fromMapBuffer(fragment.getMapBuffer(FR_KEY_TEXT_ATTRIBUTES))
+
+      // Reserve real advance (so neighbours move) around a bordered / inline-code span by inserting a
+      // zero-content spacer before and after it; Android has no per-character kern. The reserved
+      // advance per side = inner padding + border, into which ReactBackgroundDrawSpan draws (box
+      // extended by padding + half the centered stroke).
+      val leadingBorderDip = textAttributes.borderLeftWidth.takeIf { !it.isNaN() } ?: 0f
+      val trailingBorderDip = textAttributes.borderRightWidth.takeIf { !it.isNaN() } ?: 0f
+      val leadingPaddingDip = textAttributes.paddingLeft.takeIf { !it.isNaN() } ?: 0f
+      val trailingPaddingDip = textAttributes.paddingRight.takeIf { !it.isNaN() } ?: 0f
+      val leadingReserveDip = leadingPaddingDip + leadingBorderDip
+      val trailingReserveDip = trailingPaddingDip + trailingBorderDip
+      // Only reserve advance when this fragment is actually drawn with a custom bordered / background
+      // span (ReactBackgroundDrawSpan) whose fill box is extended by the padding below. Otherwise a
+      // plain padded <Text> (paddingHorizontal with no background/border) would get invisible spacer
+      // advance on top of its normal view padding, shifting/widening its text. This mirrors the span
+      // selection condition further down.
+      val hasBorderRadius = !textAttributes.borderTopLeftRadius.isNaN() ||
+          !textAttributes.borderTopRightRadius.isNaN() ||
+          !textAttributes.borderBottomLeftRadius.isNaN() ||
+          !textAttributes.borderBottomRightRadius.isNaN()
+      val hasBorderWidth = !textAttributes.borderTopWidth.isNaN() ||
+          !textAttributes.borderRightWidth.isNaN() ||
+          !textAttributes.borderBottomWidth.isNaN() ||
+          !textAttributes.borderLeftWidth.isNaN()
+      val hasBorderColor = textAttributes.isBorderTopColorSet ||
+          textAttributes.isBorderRightColorSet ||
+          textAttributes.isBorderBottomColorSet ||
+          textAttributes.isBorderLeftColorSet
+      val drawsCustomBackground = (textAttributes.isBackgroundColorSet || hasBorderColor) &&
+          (hasBorderRadius || hasBorderWidth || hasBorderColor)
+      if (drawsCustomBackground && leadingReserveDip > 0f) {
+        val spacerStart = sb.length
+        sb.append("\u2060")
+        ops.add(
+            0,
+            SetSpanOperation(
+                spacerStart,
+                sb.length,
+                ReactInlinePaddingSpan(PixelUtil.toPixelFromDIP(leadingReserveDip).toInt()),
+            )
+        )
+        // Glue the spacer to the code with a plain WORD JOINER so a line break can't orphan it on the
+        // previous line (leaving a stray box fragment) when the code wraps; they wrap together.
+        sb.append("\u2060")
+      }
+
+      val start = sb.length
 
       sb.append(
           TextTransform.apply(fragment.getString(FR_KEY_STRING), textAttributes.textTransform),
@@ -325,11 +438,46 @@ internal object TextLayoutManager {
               ?.let { SetSpanOperation(start, end, it) }
               ?.let { ops.add(it) }
         }
-        if (textAttributes.isBackgroundColorSet) {
-          textAttributes.backgroundColor
-              ?.let { ReactBackgroundColorSpan(it) }
-              ?.let { SetSpanOperation(start, end, it) }
-              ?.let { ops.add(it) }
+        if (textAttributes.isBackgroundColorSet ||
+            textAttributes.isBorderTopColorSet || textAttributes.isBorderRightColorSet ||
+            textAttributes.isBorderBottomColorSet || textAttributes.isBorderLeftColorSet) {
+          val hasBorderRadius = !textAttributes.borderTopLeftRadius.isNaN() ||
+              !textAttributes.borderTopRightRadius.isNaN() ||
+              !textAttributes.borderBottomLeftRadius.isNaN() ||
+              !textAttributes.borderBottomRightRadius.isNaN()
+          val hasBorderWidth = !textAttributes.borderTopWidth.isNaN() ||
+              !textAttributes.borderRightWidth.isNaN() ||
+              !textAttributes.borderBottomWidth.isNaN() ||
+              !textAttributes.borderLeftWidth.isNaN()
+          val hasBorderColor = textAttributes.isBorderTopColorSet ||
+              textAttributes.isBorderRightColorSet ||
+              textAttributes.isBorderBottomColorSet ||
+              textAttributes.isBorderLeftColorSet
+          val bgColor = textAttributes.backgroundColor ?: android.graphics.Color.TRANSPARENT
+          val span = if (hasBorderRadius || hasBorderWidth || hasBorderColor) {
+            ReactBackgroundDrawSpan(
+                bgColor,
+                PixelUtil.toPixelFromDIP(textAttributes.borderTopLeftRadius.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(textAttributes.borderTopRightRadius.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(textAttributes.borderBottomLeftRadius.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(textAttributes.borderBottomRightRadius.takeIf { r -> !r.isNaN() } ?: 0f),
+                if (textAttributes.isBorderTopColorSet) textAttributes.borderTopColor else null,
+                if (textAttributes.isBorderRightColorSet) textAttributes.borderRightColor else null,
+                if (textAttributes.isBorderBottomColorSet) textAttributes.borderBottomColor else null,
+                if (textAttributes.isBorderLeftColorSet) textAttributes.borderLeftColor else null,
+                PixelUtil.toPixelFromDIP(textAttributes.borderTopWidth.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(textAttributes.borderRightWidth.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(textAttributes.borderBottomWidth.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(textAttributes.borderLeftWidth.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(textAttributes.paddingLeft.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(textAttributes.paddingRight.takeIf { r -> !r.isNaN() } ?: 0f),
+            )
+          } else if (textAttributes.isBackgroundColorSet) {
+            textAttributes.backgroundColor?.let { ReactBackgroundColorSpan(it) }
+          } else {
+            null
+          }
+          span?.let { ops.add(SetSpanOperation(start, end, it)) }
         }
         if (!textAttributes.opacity.isNaN()) {
           ops.add(SetSpanOperation(start, end, ReactOpacitySpan(textAttributes.opacity)))
@@ -417,6 +565,19 @@ internal object TextLayoutManager {
         } else {
           ops.add(SetSpanOperation(start, end, ReactTagSpan(reactTag)))
         }
+      }
+
+      if (drawsCustomBackground && trailingReserveDip > 0f) {
+        val spacerStart = sb.length
+        sb.append("\u2060")
+        ops.add(
+            0,
+            SetSpanOperation(
+                spacerStart,
+                sb.length,
+                ReactInlinePaddingSpan(PixelUtil.toPixelFromDIP(trailingReserveDip).toInt()),
+            )
+        )
       }
 
       // Coalesce consecutive fragments with the same text effects into single spans.
@@ -552,13 +713,60 @@ internal object TextLayoutManager {
           )
         }
 
-        if (fragment.props.isBackgroundColorSet) {
-          spannable.setSpan(
-              fragment.props.backgroundColor?.let { ReactBackgroundColorSpan(it) },
-              start,
-              end,
-              spanFlags,
-          )
+        if (fragment.props.isBackgroundColorSet ||
+            fragment.props.isBorderTopColorSet || fragment.props.isBorderRightColorSet ||
+            fragment.props.isBorderBottomColorSet || fragment.props.isBorderLeftColorSet) {
+          val hasBorderRadius = !fragment.props.borderTopLeftRadius.isNaN() ||
+              !fragment.props.borderTopRightRadius.isNaN() ||
+              !fragment.props.borderBottomLeftRadius.isNaN() ||
+              !fragment.props.borderBottomRightRadius.isNaN()
+          val hasBorderWidth = !fragment.props.borderTopWidth.isNaN() ||
+              !fragment.props.borderRightWidth.isNaN() ||
+              !fragment.props.borderBottomWidth.isNaN() ||
+              !fragment.props.borderLeftWidth.isNaN()
+          val hasBorderColor = fragment.props.isBorderTopColorSet ||
+              fragment.props.isBorderRightColorSet ||
+              fragment.props.isBorderBottomColorSet ||
+              fragment.props.isBorderLeftColorSet
+          val bgColor = fragment.props.backgroundColor ?: android.graphics.Color.TRANSPARENT
+          val bgSpan = if (hasBorderRadius || hasBorderWidth || hasBorderColor) {
+            ReactBackgroundDrawSpan(
+                bgColor,
+                PixelUtil.toPixelFromDIP(fragment.props.borderTopLeftRadius.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(fragment.props.borderTopRightRadius.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(fragment.props.borderBottomLeftRadius.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(fragment.props.borderBottomRightRadius.takeIf { r -> !r.isNaN() } ?: 0f),
+                if (fragment.props.isBorderTopColorSet) fragment.props.borderTopColor else null,
+                if (fragment.props.isBorderRightColorSet) fragment.props.borderRightColor else null,
+                if (fragment.props.isBorderBottomColorSet) fragment.props.borderBottomColor else null,
+                if (fragment.props.isBorderLeftColorSet) fragment.props.borderLeftColor else null,
+                PixelUtil.toPixelFromDIP(fragment.props.borderTopWidth.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(fragment.props.borderRightWidth.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(fragment.props.borderBottomWidth.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(fragment.props.borderLeftWidth.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(fragment.props.paddingLeft.takeIf { r -> !r.isNaN() } ?: 0f),
+                PixelUtil.toPixelFromDIP(fragment.props.paddingRight.takeIf { r -> !r.isNaN() } ?: 0f),
+            )
+          } else if (fragment.props.isBackgroundColorSet) {
+            fragment.props.backgroundColor?.let { ReactBackgroundColorSpan(it) }
+          } else {
+            null
+          }
+          spannable.setSpan(bgSpan, start, end, spanFlags)
+
+          // Reserve leading advance (inner padding + border) so a bordered span that begins a line
+          // has room for its left border + padding; first line only.
+          val leadingBorderDip = fragment.props.borderLeftWidth.takeIf { !it.isNaN() } ?: 0f
+          val leadingPaddingDip = fragment.props.paddingLeft.takeIf { !it.isNaN() } ?: 0f
+          val leadingReserveDip = leadingPaddingDip + leadingBorderDip
+          if (leadingReserveDip > 0f && (start == 0 || spannable[start - 1] == '\n')) {
+            spannable.setSpan(
+                ReactLeadingMarginSpan(PixelUtil.toPixelFromDIP(leadingReserveDip).toInt()),
+                start,
+                end,
+                spanFlags,
+            )
+          }
         }
 
         if (!fragment.props.opacity.isNaN()) {

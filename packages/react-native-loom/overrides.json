@@ -1046,6 +1046,13 @@
       "baseHash": "1dae6b01200d6a875a1c54a68bbde7c4f6cd98b41f3fbacaf9e12c3e01d0c6c7"
     },
     {
+      "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/runtime/ReactSurfaceView.kt",
+      "area": "misc",
+      "baseHash": "4cb58fbb62cba3e74fb1bd1d8258abb40ddd17c5fb48c453b74f901a60dd4ed8",
+      "layer": "android"
+    },
+    {
       "type": "platform",
       "file": "ReactAndroid/src/main/java/com/facebook/react/shell/LoomAndroidFeature.kt",
       "area": "features",
@@ -1164,6 +1171,12 @@
     },
     {
       "type": "platform",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/views/text/internal/span/ReactBackgroundDrawSpan.kt",
+      "area": "text",
+      "layer": "android"
+    },
+    {
+      "type": "platform",
       "file": "ReactAndroid/src/main/java/com/facebook/react/views/text/LoomAsyncText.kt",
       "area": "text",
       "layer": "android"
@@ -1209,6 +1222,13 @@
       "area": "text",
       "layer": "android",
       "baseHash": "33a195924e928cc8c3c41b5e99d0f329cb7f413d0e9cfc7cb0e27b0f6bc7f8d7"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/views/text/TextAttributeProps.kt",
+      "area": "text",
+      "baseHash": "2312b2a52222046737ce93a67dda418d3bbb2db92f7005a06f2f35fecc30ba39",
+      "layer": "android"
     },
     {
       "type": "patch",
@@ -1575,6 +1595,27 @@
     },
     {
       "type": "patch",
+      "file": "ReactCommon/react/renderer/attributedstring/conversions.h",
+      "area": "misc",
+      "baseHash": "99aa2dca910603c5615dab82fc8b4ba65cc20432feb2f7842670f985dd417d49",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/attributedstring/TextAttributes.cpp",
+      "area": "misc",
+      "baseHash": "ca25b474e9c113a103b4eac7a49a0cd3f3c13cf27b012f1618a456a02fd3c65a",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/attributedstring/TextAttributes.h",
+      "area": "misc",
+      "baseHash": "9b2d474fee9e0653824fff7ee076baffffb46b5eb52c69f892ef9230e2ef47a8",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
       "file": "ReactCommon/react/renderer/bridging/bridging.h",
       "area": "fabric-compat",
       "layer": "core",
@@ -1596,10 +1637,24 @@
     },
     {
       "type": "patch",
+      "file": "ReactCommon/react/renderer/components/text/BaseTextProps.cpp",
+      "area": "misc",
+      "baseHash": "233da3da27a29002d82a20fab768c3147be0eacfe8af9f4309812952c8a11a22",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
       "file": "ReactCommon/react/renderer/components/text/ParagraphEventEmitter.h",
       "area": "text",
       "layer": "core",
       "baseHash": "1d2a16b994d07fe3a3b80176bcb166352c0b5bdc44e6aea75c169b307e35515a"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/components/textinput/BaseTextInputProps.cpp",
+      "area": "misc",
+      "baseHash": "0fc7825c4eabe698dfc2d54ec3f35934061e4de20db61d67188670ef9647ccae",
+      "layer": "core"
     },
     {
       "type": "patch",
@@ -2396,9 +2451,30 @@
     },
     {
       "type": "patch",
+      "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTAttributedTextUtils.h",
+      "area": "text",
+      "baseHash": "784cc39d2b58cc12640d70d4a4aca84d25c0f6caf38c7a3155760701db5a0d13",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTAttributedTextUtils.mm",
+      "area": "text",
+      "baseHash": "9cbbb59d3885f30c8a8dc463780a3401e83ef5502b8dc0db83c9bd13fd8f1069",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
       "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTFontUtils.mm",
       "area": "text",
       "baseHash": "099d91c98ac38a7ad24a5699a7b3e1550f569d4487b8c30a53952b9007dda077",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.h",
+      "area": "text",
+      "baseHash": "d0ab20fb7218d798220635f93bead5df04e14edf407b2070c06ccdf52229295e",
       "layer": "ios"
     },
     {
@@ -2407,6 +2483,18 @@
       "area": "text",
       "layer": "ios",
       "baseHash": "44cdc0f1928699e607b702fdba61824c4c2d9420946f80cd2caafff2e913894f"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManagerWithBorderRadius.h",
+      "area": "text",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManagerWithBorderRadius.mm",
+      "area": "text",
+      "layer": "ios"
     },
     {
       "type": "patch",
