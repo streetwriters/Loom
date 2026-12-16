@@ -1540,6 +1540,13 @@
     },
     {
       "type": "patch",
+      "file": "ReactCommon/react/renderer/componentregistry/ComponentDescriptorRegistry.cpp",
+      "area": "threading",
+      "baseHash": "2f82c858fd52e637721040399da651b0ce770921fdad852f7bc8d0966ef835da",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
       "file": "ReactCommon/react/renderer/componentregistry/ComponentDescriptorRegistry.h",
       "area": "threading",
       "layer": "core",
