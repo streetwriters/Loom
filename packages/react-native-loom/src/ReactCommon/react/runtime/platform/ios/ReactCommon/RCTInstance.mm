@@ -32,6 +32,7 @@
 #import <React/RCTModuleData.h>
 #import <React/RCTPerformanceLogger.h>
 #import <React/RCTRedBox.h>
+#import <React/RCTScheduler.h>
 #import <React/RCTSurfacePresenter.h>
 
 void RCTLoomRunAfterFirstMount(dispatch_block_t block);
@@ -372,37 +373,49 @@ extern "C" __attribute__((visibility("default"))) void LoomSetJavaScriptOnUIThre
 
 - (void)invalidate
 {
-  std::lock_guard<std::mutex> lock(_invalidationMutex);
-  _valid = false;
-  if (_reactInstance) {
-    _reactInstance->unregisterFromInspector();
+  {
+    std::lock_guard<std::mutex> lock(_invalidationMutex);
+    _valid = false;
+    if (_reactInstance) {
+      _reactInstance->unregisterFromInspector();
+    }
   }
+  // suspend shouldn't be called under _invalidationMutex: it notifies surface observers,
+  // which can call callFunctionOnJSModule and deadlock on the same mutex.
+  // Queued rendering updates capture the scheduler's delegate by raw pointer.
+  // Stop its run-loop observer on main, but keep it alive until queued JS work
+  // has drained. Release it before the runtime so its queued JSI handles remain valid.
+  __block RCTScheduler *scheduler = _surfacePresenter.scheduler;
   [_surfacePresenter suspend];
-  [_jsThreadManager dispatchToJSThread:^{
-    /**
-     * Every TurboModule is invalidated on its own method queue.
-     * TurboModuleManager invalidate blocks the calling thread until all TurboModules are invalidated.
-     */
-    [self->_turboModuleManager invalidate];
+  RCTExecuteOnMainQueue(^{
+    [scheduler stopObservingLayoutAnimations];
+    [self->_jsThreadManager dispatchToJSThread:^{
+      /**
+       * Every TurboModule is invalidated on its own method queue.
+       * TurboModuleManager invalidate blocks the calling thread until all TurboModules are invalidated.
+       */
+      [self->_turboModuleManager invalidate];
 
-    // Targets can be registered from this thread between the suspend above and here; they hold
-    // JS instance handles, so drop them while the runtime is still alive.
-    [self->_surfacePresenter suspend];
+      // Targets can be registered from this thread between the suspend above and here; they hold
+      // JS instance handles, so drop them while the runtime is still alive.
+      [self->_surfacePresenter suspend];
 
-    // Clean up all the Resources
-    self->_reactInstance = nullptr;
-    self->_jsRuntimeFactory = nullptr;
-    self->_appTMMDelegate = nil;
-    self->_delegate = nil;
-    [self->_displayLink invalidate];
-    self->_displayLink = nil;
+      // Clean up all the Resources
+      scheduler = nil;
+      self->_reactInstance = nullptr;
+      self->_jsRuntimeFactory = nullptr;
+      self->_appTMMDelegate = nil;
+      self->_delegate = nil;
+      [self->_displayLink invalidate];
+      self->_displayLink = nil;
 
-    self->_turboModuleManager = nil;
-    self->_performanceLogger = nil;
+      self->_turboModuleManager = nil;
+      self->_performanceLogger = nil;
 
-    // Terminate the JavaScript thread, so that no other work executes after this block.
-    self->_jsThreadManager = nil;
-  }];
+      // Terminate the JavaScript thread, so that no other work executes after this block.
+      self->_jsThreadManager = nil;
+    }];
+  });
 }
 
 - (void)registerSegmentWithId:(NSNumber *)segmentId path:(NSString *)path
