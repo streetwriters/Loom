@@ -171,9 +171,10 @@ function podfile(text) {
   return {...done(), contents: out};
 }
 
-function metroConfig(text, jsRenderer = 'loom') {
+function metroConfig(text, jsRenderer = 'loom', bundler = 'metro') {
   if (text.includes(MARK)) return already();
-  const manual = `In metro.config.js, wrap the exported config:\n  const {withLoom} = require('${MARK}/integration/metro');\n  module.exports = withLoom(<your config>, __dirname);`;
+  const file = bundler === 'metro' ? 'metro.config.js' : 'rspack.config.js';
+  const manual = `In ${file}, wrap the exported config:\n  const {withLoom} = require('${MARK}/integration/${bundler}');\n  module.exports = withLoom(<your config>, __dirname);`;
   const m = /^module\.exports\s*=\s*/m.exec(text) || /^export\s+default\s+/m.exec(text);
   if (!m) return skipped('no module.exports = or export default statement', manual);
   const esm = m[0].startsWith('export');
@@ -184,10 +185,10 @@ function metroConfig(text, jsRenderer = 'loom') {
   if (!expr) return skipped('module.exports has no value', manual);
   const option = jsRenderer === 'fabric' ? ", {jsRenderer: 'fabric'}" : '';
   const out = esm
-    ? `import {withLoom} from '${MARK}/integration/metro'; // ${MARK}\n${text.slice(0, m.index)}` +
+    ? `import {withLoom} from '${MARK}/integration/${bundler}${bundler === 'rspack' ? '.js' : ''}'; // ${MARK}\n${text.slice(0, m.index)}` +
       `export default withLoom(${expr}, import.meta.dirname${option});` +
       text.slice(end).replace(/^;/, '')
-    : `${text.slice(0, m.index)}const {withLoom} = require('${MARK}/integration/metro'); // ${MARK}\n` +
+    : `${text.slice(0, m.index)}const {withLoom} = require('${MARK}/integration/${bundler}'); // ${MARK}\n` +
     `module.exports = withLoom(${expr}, __dirname${option});` +
     text.slice(end).replace(/^;/, '');
   return {...done(), contents: out};
@@ -478,6 +479,7 @@ function plan(root, options) {
   const settingsFile = firstExisting(root, ['android/settings.gradle', 'android/settings.gradle.kts']);
   const appGradle = firstExisting(root, ['android/app/build.gradle', 'android/app/build.gradle.kts']);
   const metro = firstExisting(root, ['metro.config.js', 'metro.config.cjs', 'metro.config.mjs']);
+  const rspack = firstExisting(root, ['rspack.config.mjs', 'rspack.config.js', 'rspack.config.cjs', 'rspack.config.ts']);
   const babel = firstExisting(root, ['babel.config.js', 'babel.config.cjs']);
   const rnc = firstExisting(root, ['react-native.config.js', 'react-native.config.cjs']) || 'react-native.config.js';
   const manifest = 'android/app/src/main/AndroidManifest.xml';
@@ -500,11 +502,14 @@ function plan(root, options) {
     if (plist) steps.push({name: 'iOS: JS renderer setting', file: plist, docs: '/guide/rendering/setup', run: t => infoPlist(t, settings)});
     else missing('iOS: JS renderer setting', 'ios/<App>/Info.plist', '/guide/rendering/setup', infoPlist('<plist><dict></dict></plist>', settings).contents);
   }
+  if (rspack) steps.push({name: 'Rspack', file: rspack, docs: '/reference/rspack', run: t => metroConfig(t, options.jsRenderer, 'rspack')});
   if (metro) steps.push({name: 'Metro', file: metro, docs: '#install', run: t => metroConfig(t, options.jsRenderer)});
-  else missing('Metro', 'metro.config.js', '#install', `module.exports = withLoom(<your config>, __dirname);`);
+  else if (!rspack) missing('Metro', 'metro.config.js', '#install', `module.exports = withLoom(<your config>, __dirname);`);
   steps.push({name: 'React Native CLI', file: rnc, docs: '#install', create: true, run: rnConfig});
   const tsconfigFile = firstExisting(root, ['tsconfig.json']);
   if (tsconfigFile) steps.push({name: 'TypeScript', file: tsconfigFile, docs: '/reference/build-tools#prop-types', run: t => tsconfig(t, root, tsconfigFile)});
+  // Rspack runs the plugin in its own loader; a second run through the app's Babel config would fold twice.
+  if (rspack && !metro) return steps;
   if (babel) steps.push({name: 'Babel plugin', file: babel, docs: '/guide/state/compiler', run: babelConfig});
   else missing('Babel plugin', 'babel.config.js', '/guide/state/compiler', `plugins: ['${MARK}/babel']`);
   return steps;
