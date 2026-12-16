@@ -795,14 +795,11 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
   _loomDecoration = nil;
 #endif
 
-  // If view was managed by animated, its props need to align with UIView's properties.
+  // Realign unconditionally: libraries mutate `layer.transform` and `layer.opacity` on the UI thread without
+  // registering the keys, so a recycled view would keep a stale transform or opacity.
   const auto &props = static_cast<const ViewProps &>(*_props);
-  if ([_propKeysManagedByAnimated_DO_NOT_USE_THIS_IS_BROKEN containsObject:@"transform"]) {
-    self.layer.transform = RCTCATransform3DFromTransformMatrix(props.transform);
-  }
-  if ([_propKeysManagedByAnimated_DO_NOT_USE_THIS_IS_BROKEN containsObject:@"opacity"]) {
-    self.layer.opacity = (float)props.opacity;
-  }
+  self.layer.transform = RCTCATransform3DFromTransformMatrix(props.transform);
+  self.layer.opacity = (float)props.opacity;
 
   // Clean up box shadow layers to prevent cross-component contamination
   if (_boxShadowLayers != nullptr) {
@@ -823,6 +820,8 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
   [_filterLayer removeFromSuperlayer];
   _filterLayer = nil;
   [self clearExistingBackgroundImageLayers];
+
+  self.layer.mask = nil;
 
   _propKeysManagedByAnimated_DO_NOT_USE_THIS_IS_BROKEN = nil;
   _eventEmitter.reset();
