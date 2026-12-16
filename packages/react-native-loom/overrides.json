@@ -641,6 +641,13 @@
     },
     {
       "type": "patch",
+      "file": "React/Fabric/Mounting/ComponentViews/ScrollView/RCTPullToRefreshViewComponentView.mm",
+      "area": "misc",
+      "baseHash": "641599e03d998143f88db8eaec7c573f218f32a77af86a2151dd7df50806ac9a",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
       "file": "React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm",
       "area": "styles",
       "layer": "ios",
