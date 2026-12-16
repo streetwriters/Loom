@@ -348,12 +348,14 @@ internal constructor(
     }
 
     val parentView = parentViewState.view
-    checkNotNull(parentView) { "Unable to find parentView for tag $parentTag" }
     if (parentView !is ViewGroup) {
-      val message =
-          "Unable to add a view into a non-ViewGroup ${parentView.javaClass.simpleName} when inserting [$tag] into parent [$parentTag]"
-      FLog.e(TAG, message)
-      throw IllegalStateException(message)
+      ReactSoftExceptionLogger.logSoftException(
+          TAG,
+          ReactNoCrashSoftException(
+              "Unable to add a view into a view that is not a ViewGroup. ParentTag: $parentTag - Tag: $tag - Index: $index - ParentView: ${parentView?.javaClass?.simpleName}"
+          ),
+      )
+      return
     }
 
     val viewState = getNullableViewState(tag)
@@ -467,12 +469,11 @@ internal constructor(
     }
 
     val parentView = parentViewState.view
-    checkNotNull(parentView) { "Unable to find parentView for tag $parentTag" }
     if (parentView !is ViewGroup) {
       ReactSoftExceptionLogger.logSoftException(
           TAG,
           ReactNoCrashSoftException(
-              "Unable to remove a view from a non-ViewGroup ${parentView.javaClass.simpleName} when removing [$tag] from parent [$parentTag]",
+              "Unable to remove a view from a non-ViewGroup ${parentView?.javaClass?.simpleName} when removing [$tag] from parent [$parentTag]",
           ),
       )
       return
@@ -590,6 +591,15 @@ internal constructor(
     // generated.
     // This represents a perf issue only, not a correctness issue. In the future we need to
     // refactor View preallocation to correct the currently incorrect assumptions.
+
+    // The tag was deleted while touched and is mounted again, so finish the deferred delete now.
+    if (viewsToDeleteAfterTouchFinishes.remove(reactTag)) {
+      getNullableViewState(reactTag)?.let { staleViewState ->
+        registryLock.write { tagToViewState.remove(reactTag) }
+        onViewStateDeleted(staleViewState)
+      }
+    }
+
     val viewState = getNullableViewState(reactTag)
     if (viewState?.view != null) {
       return
