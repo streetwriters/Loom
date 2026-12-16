@@ -173,6 +173,14 @@ function prepareRowIndex(projectRoot) {
  * keeps React Native's index.
  */
 function withLoom(config, projectRoot, options = {}) {
+  // Metro also takes a config that is a function of its default config, sync or async, or a promise of one; a
+  // wrapper (a dev tool's, a monorepo's) may return either. Loom applies to the config it resolves to.
+  if (typeof config === 'function') {
+    return async (...args) => withLoom(await config(...args), projectRoot, options);
+  }
+  if (config != null && typeof config.then === 'function') {
+    return config.then(resolved => withLoom(resolved, projectRoot, options));
+  }
   const lazyImports = options.lazyImports !== false;
   const directImports = options.directImports !== false;
   // The JS renderer is chosen when the app is bundled, Loom's by default: the other one resolves to an empty module, so
