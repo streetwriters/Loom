@@ -2494,6 +2494,13 @@
     },
     {
       "type": "patch",
+      "file": "scripts/react-native-xcode.sh",
+      "area": "build",
+      "baseHash": "407d76c81725cbb2c5ff2db6eb892107e6f75105cde5826bae8dda0dc7552560",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
       "file": "src/private/animated/createAnimatedPropsHook.js",
       "area": "animation",
       "layer": "core",
