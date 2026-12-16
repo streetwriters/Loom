@@ -12,6 +12,8 @@ if [ ! -d "$SRC/.git" ]; then
   mkdir -p "$WORK"
   git clone --depth 1 --branch "v$VERSION" https://github.com/facebook/react-native.git "$SRC"
 fi
+# A clone made for an earlier release has only that tag (depth 1).
+git -C "$SRC" rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || git -C "$SRC" fetch -q --depth 1 origin tag "v$VERSION"
 git -C "$SRC" checkout -q --force "v$VERSION"
 git -C "$SRC" clean -fdq -e node_modules -e .build -e third-party -e .cxx -e build
 git -C "$SRC" reset -q --hard "v$VERSION"
