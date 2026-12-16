@@ -38,6 +38,20 @@
     },
     {
       "type": "patch",
+      "file": "Libraries/AppDelegate/RCTAppSetupUtils.mm",
+      "area": "misc",
+      "baseHash": "303bec79f385d1f1f09967a9057e752a5b1444eaaecb2011d7b1418ae4547dee",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "Libraries/Blob/RCTBlobManager.mm",
+      "area": "misc",
+      "baseHash": "530775fa596296cf09fb11637ea9f85c8aac1bf5781f91091f13ad7c15780c3d",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
       "file": "Libraries/Components/Pressable/Pressable.js",
       "area": "signals",
       "baseHash": "e1dd5bf2717c2d1f993c51252256ff653f0080a8ddb00327c6e5dcd31b03475b",
