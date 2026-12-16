@@ -917,7 +917,13 @@ module.exports = function foldFeature(api) {
         values.length === 0 ? t.memberExpression(t.identifier(fold.rt), t.identifier('none')) : t.arrayExpression(values),
         holes.length === 0 ? t.nullLiteral() : t.arrayExpression(holes),
       ]);
-      path.replaceWith(prelude.length === 0 ? call : t.sequenceExpression([...prelude, call]));
+      const replacement = prelude.length === 0 ? call : t.sequenceExpression([...prelude, call]);
+      // A child or an attribute value of another element is an expression container: the output reads as JSX once printed.
+      path.replaceWith(
+        path.parentPath.isJSXElement() || path.parentPath.isJSXFragment() || path.parentPath.isJSXAttribute()
+          ? t.jsxExpressionContainer(replacement)
+          : replacement,
+      );
     },
   };
 };

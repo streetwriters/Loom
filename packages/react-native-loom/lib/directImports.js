@@ -131,6 +131,58 @@ function plugin({types: t}, {map}) {
   };
 }
 
+/**
+ * The same rewrite for a module that still has `import` declarations (a bundler that keeps ES modules, as Rspack does):
+ * `import {View, Text} from 'react-native'` becomes one import per export from the module behind it. A default or
+ * namespace import, a type import and a name the map does not hold keep the barrel.
+ */
+function esmPlugin({types: t}, {map}) {
+  const nameOf = node => (t.isIdentifier(node) ? node.name : t.isStringLiteral(node) ? node.value : null);
+  return {
+    visitor: {
+      ImportDeclaration(p) {
+        const {node} = p;
+        const source = node.source.value;
+        if (map[source] === undefined || node.importKind === 'type' || node.importKind === 'typeof') {
+          return;
+        }
+        const moved = [];
+        const kept = [];
+        for (const specifier of node.specifiers) {
+          const name = t.isImportSpecifier(specifier) && (specifier.importKind == null || specifier.importKind === 'value') ? nameOf(specifier.imported) : null;
+          const found = name !== null && Object.prototype.hasOwnProperty.call(map[source], name) ? map[source][name] : null;
+          if (found === null) {
+            kept.push(specifier);
+          } else {
+            moved.push([specifier.local, found]);
+          }
+        }
+        if (moved.length === 0) {
+          return;
+        }
+        const imports = moved.map(([local, [subpath, member]]) =>
+          t.importDeclaration(
+            [
+              member === null
+                ? t.importNamespaceSpecifier(t.identifier(local.name))
+                : member === 'default'
+                  ? t.importDefaultSpecifier(t.identifier(local.name))
+                  : t.importSpecifier(t.identifier(local.name), t.identifier(member)),
+            ],
+            t.stringLiteral(MARKER + source + '/' + subpath),
+          ),
+        );
+        if (kept.length > 0) {
+          node.specifiers = kept;
+          p.insertAfter(imports);
+        } else {
+          p.replaceWithMultiple(imports);
+        }
+      },
+    },
+  };
+}
+
 function isWritten(member) {
   const parent = member.parentPath;
   return (
@@ -140,4 +192,4 @@ function isWritten(member) {
   );
 }
 
-module.exports = {MARKER, readBarrel, writeMap, plugin};
+module.exports = {MARKER, readBarrel, writeMap, plugin, esmPlugin};
