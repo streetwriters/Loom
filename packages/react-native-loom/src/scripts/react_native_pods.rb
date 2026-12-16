@@ -169,7 +169,7 @@ def use_react_native! (
   pod 'RCTTypeSafety', :path => "#{prefix}/Libraries/TypeSafety", :modular_headers => true
   pod 'React', :path => "#{prefix}/"
   if !ReactNativeCoreUtils.build_rncore_from_source()
-    pod 'React-Core-prebuilt', :podspec => "#{prefix}/React-Core-prebuilt.podspec", :modular_headers => true
+    pod 'React-Core-prebuilt', :podspec => "#{prefix}/React-Core-prebuilt.podspec", :modular_headers => true, :tag => react_native_version
   end
   rncore_pod 'React-Core', :path => "#{prefix}/"
   pod 'React-CoreModules', :path => "#{prefix}/React/CoreModules"
@@ -251,7 +251,7 @@ def use_react_native! (
   else
     # Install prebuilt React Native Core and React Native Dependencies
     ReactNativeCoreUtils.rncore_log("Using React Native Core and React Native Dependencies prebuilt versions.")
-    pod 'ReactNativeDependencies', :podspec => "#{prefix}/third-party-podspecs/ReactNativeDependencies.podspec", :modular_headers => true
+    pod 'ReactNativeDependencies', :podspec => "#{prefix}/third-party-podspecs/ReactNativeDependencies.podspec", :modular_headers => true, :tag => react_native_version
 
     # Facades: community pods' hardcoded s.dependency "RCT-Folly"/"glog"/... must
     # resolve locally instead of from trunk. See __docs__/prebuilt-deps.md.
@@ -265,7 +265,7 @@ def use_react_native! (
     pod 'SocketRocket', :path => RNDepsFacades.facade_path('SocketRocket')
 
     if !ReactNativeCoreUtils.build_rncore_from_source()
-      pod 'React-Core-prebuilt', :podspec => "#{prefix}/React-Core-prebuilt.podspec", :modular_headers => true
+      pod 'React-Core-prebuilt', :podspec => "#{prefix}/React-Core-prebuilt.podspec", :modular_headers => true, :tag => react_native_version
     end
   end
 
