@@ -1108,6 +1108,13 @@
     },
     {
       "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/views/modal/ReactModalHostView.kt",
+      "area": "views",
+      "baseHash": "800b4173ab9c2cdf3919706bbb756a8dcf00f683bccaca4c852d71e16a154668",
+      "layer": "android"
+    },
+    {
+      "type": "patch",
       "file": "ReactAndroid/src/main/java/com/facebook/react/views/scroll/ReactHorizontalScrollView.kt",
       "area": "views",
       "layer": "android",
@@ -1228,6 +1235,13 @@
       "area": "views",
       "layer": "android",
       "baseHash": "a321720d13d27e2998cfe7309e9903461f67bd7e5424dd4310366ee8e23c005c"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/views/view/WindowUtil.kt",
+      "area": "views",
+      "baseHash": "7a9d98619c9acd56de5fa6d828562c266229a6c6c9504b35c9ab25a3833a807d",
+      "layer": "android"
     },
     {
       "type": "patch",
