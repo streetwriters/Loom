@@ -563,6 +563,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
         )
         _virtualViewContainerState?.updateState()
       }
+      maintainVisibleContentPositionHelper?.onScroll()
     } finally {
       Systrace.endSection(Systrace.TRACE_TAG_REACT)
     }

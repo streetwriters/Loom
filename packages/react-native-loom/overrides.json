@@ -1115,6 +1115,13 @@
     },
     {
       "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/views/scroll/MaintainVisibleScrollPositionHelper.kt",
+      "area": "views",
+      "baseHash": "c5f1f4f785dcd7bbe4d2d6a0f3b4cd3ac5a76390407930432dd21ea8b7333804",
+      "layer": "android"
+    },
+    {
+      "type": "patch",
       "file": "ReactAndroid/src/main/java/com/facebook/react/views/scroll/ReactHorizontalScrollView.kt",
       "area": "views",
       "layer": "android",
@@ -1122,10 +1129,24 @@
     },
     {
       "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/views/scroll/ReactNestedScrollView.kt",
+      "area": "views",
+      "baseHash": "a4230ac724889fc423222de21ca16d961d2368cd977c93b81dc103db27c10c30",
+      "layer": "android"
+    },
+    {
+      "type": "patch",
       "file": "ReactAndroid/src/main/java/com/facebook/react/views/scroll/ReactScrollView.kt",
       "area": "views",
       "layer": "android",
       "baseHash": "54a9f86b263ef141b7c9e7af932a7cdfdbbdb125df18858c5633a1217bb9d655"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/views/scroll/ReactScrollViewHelper.kt",
+      "area": "views",
+      "baseHash": "eac84c6d18c9a2cbc4b79858e04ab1d72162974b9677468ba8d5e0727a60f8d5",
+      "layer": "android"
     },
     {
       "type": "patch",
