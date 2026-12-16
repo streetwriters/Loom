@@ -2354,6 +2354,13 @@
     },
     {
       "type": "patch",
+      "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTFontUtils.mm",
+      "area": "text",
+      "baseHash": "099d91c98ac38a7ad24a5699a7b3e1550f569d4487b8c30a53952b9007dda077",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
       "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm",
       "area": "text",
       "layer": "ios",
