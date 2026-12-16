@@ -118,10 +118,11 @@ function podfile(text) {
     "  require File.join(Loom.react_native_path(__dir__), 'scripts/react_native_pods')",
     'and pass :path => Loom.react_native_path(__dir__) to use_react_native!.',
   ].join('\n');
-  // The top-level require whose statement mentions react_native_pods; it ends where its brackets close.
+  // The top-level statement that loads react_native_pods (require, require_relative, or a helper such as
+  // node_require(...)); it ends where its brackets close.
   let start = -1;
   let end = -1;
-  for (const m of text.matchAll(/^require\b/gm)) {
+  for (const m of text.matchAll(/^[a-z_]\w*\b/gm)) {
     let i = m.index;
     let depth = 0;
     for (; i < text.length; i++) {
@@ -160,9 +161,13 @@ function podfile(text) {
     calls.lastIndex = call.index + newArgs.length;
   }
   if (!found) return skipped('no use_react_native!( call', manual);
-  // react_native_post_install takes the same path as its second argument.
+  // react_native_post_install takes the same path as its second argument, defaulting to the stock tree.
   // Whatever the Podfile passes (config[:reactNativePath], a constant, a path expression) would be the stock tree.
-  out = out.replace(/(react_native_post_install\(\s*installer,\s*)(?!Loom\.react_native_path)((?:[^,()\n]|\([^()]*\))+)/g, '$1Loom.react_native_path(__dir__)');
+  out = out.replace(/(react_native_post_install\(\s*installer)(?![\s,]*Loom\.react_native_path)(\s*,\s*|\s*(?=\)))((?:[^,()\n]|\([^()]*\))*)/g, (all, head, sep, arg) =>
+    arg === '' || /^:|^\w+:(?!:)/.test(arg)
+      ? `${head}, Loom.react_native_path(__dir__)${arg === '' ? '' : sep}${arg}`
+      : `${head}${sep}Loom.react_native_path(__dir__)`,
+  );
   return {...done(), contents: out};
 }
 
@@ -195,7 +200,11 @@ function rnConfig(text) {
   const manual = `In react-native.config.js, set reactNativePath: ${value}`;
   const existing = /reactNativePath\s*:\s*[^,\n}]+/.exec(text);
   if (existing) return {...done(), contents: text.replace(existing[0], `reactNativePath: ${value}`)};
-  const m = /module\.exports\s*=\s*\{/.exec(text);
+  // module.exports = {...}, or module.exports = config with `const config = {...}` above it.
+  const named = /module\.exports\s*=\s*([A-Za-z_$][\w$]*)\s*;?/.exec(text);
+  const m = named
+    ? new RegExp(`(?:const|let|var)\\s+${named[1]}\\s*=\\s*\\{`).exec(text)
+    : /module\.exports\s*=\s*\{/.exec(text);
   if (!m) return skipped('module.exports is not an object literal', manual);
   const at = m.index + m[0].length;
   return {...done(), contents: `${text.slice(0, at)}\n  reactNativePath: ${value}, // ${MARK}${text.slice(at)}`};
@@ -358,10 +367,43 @@ function firstExisting(root, names) {
   return null;
 }
 
-/** The app's Info.plist: the one next to AppDelegate, else the only one outside tests. */
+/** The INFOPLIST_FILE values of the application targets in an Xcode project's project.pbxproj text. */
+function appInfoPlists(pbxproj) {
+  const objects = new Map();
+  for (const m of pbxproj.matchAll(/^\t\t([0-9A-F]{24}) \/\*[^*]*\*\/ = \{/gm)) {
+    // Objects sit at two tabs; nested dictionaries are indented deeper.
+    const end = pbxproj.indexOf('\n\t\t};', m.index);
+    objects.set(m[1], pbxproj.slice(m.index, end < 0 ? pbxproj.length : end));
+  }
+  const plists = new Set();
+  for (const body of objects.values()) {
+    if (!/isa = PBXNativeTarget;/.test(body) || !/productType = "com\.apple\.product-type\.application";/.test(body)) continue;
+    const list = objects.get((/buildConfigurationList = ([0-9A-F]{24})/.exec(body) || [])[1]) || '';
+    const configs = /buildConfigurations = \(([^)]*)\)/.exec(list);
+    for (const id of configs ? configs[1].match(/[0-9A-F]{24}/g) || [] : []) {
+      const file = /\bINFOPLIST_FILE = ("(?:[^"\\]|\\.)*"|[^;\n]+);/.exec(objects.get(id) || '');
+      if (file) plists.add(file[1].replace(/^"|"$/g, '').replace(/^\$\((?:SRCROOT|PROJECT_DIR)\)\//, ''));
+    }
+  }
+  return [...plists];
+}
+
+/**
+ * The app's Info.plist: the application target's INFOPLIST_FILE in ios/*.xcodeproj, else the one next to
+ * AppDelegate, else the only one outside tests.
+ */
 function findInfoPlist(root) {
   const ios = path.join(root, 'ios');
   if (!fs.existsSync(ios)) return null;
+  const fromProjects = new Set();
+  for (const dir of fs.readdirSync(ios)) {
+    const pbxproj = path.join(ios, dir, 'project.pbxproj');
+    if (!dir.endsWith('.xcodeproj') || dir === 'Pods.xcodeproj' || !fs.existsSync(pbxproj)) continue;
+    for (const plist of appInfoPlists(fs.readFileSync(pbxproj, 'utf8'))) {
+      if (fs.existsSync(path.join(ios, plist))) fromProjects.add(path.join('ios', plist));
+    }
+  }
+  if (fromProjects.size === 1) return [...fromProjects][0];
   const candidates = [];
   for (const dir of fs.readdirSync(ios)) {
     const plist = path.join(ios, dir, 'Info.plist');
