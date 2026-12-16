@@ -1076,10 +1076,29 @@ internal object TextLayoutManager {
     val desiredWidth = ceil(Layout.getDesiredWidth(text, paint)).toInt()
 
     val layoutWidth =
-        when (widthYogaMeasureMode) {
-          YogaMeasureMode.EXACTLY -> ceil(width).toInt()
-          YogaMeasureMode.AT_MOST -> min(desiredWidth, floorPixelWidth(width))
-          else -> desiredWidth
+        when {
+          widthYogaMeasureMode == YogaMeasureMode.EXACTLY -> ceil(width).toInt()
+          widthYogaMeasureMode == YogaMeasureMode.AT_MOST && boring != null ->
+              floorPixelWidth(width)
+          else -> {
+            val desiredWidth =
+                getDesiredWidth(
+                    text,
+                    includeFontPadding,
+                    textBreakStrategy,
+                    hyphenationFrequency,
+                    lineBreakStyle,
+                    lineBreakWordStyle,
+                    alignment,
+                    justificationMode,
+                    paint,
+                )
+            if (widthYogaMeasureMode == YogaMeasureMode.AT_MOST) {
+              min(desiredWidth, floorPixelWidth(width))
+            } else {
+              desiredWidth
+            }
+          }
         }
     return buildLayout(
         text,
@@ -1093,6 +1112,52 @@ internal object TextLayoutManager {
         maxNumberOfLines,
         paint,
     )
+  }
+
+  /**
+   * The unwrapped width of the text. On Android 15+ a line's visual bounds can exceed the sum of its glyph
+   * advances, and a layout that is a fraction of a pixel too narrow moves a trailing word onto a line the view has
+   * no height for. The wider of the two is used.
+   */
+  private fun getDesiredWidth(
+      text: Spannable,
+      includeFontPadding: Boolean,
+      textBreakStrategy: Int,
+      hyphenationFrequency: Int,
+      lineBreakStyle: Int,
+      lineBreakWordStyle: Int,
+      alignment: Layout.Alignment,
+      justificationMode: Int,
+      paint: TextPaint,
+  ): Int {
+    val advanceWidth = ceil(Layout.getDesiredWidth(text, paint)).toInt()
+    if (
+        Build.VERSION.SDK_INT < VERSION_CODE_VANILLA_ICE_CREAM || setUseBoundsForWidthMethod == null
+    ) {
+      return advanceWidth
+    }
+    val visualBoundsLayout =
+        buildLayout(
+            text,
+            Int.MAX_VALUE / 2,
+            includeFontPadding,
+            textBreakStrategy,
+            hyphenationFrequency,
+            lineBreakStyle,
+            lineBreakWordStyle,
+            alignment,
+            justificationMode,
+            null,
+            ReactConstants.UNSET,
+            paint,
+            true,
+            false,
+        )
+    var visualBoundsWidth = 0f
+    for (i in 0 until visualBoundsLayout.lineCount) {
+      visualBoundsWidth = max(visualBoundsWidth, visualBoundsLayout.getLineMax(i))
+    }
+    return max(advanceWidth, ceil(visualBoundsWidth).toInt())
   }
 
   private fun buildLayout(
