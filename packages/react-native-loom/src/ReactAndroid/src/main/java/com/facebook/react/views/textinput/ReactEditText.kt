@@ -152,6 +152,7 @@ public open class ReactEditText public constructor(context: Context) :
   private var contextMenuHidden = false
   private var didAttachToWindow = false
   private var selectTextOnFocus = false
+  private var hasSelectedTextOnFocus = false;
   private var placeholder: String? = null
   internal var overflow = Overflow.VISIBLE
     private set
@@ -312,11 +313,11 @@ public open class ReactEditText public constructor(context: Context) :
 
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
     onContentSizeChange()
-    if (selectTextOnFocus && isFocused) {
+    if (selectTextOnFocus && isFocused && !hasSelectedTextOnFocus) {
       // Explicitly call this method to select text when layout is drawn
       selectAll()
       // Prevent text on being selected for next layout pass
-      selectTextOnFocus = false
+      hasSelectedTextOnFocus = false
     }
   }
 
@@ -435,6 +436,7 @@ public open class ReactEditText public constructor(context: Context) :
       showSoftKeyboard()
     }
 
+    hasSelectedTextOnFocus = true
     return focused
   }
 
