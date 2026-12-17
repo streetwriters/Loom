@@ -146,4 +146,48 @@ describe('LoomBuffer and the Loom API', () => {
     // OP_CHANNEL (18), channel 1, tag, 2 numbers, 0 values; then the second message.
     expect(ops.slice(0, 12)).toEqual([18, 1, 5, 2, 1, 2, 0, 18, 1, 6, 1, 3]);
   });
+
+  it('skips style keys disabled on a component viewConfig (inline and registered styles)', () => {
+    const {STYLE_ID_KEY, registerStyle} = require('../LoomStyleIds');
+    Buffer.addStyleSource({display: true, opacity: true}, 'RCTView.style');
+    const viewStyle = {display: true, opacity: true};
+    const screenViewConfig = {validAttributes: {style: viewStyle}};
+    const screenType = {
+      ...makeType(screenViewConfig.validAttributes),
+      name: 'RNSScreen',
+      viewConfig: screenViewConfig,
+    };
+    const viewType = {
+      ...makeType({style: viewStyle}),
+      name: 'RCTView',
+      viewConfig: {validAttributes: {style: viewStyle}},
+    };
+
+    // Mutate screenViewConfig.validAttributes.style after creation, as react-native-screens does in its ref callback.
+    screenViewConfig.validAttributes.style = {...viewStyle, display: null};
+
+    const registered = {display: 'none', opacity: 0.5};
+    registerStyle(registered);
+
+    const displayKey = Buffer.defineKey('display');
+    const opacityKey = Buffer.defineKey('opacity');
+
+    // Inline style on RNSScreen: display is skipped, opacity is kept.
+    Buffer.writeProps(screenType, {style: {display: 'none', opacity: 0.5}});
+    Buffer.commit(1);
+    expect(commits[0].slice(0, 4)).toEqual([0, 1, opacityKey * 8 + K_NUMBER, 0.5]);
+
+    // Registered StyleSheet style on RNSScreen: expanded and filtered so display is skipped.
+    commits.length = 0;
+    Buffer.writeProps(screenType, {style: [registered]});
+    Buffer.commit(1);
+    expect(commits[0].slice(0, 4)).toEqual([0, 1, opacityKey * 8 + K_NUMBER, 0.5]);
+
+    // Regular RCTView still emits display normally.
+    commits.length = 0;
+    Buffer.writeProps(viewType, {style: {display: 'none', opacity: 0.5}});
+    Buffer.commit(1);
+    expect(commits[0][1]).toBe(2);
+    expect(commits[0].some(word => (word >> 3) === displayKey)).toBe(true);
+  });
 });

@@ -615,11 +615,45 @@ function writeExpandedStyle(key, value) {
   return count;
 }
 
-function writeStyleEntries(style) {
+/** Style keys explicitly disabled (`null`/`false`) on `type`'s `validAttributes.style`, or `null` when none. */
+function blockedStyleKeysOf(type) {
+  if (type == null) {
+    return null;
+  }
+  const validStyle =
+    type.viewConfig != null && type.viewConfig.validAttributes != null
+      ? type.viewConfig.validAttributes.style
+      : type.valid != null
+        ? type.valid.style
+        : null;
+  if (validStyle === type.styleValidRef) {
+    return type.blockedStyleKeys ?? null;
+  }
+  type.styleValidRef = validStyle;
+  let blocked = null;
+  if (validStyle != null && typeof validStyle === 'object') {
+    for (const key in validStyle) {
+      const attr = validStyle[key];
+      if (attr === null || attr === false) {
+        if (blocked === null) {
+          blocked = new Set();
+        }
+        blocked.add(key);
+      }
+    }
+  }
+  type.blockedStyleKeys = blocked;
+  return blocked;
+}
+
+function writeStyleEntries(style, blocked) {
   const attrs = styleTable.attrs;
   const processes = styleTable.process;
   let count = 0;
   for (const key in style) {
+    if (blocked !== null && blocked.has(key)) {
+      continue;
+    }
     let keyId = attrs[key];
     if (keyId === undefined) {
       keyId = resolveStyleKey(key);
@@ -651,7 +685,7 @@ function defineStyle(id) {
   }
   const start = len;
   inStyleDefinition = true;
-  const count = writeStyleEntries(style);
+  const count = writeStyleEntries(style, null);
   inStyleDefinition = false;
   const words = len - start;
   if (defsLen + 3 + words > defs.length) {
@@ -664,20 +698,30 @@ function defineStyle(id) {
 }
 
 /** Walks a style value and writes its layers in order; returns the entry count. */
-function writeStyleLayers(style) {
+function writeStyleLayers(style, blocked) {
   if (!style || typeof style !== 'object') {
     return 0;
   }
   if (Array.isArray(style)) {
     let count = 0;
     for (let i = 0; i < style.length; i++) {
-      count += writeStyleLayers(style[i]);
+      count += writeStyleLayers(style[i], blocked);
     }
     return count;
   }
   const id = style[STYLE_ID_KEY];
   if (id === undefined) {
-    return writeStyleEntries(style);
+    return writeStyleEntries(style, blocked);
+  }
+  if (blocked !== null) {
+    const registered = getRegisteredStyle(id);
+    if (registered != null && typeof registered === 'object') {
+      for (const key in registered) {
+        if (blocked.has(key)) {
+          return writeStyleEntries(registered, blocked);
+        }
+      }
+    }
   }
   if (styleDefined[id] === 0) {
     defineStyle(id);
@@ -687,11 +731,11 @@ function writeStyleLayers(style) {
 }
 
 /** A style section: the entry count, then the entries. */
-function writeStyle(style) {
+function writeStyle(style, type) {
   const countSlot = len;
   put(0);
   // The count first: writing the layers can grow `buf`, and `buf[slot] = f()` would store into the old array.
-  const count = writeStyleLayers(style);
+  const count = writeStyleLayers(style, blockedStyleKeysOf(type));
   buf[countSlot] = count;
 }
 
@@ -760,7 +804,7 @@ function defineTemplate(nodes) {
       put(node.handleSource);
       put(node.flags);
       writePropEntries(node.type, node.props);
-      writeStyle(node.style);
+      writeStyle(node.style, node.type);
       put(node.text != null ? sideIndex(node.text) : -1);
     } else if (node.kind === 1) {
       put(node.parentIndex);
@@ -818,7 +862,7 @@ function writeProps(type, props) {
     }
   }
   buf[countSlot] = written;
-  writeStyle(styleOf(type, props));
+  writeStyle(styleOf(type, props), type);
   return total;
 }
 
@@ -1113,9 +1157,12 @@ function writeUpdate(instance, oldProps, newProps) {
     }
   }
   if (newStyle !== oldStyle) {
-    const delta = DELTA_TYPES.has(type.host ?? type.name) ? writeStyleDelta(oldStyle, newStyle) : 0;
+    const delta =
+      DELTA_TYPES.has(type.host ?? type.name) && blockedStyleKeysOf(type) === null
+        ? writeStyleDelta(oldStyle, newStyle)
+        : 0;
     if (delta === 0) {
-      writeStyle(newStyle);
+      writeStyle(newStyle, type);
     } else if (delta === 2) {
       if (written === 0) {
         len = start;
