@@ -161,6 +161,26 @@ function checkTree(root, rn, results) {
   }
 }
 
+function checkSpm(root, rn, results) {
+  const spm = require('./spm');
+  if (!spm.isSpmApp(root)) return;
+  const loomVersion = require('../package.json').version;
+  const problems = [];
+  for (const flavor of ['debug', 'release']) {
+    const classifier = spm.flavorClassifier(root, flavor);
+    let stamp = '';
+    try {
+      stamp = fs.readFileSync(path.join(root, 'node_modules', '.loom', 'spm-artifacts', flavor, '.loom-core'), 'utf8');
+    } catch {}
+    if (!stamp.startsWith(`${loomVersion} ${rn.version} ${classifier} `)) problems.push(`${flavor}: ${stamp ? `built for ${stamp.trim()}` : 'no Loom core linked'}`);
+  }
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const declared = ((pkg.swiftpmConfig || {}).modules || []).some(m => m && m.name === spm.RUNTIME_MODULE);
+  if (!declared) problems.push(`package.json does not declare the ${spm.RUNTIME_MODULE} module`);
+  if (problems.length === 0) results.push({level: OK, name: 'Swift Package Manager', detail: 'Loom core linked for Debug and Release'});
+  else results.push({level: WARN, name: 'Swift Package Manager', detail: problems.join('; '), fix: 'Run npx loom spm.'});
+}
+
 function doctor(args, log = console.log) {
   const root = path.resolve(args.root || process.cwd());
   if (!fs.existsSync(path.join(root, 'package.json'))) throw new Error(`no package.json in ${root}; run doctor from the app's root`);
@@ -170,6 +190,7 @@ function doctor(args, log = console.log) {
   if (rn !== null) {
     checkAndroid(root, rn, results);
     checkTree(root, rn, results);
+    checkSpm(root, rn, results);
     checkSetup(root, results);
   }
   log('Loom doctor (read-only)\n');

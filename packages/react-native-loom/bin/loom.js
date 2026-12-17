@@ -20,6 +20,9 @@ App commands (run from the app root):
   setup [--js main|background] [--js-renderer loom|fabric] [--yes] [--dry-run] [--skip-pods]
                                         configure a bare React Native app for Loom; a step that
                                         cannot be applied prints the manual edit and its docs
+  spm [--from <dir>] [--artifacts <dir>] [--force]
+                                        Swift Package Manager apps: link Loom's React core instead of
+                                        React Native's (--from: folder with locally built core tarballs)
   doctor                                check the app against its react-native and Loom versions (writes nothing)
   materialize [--force] [--out <dir>]   build node_modules/.loom/react-native
   validate                              check overrides against installed react-native
@@ -86,6 +89,8 @@ function main() {
   switch (cmd) {
     case 'setup':
       return require('../lib/setup').setup(args).then(code => process.exit(code));
+    case 'spm':
+      return require('../lib/spm').spm(args).then(code => process.exit(code));
     case 'doctor':
       process.exit(require('../lib/doctor').doctor(args));
       break;

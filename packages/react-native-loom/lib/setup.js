@@ -497,7 +497,8 @@ function plan(root, options) {
     steps.push({name: 'Android: JS renderer setting', file: manifest, docs: '/guide/rendering/setup', run: t => androidManifest(t, settings)});
   }
   if (hasIos) {
-    steps.push({name: 'iOS: Podfile', file: 'ios/Podfile', docs: '#install', run: podfile});
+    // A Swift Package Manager app has no Pods: `loom spm` links Loom's core, and the switches live in Podfile.properties.json too.
+    if (!require('./spm').isSpmApp(root)) steps.push({name: 'iOS: Podfile', file: 'ios/Podfile', docs: '#install', run: podfile});
     steps.push({name: 'iOS: Podfile.properties.json', file: 'ios/Podfile.properties.json', docs: '/reference/configuration', create: true, run: t => podfileProperties(t, switches)});
     if (plist) steps.push({name: 'iOS: JS renderer setting', file: plist, docs: '/guide/rendering/setup', run: t => infoPlist(t, settings)});
     else missing('iOS: JS renderer setting', 'ios/<App>/Info.plist', '/guide/rendering/setup', infoPlist('<plist><dict></dict></plist>', settings).contents);
@@ -612,7 +613,11 @@ async function setup(args, log = console.log) {
     }
   }
 
-  if (fs.existsSync(path.join(root, 'ios', 'Podfile')) && process.platform === 'darwin' && !dryRun && !args['skip-pods']) {
+  if (require('./spm').isSpmApp(root) && process.platform === 'darwin' && !dryRun && !args['skip-pods']) {
+    log('\n$ loom spm');
+    const code = await require('./spm').spm({}, log);
+    if (code !== 0) manual.push({step: {name: 'iOS: Swift Package Manager', docs: '/docs/start/swift-package-manager'}, r: {detail: '`loom spm` failed', manual: 'npx loom spm'}});
+  } else if (fs.existsSync(path.join(root, 'ios', 'Podfile')) && process.platform === 'darwin' && !dryRun && !args['skip-pods'] && !require('./spm').isSpmApp(root)) {
     const run = args.yes ? true : await ask('\nRun pod install now? [Y/n] ', [{keys: ['y', 'yes'], value: true}, {keys: ['n', 'no'], value: false}], true);
     if (run) {
       const bundler = fs.existsSync(path.join(root, 'Gemfile'));
