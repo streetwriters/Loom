@@ -635,13 +635,39 @@ YGSize LoomRenderer::measureText(
   // The inline views have to be sized before the paragraph measures: their placeholders' sizes are part of the
   // text the platform lays out. Fabric orders it the same way (`getContentWithMeasuredAttachments`).
   owner->measureAttachments(*node, maximumSize);
+  auto textMaximumSize = maximumSize;
+  const bool singleLineTextInput = [&] {
+    if (!node->roleIsTextInput) {
+      return false;
+    }
+    if (node->componentName == "RCTMultilineTextInputView" ||
+        node->componentName == "MultilineTextInputView") {
+      return false;
+    }
+    const auto* multiline = findProp(node->props, "multiline");
+    return !(multiline != nullptr && multiline->isBool() && multiline->asBool());
+  }();
+  if (singleLineTextInput) {
+    // Fabric's `BaseTextInputShadowNode::getTextConstraints`: a single-line TextInput
+    // scrolls horizontally rather than wrapping, so measure with unbounded width and clamp
+    // the measured size back to Yoga's constraints.
+    textMaximumSize.width = std::numeric_limits<Float>::infinity();
+  }
   auto measurement =
-      owner->measureTextNode(*node, minimumSize, maximumSize);
+      owner->measureTextNode(*node, minimumSize, textMaximumSize);
   if (!measurement.valid) {
     return YGSize{0, 0};
   }
+  auto measuredWidth = std::max<Float>(0, measurement.width);
+  auto measuredHeight = std::max<Float>(0, measurement.height);
+  if (singleLineTextInput) {
+    measuredWidth =
+        std::max(minimumSize.width, std::min(maximumSize.width, measuredWidth));
+    measuredHeight = std::max(
+        minimumSize.height, std::min(maximumSize.height, measuredHeight));
+  }
   return YGSize{
-      std::max(0.0f, measurement.width), std::max(0.0f, measurement.height)};
+      static_cast<float>(measuredWidth), static_cast<float>(measuredHeight)};
 }
 
 } // namespace facebook::react

@@ -6927,4 +6927,72 @@ TEST(LoomRendererTest, ALeafComponentBoundedByItsSpaceLaysItsChildOutWithinIt) {
   EXPECT_EQ(log.frames[6].y, 20);
 }
 
+TEST(LoomRendererTest, SingleLineTextInputMeasuresWithUnboundedWidth) {
+  FrameLog log;
+  auto operations = testOperations();
+  log.attach(operations);
+  std::vector<float> seenMaxWidths;
+  operations.measureText = [&seenMaxWidths](
+                               SurfaceId,
+                               const AttributedString& str,
+                               const ParagraphAttributes&,
+                               const Size&,
+                               const Size& maxSize) {
+    seenMaxWidths.push_back(maxSize.width);
+    LoomRenderer::TextMeasurement m;
+    const float rawWidth = static_cast<float>(str.getString().size()) * 10.0f;
+    if (std::isfinite(maxSize.width) && rawWidth > maxSize.width) {
+      const float lines = std::ceil(rawWidth / maxSize.width);
+      m.width = maxSize.width;
+      m.height = lines * 20.0f;
+    } else {
+      m.width = rawWidth;
+      m.height = 20.0f;
+    }
+    m.valid = true;
+    return m;
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer, 400, 400);
+  renderer.createNode(
+      2,
+      "View",
+      folly::dynamic::object("width", 100.0)("collapsable", false));
+  // Single-line iOS TextInput with a long value (250pt > 100pt container): must stay 1 line (20pt) and clamp width to 100.
+  renderer.createNode(
+      3,
+      "RCTSinglelineTextInputView",
+      folly::dynamic::object("text", "averylongemail@example.com"));
+  // Multiline iOS TextInput with the same long value: must wrap within 100pt (3 lines = 60pt).
+  renderer.createNode(
+      4,
+      "RCTMultilineTextInputView",
+      folly::dynamic::object("text", "averylongemail@example.com"));
+  // AndroidTextInput defaults to single-line (multiline = false) and measures placeholder when empty.
+  renderer.createNode(
+      5,
+      "AndroidTextInput",
+      folly::dynamic::object("placeholder", "Postal code placeholder"));
+  // AndroidTextInput with multiline = true wraps within 100pt.
+  renderer.createNode(
+      6,
+      "AndroidTextInput",
+      folly::dynamic::object("text", "averylongemail@example.com")("multiline", true));
+  renderer.setChildren(2, {3, 4, 5, 6});
+  renderer.completeRoot(1, {2});
+
+  ASSERT_TRUE(log.frames.count(3));
+  EXPECT_EQ(log.frames[3].width, 100.0f);
+  EXPECT_EQ(log.frames[3].height, 20.0f) << "single-line TextInput must not wrap vertically";
+  ASSERT_TRUE(log.frames.count(4));
+  EXPECT_EQ(log.frames[4].width, 100.0f);
+  EXPECT_EQ(log.frames[4].height, 60.0f) << "multiline TextInput must still wrap";
+  ASSERT_TRUE(log.frames.count(5));
+  EXPECT_EQ(log.frames[5].width, 100.0f);
+  EXPECT_EQ(log.frames[5].height, 20.0f) << "single-line AndroidTextInput placeholder must not wrap";
+  ASSERT_TRUE(log.frames.count(6));
+  EXPECT_EQ(log.frames[6].width, 100.0f);
+  EXPECT_EQ(log.frames[6].height, 60.0f) << "multiline AndroidTextInput must still wrap";
+}
+
 } // namespace facebook::react
