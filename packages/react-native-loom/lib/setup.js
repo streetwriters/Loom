@@ -196,10 +196,22 @@ function metroConfig(text, jsRenderer = 'loom', bundler = 'metro') {
 
 function rnConfig(text) {
   const value = `require('react-native-loom/integration/reactNativePath')(__dirname)`;
-  if (text == null) return {...done('created'), contents: `module.exports = {reactNativePath: ${value}}; // ${MARK}\n`};
-  if (text.includes('integration/reactNativePath')) return already();
-  const manual = `In react-native.config.js, set reactNativePath: ${value}`;
+  const deps = `require('react-native-loom/integration/spm').dependencies(__dirname)`;
+  if (text == null) return {...done('created'), contents: `module.exports = {reactNativePath: ${value}, dependencies: ${deps}}; // ${MARK}\n`};
+  const hasPath = text.includes('integration/reactNativePath');
+  const hasDeps = text.includes('integration/spm');
+  if (hasPath && hasDeps) return already();
+  const manual = `In react-native.config.js, set reactNativePath: ${value} and dependencies: ${deps}`;
+  // Swift Package Manager apps: libraries Loom builds differently reach autolinking through `dependencies`.
+  if (hasPath) {
+    if (/\bdependencies\s*:/.test(text)) return skipped('react-native.config.js already has dependencies', `Merge ${deps} into its dependencies.`);
+    const own = /reactNativePath\s*:\s*require\('react-native-loom\/integration\/reactNativePath'\)\(__dirname\)/.exec(text);
+    if (!own) return skipped('reactNativePath is not the Loom one', manual);
+    return {...done(), contents: text.replace(own[0], `${own[0]}, dependencies: ${deps}`)};
+  }
   const existing = /reactNativePath\s*:\s*[^,\n}]+/.exec(text);
+  const entries = `reactNativePath: ${value}, dependencies: ${deps}`;
+  if (existing && !/\bdependencies\s*:/.test(text)) return {...done(), contents: text.replace(existing[0], entries)};
   if (existing) return {...done(), contents: text.replace(existing[0], `reactNativePath: ${value}`)};
   // module.exports = {...}, or module.exports = config with `const config = {...}` above it.
   const named = /module\.exports\s*=\s*([A-Za-z_$][\w$]*)\s*;?/.exec(text);
@@ -208,7 +220,8 @@ function rnConfig(text) {
     : /module\.exports\s*=\s*\{/.exec(text);
   if (!m) return skipped('module.exports is not an object literal', manual);
   const at = m.index + m[0].length;
-  return {...done(), contents: `${text.slice(0, at)}\n  reactNativePath: ${value}, // ${MARK}${text.slice(at)}`};
+  const withDeps = /\bdependencies\s*:/.test(text) ? '' : `\n  dependencies: ${deps}, // ${MARK}`;
+  return {...done(), contents: `${text.slice(0, at)}\n  reactNativePath: ${value}, // ${MARK}${withDeps}${text.slice(at)}`};
 }
 
 function babelConfig(text) {
