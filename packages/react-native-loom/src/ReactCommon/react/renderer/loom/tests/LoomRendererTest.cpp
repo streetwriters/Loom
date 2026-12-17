@@ -2703,6 +2703,63 @@ TEST(LoomRendererTest, FlattenAndNativeSwitchEmitsDeleteAndCreateForSameTag) {
   EXPECT_EQ(transitions(batches[2]), std::make_pair(true, false));
 }
 
+TEST(LoomRendererTest, UnflatteningViewReparentsItsMountedChildren) {
+  // When a flattened (layout-only) view receives a prop that requires a host
+  // view (e.g. pointerEvents: "none"), it transitions to a real view without
+  // having had a host view before (`hostCreated == false`). Its mounted child
+  // list must still be marked dirty so its children are reparented into it
+  // instead of being dropped when the parent removes them.
+  std::vector<LoomMountBatch> batches;
+  auto operations = testOperations();
+  operations.applyBatch = [&batches](SurfaceId, LoomMountBatch batch) {
+    batches.push_back(std::move(batch));
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer);
+  renderer.createNode(
+      2,
+      "RCTView",
+      folly::dynamic::object("width", 100.0)("height", 50.0)(
+          "pointerEvents", "auto"));
+  renderer.createNode(
+      3,
+      "RCTView",
+      folly::dynamic::object("width", 100.0)("height", 50.0)(
+          "backgroundColor", "red"));
+  renderer.insertChildTag(2, 3, 0);
+  renderer.completeRoot(1, {2});
+
+  // Tag 2 is flattened, so tag 3 is mounted directly under root (1).
+  EXPECT_EQ(renderer.mountedChildCount(1), 1u);
+  EXPECT_EQ(renderer.mountedChildCount(2), 0u);
+
+  // Unflatten tag 2 via a prop update (the existing node is reused).
+  renderer.cloneNodeWithNewProps(
+      2, folly::dynamic::object("pointerEvents", "none"));
+  renderer.completeRoot(1, {2});
+
+  // Tag 2 is now a real host view under root (1), and tag 3 must be mounted
+  // inside tag 2.
+  EXPECT_EQ(renderer.mountedChildCount(1), 1u);
+  EXPECT_EQ(renderer.mountedChildCount(2), 1u);
+  ASSERT_EQ(batches.size(), 2u);
+  bool insertedChildIntoUnflattened = false;
+  for (const auto& op : batches[1].operations) {
+    if (const auto* ins = std::get_if<DirectInsertOperation>(&op);
+        ins != nullptr && ins->parentTag == 2 && ins->tag == 3) {
+      insertedChildIntoUnflattened = true;
+    }
+  }
+  EXPECT_TRUE(insertedChildIntoUnflattened);
+
+  // Re-flattening tag 2 moves tag 3 back under root (1).
+  renderer.cloneNodeWithNewProps(
+      2, folly::dynamic::object("pointerEvents", "auto"));
+  renderer.completeRoot(1, {2});
+  EXPECT_EQ(renderer.mountedChildCount(1), 1u);
+  EXPECT_EQ(renderer.mountedChildCount(2), 0u);
+}
+
 TEST(LoomRendererTest, TextMeasurementCacheServesSeveralConstraintPairs) {
   // Yoga measures one paragraph under several constraint pairs in a layout pass.
   // A single cache slot meant the second pair evicted the first, so returning to
