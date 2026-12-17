@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const {findSpmProject} = require('../lib/spm');
+const {findSpmProject, rendererOff} = require('../lib/spm');
 
 const ADAPTER = path.join(__dirname, '..', 'adapters', 'reanimated');
 
@@ -97,7 +97,8 @@ function reanimatedOverlay(root) {
 
 /** For `dependencies` in react-native.config.js: the changed packages of an SPM app, nothing for any other app. */
 function dependencies(projectRoot) {
-  if (!findSpmProject(projectRoot)) return {};
+  // Plain React Native (loom.renderer=false) needs none of Loom's changes to libraries.
+  if (!findSpmProject(projectRoot) || rendererOff(projectRoot)) return {};
   const result = {};
   const reanimated = reanimatedOverlay(projectRoot);
   if (reanimated) result['react-native-reanimated'] = {root: reanimated};

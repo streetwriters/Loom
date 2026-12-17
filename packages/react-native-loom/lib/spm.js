@@ -54,7 +54,13 @@ function setting(root, key) {
   return value === undefined || value === null ? null : String(value);
 }
 
+/** `loom.renderer=false`: plain React Native, so the app links React Native's own core. */
+function rendererOff(root) {
+  return setting(root, 'loom.renderer') === 'false';
+}
+
 function flavorClassifier(root, flavor) {
+  if (rendererOff(root)) return 'stock';
   if (flavor === 'release' && setting(root, 'loom.releaseProfiling') === 'true') return 'release-profiling';
   return flavor;
 }
@@ -122,7 +128,13 @@ async function coreTarball({loomVersion, classifier, from, cacheDir, log}) {
 function downloadStock(rnDir, rnVersion, flavor, slot, log) {
   log(`React Native ${rnVersion} ${flavor} artifacts -> ${slot}`);
   const res = spawnSync(process.execPath, [path.join(rnDir, 'scripts/spm/download-spm-artifacts.js'), '--version', rnVersion, '--flavor', flavor, '--output', slot], {stdio: 'inherit'});
-  if (res.status !== 0) throw new Error(`React Native's artifact download failed for ${flavor}`);
+  if (res.status === 0) return;
+  // Offline: React Native's own cache slot of an earlier download serves the same files.
+  const cached = path.join(os.homedir(), 'Library', 'Caches', 'ReactNative', 'spm-artifacts', rnVersion, flavor);
+  if (!fs.existsSync(path.join(cached, 'artifacts.json'))) throw new Error(`React Native's artifact download failed for ${flavor}`);
+  log(`Using the cached ${cached}`);
+  fs.rmSync(slot, {recursive: true, force: true});
+  fs.cpSync(cached, slot, {recursive: true});
 }
 
 /** Replaces the slot's React and header xcframeworks with Loom's and points artifacts.json at the slot. */
@@ -179,10 +191,21 @@ function writeRuntimeConfig(root) {
 }
 
 /** Declares the runtime-config module in package.json (`swiftpmConfig.modules`), where React Native's autolinking reads it. */
-function declareRuntimeModule(root) {
+function declareRuntimeModule(root, declared = true) {
   const file = path.join(root, 'package.json');
   const text = read(file);
   const pkg = JSON.parse(text);
+  if (!declared) {
+    // Plain React Native has no Loom runtime to configure.
+    const modules = (pkg.swiftpmConfig || {}).modules;
+    if (!Array.isArray(modules) || !modules.some(m => m && m.name === RUNTIME_MODULE)) return false;
+    pkg.swiftpmConfig.modules = modules.filter(m => !(m && m.name === RUNTIME_MODULE));
+    if (pkg.swiftpmConfig.modules.length === 0) delete pkg.swiftpmConfig.modules;
+    if (Object.keys(pkg.swiftpmConfig).length === 0) delete pkg.swiftpmConfig;
+    const indent = (/^(\s+)"/m.exec(text) || [, '  '])[1];
+    fs.writeFileSync(file, JSON.stringify(pkg, null, indent) + (text.endsWith('\n') ? '\n' : ''));
+    return true;
+  }
   const entry = {name: RUNTIME_MODULE, path: `node_modules/.loom/${RUNTIME_MODULE}`};
   const config = (pkg.swiftpmConfig = pkg.swiftpmConfig || {});
   const modules = (config.modules = config.modules || []);
@@ -214,7 +237,8 @@ async function spm(args, log = console.log) {
     return 1;
   }
   const loomVersion = require('../package.json').version;
-  const from = args.from ? path.resolve(String(args.from)) : null;
+  const fromDir = args.from || process.env.LOOM_SPM_FROM;
+  const from = fromDir ? path.resolve(String(fromDir)) : null;
   const cache = path.join(os.homedir(), 'Library', 'Caches', 'ReactNative', 'loom-spm');
   const artifacts = path.resolve(root, args.artifacts ? String(args.artifacts) : path.join('node_modules', '.loom', 'spm-artifacts'));
   const flavors = ['debug', 'release'];
@@ -230,14 +254,23 @@ async function spm(args, log = console.log) {
       }
       fs.rmSync(slot, {recursive: true, force: true});
       downloadStock(rn.dir, rn.version, flavor, slot, log);
+      if (classifier === 'stock') {
+        fs.writeFileSync(stamp, wanted);
+        log(`loom.renderer is false: React Native's own ${flavor} core`);
+        continue;
+      }
       const tarball = await coreTarball({loomVersion, classifier, from, cacheDir: path.join(cache, loomVersion), log});
       swapCore(slot, tarball);
       fs.writeFileSync(stamp, wanted);
       log(`Loom ${classifier} core: ${path.basename(tarball)}`);
     }
-    const js = writeRuntimeConfig(root);
-    if (declareRuntimeModule(root)) log('package.json: added the LoomRuntimeConfig module to swiftpmConfig.modules');
-    log(`loom.js: ${js}`);
+    if (rendererOff(root)) {
+      if (declareRuntimeModule(root, false)) log('package.json: removed the LoomRuntimeConfig module from swiftpmConfig.modules');
+    } else {
+      const js = writeRuntimeConfig(root);
+      if (declareRuntimeModule(root)) log('package.json: added the LoomRuntimeConfig module to swiftpmConfig.modules');
+      log(`loom.js: ${js}`);
+    }
   } catch (e) {
     log(`loom: ${e.message}`);
     return 1;
@@ -252,4 +285,4 @@ async function spm(args, log = console.log) {
   return 0;
 }
 
-module.exports = {spm, findSpmProject, isSpmApp, setting, writeRuntimeConfig, declareRuntimeModule, runtimeConfigSource, swapCore, flavorClassifier, RUNTIME_MODULE};
+module.exports = {spm, rendererOff, findSpmProject, isSpmApp, setting, writeRuntimeConfig, declareRuntimeModule, runtimeConfigSource, swapCore, flavorClassifier, RUNTIME_MODULE};

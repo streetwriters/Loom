@@ -176,7 +176,7 @@ function checkSpm(root, rn, results) {
   }
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const declared = ((pkg.swiftpmConfig || {}).modules || []).some(m => m && m.name === spm.RUNTIME_MODULE);
-  if (!declared) problems.push(`package.json does not declare the ${spm.RUNTIME_MODULE} module`);
+  if (!declared && !spm.rendererOff(root)) problems.push(`package.json does not declare the ${spm.RUNTIME_MODULE} module`);
   if (problems.length === 0) results.push({level: OK, name: 'Swift Package Manager', detail: 'Loom core linked for Debug and Release'});
   else results.push({level: WARN, name: 'Swift Package Manager', detail: problems.join('; '), fix: 'Run npx loom spm.'});
 }
