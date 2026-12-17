@@ -120,7 +120,7 @@ function withLoom(config, projectRoot, options = {}) {
   const directImports = options.directImports !== false;
   // The JS renderer is chosen when the app is bundled, Loom's by default: the other one resolves to an empty module, so
   // a bundle carries one renderer (see Libraries/Renderer/shims/ReactFabric.js).
-  const jsRenderer = options.jsRenderer || process.env.LOOM_JS_RENDERER || 'loom';
+  const jsRenderer = options.jsRenderer || process.env.LOOM_JS_RENDERER || require('../lib/jsRenderer').defaultJsRenderer(projectRoot);
   if (jsRenderer !== 'loom' && jsRenderer !== 'fabric') {
     throw new Error(`withLoom: "jsRenderer" must be "loom" or "fabric", got ${JSON.stringify(jsRenderer)}`);
   }

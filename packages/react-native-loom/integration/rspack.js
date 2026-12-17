@@ -28,7 +28,7 @@ const DIRECT_MARKER = require('../lib/directImports').MARKER;
 function prepare(projectRoot, options) {
   const lazyImports = options.lazyImports !== false;
   const directImports = options.directImports !== false;
-  const jsRenderer = options.jsRenderer || process.env.LOOM_JS_RENDERER || 'loom';
+  const jsRenderer = options.jsRenderer || process.env.LOOM_JS_RENDERER || require('../lib/jsRenderer').defaultJsRenderer(projectRoot);
   if (jsRenderer !== 'loom' && jsRenderer !== 'fabric') {
     throw new Error(`withLoom: "jsRenderer" must be "loom" or "fabric", got ${JSON.stringify(jsRenderer)}`);
   }

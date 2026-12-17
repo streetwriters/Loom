@@ -39,4 +39,29 @@ function assertAppReactVersion(appReactVersion, appReactDir) {
   }
 }
 
-module.exports = {RECONCILER_VERSION, REACT_SERIES, resolveReconcilerDir, assertAppReactVersion};
+/**
+ * The JS renderer an app is bundled with when `withLoom` is given none: React's own when every native project
+ * sets `loom.renderer` to false (plain React Native), Loom's otherwise.
+ */
+function defaultJsRenderer(projectRoot) {
+  if (process.env.LOOM_RENDERER) return process.env.LOOM_RENDERER === 'false' ? 'fabric' : 'loom';
+  const flags = [];
+  const ios = path.join(projectRoot, 'ios', 'Podfile.properties.json');
+  if (fs.existsSync(path.join(projectRoot, 'ios'))) {
+    let value;
+    try {
+      value = JSON.parse(fs.readFileSync(ios, 'utf8'))['loom.renderer'];
+    } catch (_) {}
+    flags.push(String(value) === 'false');
+  }
+  if (fs.existsSync(path.join(projectRoot, 'android'))) {
+    let text = '';
+    try {
+      text = fs.readFileSync(path.join(projectRoot, 'android', 'gradle.properties'), 'utf8');
+    } catch (_) {}
+    flags.push(/^\s*loom\.renderer\s*=\s*false\s*$/m.test(text));
+  }
+  return flags.length > 0 && flags.every(Boolean) ? 'fabric' : 'loom';
+}
+
+module.exports = {RECONCILER_VERSION, REACT_SERIES, resolveReconcilerDir, assertAppReactVersion, defaultJsRenderer};
