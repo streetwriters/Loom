@@ -275,10 +275,11 @@ async function spm(args, log = console.log) {
     log(`loom: ${e.message}`);
     return 1;
   }
+  // React Native's own script, as `react-native spm` runs it: Expo apps have no community CLI to provide that command.
   log('\nreact-native spm update');
-  const res = spawnSync('npx', ['react-native', 'spm', 'update', '--artifacts', artifacts, '--yes'], {cwd: root, stdio: 'inherit'});
+  const res = spawnSync(process.execPath, [path.join(rn.dir, 'scripts', 'setup-apple-spm.js'), 'update', '--artifacts', artifacts, '--yes'], {cwd: root, stdio: 'inherit'});
   if (res.status !== 0) {
-    log('loom: `react-native spm update` failed');
+    log('loom: React Native\'s `spm update` failed');
     return 1;
   }
   log('\nDone. Build the app in Xcode, or with `npx react-native run-ios`.');
