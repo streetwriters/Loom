@@ -58,6 +58,7 @@ for (const key of [
   'fontSize',
   'lineHeight',
   'letterSpacing',
+  'lineSpacing',
   'shadowOpacity',
   'shadowRadius',
   'textShadowRadius',

@@ -25,6 +25,7 @@ export const SCREEN_TAB: Record<string, TabName> = {
   inline: 'ProfileTab',
   'nested-text': 'ProfileTab',
   'text-overflow': 'ProfileTab',
+  'line-spacing': 'ProfileTab',
   signals: 'ProfileTab',
   'ticker-loom': 'ProfileTab',
   'ticker-stock': 'ProfileTab',

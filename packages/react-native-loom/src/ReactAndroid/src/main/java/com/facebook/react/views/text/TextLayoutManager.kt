@@ -49,6 +49,7 @@ import com.facebook.react.uimanager.PixelUtil.pxToDp
 import com.facebook.react.uimanager.ReactAccessibilityDelegate
 import com.facebook.react.views.text.internal.span.CustomLetterSpacingSpan
 import com.facebook.react.views.text.internal.span.CustomLineHeightSpan
+import com.facebook.react.views.text.internal.span.ReactLineSpacingSpan
 import com.facebook.react.views.text.internal.span.CustomStyleSpan
 import com.facebook.react.views.text.internal.span.ReactAbsoluteSizeSpan
 import com.facebook.react.views.text.internal.span.ReactBackgroundColorSpan
@@ -556,6 +557,9 @@ internal object TextLayoutManager {
         if (!textAttributes.lineHeight.isNaN()) {
           ops.add(SetSpanOperation(start, end, CustomLineHeightSpan(textAttributes.lineHeight)))
         }
+        if (!textAttributes.lineSpacing.isNaN()) {
+          ops.add(SetSpanOperation(start, end, ReactLineSpacingSpan(textAttributes.lineSpacing)))
+        }
 
         if (ReactNativeFeatureFlags.enablePreparedTextLayout()) {
           ops.add(SetSpanOperation(start, end, ReactFragmentIndexSpan(i)))
@@ -852,6 +856,9 @@ internal object TextLayoutManager {
         if (!fragment.props.lineHeight.isNaN()) {
           spannable.setSpan(CustomLineHeightSpan(fragment.props.lineHeight), start, end, spanFlags)
         }
+        if (!fragment.props.lineSpacing.isNaN()) {
+          spannable.setSpan(ReactLineSpacingSpan(fragment.props.lineSpacing), start, end, spanFlags)
+        }
 
         if (ReactNativeFeatureFlags.enablePreparedTextLayout()) {
           spannable.setSpan(ReactFragmentIndexSpan(i), start, end, spanFlags)
@@ -1098,7 +1105,7 @@ internal object TextLayoutManager {
     val builder =
         StaticLayout.Builder.obtain(text, 0, text.length, paint, layoutWidth)
             .setAlignment(alignment)
-            .setLineSpacing(0f, 1f)
+            .setLineSpacing(lineSpacingOf(text), 1f)
             .setIncludePad(includeFontPadding)
             .setBreakStrategy(textBreakStrategy)
             .setHyphenationFrequency(hyphenationFrequency)
@@ -1935,6 +1942,10 @@ internal object TextLayoutManager {
 
     return layout.width.toFloat()
   }
+
+  /** The `lineSpacing` the text asks for, in pixels (0 when it has none). */
+  private fun lineSpacingOf(text: CharSequence): Float =
+      (text as? Spanned)?.getSpans(0, text.length, ReactLineSpacingSpan::class.java)?.firstOrNull()?.spacing ?: 0f
 
   private fun calculateHeight(
       layout: Layout,

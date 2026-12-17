@@ -59,6 +59,8 @@ declare module 'react-native' {
     when?: ReadonlyArray<LoomWhen<ViewStyle>>;
   }
   interface TextStyle extends LoomStyle, LoomTextStyle {
+    /** Extra space, in points, between lines (not after the last); scales with the font size like `lineHeight`. */
+    lineSpacing?: number;
     /** Animates a change of this `Text`'s `color`. */
     transition?: LoomTransition;
     when?: ReadonlyArray<LoomWhen<TextStyle>>;

@@ -301,6 +301,10 @@ NSMutableDictionary<NSAttributedStringKey, id> *RCTNSTextAttributesFromTextAttri
     isParagraphStyleUsed = YES;
   }
 
+  if (!isnan(textAttributes.lineSpacing)) {
+    paragraphStyle.lineSpacing = textAttributes.lineSpacing * RCTEffectiveFontSizeMultiplierFromTextAttributes(textAttributes);
+  }
+
   if (!isnan(textAttributes.lineHeight)) {
     CGFloat lineHeight = textAttributes.lineHeight * RCTEffectiveFontSizeMultiplierFromTextAttributes(textAttributes);
     paragraphStyle.minimumLineHeight = lineHeight;

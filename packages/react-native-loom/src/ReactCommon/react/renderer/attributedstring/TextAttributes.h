@@ -82,6 +82,7 @@ class TextAttributes : public DebugStringConvertible {
   Float maxFontSizeMultiplier{std::numeric_limits<Float>::quiet_NaN()};
   std::optional<DynamicTypeRamp> dynamicTypeRamp{};
   Float letterSpacing{std::numeric_limits<Float>::quiet_NaN()};
+  Float lineSpacing{std::numeric_limits<Float>::quiet_NaN()};
   std::optional<TextTransform> textTransform{};
 
   // Paragraph Styles
@@ -165,6 +166,7 @@ struct hash<facebook::react::TextAttributes> {
         textAttributes.maxFontSizeMultiplier,
         textAttributes.fontSizeMultiplier,
         textAttributes.letterSpacing,
+        textAttributes.lineSpacing,
         textAttributes.lineHeight,
         textAttributes.textShadowRadius,
         textAttributes.textDecorationColor,

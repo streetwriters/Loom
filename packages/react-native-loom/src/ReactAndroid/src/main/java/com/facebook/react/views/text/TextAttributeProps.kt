@@ -44,6 +44,17 @@ public class TextAttributeProps private constructor() {
           }
     }
 
+  private var lineSpacingInput: Float = Float.NaN
+
+  /** Extra space between lines, in pixels (NaN when unset); scales with the font like `lineHeight`. */
+  public val lineSpacing: Float
+    get() =
+        when {
+          lineSpacingInput.isNaN() -> Float.NaN
+          allowFontScaling -> toPixelFromSP(lineSpacingInput, maxFontSizeMultiplier)
+          else -> toPixelFromDIP(lineSpacingInput)
+        }
+
   public var isColorSet: Boolean = false
     private set
 
@@ -484,6 +495,7 @@ public class TextAttributeProps private constructor() {
     public const val TA_KEY_BORDER_LEFT_WIDTH: Int = 43
     public const val TA_KEY_PADDING_LEFT: Int = 44
     public const val TA_KEY_PADDING_RIGHT: Int = 45
+    public const val TA_KEY_LINE_SPACING: Int = 46
     private const val TE_KEY_NAME: Int = 0
     private const val TE_KEY_PROPS: Int = 1
 
@@ -581,6 +593,7 @@ public class TextAttributeProps private constructor() {
               result.borderLeftWidth = entry.doubleValue.toFloat()
           TA_KEY_PADDING_LEFT -> result.paddingLeft = entry.doubleValue.toFloat()
           TA_KEY_PADDING_RIGHT -> result.paddingRight = entry.doubleValue.toFloat()
+          TA_KEY_LINE_SPACING -> result.lineSpacingInput = entry.doubleValue.toFloat()
         }
       }
 
@@ -595,6 +608,7 @@ public class TextAttributeProps private constructor() {
       val result = TextAttributeProps()
       result.setNumberOfLines(getIntProp(props, ViewProps.NUMBER_OF_LINES, ReactConstants.UNSET))
       result.lineHeight = getFloatProp(props, ViewProps.LINE_HEIGHT, ReactConstants.UNSET.toFloat())
+      result.lineSpacingInput = getFloatProp(props, "lineSpacing", Float.NaN)
       result.letterSpacing = getFloatProp(props, ViewProps.LETTER_SPACING, Float.NaN)
       result.allowFontScaling = getBooleanProp(props, ViewProps.ALLOW_FONT_SCALING, true)
       result.maxFontSizeMultiplier =

@@ -21,6 +21,7 @@ export const SCREEN_TITLES: Record<string, string> = {
   inline: 'Inline views',
   'nested-text': 'Nested text',
   'text-overflow': 'Text overflow',
+  'line-spacing': 'Line spacing',
   signals: 'Signals',
   'ticker-loom': 'Watchlist',
   'ticker-stock': 'Watchlist',

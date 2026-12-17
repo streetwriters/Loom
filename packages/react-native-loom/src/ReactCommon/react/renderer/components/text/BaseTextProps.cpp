@@ -97,6 +97,12 @@ static TextAttributes convertRawProp(
       "letterSpacing",
       sourceTextAttributes.letterSpacing,
       defaultTextAttributes.letterSpacing);
+  textAttributes.lineSpacing = convertRawProp(
+      context,
+      rawProps,
+      "lineSpacing",
+      sourceTextAttributes.lineSpacing,
+      defaultTextAttributes.lineSpacing);
   textAttributes.textTransform = convertRawProp(
       context,
       rawProps,
@@ -402,6 +408,8 @@ void BaseTextProps::setProp(
     REBUILD_FIELD_SWITCH_CASE(
         defaults, value, textAttributes, letterSpacing, "letterSpacing");
     REBUILD_FIELD_SWITCH_CASE(
+        defaults, value, textAttributes, lineSpacing, "lineSpacing");
+    REBUILD_FIELD_SWITCH_CASE(
         defaults, value, textAttributes, textTransform, "textTransform");
     REBUILD_FIELD_SWITCH_CASE(
         defaults, value, textAttributes, lineHeight, "lineHeight");
@@ -605,6 +613,13 @@ void BaseTextProps::appendTextAttributesProps(
           textAttributes.letterSpacing,
           oldProps->textAttributes.letterSpacing)) {
     result["letterSpacing"] = textAttributes.letterSpacing;
+  }
+
+  if (!floatEquality(
+          textAttributes.lineSpacing, oldProps->textAttributes.lineSpacing)) {
+    result["lineSpacing"] = std::isnan(textAttributes.lineSpacing)
+        ? folly::dynamic(nullptr)
+        : textAttributes.lineSpacing;
   }
 
   if (textAttributes.textTransform != oldProps->textAttributes.textTransform) {

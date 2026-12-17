@@ -93,6 +93,9 @@ LoomRenderer::TextMeasurement estimateTextMeasurement(
   measurement.valid = true;
   measurement.width = widthBounded ? std::min(widest, available) : widest;
   measurement.height = lineHeight * static_cast<float>(lines);
+  if (!std::isnan(attributes.lineSpacing) && attributes.lineSpacing > 0) {
+    measurement.height += attributes.lineSpacing * static_cast<float>(lines - 1);
+  }
   return measurement;
 }
 

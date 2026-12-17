@@ -87,6 +87,13 @@
     },
     {
       "type": "patch",
+      "file": "Libraries/Components/View/ReactNativeStyleAttributes.js",
+      "area": "misc",
+      "baseHash": "bb5412ec77a49018ef7f875736a007dd22b12e1e2cf7d512dbc7e0650a06570f",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
       "file": "Libraries/Components/View/View.js",
       "area": "js-renderer",
       "layer": "core",
@@ -1172,6 +1179,12 @@
     {
       "type": "platform",
       "file": "ReactAndroid/src/main/java/com/facebook/react/views/text/internal/span/ReactBackgroundDrawSpan.kt",
+      "area": "text",
+      "layer": "android"
+    },
+    {
+      "type": "platform",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/views/text/internal/span/ReactLineSpacingSpan.kt",
       "area": "text",
       "layer": "android"
     },
@@ -2495,6 +2508,13 @@
       "file": "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManagerWithBorderRadius.mm",
       "area": "text",
       "layer": "ios"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h",
+      "area": "text",
+      "baseHash": "1656f733b47e7866dc79dcd9846fdab3a3fbb7796dd79df18709b114d61ac640",
+      "layer": "core"
     },
     {
       "type": "patch",

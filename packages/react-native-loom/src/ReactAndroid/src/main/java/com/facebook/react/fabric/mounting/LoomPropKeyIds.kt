@@ -356,6 +356,7 @@ internal object LoomPropKeyIds {
       "fontVariant",
       "lineHeight",
       "letterSpacing",
+      "lineSpacing",
       "textAlign",
       "textAlignVertical",
       "textTransform",
