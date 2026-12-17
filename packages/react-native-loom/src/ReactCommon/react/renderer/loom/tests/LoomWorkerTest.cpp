@@ -1041,7 +1041,13 @@ TEST(LoomWorkerTest, AnApplyThatNeedsTheRendererParksWhileAComputeRunsAndResumes
   release = true;
   other.join();
   EXPECT_GT(notified.load(), before) << "the end of the compute did not ask for a retry";
-  worker.synchronize();
+  // The worker may start the next compute first, which parks the apply again until that compute ends.
+  for (int attempt = 0; attempt != 400; ++attempt) {
+    worker.synchronize();
+    if (!worker.applyParked() && order.size() == 3)
+      break;
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
   EXPECT_FALSE(worker.applyParked());
   EXPECT_EQ(order, (std::vector<int>{1, 2, 3}));
 }
