@@ -27,6 +27,7 @@
 #include <thread>
 #include "../core/LoomInput.h"
 #include "../../../loom/Loom.h"
+#include <react/renderer/loom/binding/LoomCommitApply.h>
 #include <react/renderer/loom/core/LoomSources.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
@@ -2759,6 +2760,121 @@ TEST(LoomRendererTest, UnflatteningViewReparentsItsMountedChildren) {
   EXPECT_EQ(renderer.mountedChildCount(1), 1u);
   EXPECT_EQ(renderer.mountedChildCount(2), 0u);
 }
+
+TEST(LoomRendererTest, StyleDeltaEqualToBaselineDoesNotOverwriteNativeProps) {
+  // Style deltas (`op.styleDelta == true`) must compare incoming values against
+  // `SurfaceState::styleBaseline` just like full-style diffs do. When a React
+  // re-render passes a fresh array/object (e.g. `transform`) whose contents
+  // equal the last committed React baseline, JS's reference check emits a style
+  // delta; without a baseline check in C++, that re-send overwrites Reanimated
+  // or `setNativeProps` values.
+  std::vector<LoomMountBatch> batches;
+  auto operations = testOperations();
+  operations.applyBatch = [&batches](SurfaceId, LoomMountBatch batch) {
+    batches.push_back(std::move(batch));
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer);
+
+  loom_commit::SurfaceState state;
+  const auto makeTranslateY = [](double y) {
+    return LoomValue::fromDynamic(
+        folly::dynamic::array(folly::dynamic::object("translateY", y)));
+  };
+  const auto viewType = std::make_shared<const std::string>("RCTView");
+
+  // Commit 1: create tag 2 with initial React transform translateY = 272.
+  {
+    loom_commit::Commit commit;
+    commit.surface = 1;
+    loom_commit::Entry widthEntry;
+    widthEntry.kind = loom_commit::Kind::Number;
+    widthEntry.number = 100.0;
+    widthEntry.propKey = LoomKey::Width;
+    loom_commit::Entry heightEntry;
+    heightEntry.kind = loom_commit::Kind::Number;
+    heightEntry.number = 50.0;
+    heightEntry.propKey = LoomKey::Height;
+    loom_commit::Entry transformEntry;
+    transformEntry.kind = loom_commit::Kind::Side;
+    transformEntry.propKey = LoomKey::Transform;
+    transformEntry.value = makeTranslateY(272.0);
+    commit.entries = {widthEntry, heightEntry, transformEntry};
+
+    loom_commit::Op createOp;
+    createOp.code = loom_commit::Opcode::Create;
+    createOp.tag = 2;
+    createOp.a = 1; // append to root
+    createOp.typeName = viewType;
+    createOp.identity = 1;
+    createOp.styleBegin = 0;
+    createOp.styleCount = 3;
+    commit.ops.push_back(std::move(createOp));
+
+    loom_commit::ApplyResult result;
+    loom_commit::applyCommit(renderer, state, commit, result, nullptr);
+  }
+
+  // Native / Reanimated moves tag 2 to translateY = 110.
+  renderer.setNativeProps(
+      2,
+      folly::dynamic::object(
+          "transform",
+          folly::dynamic::array(folly::dynamic::object("translateY", 110.0))));
+
+  const size_t batchesBefore = batches.size();
+
+  // Commit 2: React re-renders with a style delta carrying the same baseline
+  // transform (translateY = 272), e.g. from a fresh array reference.
+  {
+    loom_commit::Commit commit;
+    commit.surface = 1;
+    loom_commit::Entry transformEntry;
+    transformEntry.kind = loom_commit::Kind::Side;
+    transformEntry.propKey = LoomKey::Transform;
+    transformEntry.value = makeTranslateY(272.0);
+    commit.entries = {transformEntry};
+
+    loom_commit::Op updateOp;
+    updateOp.code = loom_commit::Opcode::Update;
+    updateOp.tag = 2;
+    updateOp.styleBegin = 0;
+    updateOp.styleCount = 1;
+    updateOp.styleDelta = true;
+    commit.ops.push_back(std::move(updateOp));
+
+    loom_commit::ApplyResult result;
+    loom_commit::applyCommit(renderer, state, commit, result, nullptr);
+  }
+
+  // No update batch should overwrite the native transform.
+  EXPECT_EQ(batches.size(), batchesBefore);
+
+  // Commit 3: a genuine React change (translateY = 300) must still apply.
+  {
+    loom_commit::Commit commit;
+    commit.surface = 1;
+    loom_commit::Entry transformEntry;
+    transformEntry.kind = loom_commit::Kind::Side;
+    transformEntry.propKey = LoomKey::Transform;
+    transformEntry.value = makeTranslateY(300.0);
+    commit.entries = {transformEntry};
+
+    loom_commit::Op updateOp;
+    updateOp.code = loom_commit::Opcode::Update;
+    updateOp.tag = 2;
+    updateOp.styleBegin = 0;
+    updateOp.styleCount = 1;
+    updateOp.styleDelta = true;
+    commit.ops.push_back(std::move(updateOp));
+
+    loom_commit::ApplyResult result;
+    loom_commit::applyCommit(renderer, state, commit, result, nullptr);
+  }
+
+  EXPECT_EQ(batches.size(), batchesBefore + 1);
+}
+
 
 TEST(LoomRendererTest, TextMeasurementCacheServesSeveralConstraintPairs) {
   // Yoga measures one paragraph under several constraint pairs in a layout pass.

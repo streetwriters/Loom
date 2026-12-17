@@ -176,7 +176,9 @@ LoomProps updatePatch(
     }
   }
   if (op.styleDelta) {
-    // Only the changed keys: they go into the patch, and into the node's baseline style.
+    // Only the changed keys: compare against the node's baseline style just like
+    // `diffStyle` so a fresh array/object reference with equal contents (e.g.
+    // `transform`) never overwrites an imperative or animated value.
     auto& baseline = state.styleBaseline[op.tag];
     const auto* styleEntries = commit.entries.data() + op.styleBegin;
     for (int32_t i = 0; i < op.styleCount; i++) {
@@ -185,12 +187,17 @@ LoomProps updatePatch(
         continue;
       }
       if (entry.kind == Kind::Reset) {
-        patch.mutableEntries().push_back(LoomPropEntry{entry.propKey, LoomValue()});
-        baseline.erase(entry.propKey);
+        if (baseline.get(entry.propKey) != nullptr) {
+          patch.mutableEntries().push_back(LoomPropEntry{entry.propKey, LoomValue()});
+          baseline.erase(entry.propKey);
+        }
       } else {
         auto value = toValue(entry);
-        patch.mutableEntries().push_back(LoomPropEntry{entry.propKey, value});
-        baseline.set(entry.propKey, std::move(value));
+        const auto* prev = baseline.get(entry.propKey);
+        if (prev == nullptr || (!value.identical(*prev) && value != *prev)) {
+          patch.mutableEntries().push_back(LoomPropEntry{entry.propKey, value});
+          baseline.set(entry.propKey, std::move(value));
+        }
       }
     }
     if (baseline.empty()) {
