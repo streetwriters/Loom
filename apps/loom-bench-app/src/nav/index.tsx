@@ -30,6 +30,7 @@ import {Search} from '../screens/search';
 import {Notes, Editor, Reader} from '../screens/notes';
 import {InlineViews} from '../screens/inline';
 import {NestedText} from '../screens/nestedText';
+import {TextOverflow} from '../screens/textOverflow';
 import {SignalsScreen} from '../screens/signals';
 import {CartLoom, CartStock, ReanimatedPrice, TickerLoom, TickerStock} from '../screens/signalsShowcase';
 import {PaintCardScreen, PaintInteropScreen, PaintResizeScreen, PaintScrollScreen, PaintSignalsScreen, PaintSvgScreen, PaintStressScreen} from '../screens/paint';
@@ -175,6 +176,7 @@ const NotesStack = makeStack([['notes', () => Notes], ['editor', () => Editor], 
 const PROFILE_SCREENS: [string, () => React.ComponentType<any>][] = [
   ['inline', () => InlineViews],
   ['nested-text', () => NestedText],
+  ['text-overflow', () => TextOverflow],
   ['signals', () => SignalsScreen],
   ['ticker-loom', () => TickerLoom],
   ['ticker-stock', () => TickerStock],

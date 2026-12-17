@@ -114,6 +114,9 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   UILongPressGestureRecognizer *_longPressGestureRecognizer;
   RCTParagraphTextView *_textView;
   CGRect _textLayoutFrame;
+  // The state `_overflowInset` was measured for.
+  std::shared_ptr<const void> _overflowInsetState;
+  CGFloat _overflowInset;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame
@@ -240,7 +243,8 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 - (void)finalizeUpdates:(RNComponentViewUpdateMask)updateMask
 {
   [super finalizeUpdates:updateMask];
-  if ((updateMask & (RNComponentViewUpdateMaskState | RNComponentViewUpdateMaskLayoutMetrics)) != 0) {
+  if ((updateMask & (RNComponentViewUpdateMaskState | RNComponentViewUpdateMaskLayoutMetrics |
+                     RNComponentViewUpdateMaskProps)) != 0) {
     [self _updateTextViewFrame];
   }
 #if LOOM_IOS_ASYNC_TEXT
@@ -257,6 +261,48 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 #endif
   _accessibilityProvider = nil;
 }
+
+#if LOOM_RENDERER
+// How far, above and below, a glyph can draw outside the line box: the most a font's line height exceeds the
+// paragraph's `lineHeight`. Zero for text without a smaller `lineHeight`.
+- (CGFloat)_glyphOverflowInset
+{
+  if (_overflowInsetState == _textView.state) {
+    return _overflowInset;
+  }
+  _overflowInsetState = _textView.state;
+  _overflowInset = 0;
+  const auto &attributedString = _textView.state->getData().attributedString;
+  bool candidate = false;
+  for (const auto &fragment : attributedString.getFragments()) {
+    const auto lineHeight = fragment.textAttributes.lineHeight;
+    if (!std::isnan(lineHeight) && lineHeight > 0 && lineHeight < 2.0 * fragment.textAttributes.fontSize) {
+      candidate = true;
+      break;
+    }
+  }
+  if (!candidate) {
+    return 0;
+  }
+  NSAttributedString *text = RCTNSAttributedStringFromAttributedString(attributedString);
+  __block CGFloat lineHeight = 0;
+  __block CGFloat fontHeight = 0;
+  [text enumerateAttributesInRange:NSMakeRange(0, text.length)
+                           options:NSAttributedStringEnumerationLongestEffectiveRangeNotRequired
+                        usingBlock:^(NSDictionary<NSAttributedStringKey, id> *attributes, NSRange, BOOL *) {
+                          NSParagraphStyle *style = attributes[NSParagraphStyleAttributeName];
+                          UIFont *font = attributes[NSFontAttributeName];
+                          if (style.maximumLineHeight > 0 && font != nil && style.maximumLineHeight < font.lineHeight) {
+                            fontHeight = MAX(fontHeight, font.lineHeight);
+                            lineHeight = lineHeight == 0 ? style.maximumLineHeight : MIN(lineHeight, style.maximumLineHeight);
+                          }
+                        }];
+  if (fontHeight > lineHeight) {
+    _overflowInset = ceil(fontHeight - lineHeight) + 2;
+  }
+  return _overflowInset;
+}
+#endif
 
 - (void)_updateTextViewFrame
 {
@@ -278,6 +324,18 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
       textViewFrame = CGRectUnion(textViewFrame, drawingContainerFrame);
     }
   }
+
+#if LOOM_RENDERER
+  // With a line height below the font's, glyphs draw past the line box. The text view is as large as its
+  // content unless it grows by the overflow; it is transparent, so layout and hit testing are unchanged.
+  if (_textView.state && !_props->getClipsContentToBounds()) {
+    const CGFloat inset = [self _glyphOverflowInset];
+    if (inset > 0) {
+      textViewFrame = CGRectUnion(textViewFrame, CGRectInset(drawingFrame, 0, -inset));
+      textViewFrame = CGRectUnion(textViewFrame, CGRectInset(self.bounds, 0, -inset));
+    }
+  }
+#endif
 
   _textLayoutFrame = drawingFrame;
   _textView.frame = textViewFrame;

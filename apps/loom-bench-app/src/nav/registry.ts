@@ -24,6 +24,7 @@ export const SCREEN_TAB: Record<string, TabName> = {
   sheets: 'NotesTab',
   inline: 'ProfileTab',
   'nested-text': 'ProfileTab',
+  'text-overflow': 'ProfileTab',
   signals: 'ProfileTab',
   'ticker-loom': 'ProfileTab',
   'ticker-stock': 'ProfileTab',
