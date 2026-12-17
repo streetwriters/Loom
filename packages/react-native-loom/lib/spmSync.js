@@ -9,6 +9,7 @@ const path = require('path');
 const {spawnSync} = require('child_process');
 const {findInstalledReactNative} = require('./upstream');
 const spm = require('./spm');
+const spmSource = require('./spmSource');
 
 const ACTION_TITLE = 'Loom Core';
 const KEEP = new Set(['.downloads', '.loom-core', '.rn-slot']);
@@ -40,15 +41,28 @@ function stockSlot(xcframeworks, flavor, loomSlot) {
   return slot === loomSlot ? null : slot;
 }
 
+/** Loom's core of a flavor: built from source when `loom.compileFromSource` is true or no published core exists, else downloaded. */
+async function coreFor({root, rnVersion, classifier, loomVersion, from, log}) {
+  if (spm.setting(root, 'loom.compileFromSource') !== 'true') {
+    try {
+      return await spm.coreTarball({
+        loomVersion,
+        classifier,
+        from,
+        cacheDir: path.join(os.homedir(), 'Library', 'Caches', 'ReactNative', 'loom-spm', loomVersion),
+        log,
+      });
+    } catch (e) {
+      if (from) throw e;
+      log(`${e.message}; building the core from source`);
+    }
+  }
+  return spmSource.buildCore({root, rnVersion, loomVersion, classifier, log});
+}
+
 /** Loom's slot of a flavor: React Native's artifacts, linked, except Loom's React and headers. */
-async function buildSlot({root, flavor, slot, stock, classifier, loomVersion, from, log}) {
-  const tarball = await spm.coreTarball({
-    loomVersion,
-    classifier,
-    from,
-    cacheDir: path.join(os.homedir(), 'Library', 'Caches', 'ReactNative', 'loom-spm', loomVersion),
-    log,
-  });
+async function buildSlot({root, flavor, slot, stock, classifier, loomVersion, rnVersion, from, log}) {
+  const core = await coreFor({root, rnVersion, classifier, loomVersion, from, log});
   fs.rmSync(slot, {recursive: true, force: true});
   fs.mkdirSync(slot, {recursive: true});
   for (const entry of fs.readdirSync(stock)) {
@@ -56,9 +70,9 @@ async function buildSlot({root, flavor, slot, stock, classifier, loomVersion, fr
     fs.symlinkSync(path.join(stock, entry), path.join(slot, entry));
   }
   fs.copyFileSync(path.join(stock, 'artifacts.json'), path.join(slot, 'artifacts.json'));
-  spm.swapCore(slot, tarball);
+  spm.swapCore(slot, core);
   fs.writeFileSync(path.join(slot, '.rn-slot'), stock);
-  log(`Loom ${classifier} core for ${flavor}: ${path.basename(tarball)}`);
+  log(`Loom ${classifier} core for ${flavor}: ${path.basename(core)}`);
 }
 
 /**
@@ -81,14 +95,14 @@ async function sync(root, log = console.log) {
     const slot = path.join(slots, flavor);
     dirs[flavor] = slot;
     const classifier = spm.flavorClassifier(root, flavor);
-    const wanted = `${loomVersion} ${rn.version} ${classifier} ${from || ''}`;
+    const wanted = `${loomVersion} ${rn.version} ${classifier} ${from || ''} ${spm.setting(root, 'loom.compileFromSource') === 'true' ? 'source' : ''}`;
     const linked = realpath(path.join(xcframeworks, flavor, 'React.xcframework'));
     if (read(path.join(slot, '.loom-core')) === wanted && linked && linked.startsWith(realpath(slot) + path.sep)) continue;
     stale = true;
     if (read(path.join(slot, '.loom-core')) !== wanted) {
       const stock = stockSlot(xcframeworks, flavor, slot);
       if (!stock) throw new Error(`React Native's ${flavor} artifacts are not in place: run \`npx react-native spm update\`.`);
-      await buildSlot({root, flavor, slot, stock, classifier, loomVersion, from, log});
+      await buildSlot({root, flavor, slot, stock, classifier, loomVersion, rnVersion: rn.version, from, log});
       fs.writeFileSync(path.join(slot, '.loom-core'), wanted);
     }
   }

@@ -2635,11 +2635,9 @@
       "layer": "ios"
     },
     {
-      "type": "patch",
+      "type": "platform",
       "file": "scripts/ios-prebuild/headers-config.js",
-      "monorepoOnly": true,
       "area": "build",
-      "baseHash": "5aba2b82f84e9db6cd94c3fd59ffd9cc88b718decf3088a89d665a861705e5ec",
       "layer": "ios"
     },
     {
@@ -2704,6 +2702,120 @@
       "area": "types",
       "baseHash": "cadc9a5ae7a88836de871811abe97f5b47902b18a35272443eaf52d058b5ca96",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Package.swift",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/build.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/cli.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/framework-resources.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-compose.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-include-baseline.json",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-inventory.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-spec.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-verify.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-xcframework.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/hermes.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/reactNativeDependencies.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/setup.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/strip-symbols.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/types.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/utils.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/xcframework.js",
+      "area": "build",
+      "layer": "ios"
     }
   ]
 }

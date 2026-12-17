@@ -96,7 +96,7 @@ function extract(tarball, dir) {
 }
 
 /**
- * Loom's core tarball of a flavor: `--from <dir>` (a folder holding the maven-named tarballs or ios.sh's
+ * Loom's core tarball of a flavor: `LOOM_SPM_FROM` (a folder holding the maven-named tarballs or ios.sh's
  * ReactCore<Flavor>.xcframework.tar.gz), else LOOM_MAVEN_REPOSITORY or Maven Central, cached by version.
  */
 async function coreTarball({loomVersion, classifier, from, cacheDir, log}) {
@@ -124,13 +124,19 @@ async function coreTarball({loomVersion, classifier, from, cacheDir, log}) {
 }
 
 /** Replaces the slot's React and header xcframeworks with Loom's and points artifacts.json at the slot. */
-function swapCore(slot, tarball) {
+function swapCore(slot, core) {
   const work = fs.mkdtempSync(path.join(slot, '.loom-core-'));
   try {
-    extract(tarball, work);
+    if (fs.statSync(core).isDirectory()) {
+      for (const name of ['React.xcframework', 'ReactNativeHeaders.xcframework']) {
+        if (!fs.existsSync(path.join(core, name))) throw new Error(`${core} has no ${name}`);
+        const res = spawnSync('cp', ['-R', path.join(core, name), path.join(work, name)], {stdio: 'inherit'});
+        if (res.status !== 0) throw new Error(`could not copy ${name}`);
+      }
+    } else extract(core, work);
     for (const name of ['React.xcframework', 'ReactNativeHeaders.xcframework']) {
       const from = path.join(work, name);
-      if (!fs.existsSync(from)) throw new Error(`${path.basename(tarball)} has no ${name}`);
+      if (!fs.existsSync(from)) throw new Error(`${path.basename(core)} has no ${name}`);
       fs.rmSync(path.join(slot, name), {recursive: true, force: true});
       fs.renameSync(from, path.join(slot, name));
     }
