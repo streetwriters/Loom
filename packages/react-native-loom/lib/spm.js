@@ -1,13 +1,12 @@
 'use strict';
 // Swift Package Manager on iOS: React Native links prebuilt xcframeworks (`react-native spm`). Loom swaps its own
-// core and headers into them and keeps React Native's Hermes and dependencies, so the app links Loom's React.
+// core and headers into them and keeps React Native's Hermes and dependencies, so the app links Loom's React
+// (`spmSync.js`, run by the scheme before every build).
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const https = require('https');
 const {spawnSync} = require('child_process');
-const {findInstalledReactNative} = require('./upstream');
 
 const GROUP_PATH = 'io/github/ammarahm-ed/react-native-artifacts';
 const MAVEN_CENTRAL = 'https://repo1.maven.org/maven2';
@@ -124,19 +123,6 @@ async function coreTarball({loomVersion, classifier, from, cacheDir, log}) {
   return dest;
 }
 
-/** React Native's own artifacts of one flavor (Hermes, dependencies, stock core) in a slot directory. */
-function downloadStock(rnDir, rnVersion, flavor, slot, log) {
-  log(`React Native ${rnVersion} ${flavor} artifacts -> ${slot}`);
-  const res = spawnSync(process.execPath, [path.join(rnDir, 'scripts/spm/download-spm-artifacts.js'), '--version', rnVersion, '--flavor', flavor, '--output', slot], {stdio: 'inherit'});
-  if (res.status === 0) return;
-  // Offline: React Native's own cache slot of an earlier download serves the same files.
-  const cached = path.join(os.homedir(), 'Library', 'Caches', 'ReactNative', 'spm-artifacts', rnVersion, flavor);
-  if (!fs.existsSync(path.join(cached, 'artifacts.json'))) throw new Error(`React Native's artifact download failed for ${flavor}`);
-  log(`Using the cached ${cached}`);
-  fs.rmSync(slot, {recursive: true, force: true});
-  fs.cpSync(cached, slot, {recursive: true});
-}
-
 /** Replaces the slot's React and header xcframeworks with Loom's and points artifacts.json at the slot. */
 function swapCore(slot, tarball) {
   const work = fs.mkdtempSync(path.join(slot, '.loom-core-'));
@@ -218,72 +204,4 @@ function declareRuntimeModule(root, declared = true) {
   return true;
 }
 
-/**
- * `loom spm`: assemble the Debug and Release artifact slots with Loom's core and run `react-native spm update`
- * against them. Rerun after changing the React Native or Loom version, or `loom.releaseProfiling` / `loom.js`.
- */
-async function spm(args, log = console.log) {
-  const root = process.cwd();
-  const project = findSpmProject(root);
-  if (!project) {
-    log('loom: this app is not set up for Swift Package Manager. Run `npx react-native spm add --deintegrate` first (CocoaPods apps keep using `pod install`).');
-    return 1;
-  }
-  let rn;
-  try {
-    rn = findInstalledReactNative(root);
-  } catch (e) {
-    log(`loom: ${e.message}`);
-    return 1;
-  }
-  const loomVersion = require('../package.json').version;
-  const fromDir = args.from || process.env.LOOM_SPM_FROM;
-  const from = fromDir ? path.resolve(String(fromDir)) : null;
-  const cache = path.join(os.homedir(), 'Library', 'Caches', 'ReactNative', 'loom-spm');
-  const artifacts = path.resolve(root, args.artifacts ? String(args.artifacts) : path.join('node_modules', '.loom', 'spm-artifacts'));
-  const flavors = ['debug', 'release'];
-  try {
-    for (const flavor of flavors) {
-      const slot = path.join(artifacts, flavor);
-      const classifier = flavorClassifier(root, flavor);
-      const stamp = path.join(slot, '.loom-core');
-      const wanted = `${loomVersion} ${rn.version} ${classifier} ${from || ''}`;
-      if (!args.force && read(stamp) === wanted && fs.existsSync(path.join(slot, 'artifacts.json'))) {
-        log(`Loom ${classifier} core already in place`);
-        continue;
-      }
-      fs.rmSync(slot, {recursive: true, force: true});
-      downloadStock(rn.dir, rn.version, flavor, slot, log);
-      if (classifier === 'stock') {
-        fs.writeFileSync(stamp, wanted);
-        log(`loom.renderer is false: React Native's own ${flavor} core`);
-        continue;
-      }
-      const tarball = await coreTarball({loomVersion, classifier, from, cacheDir: path.join(cache, loomVersion), log});
-      swapCore(slot, tarball);
-      fs.writeFileSync(stamp, wanted);
-      log(`Loom ${classifier} core: ${path.basename(tarball)}`);
-    }
-    if (rendererOff(root)) {
-      if (declareRuntimeModule(root, false)) log('package.json: removed the LoomRuntimeConfig module from swiftpmConfig.modules');
-    } else {
-      const js = writeRuntimeConfig(root);
-      if (declareRuntimeModule(root)) log('package.json: added the LoomRuntimeConfig module to swiftpmConfig.modules');
-      log(`loom.js: ${js}`);
-    }
-  } catch (e) {
-    log(`loom: ${e.message}`);
-    return 1;
-  }
-  // React Native's own script, as `react-native spm` runs it: Expo apps have no community CLI to provide that command.
-  log('\nreact-native spm update');
-  const res = spawnSync(process.execPath, [path.join(rn.dir, 'scripts', 'setup-apple-spm.js'), 'update', '--artifacts', artifacts, '--yes'], {cwd: root, stdio: 'inherit'});
-  if (res.status !== 0) {
-    log('loom: React Native\'s `spm update` failed');
-    return 1;
-  }
-  log('\nDone. Build the app in Xcode, or with `npx react-native run-ios`.');
-  return 0;
-}
-
-module.exports = {spm, rendererOff, findSpmProject, isSpmApp, setting, writeRuntimeConfig, declareRuntimeModule, runtimeConfigSource, swapCore, flavorClassifier, RUNTIME_MODULE};
+module.exports = {coreTarball, rendererOff, findSpmProject, isSpmApp, setting, writeRuntimeConfig, declareRuntimeModule, runtimeConfigSource, swapCore, flavorClassifier, RUNTIME_MODULE};

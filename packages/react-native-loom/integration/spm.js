@@ -48,7 +48,7 @@ function geVersion(version, minimum) {
 }
 
 const FLAGS = `var staticFeatureFlags = readStaticFeatureFlags()
-// Loom (loom spm): Reanimated animates through the animation backend Loom implements, which cannot be combined with
+// Loom: Reanimated animates through the animation backend Loom implements, which cannot be combined with
 // forcing a React render for settled animations.
 if staticFeatureFlags["USE_ANIMATION_BACKEND"] != nil {
     staticFeatureFlags["USE_ANIMATION_BACKEND"] = "true"

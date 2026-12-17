@@ -189,7 +189,29 @@ function withLoomIos(config, options) {
     c.modResults.contents = apply(transforms.podfile, c.modResults.contents, 'ios/Podfile');
     return c;
   });
-  return withLoomIosSwitches(config, options);
+  config = withLoomIosSwitches(config, options);
+  return config.ios && config.ios.useCocoaPods === false ? withLoomSwiftPackageManager(config, options) : config;
+}
+
+// Swift Package Manager (`ios.useCocoaPods: false`): Loom's runtime module, and the scheme pre-action that links Loom's core
+// at every build. React Native's own SwiftPM setup runs after the mods and keeps what is already in the scheme.
+function withLoomSwiftPackageManager(config, options) {
+  return withDangerousMod(config, [
+    'ios',
+    async c => {
+      const spm = require('../lib/spm');
+      const root = c.modRequest.projectRoot;
+      const dir = path.join(root, 'node_modules', '.loom', spm.RUNTIME_MODULE);
+      fs.mkdirSync(dir, {recursive: true});
+      fs.writeFileSync(path.join(dir, `${spm.RUNTIME_MODULE}.m`), spm.runtimeConfigSource(options.js));
+      spm.declareRuntimeModule(root);
+      const ios = c.modRequest.platformProjectRoot;
+      for (const name of fs.readdirSync(ios)) {
+        if (name.endsWith('.xcodeproj')) require('../lib/spmSync').installSchemePreAction(path.join(ios, name));
+      }
+      return c;
+    },
+  ]);
 }
 
 function withLoomIosSwitches(config, options) {
