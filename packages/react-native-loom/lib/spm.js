@@ -11,6 +11,13 @@ const {spawnSync} = require('child_process');
 const GROUP_PATH = 'io/github/ammarahm-ed/react-native-artifacts';
 const MAVEN_CENTRAL = 'https://repo1.maven.org/maven2';
 const RUNTIME_MODULE = 'LoomRuntimeConfig';
+// Everything the app's package graph references lives under ios/, which survives reinstalling node_modules.
+const RUNTIME_DIR = `ios/${RUNTIME_MODULE}`;
+
+/** Where Loom keeps what it generates for the app's package graph: core slots and the Reanimated mirror. */
+function generatedDir(root) {
+  return path.join(root, 'ios', 'build', 'loom');
+}
 
 function read(file) {
   try {
@@ -174,7 +181,7 @@ extern void LoomSetJavaScriptOnUIThread(BOOL onUIThread);
 function writeRuntimeConfig(root) {
   const js = setting(root, 'loom.js') || 'background';
   if (js !== 'main' && js !== 'background') throw new Error(`loom.js must be main or background, got '${js}'`);
-  const dir = path.join(root, 'node_modules', '.loom', RUNTIME_MODULE);
+  const dir = path.join(root, RUNTIME_DIR);
   fs.mkdirSync(dir, {recursive: true});
   const file = path.join(dir, `${RUNTIME_MODULE}.m`);
   const source = runtimeConfigSource(js);
@@ -198,7 +205,7 @@ function declareRuntimeModule(root, declared = true) {
     fs.writeFileSync(file, JSON.stringify(pkg, null, indent) + (text.endsWith('\n') ? '\n' : ''));
     return true;
   }
-  const entry = {name: RUNTIME_MODULE, path: `node_modules/.loom/${RUNTIME_MODULE}`};
+  const entry = {name: RUNTIME_MODULE, path: RUNTIME_DIR};
   const config = (pkg.swiftpmConfig = pkg.swiftpmConfig || {});
   const modules = (config.modules = config.modules || []);
   const at = modules.findIndex(m => m && m.name === RUNTIME_MODULE);
@@ -210,4 +217,4 @@ function declareRuntimeModule(root, declared = true) {
   return true;
 }
 
-module.exports = {coreTarball, rendererOff, findSpmProject, isSpmApp, setting, writeRuntimeConfig, declareRuntimeModule, runtimeConfigSource, swapCore, flavorClassifier, RUNTIME_MODULE};
+module.exports = {coreTarball, rendererOff, findSpmProject, isSpmApp, setting, writeRuntimeConfig, declareRuntimeModule, runtimeConfigSource, swapCore, flavorClassifier, generatedDir, RUNTIME_MODULE};

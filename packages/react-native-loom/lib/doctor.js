@@ -170,7 +170,7 @@ function checkSpm(root, rn, results) {
     const classifier = spm.flavorClassifier(root, flavor);
     let stamp = '';
     try {
-      stamp = fs.readFileSync(path.join(root, 'node_modules', '.loom', 'spm-artifacts', flavor, '.loom-core'), 'utf8');
+      stamp = fs.readFileSync(path.join(spm.generatedDir(root), 'spm-artifacts', flavor, '.loom-core'), 'utf8');
     } catch {}
     if (!stamp.startsWith(`${loomVersion} ${rn.version} ${classifier} `)) problems.push(`${flavor}: ${stamp ? `built for ${stamp.trim()}` : 'no Loom core linked'}`);
   }

@@ -65,7 +65,7 @@ function reanimatedOverlay(root) {
   if (!source) return null;
   const version = readJson(path.join(source, 'package.json')).version;
   const supported = (readJson(path.join(ADAPTER, 'supported.json')) || {versions: []}).versions.includes(version);
-  const out = path.join(root, 'node_modules', '.loom', 'spm', 'react-native-reanimated');
+  const out = path.join(root, 'ios', 'build', 'loom', 'react-native-reanimated');
   const loomVersion = require('../package.json').version;
   const stamp = path.join(out, '.loom-overlay');
   const wanted = `${loomVersion} ${version} ${source}`;

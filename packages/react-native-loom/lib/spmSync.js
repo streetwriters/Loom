@@ -88,7 +88,7 @@ async function sync(root, log = console.log) {
   const rn = findInstalledReactNative(root);
   const loomVersion = require('../package.json').version;
   const from = process.env.LOOM_SPM_FROM ? path.resolve(process.env.LOOM_SPM_FROM) : null;
-  const slots = path.join(root, 'node_modules', '.loom', 'spm-artifacts');
+  const slots = path.join(spm.generatedDir(root), 'spm-artifacts');
   const dirs = {};
   let stale = false;
   for (const flavor of ['debug', 'release']) {

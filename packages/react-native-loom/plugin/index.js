@@ -201,7 +201,7 @@ function withLoomSwiftPackageManager(config, options) {
     async c => {
       const spm = require('../lib/spm');
       const root = c.modRequest.projectRoot;
-      const dir = path.join(root, 'node_modules', '.loom', spm.RUNTIME_MODULE);
+      const dir = path.join(root, 'ios', spm.RUNTIME_MODULE);
       fs.mkdirSync(dir, {recursive: true});
       fs.writeFileSync(path.join(dir, `${spm.RUNTIME_MODULE}.m`), spm.runtimeConfigSource(options.js));
       spm.declareRuntimeModule(root);
