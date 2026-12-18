@@ -427,7 +427,7 @@ internal object TextLayoutManager {
                 (textAttributes.accessibilityRole ==
                     ReactAccessibilityDelegate.AccessibilityRole.LINK)
         if (roleIsLink) {
-          if (ReactNativeFeatureFlags.enablePreparedTextLayout()) {
+          if (outputReactTags != null || ReactNativeFeatureFlags.enablePreparedTextLayout()) {
             ops.add(SetSpanOperation(start, end, ReactLinkSpan(i)))
           } else {
             ops.add(SetSpanOperation(start, end, ReactClickableSpan(reactTag)))
@@ -561,7 +561,7 @@ internal object TextLayoutManager {
           ops.add(SetSpanOperation(start, end, ReactLineSpacingSpan(textAttributes.lineSpacing)))
         }
 
-        if (ReactNativeFeatureFlags.enablePreparedTextLayout()) {
+        if (outputReactTags != null || ReactNativeFeatureFlags.enablePreparedTextLayout()) {
           ops.add(SetSpanOperation(start, end, ReactFragmentIndexSpan(i)))
           if (outputReactTags != null) {
             outputReactTags[i] = reactTag
@@ -701,7 +701,7 @@ internal object TextLayoutManager {
                     ReactAccessibilityDelegate.AccessibilityRole.LINK)
 
         if (roleIsLink) {
-          if (ReactNativeFeatureFlags.enablePreparedTextLayout()) {
+          if (outputReactTags != null || ReactNativeFeatureFlags.enablePreparedTextLayout()) {
             spannable.setSpan(ReactLinkSpan(i), start, end, spanFlags)
           } else {
             spannable.setSpan(ReactClickableSpan(fragment.reactTag), start, end, spanFlags)
@@ -860,7 +860,7 @@ internal object TextLayoutManager {
           spannable.setSpan(ReactLineSpacingSpan(fragment.props.lineSpacing), start, end, spanFlags)
         }
 
-        if (ReactNativeFeatureFlags.enablePreparedTextLayout()) {
+        if (outputReactTags != null || ReactNativeFeatureFlags.enablePreparedTextLayout()) {
           spannable.setSpan(ReactFragmentIndexSpan(i), start, end, spanFlags)
           if (outputReactTags != null) {
             outputReactTags[i] = fragment.reactTag
@@ -1446,7 +1446,7 @@ internal object TextLayoutManager {
     ).also {
       if (
           allowSimplePlainTextFastPath &&
-              (reactTags.isEmpty() || (reactTags.size == 1 && ReactNativeFeatureFlags.enablePreparedTextLayout())) &&
+              reactTags.size <= 1 &&
               isSingleStyleText(text, fragments, attributedString, paragraphAttributes, baseTextAttributes)
       ) {
         val spans = text.getSpans(0, text.length, Any::class.java)
