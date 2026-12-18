@@ -283,9 +283,17 @@ void LoomRenderer::buildTextContent(Node& root) {
   }
   const bool animatedInput = textInput && root.animatedInputPending;
   root.animatedInputPending = false;
+  // An uncontrolled input styled through children (a composer that highlights mentions) holds its
+  // text there, as Fabric's `getAttributedString` reads it.
+  const bool contentInChildren = textInput && controlledValue == nullptr && !animatedInput &&
+      !root.children.empty();
   const bool publishTextState = !textInput || controlledValue != nullptr || animatedInput ||
-      (!root.hostCreated && initialDefaultValue != nullptr);
-  if (textInput) {
+      contentInChildren || (!root.hostCreated && initialDefaultValue != nullptr);
+  if (contentInChildren) {
+    buildingAttachmentTags_.clear();
+    buildingAttachmentFragments_.clear();
+    appendTextContent(root, textAttributes, attributedString);
+  } else if (textInput) {
     // TextInput's displayed content is a host prop, not a React child. Reading
     // only its children publishes an empty AndroidTextInputState on every
     // rerender and erases the character just typed into a controlled input.
