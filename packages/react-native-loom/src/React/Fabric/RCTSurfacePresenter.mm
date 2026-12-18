@@ -1960,10 +1960,18 @@ static void RCTLoomNoteFirstMount()
   }
   [self directFinalizeUpdates];
   LoomTextSetApplyingAnimationFrame(false);
+  // Views this batch created had no ancestors before it ran, and ones it deleted have none now: an observer
+  // is touched if either walk reached it.
+  NSHashTable *touchedAfter = [self directObserversTouchedBy:batch surfaceId:surfaceId registry:registry];
+  if (touchedObservers != nil && touchedAfter != nil) {
+    for (id view in touchedObservers) {
+      [touchedAfter addObject:view];
+    }
+  }
   [self directNotifyTransactionObservers:surfaceId
                                   before:NO
                              transaction:transactionForObservers
-                                    only:touchedObservers];
+                                    only:touchedAfter];
   [_mountingManager.delegate mountingManager:_mountingManager didMountComponentsWithRootTag:surfaceId];
   if (replayedTreeMounted) {
     // The replayed tree is on screen with this commit: the native splash may hide with it.
