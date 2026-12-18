@@ -297,6 +297,12 @@ struct LoomPlatformTraits {
    */
   std::function<void()> presentNow;
   /**
+   * UI thread, JavaScript on its own thread. Hands the events queued so far (the layout events of the
+   * results just applied) to JavaScript now, instead of when the run loop turn ends, so JavaScript does
+   * not wait on whatever else the turn runs. Null: events go at the end of the turn.
+   */
+  std::function<void()> flushEvents;
+  /**
    * Called on the worker, ahead of an early-create batch's hand-off to the UI thread, with the plain and text views the
    * batch creates: a host that builds views off the UI thread starts doing so before the UI thread reaches the batch.
    */

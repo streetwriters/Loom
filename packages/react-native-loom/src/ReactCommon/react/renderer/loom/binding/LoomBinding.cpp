@@ -90,6 +90,11 @@ LoomBinding::LoomBinding(
             binding->stagePendingApiPropsOnUI();
           }
           binding->worker_->applyReady();
+          if (!LoomWorker::javaScriptOnUIThread()) {
+            if (const auto& flush = LoomPlatformTraits::current().flushEvents) {
+              flush();
+            }
+          }
           binding->presentIfAsked();
         }
       }
@@ -1179,7 +1184,17 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
     early(surface, std::move(batch));
   };
   applyBatchOnUI_ = operations.applyBatch;
-  operations.applyBatch = worker_->defer(std::move(operations.applyBatch));
+  // The commit's layout events were queued just before its batch: JavaScript gets them before the mount, not
+  // after it.
+  operations.applyBatch = worker_->defer(std::function<void(SurfaceId, LoomMountBatch)>(
+      [apply = std::move(operations.applyBatch)](SurfaceId surface, LoomMountBatch batch) {
+        if (!LoomWorker::javaScriptOnUIThread()) {
+          if (const auto& flush = LoomPlatformTraits::current().flushEvents) {
+            flush();
+          }
+        }
+        apply(surface, std::move(batch));
+      }));
   operations.registerEventTarget =
       worker_->defer(std::move(operations.registerEventTarget));
   operations.unregisterEventTarget =

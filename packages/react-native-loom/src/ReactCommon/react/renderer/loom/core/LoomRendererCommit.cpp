@@ -1355,6 +1355,15 @@ void LoomRenderer::flush() {
     textLayoutEvents_.clear();
     return;
   }
+  // Layout notifications go ahead of the batch, as Fabric sends them from the commit before it mounts: with
+  // JavaScript on its own thread, it handles them while the UI thread mounts. A handler that measures reads the
+  // computed layout, mounted or not.
+  emitLayoutEvents();
+  if (!isSurfaceActive()) {
+    stateUpdates_.clear();
+    pendingOperations_.clear();
+    return;
+  }
   if (!pendingOperations_.operations.empty() || hasPendingState) {
     if (operations_.applyBatch) {
 #if LOOM_PROFILE
@@ -1395,11 +1404,6 @@ void LoomRenderer::flush() {
   trimScratch(commitTraversal_);
   trimScratch(commitNodes_);
   trimScratch(commitLayoutParents_);
-
-  // Batch, text state, and layout notifications form one synchronous UI-thread
-  // commit boundary. No observable layout callback escapes before all three
-  // pieces are installed.
-  emitLayoutEvents();
 }
 
 void LoomRenderer::setConstraints(
