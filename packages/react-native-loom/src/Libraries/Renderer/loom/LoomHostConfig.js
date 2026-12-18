@@ -23,6 +23,7 @@ const {
   OP_UNHIDE,
   OP_ADOPT,
   sideIndex,
+  hidesWithDisplayNone,
   writeProps,
   writeUpdate,
   writeOp,
@@ -735,6 +736,9 @@ function hide(node) {
     node.children.forEach(hide);
     return;
   }
+  if (node.type !== undefined && !hidesWithDisplayNone(node.type)) {
+    return;
+  }
   setSubtreeHidden(node, true);
   if (node.placed) {
     writeOp(OP_HIDE, node.nativeTag);
@@ -746,6 +750,9 @@ function hide(node) {
 function unhide(node) {
   if (node.isSlot === true) {
     node.children.forEach(unhide);
+    return;
+  }
+  if (node.type !== undefined && !hidesWithDisplayNone(node.type)) {
     return;
   }
   if (node.placed) {

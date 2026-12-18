@@ -11,6 +11,7 @@ jest.mock('../LoomRNContract', () => ({
 
 jest.mock('../LoomBuffer', () => ({
   OP_TEXT: 8,
+  hidesWithDisplayNone: () => true,
   sideIndex: value => value,
   writeUpdate: jest.fn(),
   writeOp: jest.fn(),

@@ -20,6 +20,7 @@ jest.mock('../LoomBuffer', () => ({
   OP_UNHIDE: 13,
   OP_ADOPT: 14,
   sideIndex: value => value,
+  hidesWithDisplayNone: () => true,
   writeProps: jest.fn(() => 0),
   writeUpdate: jest.fn(),
   writeOp: jest.fn(),

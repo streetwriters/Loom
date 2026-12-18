@@ -66,6 +66,9 @@ module.exports = {
   get sizesDiffer() {
     return require('../../Utilities/differ/sizesDiffer').default;
   },
+  get ReactNativeStyleAttributes() {
+    return require('../../Components/View/ReactNativeStyleAttributes').default;
+  },
   get matricesDiffer() {
     return require('../../Utilities/differ/matricesDiffer').default;
   },

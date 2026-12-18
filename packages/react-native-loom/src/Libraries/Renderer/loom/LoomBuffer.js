@@ -253,7 +253,8 @@ function mergeStyleSource(source, name, id) {
     return STYLE_EXPAND;
   }
   delete styleTable.expand[name];
-  if (typeof config === 'object' && typeof config.process === 'function') {
+  // A component's own `process` is its own (`ownStyleKeysOf`): the shared one comes from the base attributes.
+  if (typeof config === 'object' && typeof config.process === 'function' && (source.own !== true || source.valid === baseStyle())) {
     styleTable.process[name] = config.process;
   }
   return id > 0 ? id : defineKey(name);
@@ -293,7 +294,7 @@ function addStyleSource(valid, owner) {
       return;
     }
   }
-  const source = {valid, owner};
+  const source = {valid, owner, own: true};
   sources.push(source);
   const attrs = styleTable.attrs;
   for (const name in attrs) {
@@ -615,8 +616,28 @@ function writeExpandedStyle(key, value) {
   return count;
 }
 
-/** Style keys explicitly disabled (`null`/`false`) on `type`'s `validAttributes.style`, or `null` when none. */
-function blockedStyleKeysOf(type) {
+let baseStyleAttributes;
+/** React Native's style attributes: what a component's style config is compared with. */
+function baseStyle() {
+  if (baseStyleAttributes === undefined) {
+    baseStyleAttributes = LoomRNContract.ReactNativeStyleAttributes ?? null;
+  }
+  return baseStyleAttributes;
+}
+
+/** An own style key of a type that takes it without a `process`. */
+const NO_PROCESS = 0;
+const ownStyleKeys = new WeakMap();
+
+function processOf(config) {
+  return config != null && typeof config === 'object' && typeof config.process === 'function' ? config.process : undefined;
+}
+
+/**
+ * The style keys `type`'s `validAttributes.style` takes differently from the base attributes, as Fabric applies each
+ * component's own: key -> false (disabled), its own `process`, or NO_PROCESS. Null when there are none.
+ */
+function ownStyleKeysOf(type) {
   if (type == null) {
     return null;
   }
@@ -627,31 +648,58 @@ function blockedStyleKeysOf(type) {
         ? type.valid.style
         : null;
   if (validStyle === type.styleValidRef) {
-    return type.blockedStyleKeys ?? null;
+    return type.ownStyleKeys ?? null;
   }
   type.styleValidRef = validStyle;
-  let blocked = null;
-  if (validStyle != null && typeof validStyle === 'object') {
-    for (const key in validStyle) {
-      const attr = validStyle[key];
-      if (attr === null || attr === false) {
-        if (blocked === null) {
-          blocked = new Set();
+  let own = null;
+  if (validStyle != null && typeof validStyle === 'object' && validStyle !== baseStyle()) {
+    own = ownStyleKeys.get(validStyle);
+    if (own === undefined) {
+      own = null;
+      const base = baseStyle() ?? {};
+      for (const key in validStyle) {
+        const attr = validStyle[key];
+        let value;
+        if (attr === null || attr === false) {
+          value = false;
+        } else if (typeof attr === 'object' && typeof attr.expand === 'function') {
+          continue;
+        } else {
+          const process = processOf(attr);
+          if (process === processOf(base[key])) {
+            continue;
+          }
+          value = process ?? NO_PROCESS;
         }
-        blocked.add(key);
+        if (own === null) {
+          own = new Map();
+        }
+        own.set(key, value);
       }
+      ownStyleKeys.set(validStyle, own);
     }
   }
-  type.blockedStyleKeys = blocked;
-  return blocked;
+  type.ownStyleKeys = own;
+  return own;
 }
 
-function writeStyleEntries(style, blocked) {
+/** Whether hiding a node of `type` hides it: Fabric hides with `display: 'none'` through the type's own style config. */
+function hidesWithDisplayNone(type) {
+  const own = ownStyleKeysOf(type);
+  const process = own !== null ? own.get('display') : undefined;
+  if (process === undefined || process === NO_PROCESS) {
+    return true;
+  }
+  return process !== false && process('none') === 'none';
+}
+
+function writeStyleEntries(style, own) {
   const attrs = styleTable.attrs;
   const processes = styleTable.process;
   let count = 0;
   for (const key in style) {
-    if (blocked !== null && blocked.has(key)) {
+    let process = own !== null ? own.get(key) : undefined;
+    if (process === false) {
       continue;
     }
     let keyId = attrs[key];
@@ -662,7 +710,11 @@ function writeStyleEntries(style, blocked) {
       count += writeExpandedStyle(key, style[key]);
     } else if (keyId !== 0) {
       let value = unwrapSignal(style[key]);
-      const process = processes[key];
+      if (process === undefined) {
+        process = processes[key];
+      } else if (process === NO_PROCESS) {
+        process = undefined;
+      }
       if (process !== undefined && value != null) {
         value = processValue(process, value);
       }
@@ -698,27 +750,28 @@ function defineStyle(id) {
 }
 
 /** Walks a style value and writes its layers in order; returns the entry count. */
-function writeStyleLayers(style, blocked) {
+function writeStyleLayers(style, own) {
   if (!style || typeof style !== 'object') {
     return 0;
   }
   if (Array.isArray(style)) {
     let count = 0;
     for (let i = 0; i < style.length; i++) {
-      count += writeStyleLayers(style[i], blocked);
+      count += writeStyleLayers(style[i], own);
     }
     return count;
   }
   const id = style[STYLE_ID_KEY];
   if (id === undefined) {
-    return writeStyleEntries(style, blocked);
+    return writeStyleEntries(style, own);
   }
-  if (blocked !== null) {
+  if (own !== null) {
+    // A registered style is defined with the shared table: one with a key this type takes its own way is written here.
     const registered = getRegisteredStyle(id);
     if (registered != null && typeof registered === 'object') {
       for (const key in registered) {
-        if (blocked.has(key)) {
-          return writeStyleEntries(registered, blocked);
+        if (own.has(key)) {
+          return writeStyleEntries(registered, own);
         }
       }
     }
@@ -735,7 +788,7 @@ function writeStyle(style, type) {
   const countSlot = len;
   put(0);
   // The count first: writing the layers can grow `buf`, and `buf[slot] = f()` would store into the old array.
-  const count = writeStyleLayers(style, blockedStyleKeysOf(type));
+  const count = writeStyleLayers(style, ownStyleKeysOf(type));
   buf[countSlot] = count;
 }
 
@@ -1158,7 +1211,7 @@ function writeUpdate(instance, oldProps, newProps) {
   }
   if (newStyle !== oldStyle) {
     const delta =
-      DELTA_TYPES.has(type.host ?? type.name) && blockedStyleKeysOf(type) === null
+      DELTA_TYPES.has(type.host ?? type.name) && ownStyleKeysOf(type) === null
         ? writeStyleDelta(oldStyle, newStyle)
         : 0;
     if (delta === 0) {
@@ -1436,6 +1489,7 @@ module.exports = {
   forgetStyleKey,
   resolveStyleKey,
   addStyleSource,
+  hidesWithDisplayNone,
   defineKey,
   defineType,
   sideIndex,
