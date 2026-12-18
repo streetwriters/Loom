@@ -70,6 +70,9 @@ class LoomCompat {
    */
   bool keepsViewWithDisplayContents(const std::string& componentName);
 
+  /** The descriptor of a library component that is the child of a component reading its children's props; null for Loom's own components. */
+  const ComponentDescriptor* childDescriptorFor(const std::string& componentName);
+
   /** Builds the stand-in ShadowNodes of `LoomCompatNode::setHostedChildren`. */
   const ComponentDescriptor& hostedChildDescriptor();
 
@@ -136,6 +139,9 @@ class LoomCompatNode {
   const ShadowNode& shadowNode() const {
     return *node_;
   }
+  std::shared_ptr<const ShadowNode> shadowNodePtr() const {
+    return node_;
+  }
   /** Changes, to a value no node has had, whenever the ShadowNode is replaced: it stands for its content. */
   uint64_t revision() const {
     return revision_;
@@ -165,6 +171,8 @@ class LoomCompatNode {
     Float maxWidth;
     Float minHeight;
     Float maxHeight;
+    /** A childless child that is a compat component itself: its own ShadowNode stands in, as a library reads its props from it. */
+    std::shared_ptr<const ShadowNode> content;
   };
   /** Lays the child's subtree out within the constraints, as Fabric's `measure` does, and returns its size. */
   using HostedLayout = std::function<Size(Tag, const LayoutConstraints&)>;
@@ -175,12 +183,24 @@ class LoomCompatNode {
    */
   bool setHostedChildren(const std::vector<HostedChild>& children, const HostedLayout& layout);
 
+  /**
+   * Runs the ShadowNode's `layout` at `size`, as Fabric does after Yoga laid it out: a component
+   * that derives its state from its children and frame (a text view) publishes it there. Runs only
+   * when its props, children or size changed since the last run, so the state it sets does not
+   * lay it out again.
+   */
+  void layout(const LayoutContext& layoutContext, Size size);
+
   /** Loom props generation this ShadowNode was last cloned from. */
   uint64_t propsGeneration{0};
   /** The state changed since the host last received it. */
   bool stateDirty{true};
 
  private:
+  /** Bumped when props or hosted children change, not when state does. */
+  uint64_t layoutStamp_{1};
+  uint64_t laidOutStamp_{0};
+  Size laidOutSize_{-1, -1};
   std::shared_ptr<LoomCompat> compat_;
   const ComponentDescriptor& descriptor_;
   static uint64_t nextRevision() {

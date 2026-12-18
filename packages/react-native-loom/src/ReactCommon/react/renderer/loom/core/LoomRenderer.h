@@ -1666,6 +1666,8 @@ class LoomRenderer final {
       /** The component's own ShadowNode. */
       std::unique_ptr<LoomCompatNode> compat;
       const ComponentDescriptor* compatDescriptor{nullptr};
+      /** The ShadowNode a `LeafYogaNode` parent reads this child's props from, when the child has no compat node. */
+      std::unique_ptr<LoomCompatNode> hostedShadow;
       /**
        * Props the component's own descriptor parsed from the JSI value on the
        * JS thread, current while `compatPropsGeneration == propsGeneration`.
@@ -2015,6 +2017,8 @@ class LoomRenderer final {
   void revealDeferred(Node& node);
   void emitUpdateProps(Node& node);
   static std::shared_ptr<const Props> currentCompatProps(const Node& node);
+  /** The real ShadowNode of a childless child of a `LeafYogaNode` component, which reads its props from it. */
+  std::shared_ptr<const ShadowNode> hostedShadowOf(Node& child);
   void emitRemovals(
       Node& node,
       const std::unordered_set<uint64_t>& stationaryChildren);

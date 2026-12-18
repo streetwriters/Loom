@@ -332,6 +332,29 @@ void LoomRenderer::layoutAttachments() {
   }
 }
 
+std::shared_ptr<const ShadowNode> LoomRenderer::hostedShadowOf(Node& child) {
+  auto& cold = child.ensureCold();
+  try {
+    if (cold.hostedShadow == nullptr) {
+      const auto* descriptor = compat_->childDescriptorFor(child.componentName);
+      if (descriptor == nullptr) {
+        return nullptr;
+      }
+      cold.hostedShadow = std::make_unique<LoomCompatNode>(
+          compat_, *descriptor, child.tag, surfaceId_, child.instanceHandle, child.props.toDynamic());
+      cold.hostedShadow->propsGeneration = child.propsGeneration;
+    } else if (cold.hostedShadow->propsGeneration != child.propsGeneration) {
+      cold.hostedShadow->updateProps(child.props.toDynamic());
+      cold.hostedShadow->propsGeneration = child.propsGeneration;
+    }
+  } catch (const std::exception& error) {
+    LOG(ERROR) << "Loom compat: " << child.componentName << " tag " << child.tag << ": " << error.what();
+    cold.hostedShadow = nullptr;
+    return nullptr;
+  }
+  return cold.hostedShadow->shadowNodePtr();
+}
+
 void LoomRenderer::syncHostedContent() {
   if (compatLeafHosts_.empty()) {
     return;
@@ -355,16 +378,25 @@ void LoomRenderer::syncHostedContent() {
     hostedChildrenScratch_.clear();
     bool subtreeDirty = false;
     for (const Tag childTag : host->children) {
-      const auto* child = find(childTag);
+      auto* child = find(childTag);
       if (child == nullptr || child->virtualNode || child->yogaNode == nullptr) {
         continue;
+      }
+      std::shared_ptr<const ShadowNode> content;
+      if (child->children.empty()) {
+        if (child->compatNode() != nullptr) {
+          content = child->compatNode()->shadowNodePtr();
+        } else {
+          content = hostedShadowOf(*child);
+        }
       }
       hostedChildrenScratch_.push_back(LoomCompatNode::HostedChild{
           childTag,
           points(*child, LoomKey::MinWidth),
           points(*child, LoomKey::MaxWidth),
           points(*child, LoomKey::MinHeight),
-          points(*child, LoomKey::MaxHeight)});
+          points(*child, LoomKey::MaxHeight),
+          std::move(content)});
       subtreeDirty = subtreeDirty || YGNodeIsDirty(child->yogaNode);
     }
     const bool changed = host->cold->compat->setHostedChildren(hostedChildrenScratch_, layout);
@@ -392,7 +424,10 @@ void LoomRenderer::layoutHostedContent() {
     LayoutConstraints constraints;
     constraints.minimumSize = size;
     constraints.maximumSize = size;
-    LoomWorker::library([&] { host->compatNode()->measure(context, constraints); });
+    LoomWorker::library([&] {
+      host->compatNode()->measure(context, constraints);
+      host->compatNode()->layout(context, size);
+    });
   }
 }
 

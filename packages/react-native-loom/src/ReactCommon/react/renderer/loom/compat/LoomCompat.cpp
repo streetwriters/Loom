@@ -95,7 +95,7 @@ bool sameHostedChild(
     const LoomCompatNode::HostedChild& b) {
   return a.tag == b.tag && sameLength(a.minWidth, b.minWidth) &&
       sameLength(a.maxWidth, b.maxWidth) && sameLength(a.minHeight, b.minHeight) &&
-      sameLength(a.maxHeight, b.maxHeight);
+      sameLength(a.maxHeight, b.maxHeight) && a.content == b.content;
 }
 
 yoga::Style::SizeLength pointsOrUndefined(Float value) {
@@ -205,6 +205,13 @@ const ComponentDescriptor& LoomCompat::hostedChildDescriptor() {
   return *hostedChildDescriptor_;
 }
 
+const ComponentDescriptor* LoomCompat::childDescriptorFor(const std::string& componentName) {
+  if (isLoomNativeComponent(componentNameByReactViewName(componentName))) {
+    return nullptr;
+  }
+  return registeredDescriptorFor(componentName);
+}
+
 const ComponentDescriptor* LoomCompat::registeredDescriptorFor(
     const std::string& componentName) {
   std::lock_guard lock(mutex_);
@@ -306,6 +313,7 @@ void LoomCompatNode::updateProps(const folly::dynamic& props) {
 }
 
 void LoomCompatNode::updateProps(Props::Shared props) {
+  ++layoutStamp_;
   const auto previousState = node_->getState();
   node_ = node_->clone(ShadowNodeFragment{.props = std::move(props)});
   node_->setMounted(true);
@@ -349,6 +357,10 @@ bool LoomCompatNode::setHostedChildren(
   auto list = std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>();
   list->reserve(children.size());
   for (const auto& child : children) {
+    if (child.content != nullptr) {
+      list->push_back(child.content);
+      continue;
+    }
     auto props = std::make_shared<LoomHostedChildProps>();
     props->yogaStyle.setMinDimension(yoga::Dimension::Width, pointsOrUndefined(child.minWidth));
     props->yogaStyle.setMaxDimension(yoga::Dimension::Width, pointsOrUndefined(child.maxWidth));
@@ -364,9 +376,27 @@ bool LoomCompatNode::setHostedChildren(
   const std::shared_ptr<const std::vector<std::shared_ptr<const ShadowNode>>> standIns = std::move(list);
   node_ = node_->clone(ShadowNodeFragment{.children = standIns});
   node_->setMounted(true);
+  ++layoutStamp_;
   revision_ = nextRevision();
   hostedChildren_ = children;
   return true;
+}
+
+void LoomCompatNode::layout(const LayoutContext& layoutContext, Size size) {
+  if (layoutStamp_ == laidOutStamp_ && size == laidOutSize_) {
+    return;
+  }
+  laidOutStamp_ = layoutStamp_;
+  laidOutSize_ = size;
+  auto* layoutable = dynamic_cast<YogaLayoutableShadowNode*>(const_cast<ShadowNode*>(node_.get()));
+  if (layoutable == nullptr) {
+    return;
+  }
+  LayoutMetrics metrics;
+  metrics.pointScaleFactor = layoutContext.pointScaleFactor;
+  metrics.frame.size = size;
+  layoutable->setLayoutMetrics(metrics);
+  layoutable->layout(layoutContext);
 }
 
 YGNodeConstRef LoomCompatNode::yogaNode() const {
