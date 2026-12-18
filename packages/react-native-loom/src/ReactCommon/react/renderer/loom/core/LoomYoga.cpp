@@ -106,6 +106,7 @@ void LoomRenderer::syncYogaNode(Node& node) {
     YGNodeRemoveAllChildren(node.yogaNode);
   }
   YGNodeSetMeasureFunc(node.yogaNode, measure);
+  YGNodeSetBaselineFunc(node.yogaNode, node.textRoot ? &LoomRenderer::textBaseline : nullptr);
 }
 
 bool LoomRenderer::syncCompatNode(Node& node) {

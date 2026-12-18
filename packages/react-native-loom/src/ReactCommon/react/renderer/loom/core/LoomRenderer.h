@@ -1772,6 +1772,8 @@ class LoomRenderer final {
    * h] 5 Delete      [5, tag] 6 Padding     [6, tag, left, top, right, bottom]
    *   7 OverflowInset [7, tag, left, top, right, bottom]
    */
+  /** First baseline of a paragraph or an input. Yoga asks only for a child of an `alignItems: baseline` row. */
+  static float textBaseline(YGNodeConstRef yogaNode, float width, float height);
   static YGSize measureText(
       YGNodeConstRef node,
       float width,

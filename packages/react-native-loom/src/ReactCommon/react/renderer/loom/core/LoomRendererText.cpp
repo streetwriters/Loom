@@ -688,5 +688,32 @@ YGSize LoomRenderer::measureText(
       static_cast<float>(measuredWidth), static_cast<float>(measuredHeight)};
 }
 
+float LoomRenderer::textBaseline(
+    YGNodeConstRef yogaNode,
+    float width,
+    float height) {
+  auto* node = static_cast<Node*>(YGNodeGetContext(yogaNode));
+  auto* owner = node != nullptr ? rendererOf(yogaNode) : nullptr;
+  if (owner == nullptr || !owner->operations_.measureLines) {
+    return height;
+  }
+  const auto size = Size{width, height};
+  owner->measureAttachments(*node, size);
+  const auto& text = node->textOrEmpty();
+  const auto lines = owner->operations_.measureLines(
+      owner->surfaceId_,
+      Node::TextData::stringOf(text.measurementAttributedString),
+      text.paragraphAttributes,
+      size);
+  if (!lines) {
+    return height;
+  }
+  const auto baseline = lines->empty() ? 0.0f : static_cast<float>(lines->front().ascender);
+  // Fabric adds the padding for an input only (`ParagraphShadowNode::baseline`, `BaseTextInputShadowNode::baseline`).
+  return node->roleIsTextInput
+      ? baseline + YGNodeLayoutGetBorder(yogaNode, YGEdgeTop) + YGNodeLayoutGetPadding(yogaNode, YGEdgeTop)
+      : baseline;
+}
+
 } // namespace facebook::react
 #endif // LOOM_RENDERER
