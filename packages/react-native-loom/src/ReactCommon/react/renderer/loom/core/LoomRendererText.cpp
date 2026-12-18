@@ -588,6 +588,13 @@ void LoomRenderer::storeTextMeasurement(
     return;
   }
   auto& text = *node.text;
+  if (text.measuredContentGeneration != text.measurementContentGeneration) {
+    // The entries were taken for the previous content: one at the same constraints must not answer for this one.
+    for (size_t index = 0; index < text.recentTextMeasurementCount_; ++index) {
+      text.recentTextMeasurements_[index].preparedLayout.reset();
+    }
+    text.recentTextMeasurementCount_ = 0;
+  }
   text.measuredAttributedString = text.measurementAttributedString;
   text.measuredParagraphGeneration = text.paragraphGeneration;
   text.hasTextMeasurementCache = true;
