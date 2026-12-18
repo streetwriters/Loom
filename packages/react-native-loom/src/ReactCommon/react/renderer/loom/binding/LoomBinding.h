@@ -660,7 +660,13 @@ class LoomBinding final : public UIManagerBinding {
       std::function<void()> = {},
       bool synchronous = false,
       bool profileCommit = false,
-      bool inlineEligible = false);
+      bool inlineEligible = false,
+      uint64_t task = 0);
+  /** JS thread. The worker task of the running JavaScript task, ended by its rendering update. */
+  uint64_t workerTaskFor(jsi::Runtime& rt, SurfaceId surface);
+  static constexpr uint64_t kUnheldWorkerTask = UINT64_MAX;
+  uint64_t openWorkerTask_{0};
+  std::unordered_set<SurfaceId> startedSurfaces_;
   std::unique_ptr<LoomWorker> worker_;
   // The UI-thread batch apply, for a batch parked on a compute in progress (`LoomWorker::park`).
   std::function<void(SurfaceId, LoomMountBatch)> applyBatchOnUI_;

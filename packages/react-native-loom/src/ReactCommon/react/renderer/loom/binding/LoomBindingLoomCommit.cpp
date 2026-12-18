@@ -351,7 +351,8 @@ void LoomBinding::loomCommit(
       forceSync ? std::function<void()>{} : std::move(applied),
       forceSync,
       true,
-      inlineEligible);
+      inlineEligible,
+      forceSync ? 0 : workerTaskFor(rt, surface));
   if (forceSync && worker_->onUIThread()) {
     worker_->synchronize();
   }

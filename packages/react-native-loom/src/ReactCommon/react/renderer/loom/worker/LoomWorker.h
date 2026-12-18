@@ -203,6 +203,12 @@ class LoomWorker final {
     // worker hand-off. `tryRunInline` then computes it on the calling thread
     // when the worker is idle.
     bool inlineEligible{false};
+    /**
+     * The run of JavaScript that made it (`beginTask`), or 0. Computing ahead, its result is applied once that run
+     * has returned (`endTask`), as Fabric mounts a commit at the end of its task: a commit and the one its layout
+     * effects make reach the screen together.
+     */
+    uint64_t task{0};
     unsigned profileId{0};
     LoomWorkerProfile::Clock::time_point submitted{};
   };
@@ -659,6 +665,26 @@ class LoomWorker final {
     return true;
   }
 
+  /** JS thread. A task id for the jobs it submits until `endTask`. */
+  uint64_t beginTask() {
+    return latestTask_.fetch_add(1, std::memory_order_relaxed) + 1;
+  }
+
+  /** Any thread. The results of `task` and the tasks before it may be applied. */
+  void endTask(uint64_t task) {
+    auto ended = endedTask_.load(std::memory_order_relaxed);
+    while (ended < task && !endedTask_.compare_exchange_weak(ended, task, std::memory_order_release)) {
+    }
+    {
+      std::lock_guard lock(mutex_);
+      if (ready_.empty()) {
+        return;
+      }
+    }
+    wake_.notify_all();
+    notify_();
+  }
+
   /** UI only. Acknowledge only after every result effect has finished. */
   void applyReady() {
     // Applying runs view effects, so it is the UI thread's alone.
@@ -687,6 +713,14 @@ class LoomWorker final {
           batch.swap(ready_);
         }
         for (size_t index = 0; index < batch.size(); ++index) {
+          if (held(*batch[index].job)) {
+            // Its task is still running: it and everything after it wait for `endTask`.
+            std::lock_guard lock(mutex_);
+            for (size_t rest = batch.size(); rest-- > index;) {
+              ready_.push_front(std::move(batch[rest]));
+            }
+            return;
+          }
           if (!applyOne(std::move(batch[index].job), std::move(batch[index].result))) {
             // Parked on a compute: the rest wait, in order, ahead of anything that finished meanwhile.
             std::lock_guard lock(mutex_);
@@ -874,12 +908,12 @@ class LoomWorker final {
       {
         std::unique_lock lock(mutex_);
         const bool ready = wake_.wait_until(lock, deadline, [&] {
-          return stopping_ || result_ || !ready_.empty() || (!running_ && jobs_.empty()) ||
+          return stopping_ || result_ || readyToApply() || (!running_ && jobs_.empty()) ||
               mainCallGeneration() != calls;
         });
-        if (ready && !stopping_ && mainCallGeneration() != calls && !result_ && ready_.empty())
+        if (ready && !stopping_ && mainCallGeneration() != calls && !result_ && !readyToApply())
           continue;
-        if (!ready || stopping_ || (!result_ && ready_.empty() && !running_ && jobs_.empty()))
+        if (!ready || stopping_ || (!result_ && !readyToApply()))
           return;
       }
       applyReady();
@@ -916,17 +950,17 @@ class LoomWorker final {
         const auto left = deadline - std::chrono::steady_clock::now();
         const auto reserve = std::min<std::chrono::steady_clock::duration>(applyCost_, left / 2);
         const bool woke = wake_.wait_until(lock, deadline - reserve, [&] {
-          return stopping_ || result_ || !ready_.empty() || (done() && !running_ && jobs_.empty()) ||
+          return stopping_ || result_ || readyToApply() || (done() && !running_ && jobs_.empty()) ||
               mainCallGeneration() != calls;
         });
         if (!woke || stopping_) {
           return false;
         }
-        if (mainCallGeneration() != calls && !result_ && ready_.empty() && !(done() && !running_ && jobs_.empty())) {
+        if (mainCallGeneration() != calls && !result_ && !readyToApply() && !(done() && !running_ && jobs_.empty())) {
           continue;
         }
-        if (!result_ && ready_.empty()) {
-          return true;
+        if (!result_ && !readyToApply()) {
+          return ready_.empty();
         }
       }
       applyReady();
@@ -952,6 +986,8 @@ class LoomWorker final {
     LOOM_TRACE("loomWait.synchronizeOnUI");
     if (applying_ || onComputingThread())
       return;
+    // Everything submitted is wanted on screen now, held tasks included.
+    endTask(latestTask_.load(std::memory_order_relaxed));
     if (!resumeParked())
       return;
     for (;;) {
@@ -1077,6 +1113,8 @@ class LoomWorker final {
    */
   void awaitApplied() {
     LOOM_TRACE("loomWait.awaitApplied");
+    // A wait for what this thread submitted cannot wait for its task to end.
+    endTask(latestTask_.load(std::memory_order_relaxed));
     using namespace std::chrono_literals;
     constexpr auto kSlice = 2000ms;
     constexpr int kMaxSlices = 3;
@@ -1513,6 +1551,17 @@ class LoomWorker final {
   bool running_{false};
   bool stopping_{false};
   bool applying_{false}; // UI only: every access is behind `onUIThread()`.
+  std::atomic<uint64_t> latestTask_{0};
+  std::atomic<uint64_t> endedTask_{0};
+
+  bool held(const Job& job) const {
+    return job.task > endedTask_.load(std::memory_order_acquire);
+  }
+
+  /** Under `mutex_`: a ready result whose task has ended. */
+  bool readyToApply() const {
+    return !ready_.empty() && !held(*ready_.front().job);
+  }
   bool applyingEarly_{false}; // UI only, as `applying_`.
   // UI only: the apply that parked on a compute in progress, and the work it parked.
   std::unique_ptr<Ready> stalled_;

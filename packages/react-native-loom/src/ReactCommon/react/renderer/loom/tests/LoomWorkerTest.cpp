@@ -1208,4 +1208,31 @@ TEST(LoomWorkerTest, AMainThreadWaitOnAnotherThreadRunsTheCallsHandedToIt) {
   EXPECT_TRUE(handedOff.load());
 }
 
+// Computing ahead, results of a JavaScript task are applied once it ends, together; a job of no task is never held,
+// except behind an earlier held one, and `synchronize` applies everything.
+TEST(LoomWorkerTest, AResultWaitsForTheEndOfItsTask) {
+  ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
+  LoomWorker worker([] {});
+  std::vector<int> applied;
+  const auto submit = [&](uint64_t task, int n) {
+    auto job = std::make_unique<LoomWorker::Job>();
+    job->task = task;
+    job->applied = [&applied, n] { applied.push_back(n); };
+    job->compute = [] {};
+    worker.submit(std::move(job));
+  };
+  const auto task = worker.beginTask();
+  submit(task, 1);
+  submit(task, 2);
+  submit(0, 3);
+  worker.synchronizeFor(std::chrono::milliseconds(50));
+  EXPECT_TRUE(applied.empty());
+  worker.endTask(task);
+  worker.synchronizeFor(std::chrono::milliseconds(50));
+  EXPECT_EQ(applied, (std::vector<int>{1, 2, 3}));
+  submit(worker.beginTask(), 4);
+  worker.synchronize();
+  EXPECT_EQ(applied.size(), 4u);
+}
+
 } // namespace facebook::react

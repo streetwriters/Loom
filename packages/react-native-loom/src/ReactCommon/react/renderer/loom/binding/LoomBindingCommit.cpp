@@ -11,6 +11,8 @@
 #include "LoomBindingInternals.h"
 #include "../core/LoomMarks.h"
 #include "../core/LoomSnapshot.h"
+#include <react/renderer/runtimescheduler/RuntimeScheduler.h>
+#include <react/renderer/runtimescheduler/RuntimeSchedulerBinding.h>
 
 #if LOOM_RENDERER
 namespace facebook::react {
@@ -21,9 +23,11 @@ void LoomBinding::submitWorkerOperation(
     std::function<void()> applied,
     bool synchronous,
     bool profileCommit,
-    bool inlineEligible) {
+    bool inlineEligible,
+    uint64_t task) {
   auto job = std::make_unique<LoomWorker::Job>();
   job->inlineEligible = inlineEligible;
+  job->task = task;
   job->compute = std::move(compute);
   job->applied = std::move(applied);
   job->synchronous = synchronous;
@@ -88,6 +92,49 @@ void LoomBinding::submitWorkerJob(
     return;
   }
   worker_->submit(std::move(job));
+}
+
+uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
+  if (openWorkerTask_ != 0) {
+    return openWorkerTask_ == kUnheldWorkerTask ? 0 : openWorkerTask_;
+  }
+  const auto binding = RuntimeSchedulerBinding::getBinding(rt);
+  const auto scheduler = binding != nullptr ? binding->getRuntimeScheduler() : nullptr;
+  if (scheduler == nullptr) {
+    return 0;
+  }
+  // A surface's first task mounts as it commits: nothing is on screen yet to show a stale frame against, and the
+  // first frame is not held behind the rest of the startup task.
+  const bool first = startedSurfaces_.insert(surface).second;
+  const auto task = first ? kUnheldWorkerTask : worker_->beginTask();
+  openWorkerTask_ = task;
+  // The commits React makes before this JavaScript returns (a layout effect's update renders synchronously in the
+  // same commit) mount together: the hold ends at the next microtask checkpoint, or with the task's rendering update.
+  auto end = [weakLifetime = std::weak_ptr<Lifetime>(lifetime_), task] {
+    const auto lifetime = weakLifetime.lock();
+    if (lifetime == nullptr) {
+      return;
+    }
+    std::shared_lock lock(lifetime->gate);
+    if (auto* binding = lifetime->binding) {
+      if (binding->openWorkerTask_ == task) {
+        binding->openWorkerTask_ = 0;
+      }
+      if (task != kUnheldWorkerTask) {
+        binding->worker_->endTask(task);
+      }
+    }
+  };
+  rt.queueMicrotask(jsi::Function::createFromHostFunction(
+      rt,
+      jsi::PropNameID::forAscii(rt, "loomEndTask"),
+      0,
+      [end](jsi::Runtime&, const jsi::Value&, const jsi::Value*, size_t) {
+        end();
+        return jsi::Value::undefined();
+      }));
+  scheduler->scheduleRenderingUpdate(surface, std::move(end));
+  return first ? 0 : task;
 }
 
 void LoomBinding::publishWorkerCommit(
