@@ -145,6 +145,9 @@ using namespace facebook::react;
                                               paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
                                                       minimumSize:(const facebook::react::Size &)minimumSize
                                                       maximumSize:(const facebook::react::Size &)maximumSize;
+- (LoomTextLines)schedulerDirectRendererMeasureLines:(const AttributedString &)attributedString
+                                 paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
+                                                size:(const facebook::react::Size &)size;
 - (void)schedulerDirectRendererUpdateTextState:(const LoomTextStateUpdate &)update;
 - (void)schedulerDirectRendererUpdateComponentState:(SurfaceId)surfaceId
                                                 tag:(Tag)tag
@@ -338,6 +341,21 @@ class LoomIOSTextServices final : public LoomTextLayoutManagerServices {
                                                            maximumSize:maximumSize];
     outAttachments = measurement.attachments;
     return measurement.size;
+  }
+
+  std::optional<LoomTextLines> measureLines(
+      SurfaceId /*surfaceId*/,
+      const AttributedString &attributedString,
+      const ParagraphAttributes &paragraphAttributes,
+      const facebook::react::Size &size) override
+  {
+    RCTSurfacePresenter *presenter = presenter_;
+    if (!presenter) {
+      return std::nullopt;
+    }
+    return [presenter schedulerDirectRendererMeasureLines:attributedString
+                                      paragraphAttributes:paragraphAttributes
+                                                     size:size];
   }
 
   bool canMeasureOnWorker() override
@@ -2338,6 +2356,20 @@ static void RCTLoomNoteFirstMount()
   result.valid = true;
   result.attachments = LoomTextLayoutManagerServices::loomAttachmentsFrom(measurement.attachments);
   return result;
+  }
+}
+
+- (LoomTextLines)schedulerDirectRendererMeasureLines:(const AttributedString &)attributedString
+                                 paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
+                                                size:(const facebook::react::Size &)size
+{
+  @autoreleasepool {
+    if (!_directTextLayoutManager) {
+      _directTextLayoutManager = std::make_shared<TextLayoutManager>(_contextContainer);
+    }
+    return LoomTextLayoutManagerServices::linesFrom(
+               *_directTextLayoutManager, attributedString, paragraphAttributes, size)
+        .value_or(LoomTextLines{});
   }
 }
 

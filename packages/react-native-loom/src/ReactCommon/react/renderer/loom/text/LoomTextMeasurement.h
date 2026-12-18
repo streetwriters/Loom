@@ -8,6 +8,7 @@
 
 #include <memory>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include <react/renderer/attributedstring/AttributedString.h>
@@ -41,6 +42,22 @@ struct LoomTextAttachment {
   bool clipped{false};
 };
 using LoomTextAttachments = std::shared_ptr<const std::vector<LoomTextAttachment>>;
+
+/** One line of a laid out paragraph, as `onTextLayout` reports it (React Native's `LineMeasurement`), in DIP. */
+struct LoomTextLine {
+  std::string text;
+  double x{0};
+  double y{0};
+  double width{0};
+  double height{0};
+  double descender{0};
+  double capHeight{0};
+  double ascender{0};
+  double xHeight{0};
+
+  bool operator==(const LoomTextLine&) const = default;
+};
+using LoomTextLines = std::vector<LoomTextLine>;
 
 /** A Loom renderer text measurement and, when available, its reusable host layout. */
 struct LoomTextMeasurement {

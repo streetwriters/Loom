@@ -38,6 +38,7 @@ namespace facebook::react {
  *     `LoomPlatformTraits::hasPreparedTextLayout` when `prepareTextForMount`
  *     returns one the host draws from.
  *   - `canMeasureOnWorker`: measurement off the UI thread.
+ *   - `measureLines`: the lines of a paragraph, for `onTextLayout`.
  *
  * Ownership: the host owns the object for its own lifetime; the core never
  * deletes it. Every method is called with the surface's `SurfaceId`, and none
@@ -75,6 +76,19 @@ class LoomTextServices {
       LoomTextAttachments& outAttachments) {
     return measureText(
         surfaceId, attributedString, paragraphAttributes, minimumSize, maximumSize);
+  }
+
+  /**
+   * The lines the text breaks into in a content box of exactly `size`. Called only for a paragraph with an
+   * `onTextLayout` handler, after its layout, on the same thread as `measureText`. `std::nullopt` means
+   * unsupported: no event is sent.
+   */
+  virtual std::optional<LoomTextLines> measureLines(
+      SurfaceId,
+      const AttributedString&,
+      const ParagraphAttributes&,
+      const Size& size) {
+    return std::nullopt;
   }
 
   /**

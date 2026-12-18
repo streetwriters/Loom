@@ -49,6 +49,11 @@ class LoomAndroidTextServices final : public LoomTextLayoutManagerServices {
       const Size& minimumSize,
       const Size& maximumSize,
       LoomTextAttachments& outAttachments) override;
+  std::optional<LoomTextLines> measureLines(
+      SurfaceId,
+      const AttributedString&,
+      const ParagraphAttributes&,
+      const Size& size) override;
   bool canMeasureOnWorker() override;
   LoomTextMeasurement prepareText(
       SurfaceId,

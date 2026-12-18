@@ -85,6 +85,13 @@ class LoomHeadlessTextServices final : public LoomTextServices {
       const Size& minimumSize,
       const Size& maximumSize) override;
 
+  /** The lines `measureText` counts, broken at character granularity. */
+  std::optional<LoomTextLines> measureLines(
+      SurfaceId,
+      const AttributedString&,
+      const ParagraphAttributes&,
+      const Size& size) override;
+
   /**
    * Deterministic inline-view layout for tests: each attachment takes its fragment's size and is placed left to
    * right on the current line, wrapping at the maximum width. Runs with no attachments delegate to `measureText`,

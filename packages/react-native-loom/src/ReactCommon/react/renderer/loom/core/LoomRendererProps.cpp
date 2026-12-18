@@ -1326,6 +1326,12 @@ void LoomRenderer::refreshRoleFlags(Node& node) {
   node.roleIsText = roles.isText();
   node.roleIsParagraph = roles.isParagraph();
   node.roleIsTextInput = roles.textInput;
+  node.roleWantsTextLayout = false;
+  if (node.roleIsParagraph) {
+    static const auto kOnTextLayout = LoomPropKeys::idOf("onTextLayout");
+    const auto* wanted = node.props.get(kOnTextLayout);
+    node.roleWantsTextLayout = wanted != nullptr && wanted->isBool() && wanted->asBool();
+  }
   node.roleStateKind = roles.stateKind;
   node.roleRequiresIntrinsicMeasurement =
       roles.has(LoomComponentTable::IntrinsicMeasurement);

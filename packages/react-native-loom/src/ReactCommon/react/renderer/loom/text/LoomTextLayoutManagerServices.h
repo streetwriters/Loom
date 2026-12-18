@@ -134,6 +134,47 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
     return result;
   }
 
+  std::optional<LoomTextLines> measureLines(
+      SurfaceId,
+      const AttributedString& attributedString,
+      const ParagraphAttributes& paragraphAttributes,
+      const Size& size) override {
+    return layoutManager_ == nullptr
+        ? std::nullopt
+        : linesFrom(*layoutManager_, attributedString, paragraphAttributes, size);
+  }
+
+  /** React Native's own line measurement (and its cache), where the platform's text layout manager has one. */
+  template <typename Manager>
+  static std::optional<LoomTextLines> linesFrom(
+      const Manager& manager,
+      const AttributedString& attributedString,
+      const ParagraphAttributes& paragraphAttributes,
+      const Size& size) {
+    if constexpr (requires {
+                    manager.measureLines(AttributedStringBox{attributedString}, paragraphAttributes, size);
+                  }) {
+      const auto measured = manager.measureLines(AttributedStringBox{attributedString}, paragraphAttributes, size);
+      LoomTextLines lines;
+      lines.reserve(measured.size());
+      for (const auto& line : measured) {
+        lines.push_back(LoomTextLine{
+            .text = line.text,
+            .x = line.frame.origin.x,
+            .y = line.frame.origin.y,
+            .width = line.frame.size.width,
+            .height = line.frame.size.height,
+            .descender = line.descender,
+            .capHeight = line.capHeight,
+            .ascender = line.ascender,
+            .xHeight = line.xHeight});
+      }
+      return lines;
+    } else {
+      return std::nullopt;
+    }
+  }
+
   bool canMeasureOnWorker() override {
     return measurableOnWorker_;
   }

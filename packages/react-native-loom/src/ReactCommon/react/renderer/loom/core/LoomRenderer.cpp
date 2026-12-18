@@ -1074,7 +1074,8 @@ bool LoomRenderer::tryCommitPaintOnlyProps(
     const std::vector<std::pair<Tag, LoomProps>>& patches) {
   if (patches.empty() || insideCommit_ || !isSurfaceActive() ||
       !pendingOperations_.operations.empty() || !stateUpdates_.empty() ||
-      !layoutEvents_.empty() || !removedMountedEdges_.empty()) {
+      !layoutEvents_.empty() || !textLayoutEvents_.empty() ||
+      !removedMountedEdges_.empty()) {
     return false;
   }
 

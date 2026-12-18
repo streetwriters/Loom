@@ -275,6 +275,16 @@ std::optional<Size> LoomAndroidTextServices::measureTextWithAttachments(
       surfaceId, attributedString, paragraphAttributes, minimumSize, maximumSize);
 }
 
+std::optional<LoomTextLines> LoomAndroidTextServices::measureLines(
+    SurfaceId,
+    const AttributedString& attributedString,
+    const ParagraphAttributes& paragraphAttributes,
+    const Size& size) {
+  auto* binding = binding_.load();
+  return binding == nullptr ? std::nullopt
+                            : binding->loomMeasureLines(attributedString, paragraphAttributes, size);
+}
+
 bool LoomAndroidTextServices::canMeasureOnWorker() {
   auto* binding = binding_.load();
   return binding != nullptr && binding->loomCanMeasureTextOnWorker();

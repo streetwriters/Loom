@@ -270,6 +270,7 @@ void LoomRenderer::failSurface(const std::string& reason) noexcept {
   stateUpdates_.clear();
   pendingOperations_.clear();
   layoutEvents_.clear();
+  textLayoutEvents_.clear();
   removedMountedEdges_.clear();
   removedMountedEdgeKeys_.clear();
   retiredEdgeKeys_.clear();
@@ -1004,6 +1005,13 @@ void LoomRenderer::finishCommitAfterLayout() {
     }
     for (auto* node : layoutNodes_) {
       if (node->yogaNode != nullptr) {
+        // As `ParagraphShadowNode::layout`: whenever the paragraph was laid out or its props or text changed, and
+        // never inside a `display: none` subtree. What did not change is not sent (`dispatchTextLayoutEvent`).
+        if (node->roleWantsTextLayout && node->textRoot &&
+            (YGNodeGetHasNewLayout(node->yogaNode) || node->visitedStamp == commitStamp_) &&
+            !hiddenForCreate(*node)) {
+          textLayoutEvents_.push_back(node->tag);
+        }
         YGNodeSetHasNewLayout(node->yogaNode, false);
       }
     }
@@ -1094,6 +1102,7 @@ void LoomRenderer::finishCommitAfterLayout() {
     if (!isSurfaceActive()) {
       commitPending_ = false;
       layoutEvents_.clear();
+      textLayoutEvents_.clear();
       return;
     }
 
@@ -1170,6 +1179,7 @@ void LoomRenderer::flush() {
       stateUpdates_.clear();
       pendingOperations_.clear();
       layoutEvents_.clear();
+      textLayoutEvents_.clear();
       return;
     }
     auto* node = find(tag);
@@ -1346,6 +1356,7 @@ void LoomRenderer::flush() {
     stateUpdates_.clear();
     pendingOperations_.clear();
     layoutEvents_.clear();
+    textLayoutEvents_.clear();
     return;
   }
   if (!pendingOperations_.operations.empty() || hasPendingState) {
@@ -1367,6 +1378,7 @@ void LoomRenderer::flush() {
   if (!isSurfaceActive()) {
     stateUpdates_.clear();
     layoutEvents_.clear();
+    textLayoutEvents_.clear();
     return;
   }
   stateUpdates_.clearAndTrim();

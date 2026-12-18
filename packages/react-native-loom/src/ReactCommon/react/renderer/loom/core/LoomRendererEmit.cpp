@@ -500,7 +500,49 @@ void LoomRenderer::dispatchLayoutEvent(Tag tag) {
       false);
 }
 
+void LoomRenderer::dispatchTextLayoutEvent(Tag tag) {
+  auto* node = find(tag);
+  if (node == nullptr || node->yogaNode == nullptr || !operations_.measureLines || !operations_.dispatchEvent) {
+    return;
+  }
+  // The box the host lays the text out in (see `flush`), as Fabric's `rawContentSize`.
+  const auto inset = [&](YGEdge edge) {
+    return YGNodeLayoutGetBorder(node->yogaNode, edge) + YGNodeLayoutGetPadding(node->yogaNode, edge);
+  };
+  const Size size{
+      std::max(0.0f, YGNodeLayoutGetRawWidth(node->yogaNode) - inset(YGEdgeLeft) - inset(YGEdgeRight)),
+      std::max(0.0f, YGNodeLayoutGetRawHeight(node->yogaNode) - inset(YGEdgeTop) - inset(YGEdgeBottom))};
+  const auto& text = node->textOrEmpty();
+  auto lines = operations_.measureLines(
+      surfaceId_, Node::TextData::stringOf(text.attributedString), text.paragraphAttributes, size);
+  if (!lines || *lines == (node->cold ? node->cold->reportedLines : LoomTextLines{})) {
+    return;
+  }
+  auto payload = folly::dynamic::array();
+  for (const auto& line : *lines) {
+    payload.push_back(folly::dynamic::object("text", line.text)("x", line.x)("y", line.y)("width", line.width)(
+        "height", line.height)("descender", line.descender)("capHeight", line.capHeight)("ascender", line.ascender)(
+        "xHeight", line.xHeight));
+  }
+  node->ensureCold().reportedLines = std::move(*lines);
+  operations_.dispatchEvent(
+      surfaceId_,
+      tag,
+      "topTextLayout",
+      folly::dynamic::object("lines", std::move(payload)),
+      RawEvent::Category::Unspecified,
+      false);
+}
+
 void LoomRenderer::emitLayoutEvents() {
+  // Fabric sends these while it lays the paragraph out, so ahead of every `onLayout`.
+  for (const auto tag : textLayoutEvents_) {
+    if (!isSurfaceActive()) {
+      break;
+    }
+    dispatchTextLayoutEvent(tag);
+  }
+  textLayoutEvents_.clear();
   // Sent as a batch after the host has the new geometry, so a handler that
   // measures straight away sees the frame it was told about.
   for (const auto tag : layoutEvents_) {
@@ -518,6 +560,12 @@ void LoomRenderer::reportLayoutOfAdopted(Tag tag) {
   const auto* node = find(tag);
   if (node == nullptr || !isSurfaceActive()) {
     return;
+  }
+  if (node->roleWantsTextLayout && node->textRoot && !hiddenForCreate(*node)) {
+    if (node->cold) {
+      node->cold->reportedLines.clear();
+    }
+    dispatchTextLayoutEvent(tag);
   }
   const auto* wantsLayout = node->props.get(LoomKey::OnLayout);
   if (wantsLayout != nullptr && wantsLayout->isBool() && wantsLayout->asBool()) {

@@ -135,6 +135,10 @@ class FabricUIManagerBinding : public jni::HybridClass<FabricUIManagerBinding>,
       const ParagraphAttributes&,
       const Size& minimumSize,
       const Size& maximumSize);
+  std::optional<LoomTextLines> loomMeasureLines(
+      const AttributedString&,
+      const ParagraphAttributes&,
+      const Size&);
   std::pair<float, float> loomGetScrollOffset(SurfaceId, Tag);
   LoomLiveReads loomGetLiveReads(
       SurfaceId,

@@ -55,6 +55,29 @@ std::optional<Size> LoomHeadlessTextServices::measureText(
   return Size{width, height};
 }
 
+std::optional<LoomTextLines> LoomHeadlessTextServices::measureLines(
+    SurfaceId,
+    const AttributedString& attributedString,
+    const ParagraphAttributes& paragraphAttributes,
+    const Size& size) {
+  const auto text = attributedString.getString();
+  const auto perLine = static_cast<size_t>(std::max(1.0f, std::floor(size.width / metrics_.characterWidth)));
+  const auto limit = paragraphAttributes.maximumNumberOfLines > 0
+      ? static_cast<size_t>(paragraphAttributes.maximumNumberOfLines)
+      : std::numeric_limits<size_t>::max();
+  LoomTextLines lines;
+  for (size_t start = 0; start < text.size() && lines.size() < limit; start += perLine) {
+    auto line = text.substr(start, perLine);
+    const double width = line.size() * metrics_.characterWidth;
+    lines.push_back(LoomTextLine{
+        .text = std::move(line),
+        .y = lines.size() * metrics_.lineHeight,
+        .width = width,
+        .height = metrics_.lineHeight});
+  }
+  return lines;
+}
+
 std::optional<Size> LoomHeadlessTextServices::measureTextWithAttachments(
     SurfaceId surfaceId,
     const AttributedString& attributedString,

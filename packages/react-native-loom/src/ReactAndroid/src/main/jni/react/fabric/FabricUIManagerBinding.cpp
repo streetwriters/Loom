@@ -1101,6 +1101,21 @@ std::optional<Size> FabricUIManagerBinding::loomMeasureText(
   return measurement.size;
 }
 
+std::optional<LoomTextLines> FabricUIManagerBinding::loomMeasureLines(
+    const AttributedString& attributedString,
+    const ParagraphAttributes& paragraphAttributes,
+    const Size& size) {
+  std::shared_ptr<const TextLayoutManager> manager;
+  {
+    std::shared_lock lock(installMutex_);
+    manager = directTextLayoutManager_;
+  }
+  if (!manager) {
+    return std::nullopt;
+  }
+  return LoomTextLayoutManagerServices::linesFrom(*manager, attributedString, paragraphAttributes, size);
+}
+
 LoomTextMeasurement FabricUIManagerBinding::loomPrepareText(
     SurfaceId surfaceId,
     const AttributedString& attributedString,

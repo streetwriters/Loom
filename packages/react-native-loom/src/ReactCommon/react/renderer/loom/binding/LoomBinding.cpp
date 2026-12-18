@@ -1019,6 +1019,14 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
             minimumSize,
             maximumSize);
       };
+  operations.measureLines = [this](
+                                SurfaceId surface,
+                                const AttributedString& attributedString,
+                                const ParagraphAttributes& paragraphAttributes,
+                                const Size& size) -> std::optional<LoomTextLines> {
+    auto* t = text();
+    return t == nullptr ? std::nullopt : t->measureLines(surface, attributedString, paragraphAttributes, size);
+  };
   operations.getScrollOffset = [this](SurfaceId surface, Tag tag) {
     // Live view state belongs to the UI thread; a JS-thread reader asks it.
     using Offset = std::pair<float, float>;

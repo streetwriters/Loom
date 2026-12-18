@@ -503,6 +503,13 @@ class LoomRenderer final {
         const Size& minimumSize,
         const Size& maximumSize)>
         prepareTextForMount;
+    /** The lines of a paragraph in a content box of exactly that size, for `onTextLayout`. */
+    std::function<std::optional<LoomTextLines>(
+        SurfaceId,
+        const AttributedString&,
+        const ParagraphAttributes&,
+        const Size&)>
+        measureLines;
     /** False when the host consumes paragraph state directly and cannot use
      * an opaque prepared-layout object returned by mount preparation. */
     bool prepareTextForMountProvidesLayout{true};
@@ -1617,6 +1624,8 @@ class LoomRenderer final {
     bool roleIsText : 1 {false};
     bool roleIsParagraph : 1 {false};
     bool roleIsTextInput : 1 {false};
+    /** A paragraph whose props ask for `onTextLayout`. */
+    bool roleWantsTextLayout : 1 {false};
     bool roleRequiresIntrinsicMeasurement : 1 {false};
     bool roleRequiresGenericStateWrapper : 1 {false};
     bool roleIsLayoutOnlyView : 1 {false};
@@ -1701,6 +1710,8 @@ class LoomRenderer final {
       /** The paragraph an inline view belongs to, and its fragment there. */
       Tag attachmentParagraph{0};
       uint32_t attachmentFragmentIndex{0};
+      /** The lines last sent to `onTextLayout`; only a paragraph with that handler ever has any. */
+      LoomTextLines reportedLines;
     };
     std::unique_ptr<ColdData> cold;
     ColdData& ensureCold() {
@@ -2014,9 +2025,11 @@ class LoomRenderer final {
   void emitLayoutEvents();
   /** Sends one `topLayout` event with the node's current Yoga frame. */
   void dispatchLayoutEvent(Tag tag);
+  /** Sends `topTextLayout` with the paragraph's lines, unless they are the ones it last sent. */
+  void dispatchTextLayoutEvent(Tag tag);
 
  public:
-  /** Hydration: a replayed node taken over by JS reports its layout once, if it asks for `onLayout`. */
+  /** Hydration: a replayed node taken over by JS reports its layout once, if it asks for `onLayout`/`onTextLayout`. */
   void reportLayoutOfAdopted(Tag tag);
 
  private:
@@ -2255,6 +2268,8 @@ class LoomRenderer final {
   TagSet stateUpdates_;
   /** Nodes whose frame changed and whose props asked for `onLayout`. */
   TagSet layoutEvents_;
+  /** Paragraphs laid out in this commit whose props ask for `onTextLayout`. */
+  TagSet textLayoutEvents_;
   Tag rootTag_{0};
   /** `applyAnimationFrame` is committing: its batch is an animation frame. */
   bool animationFrameCommit_{false};
