@@ -414,9 +414,11 @@ void LoomRenderer::emitLayout(
   }
 
   // A host that draws text in the state's content size needs a resize
-  // republished even when the text itself is unchanged.
+  // republished even when the text itself is unchanged. A mounted input owns
+  // what was typed, which this state would overwrite, as Fabric never does.
   if (LoomPlatformTraits::current().republishTextStateOnResize &&
       node.textRoot && (changed || insetsChanged) &&
+      (!node.roleIsTextInput || node.createdThisCommit) &&
       node.textOrEmpty().hasTextMeasurementCache) {
     node.needsState = true;
     stateUpdates_.push_back(node.tag);
