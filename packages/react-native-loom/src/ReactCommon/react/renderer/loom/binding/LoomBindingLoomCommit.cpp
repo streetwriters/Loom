@@ -81,10 +81,32 @@ void LoomBinding::loomCommit(
     const auto surfaceToken = surfaceTokens_.find(surface);
     if (found == renderers_.end() || surfaceToken == surfaceTokens_.end() ||
         !surfaceToken->second->active) {
-      return; // the surface is gone: its commit has nowhere to go
+      owner = nullptr;
+    } else {
+      owner = found->second;
+      token = surfaceToken->second;
     }
-    owner = found->second;
-    token = surfaceToken->second;
+  }
+  if (owner == nullptr) {
+    // The surface is gone, so its ops have nowhere to go; its definitions are shared by every surface and are kept.
+    if (defsLength > 0) {
+      if (loomCommitTables_ == nullptr) {
+        loomCommitTables_ = std::make_shared<loom_commit::Tables>();
+      }
+      (void)loom_commit::readCommit(
+          rt,
+          *loomCommitTables_,
+          surface,
+          reinterpret_cast<const double*>(defsBuffer.data(rt)),
+          defsLength,
+          nullptr,
+          0,
+          side,
+          nextDraftIdentity_,
+          nullptr,
+          nullptr);
+    }
+    return;
   }
   // First commit: React only renders once startup has finished. Resolving here
   // also seeds the text capability answer from the UI thread.
@@ -359,7 +381,8 @@ std::shared_ptr<LoomBinding::NodeRef> LoomBinding::makeLoomNodeRef(
     jsi::Runtime& rt,
     Tag tag,
     const std::string& componentName,
-    const jsi::Value& fiber) {
+    const jsi::Value& fiber,
+    SurfaceId containerSurface) {
   SurfaceId surface = 0;
   uint64_t identity = 0;
   std::shared_ptr<SurfaceToken> token;
@@ -383,7 +406,16 @@ std::shared_ptr<LoomBinding::NodeRef> LoomBinding::makeLoomNodeRef(
     }
   }
   if (identity == 0) {
-    return nullptr;
+    if (containerSurface == 0) {
+      return nullptr;
+    }
+    // A live surface's view gets its identity with the commit that creates it; a stopped one's never does.
+    token = tokenFor(containerSurface);
+    if (token->active) {
+      return nullptr;
+    }
+    surface = containerSurface;
+    identity = ++nextDraftIdentity_;
   }
   if (token == nullptr) {
     token = tokenFor(surface);
