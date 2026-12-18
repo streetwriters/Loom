@@ -29,6 +29,7 @@ const {
   writeCreate,
   writeCreateText,
   sameProps,
+  blockedStyleKeysOf,
   hasOps,
   switchRoot,
   commit,
@@ -729,6 +730,12 @@ function commitTextUpdate(text, oldText, newText) {
   Snapshot.refresh(text);
 }
 
+/** Matches ReactFabric's `cloneHiddenInstance`: a component that disables `style.display` cannot be hidden via `display: 'none'`. */
+function isDisplayDisabled(node) {
+  const blocked = blockedStyleKeysOf != null ? blockedStyleKeysOf(node.type) : null;
+  return blocked !== null && blocked.has('display');
+}
+
 /** Hidden state is separate from props. An unplaced node is hidden when it is written. */
 function hide(node) {
   if (node.isSlot === true) {
@@ -736,6 +743,9 @@ function hide(node) {
     return;
   }
   setSubtreeHidden(node, true);
+  if (isDisplayDisabled(node)) {
+    return;
+  }
   if (node.placed) {
     writeOp(OP_HIDE, node.nativeTag);
   } else {
@@ -748,10 +758,12 @@ function unhide(node) {
     node.children.forEach(unhide);
     return;
   }
-  if (node.placed) {
-    writeOp(OP_UNHIDE, node.nativeTag);
-  } else {
-    node.hidden = false;
+  if (!isDisplayDisabled(node)) {
+    if (node.placed) {
+      writeOp(OP_UNHIDE, node.nativeTag);
+    } else {
+      node.hidden = false;
+    }
   }
   setSubtreeHidden(node, false);
 }

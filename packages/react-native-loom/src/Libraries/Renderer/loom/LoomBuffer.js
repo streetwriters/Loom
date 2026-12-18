@@ -1440,6 +1440,7 @@ module.exports = {
   defineType,
   sideIndex,
   writeStyle,
+  blockedStyleKeysOf,
   styleOf,
   writeProps: profile !== null ? timed(writeProps) : writeProps,
   writeUpdate: profile !== null ? timed(writeUpdate) : writeUpdate,
