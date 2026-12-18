@@ -272,6 +272,7 @@ static LoomPlatformTraits LoomIOSTraits()
   traits.sendsPropDiffs = LoomSendsPropDiffs;
   // Paragraph views lay their text out in the state's content size.
   traits.republishTextStateOnResize = true;
+  traits.inPlatformAnimation = [] { return [UIView inheritedAnimationDuration] > 0; };
   traits.measureReadsLivePosition = false;
   // ParagraphComponentView draws attributed-string state through TextLayoutManager; the
   // measurement API has no renderable prepared-layout handle to publish.

@@ -1217,8 +1217,11 @@ void LoomBinding::deferAnimationFrame(
   // either way, so it always takes the synchronous path when the worker is idle
   // (design §5.2 and §5.7).
   const bool hasLayoutOrText = !layoutPatches.empty() || needsAsync;
+  const auto inPlatformAnimation = LoomPlatformTraits::current().inPlatformAnimation;
+  const bool joinsPlatformAnimation =
+      hasLayoutOrText && inPlatformAnimation != nullptr && worker_->onUIThread() && inPlatformAnimation();
   const bool synchronous =
-      !hasLayoutOrText || animationLaneAllowsSync(surfaceId);
+      !hasLayoutOrText || joinsPlatformAnimation || animationLaneAllowsSync(surfaceId);
   auto frame = std::make_shared<AnimationFrame>();
   frame->merge(paintPatches, layoutPatches, viewPatches);
   // With JS off the UI thread `writeAnimatedProps` cannot write paint keys to
@@ -1296,6 +1299,9 @@ void LoomBinding::deferAnimationFrame(
   if (!ranSynchronously) {
     // The worker was busy, so this frame is the pending job now: its cost is
     // measured by whoever ends up running it, not here.
+    if (joinsPlatformAnimation) {
+      worker_->synchronize();
+    }
     return;
   }
   const auto micros = LoomWorkerProfile::ms(

@@ -207,6 +207,12 @@ struct LoomPlatformTraits {
   bool republishTextStateOnResize{false};
 
   /**
+   * UI thread: view changes made now join a platform animation (iOS: inside a UIView animation block). A layout
+   * frame of the animation lane then mounts before this call returns, as Fabric mounts synchronously. Null: never.
+   */
+  bool (*inPlatformAnimation)(){nullptr};
+
+  /**
    * `LoomTextServices::prepareTextForMount` returns a reusable layout the host draws
    * from. Without it the core publishes the final content box with the text
    * state instead.
