@@ -237,6 +237,8 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   _textView.layoutMetrics = _layoutMetrics;
   if (needsDisplay) {
     LOOM_TEXT_NEEDS_DISPLAY(_textView);
+    // Its elements hold frames of the previous size; they are rebuilt when accessibility asks again.
+    _accessibilityProvider = nil;
   }
 }
 

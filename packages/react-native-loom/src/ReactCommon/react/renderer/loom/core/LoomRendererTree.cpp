@@ -4,6 +4,7 @@
 #include "LoomRendererInternals.h"
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <unordered_set>
 
@@ -299,7 +300,8 @@ ShadowView LoomRenderer::shadowView(Tag tag) const {
   view.componentHandle = static_cast<ComponentHandle>(tag);
   if (const auto* node = find(tag); node != nullptr) {
     view.componentName = internComponentName(node->componentName);
-    if (node->yogaNode != nullptr) {
+    // Before its first layout Yoga's sizes are NaN, which would make the view (and a string holding it) unequal to itself.
+    if (node->yogaNode != nullptr && !std::isnan(YGNodeLayoutGetWidth(node->yogaNode))) {
       view.layoutMetrics.frame = Rect{
           .origin = {.x = 0, .y = 0},
           .size = {
