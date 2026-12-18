@@ -36,6 +36,20 @@ const PATCHES = [
       space +
       after,
   },
+  {
+    // React Native's renderer is built with `alwaysThrottleRetries` off: a retry render is held back (up to 300 ms
+    // since a fallback appeared) only while it still shows a fallback. The npm build holds every retry render.
+    name: 'throttle-retries-only-when-suspended',
+    find: /\(lanes & 62914560\) === lanes &&(\s*)(\(\(\w+ =\s*globalMostRecentFallbackTime \+\s*(?:300|FALLBACK_THROTTLE_MS))/,
+    replace: (match, space, rest) => `(lanes & 62914560) === lanes &&${space}3 === exitStatus &&${space}${rest}`,
+  },
+  {
+    // ...and its throttle counts from a fallback that appeared, not from one that disappeared.
+    name: 'fallback-time-on-appear',
+    find: /\(null !== finishedWork\.memoizedState\) !==\s*\(null !== current && null !== current\.memoizedState\) &&(\s*)\(globalMostRecentFallbackTime = (now(?:\$1)?)\(\)\)/,
+    replace: (match, space, now) =>
+      `null !== finishedWork.memoizedState &&${space}(null === current || null === current.memoizedState) &&${space}(globalMostRecentFallbackTime = ${now}())`,
+  },
 ];
 
 /**
