@@ -22,11 +22,14 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewParent
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.ColorInt
 import androidx.annotation.DoNotInline
 import androidx.annotation.RequiresApi
 import androidx.core.view.ViewCompat
+import androidx.customview.widget.ExploreByTouchHelper
 import com.facebook.proguard.annotations.DoNotStrip
 import com.facebook.react.common.annotations.UnstableReactNativeAPI
 import com.facebook.react.uimanager.BackgroundStyleApplicator
@@ -83,13 +86,31 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
         clickableSpans =
             effectiveValue?.layout?.text?.let { filterClickableSpans(it) } ?: emptyList()
 
+        val previousText = field?.sourceText
         field = effectiveValue
         scheduleAsyncText(effectiveValue)
         invalidate()
+        notifyTextChanged(previousText, effectiveValue?.sourceText)
       }
     }
 
-  /** The latest background recording asked for, and the last one finished (drawn while its size still fits). */
+  /** What `TextView.setText` tells accessibility services; nothing is done while they are off. */
+  private fun notifyTextChanged(previous: CharSequence?, current: CharSequence?) {
+    val parent = parent ?: return
+    val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+    if (manager == null || !manager.isEnabled || TextUtils.equals(previous, current)) return
+    if (ViewCompat.getAccessibilityLiveRegion(this) != ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE) {
+      val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+      event.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT
+      onInitializeAccessibilityEvent(event)
+      if (current != null) event.text.add(current)
+      parent.requestSendAccessibilityEvent(this, event)
+    } else {
+      parent.notifySubtreeAccessibilityStateChanged(this, this, AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT)
+    }
+  }
+
+  /** The latest background recording asked for, and the last one finished. */
   private var asyncPending: LoomAsyncText? = null
   private var asyncDrawn: LoomAsyncText? = null
 
@@ -126,10 +147,9 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
   }
 
   /**
-   * Draws `layout` from a background recording when there is one: the finished recording of this layout, else the
-   * previous one while it has the same size (the new text shows a frame later), else nothing on a first appearance or
-   * for new text at a new size (a reused row). A size change of the same text waits for the recording, never drawing
-   * the same layout on two threads. False: draw synchronously.
+   * Draws `layout` from its background recording when there is one, waiting for a recording in progress: a frame never
+   * shows the previous text or colors beside views that have already changed, the text is never missing from a frame,
+   * and a layout is never drawn on two threads. False: draw synchronously.
    */
   private fun drawAsyncText(canvas: Canvas, layout: Layout): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !canvas.isHardwareAccelerated) {
@@ -137,35 +157,7 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
       return false
     }
     val pending = asyncPending
-    val drawn = asyncDrawn
-    // The renderer frees a node's display list once nothing draws it (a view hidden or pooled for a frame): draw this
-    // frame synchronously and record again.
-    if (drawn != null && !drawn.node.hasDisplayList()) {
-      asyncDrawn = null
-      if (pending != null && pending.layout === layout) {
-        pending.await()
-        asyncPending = null
-        if (!pending.recorded) {
-          return false
-        }
-        asyncDrawn = pending
-        canvas.drawRenderNode(pending.node)
-        return true
-      }
-      if (pending == null) {
-        preparedLayout?.let { scheduleAsyncText(it) }
-      }
-      return false
-    }
     if (pending != null && pending.layout === layout) {
-      if (drawn != null && drawn.recorded && drawn.layout.width == layout.width && drawn.layout.height == layout.height) {
-        canvas.drawRenderNode(drawn.node)
-        return true
-      }
-      if (drawn == null || !TextUtils.equals(drawn.layout.text, layout.text)) {
-        // A first appearance, or new text at a new size (a reused row): the text arrives with the recording.
-        return true
-      }
       pending.await()
       asyncPending = null
       if (!pending.recorded) {
@@ -175,6 +167,16 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
       asyncDrawn = pending
       canvas.drawRenderNode(pending.node)
       return true
+    }
+    val drawn = asyncDrawn
+    // The renderer frees a node's display list once nothing draws it (a view hidden or pooled for a frame): draw this
+    // frame synchronously and record again.
+    if (drawn != null && !drawn.node.hasDisplayList()) {
+      asyncDrawn = null
+      if (pending == null) {
+        preparedLayout?.let { scheduleAsyncText(it) }
+      }
+      return false
     }
     if (drawn != null && drawn.layout === layout) {
       canvas.drawRenderNode(drawn.node)
@@ -375,12 +377,8 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
 
   override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
     super.onInitializeAccessibilityNodeInfo(info)
-    // TextView exposes its text through the native accessibility node by
-    // default. This view draws an existing Layout instead, so mirror that
-    // contract unless an explicit content description already takes priority.
-    if (info.text.isNullOrEmpty()) {
-      info.text = text
-    }
+    // TextView exposes its whole text, not the ellipsized part this view draws.
+    info.text = text
   }
 
   fun setSelection(start: Int, end: Int) {
@@ -582,7 +580,8 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
   override fun shouldDelayChildPressedState(): Boolean = false
 
   public override fun dispatchHoverEvent(event: MotionEvent): Boolean =
-      super.dispatchHoverEvent(event)
+      (ViewCompat.getAccessibilityDelegate(this) as? ExploreByTouchHelper)?.dispatchHoverEvent(event) == true ||
+          super.dispatchHoverEvent(event)
 
   public override fun onFocusChanged(
       gainFocus: Boolean,
