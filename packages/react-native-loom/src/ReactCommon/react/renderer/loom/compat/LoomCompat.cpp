@@ -433,6 +433,49 @@ Size LoomCompatNode::measure(
   return layoutable->measureContent(layoutContext, layoutConstraints);
 }
 
+bool LoomCompatNode::layout(
+    const LayoutContext& layoutContext,
+    const LayoutMetrics& layoutMetrics) {
+  auto* layoutable = dynamic_cast<YogaLayoutableShadowNode*>(const_cast<ShadowNode*>(node_.get()));
+  if (layoutable == nullptr) {
+    return false;
+  }
+  // Fabric lays out clean nodes only. Here the flag is a measurement signal the live Yoga node already has.
+  const_cast<yoga::Node*>(static_cast<const yoga::Node*>(yogaNode()))->setDirty(false);
+  const auto previousState = node_->getState();
+  const auto previousFrame = layoutable->getLayoutMetrics().frame;
+  layoutable->setLayoutMetrics(layoutMetrics);
+  layoutable->layout(layoutContext);
+  if (previousFrame != layoutMetrics.frame) {
+    layouts().fetch_add(1, std::memory_order_release);
+  }
+  if (node_->getState() == previousState) {
+    return false;
+  }
+  stateDirty = true;
+  return true;
+}
+
+bool LoomCompatNode::readopt() {
+  const auto count = layouts().load(std::memory_order_acquire);
+  if (adoptedAtLayout_ == count) {
+    return false;
+  }
+  adoptedAtLayout_ = count;
+  const std::shared_ptr<const ShadowNode> adopted = node_->clone({});
+  const auto* layoutable = dynamic_cast<const YogaLayoutableShadowNode*>(adopted.get());
+  if (layoutable == nullptr ||
+      static_cast<const yoga::Node*>(LoomCompatAccess::yogaNode(*layoutable))->style() ==
+          static_cast<const yoga::Node*>(yogaNode())->style()) {
+    return false;
+  }
+  stateDirty = stateDirty || adopted->getState() != node_->getState();
+  node_ = adopted;
+  node_->setMounted(true);
+  revision_ = nextRevision();
+  return true;
+}
+
 } // namespace facebook::react
 
 #endif // LOOM_RENDERER

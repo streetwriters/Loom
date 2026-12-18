@@ -87,7 +87,7 @@ void LoomRenderer::prepare(
       : strictLayout;
 
   // The roles below read the component's own ShadowNode (its traits): build it from the current props first.
-  if (syncCompatNode(node)) {
+  if (syncCompatNode(node) || (node.compatNode() != nullptr && node.compatNode()->readopt())) {
     node.roleFlagsValid = false;
   }
   if (!node.roleFlagsValid) {

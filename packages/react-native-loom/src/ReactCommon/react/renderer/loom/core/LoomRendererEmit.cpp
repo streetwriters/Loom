@@ -8,6 +8,8 @@
 #include <cmath>
 #include <limits>
 
+#include <react/renderer/components/view/conversions.h>
+
 #if LOOM_RENDERER
 namespace facebook::react {
 
@@ -327,6 +329,20 @@ void LoomRenderer::emitLayout(
       (node.displayNone || hiddenByAncestor || node.attachmentClipped)
       ? kDisplayNone
       : kDisplayFlex;
+  // A `display: contents` component that keeps its view is sized by its children: without any it has no layout, and
+  // gesture-handler's detector asserts it has one.
+  if (auto* compat = node.compatNode(); compat != nullptr && node.children.empty() && !node.roleContentsBox &&
+      displayType != kDisplayNone && YGNodeGetHasNewLayout(node.yogaNode)) {
+    LayoutContext context;
+    context.pointScaleFactor = pointScaleFactor_ > 0 ? pointScaleFactor_ : 1.0f;
+    auto metrics = layoutMetricsFromYogaNode(*static_cast<yoga::Node*>(node.yogaNode));
+    metrics.frame = {{left, top}, {width, height}};
+    metrics.pointScaleFactor = context.pointScaleFactor;
+    if (compat->layout(context, metrics)) {
+      node.needsState = true;
+      stateUpdates_.push_back(node.tag);
+    }
+  }
   // Under a hidden flattened wrapper the view is only hidden: it keeps the frame it had, as
   // everything below a `display: none` node does in Fabric, instead of the zeroed one Yoga now
   // holds.

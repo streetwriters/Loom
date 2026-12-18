@@ -19,6 +19,7 @@
 #include <react/renderer/core/InstanceHandle.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
+#include <react/renderer/core/LayoutMetrics.h>
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/core/ShadowNode.h>
 #include <react/renderer/core/State.h>
@@ -91,10 +92,10 @@ class LoomCompat {
 
 /**
  * One Loom node's real ShadowNode: props parsed by its own descriptor, its own
- * family and state, `adopt` run on every revision. It has no children and is
- * never laid out itself: Loom lays the node out in its own Yoga tree using the
- * Yoga style this ShadowNode resolved, and calls `measureContent` from Loom's
- * measure function. Confined to the renderer's thread.
+ * family and state, `adopt` run on every revision. It has no children: Loom
+ * lays the node out in its own Yoga tree using the Yoga style this ShadowNode
+ * resolved, calls `measureContent` from Loom's measure function, and tells a
+ * childless component its result (`layout`). Confined to the renderer's thread.
  */
 class LoomCompatNode {
  public:
@@ -161,6 +162,20 @@ class LoomCompatNode {
       const LayoutConstraints& layoutConstraints) const;
 
   /**
+   * Stores the layout Loom computed and runs the component's own `layout`, as Fabric does after Yoga: it may publish
+   * the result outside the tree, or derive state from it. Only for a node without React children, which this
+   * ShadowNode does not have and an override may rely on. True when the state changed.
+   */
+  bool layout(const LayoutContext& layoutContext, const LayoutMetrics& layoutMetrics);
+
+  /**
+   * Runs `adopt` again if a component's `layout` ran with a new result since this last did: `adopt` may read what that
+   * one published (a portal, its host's size). Fabric runs it on every clone, so whenever anything inside the node
+   * changes. True when it changed the node's Yoga style; anything else it did is dropped.
+   */
+  bool readopt();
+
+  /**
    * One React child of a `LeafYogaNode` component, which lays its children out itself (Fabric's
    * `layoutTree` on each child): its own min/max point style (NaN when unset), which is all a
    * component reads from the child's props to constrain it.
@@ -208,8 +223,15 @@ class LoomCompatNode {
     return revisions.fetch_add(1, std::memory_order_relaxed) + 1;
   }
 
+  /** Counts the `layout` calls, of every surface, that had a new result. */
+  static std::atomic<uint64_t>& layouts() {
+    static std::atomic<uint64_t> count{0};
+    return count;
+  }
+
   std::shared_ptr<const ShadowNode> node_;
   uint64_t revision_{0};
+  uint64_t adoptedAtLayout_{layouts().load(std::memory_order_acquire)};
   std::vector<HostedChild> hostedChildren_;
 };
 
