@@ -170,6 +170,31 @@ function withLoom(config, projectRoot, options = {}) {
     const dir = path.dirname(require.resolve('react-native/package.json', {paths: [projectRoot]}));
     return [dir + path.sep, require('fs').realpathSync(dir) + path.sep];
   })();
+  // A file of React Native's own tree resolves as it does in stock React Native: a plugin wrapped inside `withLoom`
+  // sees it at its path under `node_modules/react-native/`, by which plugins recognize React Native's files (a UI kit
+  // that redirects the app's `react-native` imports leaves them alone, a styling library wraps the components it
+  // imports). Only a redirect out of React Native is taken; anything else resolves in the materialized tree.
+  const resolveInTree = (context, moduleName, platform) => {
+    const own = context.resolveRequest(context, moduleName, platform);
+    if (!upstream || !context.originModulePath.startsWith(rnDir + path.sep)) {
+      return own;
+    }
+    let seen;
+    try {
+      seen = upstream(
+        {...context, originModulePath: stockRnDirs[0] + context.originModulePath.slice(rnDir.length + 1)},
+        moduleName,
+        platform,
+      );
+    } catch {
+      return own;
+    }
+    return seen.type === 'sourceFile' &&
+      !stockRnDirs.some(dir => seen.filePath.startsWith(dir)) &&
+      !seen.filePath.startsWith(rnDir + path.sep)
+      ? seen
+      : own;
+  };
   // JavaScript adapters (adapters/js.json) whose library is installed in a version they support: the block runtime loads them
   // (`react-native-loom/js-adapters`, written here) before its first folded render.
   const jsAdapters = require('../lib/jsAdapters').supportedJsAdapters(projectRoot);
@@ -251,11 +276,7 @@ function withLoom(config, projectRoot, options = {}) {
     if (jsRenderer === 'fabric' && fromRenderer && moduleName === './LoomJsRendererChoice') {
       return {type: 'sourceFile', filePath: path.join(rendererDir, 'LoomUnused.js')};
     }
-    // A file of React Native's own tree resolves as React Native's does: a plugin wrapped inside `withLoom` (a UI kit
-    // that redirects the app's `react-native` imports, for one) sees the app's imports, not React Native's. It
-    // recognizes React Native's files by `node_modules/react-native/` in the path, which the materialized tree does
-    // not have.
-    const resolve = context.originModulePath.startsWith(rnDir + path.sep) ? context.resolveRequest : upstream || context.resolveRequest;
+    const resolve = context.originModulePath.startsWith(rnDir + path.sep) ? resolveInTree : upstream || context.resolveRequest;
     if (fromRenderer && (moduleName === 'react-reconciler' || moduleName.startsWith('react-reconciler/'))) {
       return resolve(context, reconcilerDir() + moduleName.slice('react-reconciler'.length), platform);
     }
