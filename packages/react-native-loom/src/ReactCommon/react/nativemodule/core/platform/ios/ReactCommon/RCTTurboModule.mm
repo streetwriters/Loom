@@ -452,7 +452,26 @@ ObjCTurboModule::createPromise(jsi::Runtime &runtime, const std::string &methodN
 static void RCTLoomFenceModuleCall()
 {
   if (auto fence = loomUICallFence().load(std::memory_order_acquire)) {
-    fence();
+    fence(nullptr);
+  }
+}
+
+// An asynchronous call is not waited for: it is handed to its method queue once those mounts are queued, in call
+// order. A module on the JavaScript thread runs its calls inline, so it waits as a synchronous call does.
+static void RCTLoomDispatchModuleCall(bool runsOnJSThread, std::function<void()> dispatch)
+{
+  auto fence = loomUICallFence().load(std::memory_order_acquire);
+  if (fence == nullptr) {
+    dispatch();
+    return;
+  }
+  if (runsOnJSThread) {
+    fence(nullptr);
+    dispatch();
+    return;
+  }
+  if (!fence(&dispatch)) {
+    dispatch();
   }
 }
 
@@ -506,23 +525,25 @@ id ObjCTurboModule::performMethodInvocation(
     TurboModulePerfLogger::syncMethodCallExecutionEnd(moduleName, methodName);
   };
 
-  RCTLoomFenceModuleCall();
   if (isSync) {
+    RCTLoomFenceModuleCall();
     nativeMethodCallInvoker_->invokeSync(methodNameStr, [&]() -> void { block(); });
     return result;
   } else {
     asyncCallCounter = getUniqueId();
     TurboModulePerfLogger::asyncMethodCallDispatch(moduleName, methodName);
-    nativeMethodCallInvoker_->invokeAsync(methodNameStr, [block, moduleName, methodNameStr]() -> void {
-      TraceSection s(
-          "RCTTurboModuleAsyncMethodInvocation",
-          "module",
-          moduleName,
-          "method",
-          methodNameStr,
-          "returnType",
-          "promise");
-      block();
+    RCTLoomDispatchModuleCall(isSyncModule_, [invoker = nativeMethodCallInvoker_, block, moduleName, methodNameStr]() {
+      invoker->invokeAsync(methodNameStr, [block, moduleName, methodNameStr]() -> void {
+        TraceSection s(
+            "RCTTurboModuleAsyncMethodInvocation",
+            "module",
+            moduleName,
+            "method",
+            methodNameStr,
+            "returnType",
+            "promise");
+        block();
+      });
     });
     return nil;
   }
@@ -564,11 +585,12 @@ void ObjCTurboModule::performVoidMethodInvocation(
 
   asyncCallCounter = getUniqueId();
   TurboModulePerfLogger::asyncMethodCallDispatch(moduleName, methodName);
-  RCTLoomFenceModuleCall();
-  nativeMethodCallInvoker_->invokeAsync(methodNameStr, [moduleName, methodNameStr, block]() -> void {
-    TraceSection s(
-        "RCTTurboModuleAsyncMethodInvocation", "module", moduleName, "method", methodNameStr, "returnType", "void");
-    block();
+  RCTLoomDispatchModuleCall(isSyncModule_, [invoker = nativeMethodCallInvoker_, moduleName, methodNameStr, block]() {
+    invoker->invokeAsync(methodNameStr, [moduleName, methodNameStr, block]() -> void {
+      TraceSection s(
+          "RCTTurboModuleAsyncMethodInvocation", "module", moduleName, "method", methodNameStr, "returnType", "void");
+      block();
+    });
   });
 }
 

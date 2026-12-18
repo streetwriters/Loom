@@ -109,15 +109,20 @@ LoomBinding::LoomBinding(
       fenceLifetime = weakLifetime;
     }
     loomUICallFence().store(
-        +[] {
+        +[](std::function<void()>* dispatch) {
           std::shared_ptr<Lifetime> lifetime;
           {
             std::lock_guard lock(fenceMutex);
             lifetime = fenceLifetime.lock();
           }
-          if (lifetime && lifetime->binding != nullptr && lifetime->binding->worker_) {
-            lifetime->binding->worker_->handOffBeforeUIWork();
+          if (!lifetime || lifetime->binding == nullptr || !lifetime->binding->worker_) {
+            return false;
           }
+          if (dispatch != nullptr) {
+            return lifetime->binding->worker_->handOffLater(*dispatch);
+          }
+          lifetime->binding->worker_->handOffBeforeUIWork();
+          return false;
         },
         std::memory_order_release);
   }

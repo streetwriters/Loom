@@ -582,6 +582,7 @@ class LoomWorker final {
       }
     }
     applyReady();
+    runHandedOffCalls();
     return true;
   }
 
@@ -662,6 +663,7 @@ class LoomWorker final {
       applyReady();
     else
       notify_();
+    runHandedOffCalls();
     return true;
   }
 
@@ -1074,25 +1076,55 @@ class LoomWorker final {
     if (!forget() || onUIThread()) {
       return;
     }
+    bool pending;
     {
       std::lock_guard lock(mutex_);
-      if (submitted_ == computed_ && ready_.empty()) {
-        return;
+      pending = submitted_ != computed_ || !ready_.empty();
+    }
+    if (pending && awaitComputed()) {
+      bool ready;
+      {
+        std::lock_guard lock(mutex_);
+        ready = !ready_.empty();
+      }
+      // The worker queues the apply right after it counts the job computed; queueing it here as well puts it ahead
+      // of the caller's work whichever comes first. An apply with nothing ready does nothing.
+      if (ready) {
+        notify_();
       }
     }
-    if (!awaitComputed()) {
-      return;
+    // Calls kept by `handOffLater` before this one go first.
+    runHandedOffCalls();
+  }
+
+  /**
+   * JavaScript thread, before an asynchronous call that may send work to the UI thread's queue: `handOffBeforeUIWork`
+   * without the wait. While a job submitted before the call still computes, keeps \p dispatch and runs it, after
+   * every call kept before it, once the job's result is queued for the UI thread, and returns true. Returns false
+   * when the caller dispatches now.
+   */
+  bool handOffLater(std::function<void()>& dispatch) {
+    if (!forget() || onUIThread()) {
+      return false;
     }
+    std::lock_guard order(handedOffMutex_);
     bool ready;
     {
       std::lock_guard lock(mutex_);
+      if (stopping_) {
+        return false;
+      }
+      if (!handedOff_.empty() || submitted_ != computed_) {
+        handedOff_.emplace_back(submitted_, std::move(dispatch));
+        hasHandedOff_.store(true, std::memory_order_release);
+        return true;
+      }
       ready = !ready_.empty();
     }
-    // The worker queues the apply right after it counts the job computed; queueing it here as well puts it ahead
-    // of the caller's work whichever comes first. An apply with nothing ready does nothing.
     if (ready) {
       notify_();
     }
+    return false;
   }
 
   /** Shared access to what the worker computes into; no job computes while it is held. */
@@ -1150,6 +1182,7 @@ class LoomWorker final {
       jobs_.clear();
     }
     wake_.notify_all();
+    runHandedOffCalls();
     if (!onUIThread()) {
       runLibraryCallsInline();
     }
@@ -1534,10 +1567,39 @@ class LoomWorker final {
       }
       wake_.notify_all();
       notify_();
+      runHandedOffCalls();
+    }
+  }
+
+  /** Runs, in order, the calls `handOffLater` kept whose jobs are computed (all of them once stopping). */
+  void runHandedOffCalls() {
+    if (!hasHandedOff_.load(std::memory_order_acquire)) {
+      return;
+    }
+    std::lock_guard order(handedOffMutex_);
+    for (;;) {
+      std::function<void()> next;
+      {
+        std::lock_guard lock(mutex_);
+        if (handedOff_.empty()) {
+          hasHandedOff_.store(false, std::memory_order_release);
+          return;
+        }
+        if (handedOff_.front().first > computed_ && !stopping_) {
+          return;
+        }
+        next = std::move(handedOff_.front().second);
+        handedOff_.pop_front();
+      }
+      next();
     }
   }
 
   std::mutex mutex_;
+  // Taken before `mutex_`: keeps the calls `handOffLater` kept in call order while they are run.
+  std::mutex handedOffMutex_;
+  std::deque<std::pair<uint64_t, std::function<void()>>> handedOff_; // (jobs submitted before it, dispatch)
+  std::atomic<bool> hasHandedOff_{false};
   std::condition_variable wake_;
   std::deque<std::unique_ptr<Job>> jobs_;
   std::unique_ptr<Job> completed_;
