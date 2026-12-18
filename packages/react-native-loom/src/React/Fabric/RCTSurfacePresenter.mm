@@ -1429,7 +1429,17 @@ static Props::Shared LoomCloneTypedProps(
   _directFinalizeViews = [NSMutableArray new];
   _directFinalizeMasks.clear();
   for (UIView<RCTComponentViewProtocol> *view in views) {
-    [view finalizeUpdates:masks[(__bridge const void *)view]];
+    // None: `directFinalizeView:` did it.
+    if (auto entry = masks.extract((__bridge const void *)view)) {
+      [view finalizeUpdates:entry.mapped()];
+    }
+  }
+}
+
+- (void)directFinalizeView:(UIView<RCTComponentViewProtocol> *)view
+{
+  if (auto entry = _directFinalizeMasks.extract((__bridge const void *)view)) {
+    [view finalizeUpdates:entry.mapped()];
   }
 }
 
@@ -1807,6 +1817,9 @@ static void RCTLoomNoteFirstMount()
                   }
                   position = physical;
                 }
+                // As Fabric: a view is finalized before it has a parent, so what it reads from its surroundings there (a
+                // web view's automatic insets) is not read halfway through the commit.
+                [self directFinalizeView:child];
                 [parent mountChildComponentView:child index:position];
               }
             } else {
@@ -1956,8 +1969,31 @@ static void RCTLoomNoteFirstMount()
         batch.operations.at(operationIndex));
   };
 
+  // As Fabric: a new view gets its insets and frame before it is inserted. In a batch that creates views, the
+  // padding and layout of views with no frame yet run ahead of the inserts; the others keep their place after them.
+  const bool createsViews = !batch.phaseOperationIndexes[LoomMountBatch::CreateAndProps].empty();
+  std::vector<size_t> placedFirst;
+  std::vector<size_t> placedLater;
+  if (createsViews) {
+    for (const auto phase : {LoomMountBatch::Padding, LoomMountBatch::Layout}) {
+      for (const auto operationIndex : batch.phaseOperationIndexes[phase]) {
+        const Tag tag = std::visit([](const auto &op) { return static_cast<Tag>(op.tag); }, batch.operations[operationIndex]);
+        (_directLayoutMetrics.find(tag) == _directLayoutMetrics.end() ? placedFirst : placedLater).push_back(operationIndex);
+      }
+    }
+  }
+  if (createsViews) {
+    const auto &inserts = batch.phaseOperationIndexes[LoomMountBatch::Inserts];
+    placedFirst.insert(placedFirst.end(), inserts.begin(), inserts.end());
+  }
+  static const std::vector<size_t> kNone;
   for (applyingPhase = 0; applyingPhase < LoomMountBatch::PhaseCount; ++applyingPhase) {
-    for (const auto operationIndex : batch.phaseOperationIndexes[applyingPhase]) {
+    const auto &indexes = !createsViews ? batch.phaseOperationIndexes[applyingPhase]
+        : applyingPhase == LoomMountBatch::Inserts ? placedFirst
+        : applyingPhase == LoomMountBatch::Padding ? kNone
+        : applyingPhase == LoomMountBatch::Layout ? placedLater
+        : batch.phaseOperationIndexes[applyingPhase];
+    for (const auto operationIndex : indexes) {
       @try {
         applyOperation(operationIndex);
       } @catch (NSException *exception) {
