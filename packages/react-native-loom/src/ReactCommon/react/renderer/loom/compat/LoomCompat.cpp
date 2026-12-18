@@ -396,6 +396,12 @@ void LoomCompatNode::layout(const LayoutContext& layoutContext, Size size) {
   metrics.pointScaleFactor = layoutContext.pointScaleFactor;
   metrics.frame.size = size;
   layoutable->setLayoutMetrics(metrics);
+  // Its own Yoga node is never calculated (Loom's node is): a clone leaves it dirty, which Fabric's calculation of
+  // the parent would have cleared before `layout` reads it.
+  auto* yoga = const_cast<yoga::Node*>(static_cast<const yoga::Node*>(LoomCompatAccess::yogaNode(*layoutable)));
+  if (yoga != nullptr) {
+    yoga->setDirty(false);
+  }
   layoutable->layout(layoutContext);
 }
 

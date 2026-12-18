@@ -446,6 +446,17 @@ void LoomRenderer::layoutHostedContent() {
       host->compatNode()->measure(context, constraints);
       host->compatNode()->layout(context, size);
     });
+    // A leaf child is hosted as its own ShadowNode, not a stand-in whose layout calls `layoutHostedChild`: its
+    // view is sized here, within the host.
+    LayoutConstraints childConstraints;
+    childConstraints.maximumSize = size;
+    for (const Tag childTag : host->children) {
+      if (auto* child = find(childTag); child != nullptr && !child->virtualNode && child->yogaNode != nullptr &&
+          child->children.empty() &&
+          (child->compatNode() != nullptr || (child->cold != nullptr && child->cold->hostedShadow != nullptr))) {
+        layoutHostedChild(childTag, childConstraints);
+      }
+    }
   }
 }
 
