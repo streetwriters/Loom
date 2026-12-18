@@ -13,6 +13,8 @@
 
 const IS_NATIVE_VALUE = Symbol.for('react-native-loom.nativeValue');
 const IS_SOURCE = Symbol.for('react-native-loom.nativeSource');
+// Sources are known by identity: a Proxy of another library can answer any key, IS_SOURCE included.
+const sources = (globalThis[Symbol.for('react-native-loom.nativeSources')] ??= new WeakSet());
 const PRODUCERS = Symbol('loomProducers');
 const HANDLERS = Symbol('loomHandlers');
 
@@ -60,7 +62,7 @@ function isNativeValue(value) {
 }
 
 function isSource(value) {
-  return typeof value === 'function' && value[IS_SOURCE] !== undefined;
+  return typeof value === 'function' && sources.has(value);
 }
 
 /** The `[kind, id]` pairs a source (or a `.with()` of several) produces. */
@@ -601,6 +603,7 @@ function callable(kind, producers, handlers) {
     }
   };
   fn[IS_SOURCE] = kind;
+  sources.add(fn);
   fn[PRODUCERS] = producers;
   fn[HANDLERS] = handlers;
   fn.with = withHandlers;

@@ -31,6 +31,9 @@ const {signal, startBatch, endBatch, isTracking, checkUntrackedRead, notify} = r
 
 const META = Symbol.for('react-native-loom.store.meta');
 const RAW = Symbol.for('react-native-loom.store.raw');
+// Stores are known by identity: a Proxy of another library can answer any key, and its traps can throw.
+const storeProxies = (globalThis[Symbol.for('react-native-loom.store.proxies')] ??= new WeakSet());
+const metas = (globalThis[Symbol.for('react-native-loom.store.metas')] ??= new WeakMap());
 const MUTATORS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'copyWithin']);
 const hasOwn = Object.prototype.hasOwnProperty;
 const Devtools = __DEV__ ? require('./LoomDevtools') : null;
@@ -51,17 +54,11 @@ function wrappable(value) {
 
 /** The object behind a store proxy (anything else as it is). */
 function rawOf(value) {
-  if (value !== null && typeof value === 'object') {
-    const raw = value[RAW];
-    if (raw !== undefined) {
-      return raw;
-    }
-  }
-  return value;
+  return storeProxies.has(value) ? value[RAW] : value;
 }
 
 function metaOf(value) {
-  return value !== null && typeof value === 'object' && hasOwn.call(value, META) ? value[META] : undefined;
+  return value !== null && typeof value === 'object' ? metas.get(value) : undefined;
 }
 
 /** Everything reactive about one store object or array. */
@@ -89,6 +86,8 @@ function metaFor(raw, path) {
     meta = new Meta(raw, path);
     Object.defineProperty(raw, META, {value: meta, enumerable: false, configurable: false, writable: false});
     meta.proxy = new Proxy(raw, meta.array ? arrayHandler : objectHandler);
+    metas.set(raw, meta);
+    storeProxies.add(meta.proxy);
   }
   return meta;
 }
@@ -417,7 +416,7 @@ function createStore(initial, options) {
 
 /** True for a store (or a nested object or array of one). */
 function isStore(value) {
-  return value !== null && typeof value === 'object' && value[RAW] !== undefined;
+  return storeProxies.has(value);
 }
 
 /** Development only: the component a store part was last passed to as a prop, named in the untracked-read error. */
