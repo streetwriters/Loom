@@ -323,9 +323,6 @@ void LoomRenderer::buildTextContent(Node& root) {
   // below shares it.
   const std::shared_ptr<const AttributedString> built =
       std::make_shared<const AttributedString>(std::move(attributedString));
-  const bool measurementInputsChanged = !text.hasTextMeasurementCache ||
-      !sameTextMeasurementContent(text.measuredAttributedString, built) ||
-      text.measuredParagraphGeneration != text.paragraphGeneration;
   text.attributedString = built;
   if (buildingAttachmentTags_.empty()) {
     text.attachments.reset();
@@ -362,18 +359,24 @@ void LoomRenderer::buildTextContent(Node& root) {
   // `attributedStringBoxToMeasure` / `getPlaceholderAttributedString` split.
   text.measurementAttributedString = built;
   if (textInput && built->isEmpty()) {
-    const auto* placeholder = findProp(root.props, "placeholder");
-    if (placeholder != nullptr && placeholder->isString() &&
-        !placeholder->getString().empty()) {
-      auto withHint = std::make_shared<AttributedString>(*built);
+    // A mounted field owns its text, so nothing is published for it above; `text` is what JavaScript last saw in it.
+    const auto* shown = publishTextState ? nullptr : findProp(root.props, "text");
+    if (shown == nullptr || !shown->isString() || shown->getString().empty()) {
+      shown = findProp(root.props, "placeholder");
+    }
+    if (shown != nullptr && shown->isString() && !shown->getString().empty()) {
+      auto measured = std::make_shared<AttributedString>(*built);
       auto fragment = AttributedString::Fragment{};
-      fragment.string = placeholder->getString();
+      fragment.string = shown->getString();
       fragment.textAttributes = built->getBaseTextAttributes();
       fragment.parentShadowView = shadowView(root.tag);
-      withHint->appendFragment(std::move(fragment));
-      text.measurementAttributedString = std::move(withHint);
+      measured->appendFragment(std::move(fragment));
+      text.measurementAttributedString = std::move(measured);
     }
   }
+  const bool measurementInputsChanged = !text.hasTextMeasurementCache ||
+      !sameTextMeasurementContent(text.measuredAttributedString, text.measurementAttributedString) ||
+      text.measuredParagraphGeneration != text.paragraphGeneration;
   root.textDirty = false;
   if (publishTextState) {
     root.needsState = true;
