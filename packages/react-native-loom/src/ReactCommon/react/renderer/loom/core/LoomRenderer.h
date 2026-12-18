@@ -1625,6 +1625,8 @@ class LoomRenderer final {
     bool roleContentsBox : 1 {false};
     /** Non-zero `elevation`: Android orders siblings by it (an order key). */
     bool roleElevated : 1 {false};
+    /** A `mixBlendMode` other than normal: blends against what its host layer holds, so it must not sit inside a non-stacking-context view. */
+    bool roleBlends : 1 {false};
     /**
      * Fabric's FormsStackingContext and ChildrenFormStackingContext traits
      * (ViewShadowNode::initialize), parsed from the props only when a hoist

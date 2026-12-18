@@ -219,7 +219,7 @@ void LoomRenderer::prepare(
         refreshRoleFlags(*child);
       }
       orderChain = orderChain || child->roleZIndex != 0.0f ||
-          child->roleElevated ||
+          child->roleElevated || child->roleBlends ||
           (child->orderChain &&
            (child->layoutOnlyNode || child->hoistsChildren));
     }
