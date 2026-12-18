@@ -1407,13 +1407,14 @@ jsi::Value LoomBinding::get(
             const jsi::Value&,
             const jsi::Value* arguments,
             size_t count) -> jsi::Value {
-          // loomNode(tag, componentName, fiber)
+          // loomNode(tag, componentName, fiber, surfaceId)
           requireArguments(rt, "loomNode", 3, count);
           auto ref = makeLoomNodeRef(
               rt,
               tagFromValue(arguments[0]),
               stringFromValue(rt, arguments[1]),
-              arguments[2]);
+              arguments[2],
+              count > 3 && arguments[3].isNumber() ? surfaceIdFromValue(rt, arguments[3]) : 0);
           return ref == nullptr ? jsi::Value::null()
                                 : jsi::Object::createFromHostObject(rt, std::move(ref));
         });

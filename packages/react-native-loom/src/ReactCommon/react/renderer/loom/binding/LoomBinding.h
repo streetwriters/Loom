@@ -844,13 +844,15 @@ class LoomBinding final : public UIManagerBinding {
   /**
    * A node handle for `tag` from what the binding already knows (the identity a
    * `loomCommit` recorded, or the mounted one), without waiting for the worker.
-   * Null for a tag it has never seen.
+   * Null for a tag it has never seen, unless `surface` has stopped: its views still have a node, which never mounts,
+   * as a Fabric node of a stopped surface.
    */
   std::shared_ptr<NodeRef> makeLoomNodeRef(
       jsi::Runtime& runtime,
       Tag tag,
       const std::string& componentName,
-      const jsi::Value& fiber);
+      const jsi::Value& fiber,
+      SurfaceId surface = 0);
   /**
    * createNode: interned component name -> its compat descriptor (null for a
    * component that has none). Looked up once per name (JS thread only).
