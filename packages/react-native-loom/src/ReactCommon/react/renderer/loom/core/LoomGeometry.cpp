@@ -155,21 +155,18 @@ float angleRadians(const LoomValue& value) {
   return degrees ? angle * static_cast<float>(3.14159265358979323846 / 180.0) : angle;
 }
 
-/** One 2D step from an op of the parsed form (a percent translate has no fixed length: skipped). */
-DirectTransform transformStep(const LoomTransform& transform, const LoomTransform::Operation& op) {
+/** One 2D step from an op of the parsed form. A percent translate is of `width` or `height`; without them it is skipped. */
+DirectTransform
+transformStep(const LoomTransform& transform, const LoomTransform::Operation& op, float width, float height) {
   using Op = LoomTransform::Op;
   DirectTransform next;
   const auto value = static_cast<float>(op.value);
   switch (op.op) {
     case Op::TranslateX:
-      if (op.unit != LoomTransform::Unit::Percent) {
-        next.tx = value;
-      }
+      next.tx = op.unit == LoomTransform::Unit::Percent ? width * value / 100.0f : value;
       break;
     case Op::TranslateY:
-      if (op.unit != LoomTransform::Unit::Percent) {
-        next.ty = value;
-      }
+      next.ty = op.unit == LoomTransform::Unit::Percent ? height * value / 100.0f : value;
       break;
     case Op::Scale:
       next.a = next.d = value;
@@ -212,7 +209,7 @@ DirectTransform transformStep(const LoomTransform& transform, const LoomTransfor
   return next;
 }
 
-DirectTransform transformOf(const LoomProps& props) {
+DirectTransform transformOf(const LoomProps& props, float width = 0, float height = 0) {
   const auto* transformProp = props.get(LoomKey::Transform);
   if (transformProp == nullptr) {
     return {};
@@ -220,7 +217,7 @@ DirectTransform transformOf(const LoomProps& props) {
   DirectTransform result;
   if (const auto* parsed = transformProp->transform()) {
     for (const auto& op : parsed->operations) {
-      result = multiplyTransform(result, transformStep(*parsed, op));
+      result = multiplyTransform(result, transformStep(*parsed, op, width, height));
     }
     return result;
   }
@@ -405,6 +402,39 @@ int zIndexOf(const LoomProps& props) {
   return value != nullptr && value->isNumber() ? value->asInt() : 0;
 }
 } // namespace
+
+Rect LoomRenderer::reachOf(const Node& node, const std::array<float, 4>& overflow) const {
+  const auto width = YGNodeLayoutGetWidth(node.yogaNode);
+  const auto height = YGNodeLayoutGetHeight(node.yogaNode);
+  Rect box{{overflow[0], overflow[1]}, {width - overflow[2] - overflow[0], height - overflow[3] - overflow[1]}};
+  if (node.props.get(LoomKey::HitSlop) != nullptr) {
+    const auto left = hitSlopValue(node.props, "left");
+    const auto top = hitSlopValue(node.props, "top");
+    box.unionInPlace(
+        {{-left, -top},
+         {width + left + hitSlopValue(node.props, "right"), height + top + hitSlopValue(node.props, "bottom")}});
+  }
+  auto reach = box;
+  if (node.props.get(LoomKey::Transform) != nullptr) {
+    auto originX = width * 0.5f;
+    auto originY = height * 0.5f;
+    if (const auto* origin = node.props.get(LoomKey::TransformOrigin); origin != nullptr && origin->isArray()) {
+      const auto& parts = origin->array()->items;
+      originX = !parts.empty() ? transformOriginPart(parts[0], width, true) : originX;
+      originY = parts.size() > 1 ? transformOriginPart(parts[1], height, false) : originY;
+    }
+    const auto transform = transformOf(node.props, width, height);
+    for (const auto x : {box.getMinX(), box.getMaxX()}) {
+      for (const auto y : {box.getMinY(), box.getMaxY()}) {
+        const auto corner = transform.apply(x - originX, y - originY);
+        reach.unionInPlace({{originX + corner.first, originY + corner.second}, {0, 0}});
+      }
+    }
+  }
+  reach.origin.x += YGNodeLayoutGetLeft(node.yogaNode);
+  reach.origin.y += YGNodeLayoutGetTop(node.yogaNode);
+  return reach;
+}
 
 std::pair<float, float> LoomRenderer::scrollOffset(Tag tag) const {
   const auto* node = find(tag);

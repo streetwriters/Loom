@@ -2108,6 +2108,11 @@ class LoomRenderer final {
   /** A `roleContentsBox` node's frame, in its Yoga parent's space: its children's bounding box. */
   Rect contentsBoxFrame(const Node& node) const;
   /**
+   * Where `node` and what overflows it can be touched, in its parent: its box with its hit slop, as laid out and as
+   * transformed, as Fabric's YogaLayoutableShadowNode::getContentBounds counts a child.
+   */
+  Rect reachOf(const Node& node, const std::array<float, 4>& overflow) const;
+  /**
    * A paint-only patch that resets a prop (null, `opacity: 1`) and so leaves
    * the view with nothing that keeps it: it has to be flattened, which only the
    * full commit does. Rare (a fade ending at 1 on a view with nothing else).

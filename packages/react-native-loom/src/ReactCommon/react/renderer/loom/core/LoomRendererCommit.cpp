@@ -972,15 +972,11 @@ void LoomRenderer::finishCommitAfterLayout() {
             child->displayNone) {
           continue;
         }
-        const auto childOverflow = calculateOverflow(childTag);
-        const auto childLeft = YGNodeLayoutGetLeft(child->yogaNode);
-        const auto childTop = YGNodeLayoutGetTop(child->yogaNode);
-        const auto childWidth = YGNodeLayoutGetWidth(child->yogaNode);
-        const auto childHeight = YGNodeLayoutGetHeight(child->yogaNode);
-        minX = std::min(minX, childLeft + childOverflow[0]);
-        minY = std::min(minY, childTop + childOverflow[1]);
-        maxX = std::max(maxX, childLeft + childWidth - childOverflow[2]);
-        maxY = std::max(maxY, childTop + childHeight - childOverflow[3]);
+        const auto reach = reachOf(*child, calculateOverflow(childTag));
+        minX = std::min(minX, reach.getMinX());
+        minY = std::min(minY, reach.getMinY());
+        maxX = std::max(maxX, reach.getMaxX());
+        maxY = std::max(maxY, reach.getMaxY());
       }
       result = {
           std::min(minX, 0.0f),
