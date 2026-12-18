@@ -1048,6 +1048,12 @@ static NSString *RCTLoomFilterText(NSString *text, const std::string &allow, con
   if (range == nil) {
     return NO;
   }
+  if (!_loomInEdit && view.isFirstResponder) {
+    // Keys UIKit still has queued run now, against the text they were typed into, as an `attributedText`
+    // assignment makes them do; afterwards they would meet a selection this edit moved.
+    [view.inputDelegate selectionWillChange:view];
+    [view.inputDelegate selectionDidChange:view];
+  }
   NSDictionary<NSAttributedStringKey, id> *typingAttributes = view.typingAttributes;
   view.typingAttributes = defaults;
   [view replaceRange:range withText:replacement];
