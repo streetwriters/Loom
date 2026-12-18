@@ -24,6 +24,7 @@ void LoomRenderer::syncYogaNode(Node& node) {
     YGNodeSetContext(node.yogaNode, &node);
     node.styleDirty = true;
   }
+  const auto previousDisplay = YGNodeStyleGetDisplay(node.yogaNode);
   syncCompatNode(node);
   if (const auto compatYoga =
           node.compatNode() != nullptr ? node.compatNode()->yogaNode() : nullptr;
@@ -63,11 +64,28 @@ void LoomRenderer::syncYogaNode(Node& node) {
       // `display` is the node's own: an offscreen boundary (a hidden Activity)
       // hides one node of a shape, not the shape, so the template's value is
       // whichever node built it.
-      YGNodeStyleSetDisplay(
-          node.yogaNode, node.displayNone ? YGDisplayNone : YGDisplayFlex);
+      YGNodeStyleSetDisplay(node.yogaNode, yogaDisplay(node));
       node.styleDirty = false;
     } else {
       applyYogaProps(node);
+    }
+  }
+  if (const auto display = YGNodeStyleGetDisplay(node.yogaNode);
+      (display == YGDisplayContents) != (previousDisplay == YGDisplayContents)) {
+    // Yoga counts an owner's `display: contents` children as they are inserted and removed: a node that turns into
+    // one, or back, is taken out as it was and inserted again as it is.
+    if (const auto owner = YGNodeGetOwner(node.yogaNode); owner != nullptr) {
+      const auto count = YGNodeGetChildCount(owner);
+      size_t index = 0;
+      while (index < count && YGNodeGetChild(owner, index) != node.yogaNode) {
+        ++index;
+      }
+      if (index < count) {
+        YGNodeStyleSetDisplay(node.yogaNode, previousDisplay);
+        YGNodeRemoveChild(owner, node.yogaNode);
+        YGNodeStyleSetDisplay(node.yogaNode, display);
+        YGNodeInsertChild(owner, node.yogaNode, index);
+      }
     }
   }
   // Unset direction inherits the owner direction supplied to calculateLayout;

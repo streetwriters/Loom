@@ -1204,6 +1204,7 @@ class LoomRenderer final {
     YGDirection direction{YGDirectionInherit};
     YGBoxSizing boxSizing{YGBoxSizingBorderBox};
     bool displayNone{false};
+    bool displayContents{false};
     bool layoutOnly{false};
     float zIndex{0};
     bool clipsOverflow{false};
@@ -1562,6 +1563,8 @@ class LoomRenderer final {
     bool replacesHostTagThisCommit : 1 {false};
     bool hasMountedLayout : 1 {false};
     bool displayNone : 1 {false};
+    /** `display: contents` on a node with a box of its own to give up (not text): Yoga lays its children out as its parent's. */
+    bool displayContents : 1 {false};
     /**
      * Hidden by an offscreen boundary (Activity, Suspense, react-freeze): React
      * commits a hidden clone of the version rather than new props, and shows
@@ -1623,6 +1626,8 @@ class LoomRenderer final {
      * children, which are positioned inside it (`contentsBoxFrame`).
      */
     bool roleContentsBox : 1 {false};
+    /** Fabric's ForceFlattenView (`display: contents`): no view even under a parent that keeps its children's views. */
+    bool roleForceFlattened : 1 {false};
     /** Non-zero `elevation`: Android orders siblings by it (an order key). */
     bool roleElevated : 1 {false};
     /** A `mixBlendMode` other than normal: blends against what its host layer holds, so it must not sit inside a non-stacking-context view. */
@@ -1837,6 +1842,14 @@ class LoomRenderer final {
   bool extendProps(Node& node, const LoomProps& patch, LoomProps& add);
   /** The color a paragraph's patch should commit while `transition` animates its `color`, or nothing. */
   void refreshStyle(Node& node);
+  /** `display: contents` drops the node's own box; text, paragraphs and inputs keep theirs, as in Fabric. */
+  static bool givesUpItsBox(const Node& node) {
+    const auto& roles = node.componentRoles;
+    return !roles.isText() && !roles.isParagraph() && !roles.textInput;
+  }
+  static YGDisplay yogaDisplay(const Node& node) {
+    return node.displayNone ? YGDisplayNone : node.displayContents ? YGDisplayContents : YGDisplayFlex;
+  }
   uint8_t resolveMath(
       const Node& node,
       LoomStyleKey key,

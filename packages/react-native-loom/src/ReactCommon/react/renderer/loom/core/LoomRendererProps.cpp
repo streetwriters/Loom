@@ -804,8 +804,13 @@ void LoomRenderer::refreshStyle(Node& node) {
   // Yoga takes `display` from the node's style, which is only copied over when it is dirty:
   // a toggle (a tab view showing one scene and hiding the others) has to mark it, as every
   // other style change above does, or the layout never changes.
-  const bool nextDisplayNone =
-      node.offscreenHidden || node.props.stringAt(LoomKey::Display) == "none";
+  const auto& display = node.props.stringAt(LoomKey::Display);
+  const bool nextDisplayNone = node.offscreenHidden || display == "none";
+  const bool nextDisplayContents = display == "contents" && givesUpItsBox(node);
+  if (node.displayContents != nextDisplayContents) {
+    node.displayContents = nextDisplayContents;
+    node.styleDirty = true;
+  }
   if (node.displayNone != nextDisplayNone) {
     node.displayNone = nextDisplayNone;
     node.styleDirty = true;
@@ -900,6 +905,7 @@ void LoomRenderer::refreshStyleCached(Node& node) {
     node.direction = shape.direction;
     node.boxSizing = shape.boxSizing;
     node.displayNone = shape.displayNone || node.offscreenHidden;
+    node.displayContents = shape.displayContents;
     node.styleDirty = true;
     node.shape = cached->second;
     node.shapeGeneration = node.propsGeneration;
@@ -918,6 +924,7 @@ void LoomRenderer::refreshStyleCached(Node& node) {
   shape->direction = node.direction;
   shape->boxSizing = node.boxSizing;
   shape->displayNone = node.props.stringAt(LoomKey::Display) == "none";
+  shape->displayContents = node.displayContents;
   shape->layoutOnly = isLayoutOnlyView(
       node.componentRoles.has(LoomComponentTable::Box), node.props);
   shape->zIndex = numberProp(node.props, LoomKey::ZIndex).value_or(0);
@@ -1298,8 +1305,7 @@ void LoomRenderer::applyYogaProps(Node& node) {
     YGNodeStyleSetPositionType(yogaNode, YGPositionTypeRelative);
   }
 
-  YGNodeStyleSetDisplay(
-      yogaNode, node.displayNone ? YGDisplayNone : YGDisplayFlex);
+  YGNodeStyleSetDisplay(yogaNode, yogaDisplay(node));
 
   const auto& overflow = node.props.stringAt(LoomKey::Overflow);
   if (overflow == "hidden") {
@@ -1341,6 +1347,7 @@ void LoomRenderer::refreshRoleFlags(Node& node) {
   // Android routes no touches through. A component whose ShadowNode clears that trait keeps its
   // view, framed around its children as Fabric lays it out (gesture-handler's detector).
   node.roleContentsBox = false;
+  node.roleForceFlattened = false;
   node.roleRootNodeKind = false;
   bool compatLeaf = false;
   if (const auto* compat = node.compatNode(); compat != nullptr) {
@@ -1349,23 +1356,23 @@ void LoomRenderer::refreshRoleFlags(Node& node) {
     const auto traits = compat->shadowNode().getTraits();
     node.roleRootNodeKind = traits.check(ShadowNodeTraits::Trait::RootNodeKind);
     compatLeaf = traits.check(ShadowNodeTraits::Trait::LeafYogaNode);
-    if (traits.check(ShadowNodeTraits::Trait::ForceFlattenView) ||
-        !traits.check(ShadowNodeTraits::Trait::FormsView)) {
+    node.roleForceFlattened = traits.check(ShadowNodeTraits::Trait::ForceFlattenView);
+    if (node.roleForceFlattened || !traits.check(ShadowNodeTraits::Trait::FormsView)) {
       node.roleIsLayoutOnlyView = true;
     } else if (const auto* display = node.props.get(LoomKey::Display);
                display != nullptr && display->isString() && display->getString() == "contents") {
       node.roleContentsBox = true;
     }
-  } else if (!node.roleIsLayoutOnlyView && !node.roleIsText && !node.roleIsParagraph &&
-      !node.roleIsTextInput) {
+  } else if (!node.roleIsText && !node.roleIsParagraph && !node.roleIsTextInput) {
     if (const auto* display = node.props.get(LoomKey::Display);
         display != nullptr && display->isString() &&
         display->getString() == "contents") {
-      if (compat_ != nullptr && !node.hostOwned &&
+      if (!node.roleIsLayoutOnlyView && compat_ != nullptr && !node.hostOwned &&
           compat_->keepsViewWithDisplayContents(node.componentName)) {
         node.roleContentsBox = true;
       } else {
         node.roleIsLayoutOnlyView = true;
+        node.roleForceFlattened = true;
       }
     }
   }

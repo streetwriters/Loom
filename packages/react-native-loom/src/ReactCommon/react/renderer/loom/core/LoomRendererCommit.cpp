@@ -128,7 +128,8 @@ void LoomRenderer::prepare(
   node.virtualNode = !node.hostOwned && !node.inlineAttachment &&
       (insideText || (text && !node.textRoot));
   node.layoutOnlyNode = !node.hostOwned && !node.virtualNode &&
-      !node.inlineAttachment && node.roleIsLayoutOnlyView && !parentKeepsChildViews;
+      !node.inlineAttachment && node.roleIsLayoutOnlyView &&
+      (!parentKeepsChildViews || node.roleForceFlattened);
   // A role change moves this node in or out of its host parent's mounted
   // list (or flattens its children into it); both this node and its parent
   // must re-derive their mounted lists.
