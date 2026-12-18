@@ -255,6 +255,14 @@ class LoomBinding final : public UIManagerBinding {
    */
   static void recordAnimatedText(Tag tag, std::string text);
   /**
+   * The values an animation library has for `tag` at the React commit being built, such as a CSS
+   * transition React's own change just started: on Fabric, the library's commit hook merges them into
+   * that commit. JS thread, before the commit is submitted. The next commit `surfaceId` submits takes
+   * them, and they cover React's values if it updates `tag` (they are dropped otherwise), so the
+   * frame that shows React's change already shows the animation instead of the new value.
+   */
+  static void stageCommitAnimationProps(SurfaceId surfaceId, Tag tag, LoomProps props);
+  /**
    * A native interaction state of a mounted view changed (`:pressed`, `:hovered`, `:focused`, `:placeholderShown`,
    * `:stuck`): the binding that has `tag` mounted swaps the declared styles in a renderer job, without React.
    * Any thread. A view no binding has mounted is ignored.
@@ -682,6 +690,8 @@ class LoomBinding final : public UIManagerBinding {
     bool animationFrame{false};
     /** Versions this publish newly froze: sizes the commit's selection. */
     size_t publishedDrafts{0};
+    /** What animations staged for this commit (`stageCommitAnimationProps`), or null. */
+    std::shared_ptr<const TagMap<LoomProps>> animationProps;
   };
   void publishWorkerCommit(
       SurfaceId,
@@ -709,6 +719,9 @@ class LoomBinding final : public UIManagerBinding {
       bool* ranSynchronously = nullptr);
   /** `recordAnimatedText` for the binding that has `tag` mounted; false when it has not. */
   bool recordAnimatedTextHere(Tag tag, std::string& text);
+  bool stageCommitAnimationPropsHere(SurfaceId surfaceId, Tag tag, LoomProps& props);
+  /** Moves out what `stageCommitAnimationProps` kept for the next commit of `surfaceId` (null when nothing). */
+  std::shared_ptr<const TagMap<LoomProps>> takeCommitAnimationProps(SurfaceId surfaceId);
   bool recordInteractionHere(Tag tag, LoomStateKind kind, bool on);
   void submitWorkerOperation(
       std::shared_ptr<SurfaceToken>,
@@ -787,6 +800,8 @@ class LoomBinding final : public UIManagerBinding {
   };
   std::unordered_map<SurfaceId, std::vector<PendingPatch>> pendingPatches_;
   void flushPendingPatches(SurfaceId surfaceId);
+  /** Moves out what `stageCommitAnimationProps` kept for the nodes `patches` update; the rest stays staged. */
+  TagMap<LoomProps> takeCommitAnimationProps(SurfaceId surfaceId, const std::vector<PendingPatch>& patches);
   /**
    * The platform's UI-thread executor, resolved on first use and cached. Null
    * until the UI manager's delegate is installed.
@@ -977,6 +992,8 @@ class LoomBinding final : public UIManagerBinding {
    */
   std::unordered_map<SurfaceId, TagMap<NativePropsOverlay>>
       nativePropsOverlays_;
+  /** `stageCommitAnimationProps`: per surface, until its next submitted commit takes them. */
+  std::unordered_map<SurfaceId, TagMap<LoomProps>> commitAnimationProps_;
   /**
    * The tags each surface has mounted: the per-surface index of `mounted_`
    * (which stays keyed by tag, for the platform's tag-only lookups). Commits and
@@ -1356,7 +1373,8 @@ class LoomBinding final : public UIManagerBinding {
       SurfaceId surfaceId,
       const CommitSelection& selection,
       bool compact,
-      loom::internal::Instance& api);
+      loom::internal::Instance& api,
+      const TagMap<LoomProps>* animationProps = nullptr);
   bool isRawTextRef(const NodeRef& ref) const;
   std::shared_ptr<SurfaceToken> tokenFor(SurfaceId surfaceId);
   SurfaceConstraints constraintsFor(SurfaceId surfaceId) const;
@@ -1427,7 +1445,7 @@ class LoomBinding final : public UIManagerBinding {
    * Guards the bookkeeping below when JavaScript runs off the UI thread, where
    * host calls (JS) and platform callbacks (UI) both reach it: `renderers_`,
    * `surfaceTokens_`, `surfaceGenerations_`, `submittedIdentities_`,
-   * `mounted_`, `nativePropsOverlays_`,
+   * `mounted_`, `nativePropsOverlays_`, `commitAnimationProps_`,
    * `animationFrameBuffer_`, `pendingAnimationFrames_` and
    * `animationLaneStats_`. Recursive because the UI thread re-enters through
    * synchronous view updates. Hold it only around map accesses: never across a

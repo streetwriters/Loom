@@ -403,7 +403,8 @@ void applyCommit(
     SurfaceState& state,
     Commit& commit,
     ApplyResult& result,
-    Stats* stats) {
+    Stats* stats,
+    const TagMap<LoomProps>* animationProps) {
   LOOM_TRACE("loomCommit.apply");
   const auto start = stats != nullptr ? std::chrono::steady_clock::now()
                                       : std::chrono::steady_clock::time_point{};
@@ -509,6 +510,14 @@ void applyCommit(
             renderer.setCompatProps(op.tag, op.compatProps);
           }
           break;
+        }
+        if (animationProps != nullptr) {
+          // An animation started by this very change (a CSS transition) already knows the values the
+          // node must show in this commit, as Fabric's commit hooks merge them. They go on top of
+          // React's patch, after `updatePatch` recorded React's values as the baseline.
+          if (const auto animated = animationProps->find(op.tag); animated != animationProps->end()) {
+            patch.merge(animated->second);
+          }
         }
         if (stats != nullptr) {
           ++stats->nodesUpdated;

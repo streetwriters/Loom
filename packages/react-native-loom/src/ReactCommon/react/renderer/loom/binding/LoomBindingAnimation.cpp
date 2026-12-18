@@ -122,6 +122,61 @@ bool LoomBinding::recordAnimatedTextHere(Tag tag, std::string& text) {
   return true;
 }
 
+void LoomBinding::stageCommitAnimationProps(SurfaceId surfaceId, Tag tag, LoomProps props) {
+  if (props.empty()) {
+    return;
+  }
+  for (const auto& lifetime : bindingSnapshot()) {
+    std::shared_lock lock(lifetime->gate);
+    auto* binding = lifetime->binding;
+    if (binding != nullptr && binding->stageCommitAnimationPropsHere(surfaceId, tag, props)) {
+      return;
+    }
+  }
+}
+
+bool LoomBinding::stageCommitAnimationPropsHere(SurfaceId surfaceId, Tag tag, LoomProps& props) {
+  std::lock_guard state(stateMutex_);
+  if (renderers_.find(surfaceId) == renderers_.end()) {
+    return false;
+  }
+  // Several stages of one tag before its commit (a transition and an animation) add up, the latest winning.
+  commitAnimationProps_[surfaceId][tag].merge(props);
+  return true;
+}
+
+std::shared_ptr<const TagMap<LoomProps>> LoomBinding::takeCommitAnimationProps(SurfaceId surfaceId) {
+  std::lock_guard state(stateMutex_);
+  const auto staged = commitAnimationProps_.find(surfaceId);
+  if (staged == commitAnimationProps_.end()) {
+    return nullptr;
+  }
+  auto taken = std::make_shared<const TagMap<LoomProps>>(std::move(staged->second));
+  commitAnimationProps_.erase(staged);
+  return taken;
+}
+
+TagMap<LoomProps> LoomBinding::takeCommitAnimationProps(
+    SurfaceId surfaceId,
+    const std::vector<PendingPatch>& patches) {
+  TagMap<LoomProps> taken;
+  std::lock_guard state(stateMutex_);
+  const auto staged = commitAnimationProps_.find(surfaceId);
+  if (staged == commitAnimationProps_.end()) {
+    return taken;
+  }
+  for (const auto& patch : patches) {
+    if (const auto entry = staged->second.find(patch.tag); entry != staged->second.end()) {
+      taken.emplace(patch.tag, std::move(entry->second));
+      staged->second.erase(entry);
+    }
+  }
+  if (staged->second.empty()) {
+    commitAnimationProps_.erase(staged);
+  }
+  return taken;
+}
+
 void LoomBinding::recordInteraction(Tag tag, LoomStateKind kind, bool on) {
   if (!loomQueryKeysUsed()) {
     return; // no style declares a state

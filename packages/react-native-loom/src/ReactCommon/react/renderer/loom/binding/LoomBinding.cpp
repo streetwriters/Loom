@@ -768,6 +768,7 @@ void LoomBinding::releaseSurfaceInternal(SurfaceId surfaceId) {
     mountedTagsBySurface_.erase(mounted);
   }
   nativePropsOverlays_.erase(surfaceId);
+  commitAnimationProps_.erase(surfaceId);
   submittedIdentities_.erase(surfaceId);
   paintLedger_.erase(surfaceId);
   // A surface started again under this id begins with a fresh state: its libraries post under its own token.
