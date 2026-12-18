@@ -350,6 +350,9 @@ public abstract class ViewManager<T extends View, C extends ReactShadowNode>
     if (recyclableViews != null && shouldRetainRecycledView(recyclableViews.size())) {
       T recyclableView = prepareToRecycleView(themedReactContext, view);
       if (recyclableView != null) {
+        // What `prepareToRecycleView` leaves from the previous component's props.
+        recyclableView.setTag(com.facebook.react.R.id.accessibility_links, null);
+        recyclableView.setPressed(false);
         recyclableViews.push(recyclableView);
         sLoomPooledViews.incrementAndGet();
       }
