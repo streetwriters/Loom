@@ -962,10 +962,10 @@ void LoomRenderer::finishCommitAfterLayout() {
       }
       const auto ownerWidth = YGNodeLayoutGetWidth(owner->yogaNode);
       const auto ownerHeight = YGNodeLayoutGetHeight(owner->yogaNode);
-      float minX = 0;
-      float minY = 0;
-      float maxX = 0;
-      float maxY = 0;
+      Float minX = 0;
+      Float minY = 0;
+      Float maxX = 0;
+      Float maxY = 0;
       for (const auto childTag : owner->children) {
         const auto* child = find(childTag);
         if (child == nullptr || child->yogaNode == nullptr ||
@@ -979,10 +979,10 @@ void LoomRenderer::finishCommitAfterLayout() {
         maxY = std::max(maxY, reach.getMaxY());
       }
       result = {
-          std::min(minX, 0.0f),
-          std::min(minY, 0.0f),
-          -std::max(maxX - ownerWidth, 0.0f),
-          -std::max(maxY - ownerHeight, 0.0f)};
+          static_cast<float>(std::min(minX, Float{0})),
+          static_cast<float>(std::min(minY, Float{0})),
+          static_cast<float>(-std::max(maxX - ownerWidth, Float{0})),
+          static_cast<float>(-std::max(maxY - ownerHeight, Float{0}))};
       owner->commitOverflow = result;
       owner->overflowStamp = commitStamp_;
       return result;
