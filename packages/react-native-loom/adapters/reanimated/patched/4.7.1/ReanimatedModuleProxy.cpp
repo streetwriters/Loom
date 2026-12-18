@@ -177,7 +177,15 @@ ReanimatedModuleProxy::ReanimatedModuleProxy(
       updatesRegistryManager_(std::make_shared<UpdatesRegistryManager>(staticPropsRegistry_)),
       operationsLoop_(std::make_shared<OperationsLoop>(
           uiScheduler,
-          platformDepMethodsHolder.requestRender,
+          // Loom adapter: under USE_ANIMATION_BACKEND only the backend applies this loop's frames, and nothing
+          // else starts it for them. Every CSS transition and animation asks for frames here, on the UI thread
+          // where the backend is started, including those pseudo selectors start.
+          [this, requestRender = platformDepMethodsHolder.requestRender](std::function<void(const double)> callback) {
+            requestRender(std::move(callback));
+            if constexpr (StaticFeatureFlags::getFlag("USE_ANIMATION_BACKEND")) {
+              startBackendIfNeeded();
+            }
+          },
           platformDepMethodsHolder.getAnimationTimestamp,
           updatesRegistryManager_)),
       animatedPropsRegistry_(std::make_shared<AnimatedPropsRegistry>()),
@@ -761,8 +769,9 @@ void ReanimatedModuleProxy::executeLayoutAnimationsRequests() {
 
 void ReanimatedModuleProxy::performOperations() {
   if constexpr (StaticFeatureFlags::getFlag("USE_ANIMATION_BACKEND")) {
-    react_native_assert(
-        false && "[Reanimated] performOperations must not be called when USE_ANIMATION_BACKEND is enabled");
+    // Loom adapter: 4.7.1's iOS NativeProxy still calls this with the backend on, from the display link
+    // that drives the CSS operations loop; the backend applies what the loop computes.
+    startBackendIfNeeded();
     return;
   }
 
