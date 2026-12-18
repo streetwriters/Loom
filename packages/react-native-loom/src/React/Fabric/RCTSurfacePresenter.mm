@@ -1810,6 +1810,15 @@ static void RCTLoomNoteFirstMount()
           } else if constexpr (std::is_same_v<Operation, DirectLayoutOperation>) {
             auto *view = [registry findComponentViewWithTag:operation.tag];
             if (!view) {
+              if (_directViewlessTags.count(operation.tag) == 0) {
+                loom_diagnostics::reportViewProblem(
+                    operation.tag,
+                    "a layout reached view " + std::to_string(operation.tag) +
+                        ", which has no native view (it was never created or was already removed). Loom skipped "
+                        "the layout; the view keeps its old frame. This is a Loom bug: please report it with this "
+                        "component path.",
+                    true);
+              }
               return;
             }
             LayoutMetrics metrics;

@@ -128,6 +128,9 @@ void LoomRenderer::emitCreate(Node& node) {
       node.compatNode() != nullptr ? node.compatNode()->state() : nullptr});
   node.hostCreated = true;
   node.hostLayoutable = !node.virtualNode;
+  // A flattened node records its frame without sending it; the view it forms now has none yet.
+  node.hasMountedLayout = false;
+  node.hasMountedInsets = false;
   node.createdThisCommit = true;
   node.replacesHostTagThisCommit = false;
   node.propsDirty = false;
