@@ -45,6 +45,9 @@ struct RCTLoomLaunchViews {
   std::string name;
   Class viewClass;
   int wanted;
+  bool observesWill;
+  bool observesDid;
+  bool shouldBeRecycled;
   std::vector<RCTComponentViewDescriptor> ready;
 };
 
@@ -83,24 +86,6 @@ static BOOL RCTLoomDeclaresComponentDescriptorProvider(Class viewClass)
   }
   return viewClass == [RCTViewComponentView class] ||
       imp != method_getImplementation(class_getClassMethod([RCTViewComponentView class], selector));
-}
-
-static RCTComponentViewDescriptor RCTLoomDescriptorForView(UIView<RCTComponentViewProtocol> *view)
-{
-  Class viewClass = [view class];
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wundeclared-selector"
-  return RCTComponentViewDescriptor{
-      .view = view,
-      .observesMountingTransactionWillMount =
-          (bool)class_respondsToSelector(viewClass, @selector(mountingTransactionWillMount:withSurfaceTelemetry:)),
-      .observesMountingTransactionDidMount =
-          (bool)class_respondsToSelector(viewClass, @selector(mountingTransactionDidMount:withSurfaceTelemetry:)),
-      .shouldBeRecycled = [viewClass respondsToSelector:@selector(shouldBeRecycled)]
-          ? (bool)[viewClass performSelector:@selector(shouldBeRecycled)]
-          : true,
-  };
-#pragma clang diagnostic pop
 }
 
 // `LoomPerformance` memory counters: views waiting in every registry's recycle pool (main thread writes).
@@ -169,7 +154,17 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
       const int count = [entry.lastObject intValue];
       if (viewClass != nil && [viewClass isSubclassOfClass:[UIView class]] &&
           [viewClass conformsToProtocol:@protocol(RCTComponentViewProtocol)] && count > 0) {
-        loaded->push_back({name.UTF8String, viewClass, count, {}});
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wundeclared-selector"
+        const bool observesWill =
+            (bool)class_respondsToSelector(viewClass, @selector(mountingTransactionWillMount:withSurfaceTelemetry:));
+        const bool observesDid =
+            (bool)class_respondsToSelector(viewClass, @selector(mountingTransactionDidMount:withSurfaceTelemetry:));
+        const bool shouldBeRecycled = [viewClass respondsToSelector:@selector(shouldBeRecycled)]
+            ? (bool)[viewClass performSelector:@selector(shouldBeRecycled)]
+            : true;
+#pragma clang diagnostic pop
+        loaded->push_back({name.UTF8String, viewClass, count, observesWill, observesDid, shouldBeRecycled, {}});
       }
     }
     if (loaded->empty()) {
@@ -202,7 +197,12 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
     for (auto &kind : _launchViews) {
       if (kind.wanted > 0) {
         kind.wanted--;
-        kind.ready.push_back(RCTLoomDescriptorForView([kind.viewClass new]));
+        kind.ready.push_back(RCTComponentViewDescriptor{
+            .view = [kind.viewClass new],
+            .observesMountingTransactionWillMount = kind.observesWill,
+            .observesMountingTransactionDidMount = kind.observesDid,
+            .shouldBeRecycled = kind.shouldBeRecycled,
+        });
         wanted = wanted || kind.wanted > 0;
       }
     }

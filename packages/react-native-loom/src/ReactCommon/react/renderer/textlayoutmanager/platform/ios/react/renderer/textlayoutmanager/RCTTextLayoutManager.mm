@@ -111,8 +111,16 @@ static NSString *LoomTextWarmConfiguration()
 
 static NSAttributedString *LoomWarmIdentity(NSAttributedString *string)
 {
+  const NSUInteger length = string.length;
+  NSRange effective;
+  if (length > 0) {
+    id attr = [string attribute:RCTAttributedStringEventEmitterKey atIndex:0 effectiveRange:&effective];
+    if (attr == nil && effective.length == length) {
+      return string;
+    }
+  }
   NSMutableAttributedString *identity = [string mutableCopy];
-  [identity removeAttribute:RCTAttributedStringEventEmitterKey range:NSMakeRange(0, identity.length)];
+  [identity removeAttribute:RCTAttributedStringEventEmitterKey range:NSMakeRange(0, length)];
   return identity;
 }
 

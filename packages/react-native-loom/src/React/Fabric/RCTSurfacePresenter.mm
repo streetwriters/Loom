@@ -1618,17 +1618,15 @@ static void RCTLoomNoteFirstMount()
   std::unordered_set<uint64_t> removedPairs;
   std::unordered_set<uint64_t> movedPairs;
   const auto pairKey = [](Tag parentTag, Tag tag) { return (static_cast<uint64_t>(parentTag) << 32) | static_cast<uint32_t>(tag); };
-  for (const auto &phase : batch.phaseOperationIndexes) {
-    for (const auto operationIndex : phase) {
+  if (!batch.phaseOperationIndexes[LoomMountBatch::Removes].empty()) {
+    for (const auto operationIndex : batch.phaseOperationIndexes[LoomMountBatch::Removes]) {
       const auto &operation = batch.operations.at(operationIndex);
       if (const auto *remove = std::get_if<DirectRemoveOperation>(&operation)) {
         removedPairs.insert(pairKey(remove->parentTag, remove->tag));
       }
     }
-  }
-  if (!removedPairs.empty()) {
-    for (const auto &phase : batch.phaseOperationIndexes) {
-      for (const auto operationIndex : phase) {
+    if (!removedPairs.empty()) {
+      for (const auto operationIndex : batch.phaseOperationIndexes[LoomMountBatch::Inserts]) {
         const auto &operation = batch.operations.at(operationIndex);
         if (const auto *insert = std::get_if<DirectInsertOperation>(&operation)) {
           if (removedPairs.count(pairKey(insert->parentTag, insert->tag)) != 0) {
@@ -1637,6 +1635,13 @@ static void RCTLoomNoteFirstMount()
         }
       }
     }
+  }
+  const CGFloat screenScale = RCTScreenScale();
+  const size_t createOpsCount = batch.phaseOperationIndexes[LoomMountBatch::CreateAndProps].size();
+  if (createOpsCount > 16) {
+    _directComponentNames.reserve(_directComponentNames.size() + createOpsCount);
+    _directSurfaceByTag.reserve(_directSurfaceByTag.size() + createOpsCount);
+    _directLayoutMetrics.reserve(_directLayoutMetrics.size() + createOpsCount);
   }
   std::unordered_set<Tag> unplaced;
   auto movedInPlace = [&](Tag parentTag, Tag tag) {
@@ -1662,7 +1667,8 @@ static void RCTLoomNoteFirstMount()
         [&](const auto &operation) {
           using Operation = std::decay_t<decltype(operation)>;
           if constexpr (std::is_same_v<Operation, DirectCreateOperation>) {
-            _directComponentNames[operation.tag] = componentNameByReactViewName(operation.componentName);
+            const auto unifiedName = componentNameByReactViewName(operation.componentName);
+            _directComponentNames[operation.tag] = unifiedName;
             _directSurfaceByTag[operation.tag] = surfaceId;
             // A create may re-use a tag: React switches a View between flattened and
             // native (for example when it gains a backgroundColor), or re-uses a tag
@@ -1692,8 +1698,6 @@ static void RCTLoomNoteFirstMount()
             const auto &viewDescriptor = [registry dequeueComponentViewWithComponentHandle:componentDescriptor.getComponentHandle()
                                                                                          tag:operation.tag];
             [self directRegisterTransactionObserver:viewDescriptor.view surfaceId:surfaceId];
-            const auto unifiedName = componentNameByReactViewName(operation.componentName);
-            _directComponentNames[operation.tag] = unifiedName;
             if (unifiedName == "Image") {
               _directImageProps[operation.tag] = operation.props.toDynamic();
               _directImageStates.erase(operation.tag);
@@ -1896,7 +1900,7 @@ static void RCTLoomNoteFirstMount()
             metrics.displayType = static_cast<DisplayType>(operation.displayType);
             metrics.layoutDirection = operation.layoutDirection == 2 ? LayoutDirection::RightToLeft
                                                                       : LayoutDirection::LeftToRight;
-            metrics.pointScaleFactor = RCTScreenScale();
+            metrics.pointScaleFactor = screenScale;
             if (auto insets = _directContentInsets.find(operation.tag); insets != _directContentInsets.end()) {
               metrics.contentInsets.left = insets->second[0];
               metrics.contentInsets.top = insets->second[1];
@@ -1914,7 +1918,8 @@ static void RCTLoomNoteFirstMount()
                      oldLayoutMetrics:oldMetrics == _directLayoutMetrics.end() ? EmptyLayoutMetrics : oldMetrics->second];
             [self directDeferFinalize:view mask:RNComponentViewUpdateMaskLayoutMetrics];
             _directLayoutMetrics[operation.tag] = metrics;
-            if (_directComponentNames[operation.tag] == "Image") {
+            if (auto nameIt = _directComponentNames.find(operation.tag);
+                nameIt != _directComponentNames.end() && nameIt->second == "Image") {
               auto imageProps = _directImageProps.find(operation.tag);
               if (imageProps != _directImageProps.end()) {
                 updateImageState(operation.tag, imageProps->second);
@@ -2049,7 +2054,7 @@ static void RCTLoomNoteFirstMount()
         emittedParents.reserve(childrenByParent.size());
         std::vector<size_t> orderedInserts;
         orderedInserts.reserve(inserts.size());
-        std::function<void(Tag)> emitChildren = [&](Tag parentTag) {
+        auto emitChildren = [&](auto &&self, Tag parentTag) -> void {
           if (!emittedParents.insert(parentTag).second) {
             return;
           }
@@ -2060,7 +2065,7 @@ static void RCTLoomNoteFirstMount()
           for (const auto childOpIdx : it->second) {
             const auto &childIns = std::get<DirectInsertOperation>(batch.operations[childOpIdx]);
             if (createdAndInserted.count(childIns.tag) != 0 && childrenByParent.count(childIns.tag) != 0) {
-              emitChildren(childIns.tag);
+              self(self, childIns.tag);
             }
             orderedInserts.push_back(childOpIdx);
           }
@@ -2071,7 +2076,7 @@ static void RCTLoomNoteFirstMount()
             continue;
           }
           if (createdAndInserted.count(ins.tag) != 0 && childrenByParent.count(ins.tag) != 0) {
-            emitChildren(ins.tag);
+            emitChildren(emitChildren, ins.tag);
           }
           orderedInserts.push_back(opIdx);
         }
