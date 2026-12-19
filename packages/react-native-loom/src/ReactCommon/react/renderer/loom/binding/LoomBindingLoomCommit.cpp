@@ -209,6 +209,9 @@ void LoomBinding::loomCommit(
   {
     std::lock_guard state(stateMutex_);
     auto& submitted = submittedIdentities_[surface];
+    if (commit->ops.size() > 16) {
+      submitted.reserve(submitted.size() + commit->ops.size());
+    }
     for (const auto& op : commit->ops) {
       if (op.code == loom_commit::Opcode::Create ||
           op.code == loom_commit::Opcode::CreateText ||

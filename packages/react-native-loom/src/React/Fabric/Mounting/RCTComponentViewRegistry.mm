@@ -110,6 +110,7 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
   BOOL _poolTouched;
   BOOL _trimScheduled;
   std::vector<RCTLoomLaunchViews> _launchViews;
+  std::unordered_map<std::string_view, size_t> _launchViewIndex;
   CFRunLoopObserverRef _prewarmObserver;
   BOOL _recordingLaunch;
   BOOL _launchRecordStarted;
@@ -176,6 +177,11 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
         return;
       }
       strongSelf->_launchViews = std::move(*loaded);
+      strongSelf->_launchViewIndex.clear();
+      strongSelf->_launchViewIndex.reserve(strongSelf->_launchViews.size());
+      for (size_t i = 0; i < strongSelf->_launchViews.size(); ++i) {
+        strongSelf->_launchViewIndex.emplace(strongSelf->_launchViews[i].name, i);
+      }
       strongSelf->_prewarmObserver = CFRunLoopObserverCreateWithHandler(
           kCFAllocatorDefault, kCFRunLoopBeforeWaiting, true, 0, ^(CFRunLoopObserverRef, CFRunLoopActivity) {
             [weakSelf _prewarmSlice];
@@ -231,24 +237,23 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
 
 - (std::optional<RCTComponentViewDescriptor>)_takeLaunchViewWithComponentHandle:(ComponentHandle)componentHandle
 {
-  if (_launchViews.empty()) {
+  if (_launchViewIndex.empty()) {
     return std::nullopt;
   }
-  const char *name = reinterpret_cast<const char *>(componentHandle);
-  for (auto &kind : _launchViews) {
-    if (kind.name == name) {
-      if (kind.wanted > 0) {
-        kind.wanted--;
-      }
-      if (kind.ready.empty()) {
-        return std::nullopt;
-      }
-      auto descriptor = kind.ready.back();
-      kind.ready.pop_back();
-      return descriptor;
-    }
+  auto it = _launchViewIndex.find(reinterpret_cast<const char *>(componentHandle));
+  if (it == _launchViewIndex.end()) {
+    return std::nullopt;
   }
-  return std::nullopt;
+  auto &kind = _launchViews[it->second];
+  if (kind.wanted > 0) {
+    kind.wanted--;
+  }
+  if (kind.ready.empty()) {
+    return std::nullopt;
+  }
+  auto descriptor = kind.ready.back();
+  kind.ready.pop_back();
+  return descriptor;
 }
 
 - (void)_recordLaunchView:(const RCTComponentViewDescriptor &)descriptor componentHandle:(ComponentHandle)componentHandle
@@ -279,6 +284,7 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
   _recordingLaunch = NO;
   [self _stopLaunchPrewarm];
   // Views the launch did not take are released with the record.
+  _launchViewIndex.clear();
   _launchViews.clear();
   NSMutableDictionary<NSString *, NSArray *> *views = [NSMutableDictionary new];
   for (const auto &[name, entry] : _launchRecord) {
@@ -425,6 +431,7 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
   RCTLoomPooledViews.fetch_sub(RCTLoomPoolSize(_recyclePool), std::memory_order_relaxed);
   _recyclePool.clear();
   [self _stopLaunchPrewarm];
+  _launchViewIndex.clear();
   _launchViews.clear();
 }
 

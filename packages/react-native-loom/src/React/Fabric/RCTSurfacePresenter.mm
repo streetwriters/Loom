@@ -1667,8 +1667,9 @@ static void RCTLoomNoteFirstMount()
         [&](const auto &operation) {
           using Operation = std::decay_t<decltype(operation)>;
           if constexpr (std::is_same_v<Operation, DirectCreateOperation>) {
-            const auto unifiedName = componentNameByReactViewName(operation.componentName);
-            _directComponentNames[operation.tag] = unifiedName;
+            auto unifiedName = componentNameByReactViewName(operation.componentName);
+            const bool isImage = unifiedName == "Image";
+            _directComponentNames.insert_or_assign(operation.tag, std::move(unifiedName));
             _directSurfaceByTag[operation.tag] = surfaceId;
             // A create may re-use a tag: React switches a View between flattened and
             // native (for example when it gains a backgroundColor), or re-uses a tag
@@ -1682,7 +1683,9 @@ static void RCTLoomNoteFirstMount()
               if (oldView != nil) {
                 [oldView removeFromSuperview];
                 [self directDropFinalize:oldView];
-                [self directUnregisterTransactionObserver:operation.tag surfaceId:surfaceId];
+                if (!_directTransactionObservers.empty()) {
+                  [self directUnregisterTransactionObserver:operation.tag surfaceId:surfaceId];
+                }
                 auto oldDescriptor = [registry componentViewDescriptorWithTag:operation.tag];
                 auto oldHandle = [oldDescriptor.view.class componentDescriptorProvider].handle;
                 [registry enqueueComponentViewWithComponentHandle:oldHandle
@@ -1697,8 +1700,11 @@ static void RCTLoomNoteFirstMount()
             const auto &componentDescriptor = descriptors->at(operation.componentName);
             const auto &viewDescriptor = [registry dequeueComponentViewWithComponentHandle:componentDescriptor.getComponentHandle()
                                                                                          tag:operation.tag];
-            [self directRegisterTransactionObserver:viewDescriptor.view surfaceId:surfaceId];
-            if (unifiedName == "Image") {
+            if (viewDescriptor.observesMountingTransactionWillMount ||
+                viewDescriptor.observesMountingTransactionDidMount) {
+              _directTransactionObservers[surfaceId][viewDescriptor.view.tag] = viewDescriptor.view;
+            }
+            if (isImage) {
               _directImageProps[operation.tag] = operation.props.toDynamic();
               _directImageStates.erase(operation.tag);
             }
@@ -1982,7 +1988,9 @@ static void RCTLoomNoteFirstMount()
             }
             auto descriptor = [registry componentViewDescriptorWithTag:operation.tag];
             [self directDropFinalize:descriptor.view];
-            [self directUnregisterTransactionObserver:operation.tag surfaceId:surfaceId];
+            if (!_directTransactionObservers.empty()) {
+              [self directUnregisterTransactionObserver:operation.tag surfaceId:surfaceId];
+            }
             const auto handle = [descriptor.view.class componentDescriptorProvider].handle;
             [registry enqueueComponentViewWithComponentHandle:handle
                                                           tag:operation.tag
