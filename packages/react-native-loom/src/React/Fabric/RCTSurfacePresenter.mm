@@ -1009,6 +1009,7 @@ static char kLoomInputFrameSyncKey;
   // operation, instead of one per operation (a commit delivers text states before the batch that
   // carries their layout).
   NSMutableArray<UIView<RCTComponentViewProtocol> *> *_directFinalizeViews;
+  BOOL _directInBatch;
   std::unordered_map<const void *, RNComponentViewUpdateMask> _directFinalizeMasks;
   // Mounted views that implement RCTMountingTransactionObserving, per surface. Like Fabric's
   // mounting manager, each batch is announced to them before and after it is applied, described
@@ -1411,7 +1412,7 @@ static Props::Shared LoomCloneTypedProps(
   auto [entry, inserted] = _directFinalizeMasks.try_emplace((__bridge const void *)view, mask);
   if (inserted) {
     [_directFinalizeViews addObject:view];
-    if (_directFinalizeViews.count == 1) {
+    if (!_directInBatch && _directFinalizeViews.count == 1) {
       // A commit's operations end with its batch, which finalizes them; this only covers updates
       // that arrive without one.
       __weak RCTSurfacePresenter *weakSelf = self;
@@ -1569,6 +1570,11 @@ static void RCTLoomNoteFirstMount()
     ~AnimationFrameScope() { LoomTextSetApplyingAnimationFrame(false); }
   } animationFrameScope(batch.animationFrame);
 
+  struct BatchFinalizeScope {
+    RCTSurfacePresenter *presenter;
+    explicit BatchFinalizeScope(RCTSurfacePresenter *p) : presenter(p) { presenter->_directInBatch = YES; }
+    ~BatchFinalizeScope() { presenter->_directInBatch = NO; }
+  } batchFinalizeScope(self);
   auto registry = _mountingManager.componentViewRegistry;
   auto context = PropsParserContext{surfaceId, *_contextContainer};
   [_mountingManager.delegate mountingManager:_mountingManager willMountComponentsWithRootTag:surfaceId];
@@ -2001,10 +2007,74 @@ static void RCTLoomNoteFirstMount()
         (_directLayoutMetrics.find(tag) == _directLayoutMetrics.end() ? placedFirst : placedLater).push_back(operationIndex);
       }
     }
-  }
-  if (createsViews) {
     const auto &inserts = batch.phaseOperationIndexes[LoomMountBatch::Inserts];
-    placedFirst.insert(placedFirst.end(), inserts.begin(), inserts.end());
+    if (inserts.size() > 1) {
+      // Assemble newly-created subtrees bottom-up so children are attached while their parent is still
+      // off-window; UIKit then runs didMoveToWindow and trait propagation once per subtree instead of
+      // once per view. Sibling order within each parent is preserved.
+      std::unordered_set<Tag> createdTags;
+      createdTags.reserve(batch.phaseOperationIndexes[LoomMountBatch::CreateAndProps].size());
+      for (const auto opIdx : batch.phaseOperationIndexes[LoomMountBatch::CreateAndProps]) {
+        if (const auto *create = std::get_if<DirectCreateOperation>(&batch.operations[opIdx]);
+            create != nullptr && create->layoutable) {
+          createdTags.insert(create->tag);
+        }
+      }
+      std::unordered_set<Tag> createdAndInserted;
+      std::unordered_map<Tag, std::vector<size_t>> childrenByParent;
+      childrenByParent.reserve(inserts.size());
+      for (const auto opIdx : inserts) {
+        const auto &ins = std::get<DirectInsertOperation>(batch.operations[opIdx]);
+        if (createdTags.count(ins.tag) != 0) {
+          createdAndInserted.insert(ins.tag);
+        }
+        if (createdTags.count(ins.parentTag) != 0) {
+          childrenByParent[ins.parentTag].push_back(opIdx);
+        }
+      }
+      if (!childrenByParent.empty()) {
+        std::unordered_set<Tag> emittedParents;
+        emittedParents.reserve(childrenByParent.size());
+        std::vector<size_t> orderedInserts;
+        orderedInserts.reserve(inserts.size());
+        std::function<void(Tag)> emitChildren = [&](Tag parentTag) {
+          if (!emittedParents.insert(parentTag).second) {
+            return;
+          }
+          auto it = childrenByParent.find(parentTag);
+          if (it == childrenByParent.end()) {
+            return;
+          }
+          for (const auto childOpIdx : it->second) {
+            const auto &childIns = std::get<DirectInsertOperation>(batch.operations[childOpIdx]);
+            if (createdAndInserted.count(childIns.tag) != 0 && childrenByParent.count(childIns.tag) != 0) {
+              emitChildren(childIns.tag);
+            }
+            orderedInserts.push_back(childOpIdx);
+          }
+        };
+        for (const auto opIdx : inserts) {
+          const auto &ins = std::get<DirectInsertOperation>(batch.operations[opIdx]);
+          if (createdAndInserted.count(ins.parentTag) != 0) {
+            continue;
+          }
+          if (createdAndInserted.count(ins.tag) != 0 && childrenByParent.count(ins.tag) != 0) {
+            emitChildren(ins.tag);
+          }
+          orderedInserts.push_back(opIdx);
+        }
+        if (orderedInserts.size() == inserts.size()) {
+          placedFirst.insert(placedFirst.end(), orderedInserts.begin(), orderedInserts.end());
+        } else {
+          // Defensive fallback if a newly created parent was not itself inserted in this batch.
+          placedFirst.insert(placedFirst.end(), inserts.begin(), inserts.end());
+        }
+      } else {
+        placedFirst.insert(placedFirst.end(), inserts.begin(), inserts.end());
+      }
+    } else {
+      placedFirst.insert(placedFirst.end(), inserts.begin(), inserts.end());
+    }
   }
   static const std::vector<size_t> kNone;
   for (applyingPhase = 0; applyingPhase < LoomMountBatch::PhaseCount; ++applyingPhase) {
@@ -2086,24 +2156,28 @@ static void RCTLoomNoteFirstMount()
   if (observers == _directTransactionObservers.end() || observers->second.empty()) {
     return nil;
   }
-  NSHashTable *candidates = [NSHashTable weakObjectsHashTable];
+  std::unordered_set<const void *> candidates;
+  candidates.reserve(observers->second.size());
   for (const auto &[tag, view] : observers->second) {
     UIView *strongView = view;
     if (strongView != nil) {
-      [candidates addObject:strongView];
+      candidates.insert((__bridge const void *)strongView);
     }
   }
   NSHashTable *touched = [NSHashTable weakObjectsHashTable];
-  if (candidates.count == 0) {
+  if (candidates.empty()) {
     return touched;
   }
-  NSHashTable *visited = [NSHashTable weakObjectsHashTable];
+  std::unordered_set<const void *> visited;
+  visited.reserve(batch.operations.size() * 2 + 16);
+  size_t touchedCount = 0;
   auto walk = [&](Tag tag) {
-    for (UIView *view = [registry findComponentViewWithTag:tag]; view != nil && ![visited containsObject:view];
+    for (UIView *view = [registry findComponentViewWithTag:tag];
+         view != nil && visited.insert((__bridge const void *)view).second;
          view = view.superview) {
-      [visited addObject:view];
-      if ([candidates containsObject:view]) {
+      if (candidates.count((__bridge const void *)view) != 0) {
         [touched addObject:view];
+        ++touchedCount;
       }
     }
   };
@@ -2116,7 +2190,7 @@ static void RCTLoomNoteFirstMount()
           }
         },
         operation);
-    if (touched.count == candidates.count) {
+    if (touchedCount == candidates.size()) {
       break;
     }
   }
@@ -2211,6 +2285,11 @@ static void RCTLoomNoteFirstMount()
   if (!descriptors) {
     return;
   }
+  struct BatchFinalizeScope {
+    RCTSurfacePresenter *presenter;
+    explicit BatchFinalizeScope(RCTSurfacePresenter *p) : presenter(p) { presenter->_directInBatch = YES; }
+    ~BatchFinalizeScope() { presenter->_directInBatch = NO; }
+  } batchFinalizeScope(self);
   auto registry = _mountingManager.componentViewRegistry;
   auto context = PropsParserContext{surfaceId, *_contextContainer};
   const auto componentName = _directComponentNames.find(tag);

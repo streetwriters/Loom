@@ -209,7 +209,10 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
 {
   [super traitCollectionDidChange:previousTraitCollection];
 
-  if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) {
+  if ((_backgroundColor != nil || _props->borderColors.left || _props->borderColors.top ||
+       _props->borderColors.right || _props->borderColors.bottom || _props->outlineColor ||
+       !_props->boxShadow.empty() || !_props->backgroundImage.empty()) &&
+      [self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) {
     [self invalidateLayer];
   }
 }
@@ -1196,7 +1199,9 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
       CGPathRelease(shadowPath);
     } else {
       // Can't accurately calculate box shadow, so fall back to pixel-based shadow.
-      layer.shadowPath = nil;
+      if (layer.shadowPath != nil) {
+        layer.shadowPath = nil;
+      }
 
       RCTLogAdvice(
           @"View #%ld of type %@ has a shadow set but cannot calculate "
@@ -1205,7 +1210,7 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
           (long)self.tag,
           [self class]);
     }
-  } else {
+  } else if (layer.shadowPath != nil) {
     layer.shadowPath = nil;
   }
 
@@ -1213,7 +1218,6 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
     __IPHONE_OS_VERSION_MAX_ALLOWED >= 170000 /* __IPHONE_17_0 */
   // Stage 1.5. Cursor / Hover Effects
   if (@available(iOS 17.0, *)) {
-    UIHoverStyle *hoverStyle = nil;
     if (_props->cursor == Cursor::Pointer) {
       const RCTCornerInsets cornerInsets =
           RCTGetCornerInsets(RCTCornerRadiiFromBorderRadii(borderMetrics.borderRadii), UIEdgeInsetsZero);
@@ -1231,9 +1235,10 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
       CGPathRelease(borderPath);
       UIShape *shape = [UIShape shapeWithBezierPath:bezierPath];
 
-      hoverStyle = [UIHoverStyle styleWithEffect:[UIHoverAutomaticEffect effect] shape:shape];
+      [self setHoverStyle:[UIHoverStyle styleWithEffect:[UIHoverAutomaticEffect effect] shape:shape]];
+    } else if (self.hoverStyle != nil) {
+      [self setHoverStyle:nil];
     }
-    [self setHoverStyle:hoverStyle];
   }
 #endif
   const bool useCoreAnimationBorderRendering =
@@ -1249,7 +1254,8 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
            (*borderMetrics.borderColors.left).getUIColor() != nullptr));
 
   // background color
-  UIColor *backgroundColor = [_backgroundColor resolvedColorWithTraitCollection:self.traitCollection];
+  UIColor *backgroundColor =
+      _backgroundColor != nil ? [_backgroundColor resolvedColorWithTraitCollection:self.traitCollection] : nil;
   // The reason we sometimes do not set self.layer's backgroundColor is because
   // we want to support non-uniform border radii, which apple does not natively
   // support. To get this behavior we need to create a CGPath in the shape that
@@ -1257,11 +1263,18 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
   // which we may not want to do. The generalized solution in this case is just
   // create a new layer
   if (useCoreAnimationBorderRendering) {
-    [_backgroundColorLayer removeFromSuperlayer];
-    _backgroundColorLayer = nil;
-    layer.backgroundColor = backgroundColor.CGColor;
+    if (_backgroundColorLayer != nil) {
+      [_backgroundColorLayer removeFromSuperlayer];
+      _backgroundColorLayer = nil;
+    }
+    CGColorRef bgCGColor = backgroundColor.CGColor;
+    if (layer.backgroundColor != bgCGColor) {
+      layer.backgroundColor = bgCGColor;
+    }
   } else {
-    layer.backgroundColor = nil;
+    if (layer.backgroundColor != nil) {
+      layer.backgroundColor = nil;
+    }
     if (!_backgroundColorLayer) {
       _backgroundColorLayer = [CALayer layer];
       _backgroundColorLayer.zPosition = BACKGROUND_COLOR_ZPOSITION;
@@ -1274,14 +1287,26 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
 
   // borders
   if (useCoreAnimationBorderRendering) {
-    [_borderLayer removeFromSuperlayer];
-    _borderLayer = nil;
+    if (_borderLayer != nil) {
+      [_borderLayer removeFromSuperlayer];
+      _borderLayer = nil;
+    }
 
-    layer.borderWidth = (CGFloat)borderMetrics.borderWidths.left;
-    UIColor *borderColor = RCTUIColorFromSharedColor(borderMetrics.borderColors.left);
-    layer.borderColor = borderColor.CGColor;
-    layer.cornerRadius = (CGFloat)borderMetrics.borderRadii.topLeft.horizontal;
-    layer.cornerCurve = CornerCurveFromBorderCurve(borderMetrics.borderCurves.topLeft);
+    const CGFloat borderWidth = (CGFloat)borderMetrics.borderWidths.left;
+    if (layer.borderWidth != borderWidth) {
+      layer.borderWidth = borderWidth;
+    }
+    CGColorRef borderCGColor = borderWidth > 0 ? RCTUIColorFromSharedColor(borderMetrics.borderColors.left).CGColor : nil;
+    if (layer.borderColor != borderCGColor) {
+      layer.borderColor = borderCGColor;
+    }
+    const CGFloat cornerRadius = (CGFloat)borderMetrics.borderRadii.topLeft.horizontal;
+    if (layer.cornerRadius != cornerRadius) {
+      layer.cornerRadius = cornerRadius;
+    }
+    if (cornerRadius > 0) {
+      layer.cornerCurve = CornerCurveFromBorderCurve(borderMetrics.borderCurves.topLeft);
+    }
   } else {
     if (!_borderLayer) {
       CALayer *borderLayer = [CALayer new];
@@ -1307,8 +1332,10 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
   }
 
   // outline
-  [_outlineLayer removeFromSuperlayer];
-  _outlineLayer = nil;
+  if (_outlineLayer != nil) {
+    [_outlineLayer removeFromSuperlayer];
+    _outlineLayer = nil;
+  }
   if (_props->outlineWidth != 0) {
     if (!_outlineLayer) {
       CALayer *outlineLayer = [CALayer new];
@@ -1342,12 +1369,17 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
   }
 
   // filter
-  [_filterLayer removeFromSuperlayer];
-  _filterLayer = nil;
+  if (_filterLayer != nil) {
+    [_filterLayer removeFromSuperlayer];
+    _filterLayer = nil;
+  }
   if (_swiftUIWrapper != nullptr) {
     [_swiftUIWrapper resetStyles];
   }
-  self.layer.opacity = (float)_props->opacity;
+  const float targetOpacity = (float)_props->opacity;
+  if (self.layer.opacity != targetOpacity) {
+    self.layer.opacity = targetOpacity;
+  }
   if (!_props->filter.empty()) {
     float multiplicativeBrightness = 1;
     bool hasBrightnessFilter = false;
