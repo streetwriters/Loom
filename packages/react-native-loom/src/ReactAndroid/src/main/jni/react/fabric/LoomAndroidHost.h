@@ -38,6 +38,12 @@ class LoomAndroidTextServices final : public LoomTextLayoutManagerServices {
       const ParagraphAttributes&,
       const Size& minimumSize,
       const Size& maximumSize) override;
+  std::optional<Size> measureNativeContent(
+      SurfaceId,
+      int64_t contentId,
+      const ParagraphAttributes&,
+      const Size& minimumSize,
+      const Size& maximumSize) override;
   /**
    * Android's prepared-layout path (`prepareText`) carries the inline-view frames; this fallback, used only when
    * preparation fails, measures sizes through the binding and reports no attachments.
@@ -112,6 +118,7 @@ class LoomAndroidHost final : public LoomHost {
     return platformTraits();
   }
   std::function<void(std::function<void()>)> uiExecutor() override;
+  std::optional<std::array<float, 4>> textInputThemePadding(SurfaceId) override;
   void applyBatch(SurfaceId, LoomMountBatch) override;
   void failSurface(SurfaceId, const std::string& reason) override;
   void updateViewProps(Tag, const LoomProps& props) override;

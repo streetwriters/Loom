@@ -64,6 +64,14 @@ void LoomMountHooks::syncNextCommit() {
   }
 }
 
+void LoomBinding::awaitLayoutRead(LoomComputeGateLock& lock) {
+  if (worker_->computesAhead() && !worker_->onUIThread() && worker_->awaitComputed()) {
+    lock = worker_->readLock();
+    return;
+  }
+  worker_->synchronize();
+}
+
 void LoomBinding::submitSignalJob(
     SurfaceId surfaceId,
     std::function<void(LoomRenderer&)> work) {
@@ -1194,7 +1202,10 @@ jsi::Value LoomBinding::get(
               parent->draft = cloneDraft(parent);
             auto& draft = *parent->draft;
             if (!draft.childrenExplicit) {
-              worker_->synchronize();
+              // The renderer's own children are what is read: waiting for the mount would end the task's hold.
+              if (!(worker_->computesAhead() && !worker_->onUIThread() && worker_->awaitComputed())) {
+                worker_->synchronize();
+              }
               std::vector<RetainedLiveChild> currentChildren;
               const auto owner = findRenderer(parent->surfaceId);
               if (owner != nullptr &&
@@ -1584,7 +1595,8 @@ requireArguments(rt, "setIsJSResponder", 3, count);
             const jsi::Value&,
             const jsi::Value* arguments,
             size_t count) -> jsi::Value {
-          worker_->synchronize();
+          LoomComputeGateLock computedReadGate;
+          awaitLayoutRead(computedReadGate);
           requireArguments(rt, "getRelativeLayoutMetrics", 2, count);
           auto ref = nodeRef(rt, arguments[0]);
           auto ancestorRef = nodeRef(rt, arguments[1]);
@@ -1617,7 +1629,8 @@ requireArguments(rt, "setIsJSResponder", 3, count);
             const jsi::Value&,
             const jsi::Value* arguments,
             size_t count) -> jsi::Value {
-          worker_->synchronize();
+          LoomComputeGateLock computedReadGate;
+          awaitLayoutRead(computedReadGate);
           requireArguments(rt, "getBoundingClientRect", 2, count);
           auto ref = nodeRef(rt, arguments[0]);
           const bool includeTransform = arguments[1].getBool();
@@ -1647,7 +1660,8 @@ requireArguments(rt, "setIsJSResponder", 3, count);
             const jsi::Value&,
             const jsi::Value* arguments,
             size_t count) -> jsi::Value {
-          worker_->synchronize();
+          LoomComputeGateLock computedReadGate;
+          awaitLayoutRead(computedReadGate);
           requireArguments(rt, "measureInstance", 1, count);
           auto ref = nodeRef(rt, arguments[0]);
 
@@ -1675,14 +1689,8 @@ requireArguments(rt, "setIsJSResponder", 3, count);
             const jsi::Value&,
             const jsi::Value* arguments,
             size_t count) -> jsi::Value {
-          // Document order is the renderer's own tree: wait for the compute of every submitted
-          // commit, not for the UI thread to mount it (as the NativeDOM tree readers do).
           LoomComputeGateLock computedReadGate;
-          if (worker_->computesAhead() && !worker_->onUIThread() && worker_->awaitComputed()) {
-            computedReadGate = worker_->readLock();
-          } else {
-            worker_->synchronize();
-          }
+          awaitLayoutRead(computedReadGate);
           requireArguments(rt, "compareDocumentPosition", 2, count);
           auto ref = nodeRef(rt, arguments[0]);
           auto otherRef = nodeRef(rt, arguments[1]);
@@ -1710,7 +1718,8 @@ requireArguments(rt, "setIsJSResponder", 3, count);
             const jsi::Value&,
             const jsi::Value* arguments,
             size_t count) -> jsi::Value {
-          worker_->synchronize();
+          LoomComputeGateLock computedReadGate;
+          awaitLayoutRead(computedReadGate);
           requireArguments(rt, "findNodeAtPoint", 4, count);
           auto ref = nodeRef(rt, arguments[0]);
           auto callback = arguments[3].getObject(rt).getFunction(rt);

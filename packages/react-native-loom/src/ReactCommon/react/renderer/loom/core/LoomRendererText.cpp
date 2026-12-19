@@ -326,6 +326,8 @@ void LoomRenderer::buildTextContent(Node& root) {
   // below shares it.
   const std::shared_ptr<const AttributedString> built =
       std::make_shared<const AttributedString>(std::move(attributedString));
+  const auto previousReactContent = std::move(text.attributedString);
+  const auto previousMeasurement = text.measurementAttributedString;
   text.attributedString = built;
   if (buildingAttachmentTags_.empty()) {
     text.attachments.reset();
@@ -360,7 +362,12 @@ void LoomRenderer::buildTextContent(Node& root) {
   // `attributedString` above stays the real content so the state we publish is
   // the user's text and the host draws its own placeholder. Mirrors Fabric's
   // `attributedStringBoxToMeasure` / `getPlaceholderAttributedString` split.
-  text.measurementAttributedString = built;
+  // The React tree published different content: it wins over what the field held.
+  if (text.nativeContentId != 0 && !sameTextMeasurementContent(previousReactContent, built)) {
+    text.nativeContentId = 0;
+  }
+  // The field's own text, still the one it holds, stays what is measured.
+  text.measurementAttributedString = text.nativeContentId != 0 && previousMeasurement ? previousMeasurement : built;
   if (textInput && built->isEmpty()) {
     // A mounted field owns its text, so nothing is published for it above; `text` is what JavaScript last saw in it.
     const auto* shown = publishTextState ? nullptr : findProp(root.props, "text");
@@ -540,6 +547,13 @@ LoomRenderer::TextMeasurement LoomRenderer::measureTextWithPlatform(
 #if LOOM_PROFILE
   const auto measureStart = std::chrono::steady_clock::now();
 #endif
+  if (text.nativeContentId != 0 && operations_.measureNativeContent) {
+    measurement = operations_.measureNativeContent(
+        surfaceId_, text.nativeContentId, text.paragraphAttributes, minimumSize, maximumSize);
+    if (measurement.valid) {
+      return measurement;
+    }
+  }
   if (operations_.prepareText) {
     measurement.prepared = operations_.prepareText(
         surfaceId_,
@@ -716,6 +730,28 @@ float LoomRenderer::textBaseline(
   return node->roleIsTextInput
       ? baseline + YGNodeLayoutGetBorder(yogaNode, YGEdgeTop) + YGNodeLayoutGetPadding(yogaNode, YGEdgeTop)
       : baseline;
+}
+
+bool LoomRenderer::applyNativeTextInput(
+    Tag tag,
+    int64_t contentId,
+    std::shared_ptr<const AttributedString> content) {
+  auto* node = find(tag);
+  if (node == nullptr || !node->componentRoles.textInput || !isSurfaceActive()) {
+    return false;
+  }
+  auto& text = node->ensureText();
+  text.nativeContentId = contentId;
+  if (content != nullptr) {
+    text.measurementAttributedString = std::move(content);
+  }
+  ++text.measurementContentGeneration;
+  if (node->yogaNode != nullptr) {
+    YGNodeMarkDirty(node->yogaNode);
+  }
+  markNeedsPrepare(*node);
+  commit();
+  return true;
 }
 
 } // namespace facebook::react

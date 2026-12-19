@@ -2,7 +2,7 @@
 // suffix), the "send money" field from the flicker comparison. Stock React Native draws the raw edit
 // first and the formatted value a few frames later; this screen measures how many frames that takes.
 import React, {useState} from 'react';
-import {Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
+import {Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {useLoomSignal} from 'react-native-loom';
 import {Screen, useScreenReady} from '../components/common';
 import {tc, themeColors, themedSheet} from '../theme';
@@ -157,3 +157,127 @@ function InputUpperStateScreen({multiline}: {multiline: boolean}) {
 }
 export const InputUpperStateSingleScreen = () => <InputUpperStateScreen multiline={false} />;
 export const InputUpperStateMultilineScreen = () => <InputUpperStateScreen multiline />;
+
+// input-typing: a controlled field held in React state with a live character count, as a form field types.
+export function InputTypingScreen() {
+  const [text, setText] = useState('');
+  useScreenReady('input-typing', true);
+  return (
+    <Screen style={styles.root}>
+      <Text style={styles.label}>Message</Text>
+      <TextInput
+        testID="input-typing-field"
+        autoFocus
+        value={text}
+        onChangeText={setText}
+        autoCorrect={false}
+        spellCheck={false}
+        autoCapitalize="none"
+        placeholder="Type here"
+        placeholderTextColor={themeColors().sub}
+        style={styles.field}
+      />
+      <Text style={styles.label}>{text.length} characters</Text>
+    </Screen>
+  );
+}
+
+const LARGE_TEXT = Array.from({length: 60}, (_, i) =>
+  `Line ${i + 1}: a paragraph of notes long enough to wrap across the width of the field on a phone.`,
+).join('\n');
+
+// input-typing-large: the same controlled field, multiline, growing with a long text in a scroll view, typed into at its end.
+export function InputTypingLargeScreen() {
+  const [text, setText] = useState(LARGE_TEXT);
+  useScreenReady('input-typing-large', true);
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>{text.length} characters</Text>
+        <TextInput
+          testID="input-typing-large-field"
+          autoFocus
+          multiline
+          scrollEnabled={false}
+          value={text}
+          onChangeText={setText}
+          autoCorrect={false}
+          spellCheck={false}
+          autoCapitalize="none"
+          style={{fontSize: 16, color: themeColors().text, textAlignVertical: 'top'}}
+        />
+      </ScrollView>
+    </Screen>
+  );
+}
+
+// input-grow: multiline fields without a fixed height; each reports its laid-out height, which grows with the lines typed.
+export function InputGrowScreen() {
+  const [uncontrolledHeight, setUncontrolledHeight] = useState(0);
+  const [controlledHeight, setControlledHeight] = useState(0);
+  const [text, setText] = useState('');
+  useScreenReady('input-grow', true);
+  return (
+    <Screen>
+      <View style={styles.root}>
+        <Text testID="input-grow-uncontrolled-height" style={styles.label}>{`uncontrolled h=${Math.round(uncontrolledHeight)}`}</Text>
+        <TextInput
+          testID="input-grow-uncontrolled"
+          autoFocus
+          multiline
+          onLayout={e => setUncontrolledHeight(e.nativeEvent.layout.height)}
+          autoCorrect={false}
+          spellCheck={false}
+          autoCapitalize="none"
+          style={{fontSize: 16, color: themeColors().text, textAlignVertical: 'top', borderWidth: 1}}
+        />
+        <Text testID="input-grow-controlled-height" style={styles.label}>{`controlled h=${Math.round(controlledHeight)}`}</Text>
+        <TextInput
+          testID="input-grow-controlled"
+          multiline
+          value={text}
+          onChangeText={setText}
+          onLayout={e => setControlledHeight(e.nativeEvent.layout.height)}
+          autoCorrect={false}
+          spellCheck={false}
+          autoCapitalize="none"
+          style={{fontSize: 16, color: themeColors().text, textAlignVertical: 'top', borderWidth: 1}}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+// pressable-theme: a Pressable whose style depends on a theme its own press toggles; each frame after the press shows the right colours.
+export function PressableThemeScreen() {
+  const [dark, setDark] = useState(false);
+  useScreenReady('pressable-theme', true);
+  return (
+    <Screen>
+      <View style={{flex: 1, backgroundColor: dark ? '#001' : '#fff'}}>
+        <Pressable
+          testID="pressable-theme-button"
+          onPress={() => setDark(v => !v)}
+          style={({pressed}) => ({
+            margin: 24,
+            height: 300,
+            justifyContent: 'center',
+            alignItems: 'center',
+            backgroundColor: dark ? (pressed ? '#00f' : '#000') : pressed ? '#f00' : '#0f0',
+          })}>
+          <Text style={{color: dark ? '#fff' : '#000'}}>{dark ? 'dark' : 'light'}</Text>
+        </Pressable>
+        <Pressable
+          testID="pressable-theme-native"
+          onPress={() => setDark(v => !v)}
+          style={{
+            margin: 24,
+            height: 200,
+            backgroundColor: dark ? '#000' : '#0f0',
+            ':pressed': {backgroundColor: dark ? '#00f' : '#f00'},
+          } as any}
+        />
+      </View>
+    </Screen>
+  );
+}

@@ -190,6 +190,14 @@ foreach(mode main background)
   set_tests_properties(loom-core-tests-${mode} PROPERTIES ENVIRONMENT LOOM_TEST_JS_THREAD=${mode})
 endforeach()
 
+add_executable(loom-oracle-tests tests/LoomLayoutOracleTest.cpp)
+target_compile_reactnative_options(loom-oracle-tests PRIVATE)
+target_link_libraries(loom-oracle-tests PRIVATE loom-core GTest::gtest_main)
+foreach(mode main background)
+  add_test(NAME loom-oracle-tests-${mode} COMMAND loom-oracle-tests)
+  set_tests_properties(loom-oracle-tests-${mode} PROPERTIES ENVIRONMENT LOOM_TEST_JS_THREAD=${mode})
+endforeach()
+
 add_executable(loom-core-headless-tests
     tests/LoomHeadlessHostTest.cpp
     tests/LoomHeadlessBindingTest.cpp

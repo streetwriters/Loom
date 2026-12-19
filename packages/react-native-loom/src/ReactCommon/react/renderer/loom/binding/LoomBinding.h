@@ -200,6 +200,15 @@ class LoomBinding final : public UIManagerBinding {
    * hiding it. The binding that owns the surface takes it; false when none does.
    */
   static bool recordMeasuredSize(SurfaceId surfaceId, Tag tag, LoomMeasuredSize size);
+  /**
+   * A native `TextInput` changed its own text. Queued to the renderer of the surface, which measures that text and
+   * lays the field out again. False when no binding owns the surface.
+   */
+  static bool recordNativeTextInput(
+      SurfaceId surfaceId,
+      Tag tag,
+      int64_t contentId,
+      std::shared_ptr<const AttributedString> content);
 
   static void recordNativeProps(Tag tag, folly::dynamic props);
   static void recordNativeProps(Tag tag, LoomProps props);
@@ -664,9 +673,7 @@ class LoomBinding final : public UIManagerBinding {
       uint64_t task = 0);
   /** JS thread. The worker task of the running JavaScript task, ended by its rendering update. */
   uint64_t workerTaskFor(jsi::Runtime& rt, SurfaceId surface);
-  static constexpr uint64_t kUnheldWorkerTask = UINT64_MAX;
   uint64_t openWorkerTask_{0};
-  std::unordered_set<SurfaceId> startedSurfaces_;
   std::unique_ptr<LoomWorker> worker_;
   // The UI-thread batch apply, for a batch parked on a compute in progress (`LoomWorker::park`).
   std::function<void(SurfaceId, LoomMountBatch)> applyBatchOnUI_;
@@ -677,6 +684,11 @@ class LoomBinding final : public UIManagerBinding {
   /** Fabric compatibility layer; created with the first renderer. */
   std::shared_ptr<LoomCompat> compat_;
   bool submitComponentState(SurfaceId surfaceId, const StateUpdate& update);
+  bool submitNativeTextInput(
+      SurfaceId surfaceId,
+      Tag tag,
+      int64_t contentId,
+      std::shared_ptr<const AttributedString> content);
   /**
    * Loom: smoothed compute time of recent small commits (few changed
    * nodes), in ms. While it stays under `kInlineBudgetMs` a small commit is
@@ -1160,6 +1172,14 @@ class LoomBinding final : public UIManagerBinding {
       const ShadowTreeCommitTransaction& transaction);
   /** Waits for every submitted commit to be applied (any thread). */
   void synchronizeForFabricRead();
+  /**
+   * For a JavaScript read of the renderer's own state (layout, tree). With `computeAhead` and JavaScript on its own
+   * thread it waits only for the commits already submitted to be computed, not mounted: a read made in a layout
+   * effect must not put the commit it belongs to on screen before the update that effect makes (Fabric reads the
+   * committed revision and mounts at the end of the task). Otherwise it applies them, as `synchronize()`.
+   * `lock` is the compute gate held for the read when the first applies; the caller keeps it while it reads.
+   */
+  void awaitLayoutRead(LoomComputeGateLock& lock);
   /**
    * Runs `live` between computes. On the UI thread with JavaScript on its own thread, a compute in progress
    * is not waited for (it may be waiting for this thread): `published` reads what the last one published.

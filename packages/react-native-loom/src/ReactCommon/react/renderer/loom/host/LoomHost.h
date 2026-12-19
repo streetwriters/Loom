@@ -9,6 +9,7 @@
 
 #include <functional>
 #include <memory>
+#include <array>
 #include <optional>
 #include <string>
 #include <utility>
@@ -156,6 +157,14 @@ class LoomHost {
    * valid for the life of the host.
    */
   virtual std::function<void(std::function<void()>)> uiExecutor() = 0;
+
+  /**
+   * The platform theme's default TextInput padding (start, end, top, bottom in DIP), which Fabric gives a TextInput
+   * that sets none of its own. Callable from any thread. Empty when the platform has none.
+   */
+  virtual std::optional<std::array<float, 4>> textInputThemePadding(SurfaceId) {
+    return std::nullopt;
+  }
 
   // ---------------------------------------------------------------------
   // Output: mounting

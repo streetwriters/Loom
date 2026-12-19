@@ -487,6 +487,16 @@ class LoomRenderer final {
         const Size& minimumSize,
         const Size& maximumSize)>
         measureText;
+    /** The platform's default TextInput padding (start, end, top, bottom), for inputs that set none; empty when none. */
+    std::function<std::optional<std::array<float, 4>>(SurfaceId)> textInputThemePadding;
+    /** Measures the text a native input holds itself, named by the id the view reported; empty on hosts without it. */
+    std::function<TextMeasurement(
+        SurfaceId,
+        int64_t contentId,
+        const ParagraphAttributes&,
+        const Size& minimumSize,
+        const Size& maximumSize)>
+        measureNativeContent;
     std::function<LoomTextMeasurement(
         SurfaceId,
         const AttributedString&,
@@ -603,6 +613,16 @@ class LoomRenderer final {
    * False when no live node of this renderer belongs to that family.
    */
   bool applyComponentState(const StateUpdate& update);
+  /**
+   * A native `TextInput` changed its own text (typing, paste, autocorrect). The renderer measures that text, not the
+   * React tree's, until React publishes different content, so a multiline field grows with what is typed as in
+   * Fabric. `content` is the new string when the host has it, otherwise `contentId` names it for the host's
+   * measurement.
+   */
+  bool applyNativeTextInput(
+      Tag tag,
+      int64_t contentId,
+      std::shared_ptr<const AttributedString> content);
   void createNode(
       Tag tag,
       const std::string& componentName,
@@ -1259,6 +1279,8 @@ class LoomRenderer final {
      * of a node without one see the defaults (`textOrEmpty`).
      */
     struct TextData {
+      /** Non-zero while a native input's own text, not the React tree's, is what gets measured. */
+      int64_t nativeContentId{0};
       /**
        * The last `parseTextAttributes` result for this node.
        *
@@ -2131,6 +2153,7 @@ class LoomRenderer final {
   std::atomic<size_t> statTextAttributes_{0};
 
   SurfaceId surfaceId_;
+  std::optional<std::array<float, 4>> textInputThemePadding_;
   NativeOperations operations_;
   std::shared_ptr<LoomCompat> compat_;
   /** The host name of `ScrollView`, resolved once. */

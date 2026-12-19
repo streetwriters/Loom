@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds hosts/headless and runs the C++ test suites (loom-core-tests and loom-core-headless-tests, each
+# Builds hosts/headless and runs the C++ test suites (loom-core-tests, loom-core-headless-tests and loom-oracle-tests, each
 # once per JS-thread mode) through ctest.
 #
 #   scripts/test-cpp.sh                 # build into <repo>/build/loom-core and run
@@ -32,6 +32,6 @@ cmake -S "$PKG/hosts/headless" -B "$BUILD" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DLOOM_REACT_NATIVE_DIR="$RN_DIR" \
   ${LOOM_USE_SYSTEM_DEPS:+-DLOOM_USE_SYSTEM_DEPS=$LOOM_USE_SYSTEM_DEPS}
-cmake --build "$BUILD" --target loom-core-tests loom-core-headless-tests
+cmake --build "$BUILD" --target loom-core-tests loom-core-headless-tests loom-oracle-tests
 if grep -q loom-list-tests "$BUILD/build.ninja"; then cmake --build "$BUILD" --target loom-list-tests; fi
 ctest --test-dir "$BUILD" --output-on-failure

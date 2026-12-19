@@ -88,6 +88,23 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
         .size;
   }
 
+#if defined(__ANDROID__)
+  std::optional<Size> measureNativeContent(
+      SurfaceId surfaceId,
+      int64_t contentId,
+      const ParagraphAttributes& paragraphAttributes,
+      const Size& minimumSize,
+      const Size& maximumSize) override {
+    TextLayoutContext layoutContext;
+    layoutContext.surfaceId = surfaceId;
+    layoutContext.pointScaleFactor = pointScaleFactor_.load(std::memory_order_relaxed);
+    LayoutConstraints constraints;
+    constraints.minimumSize = minimumSize;
+    constraints.maximumSize = maximumSize;
+    return layoutManager_->measureCachedSpannableById(contentId, paragraphAttributes, layoutContext, constraints).size;
+  }
+#endif
+
   std::optional<Size> measureTextWithAttachments(
       SurfaceId surfaceId,
       const AttributedString& attributedString,

@@ -102,17 +102,17 @@ void LoomBinding::submitWorkerJob(
 
 uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
   if (openWorkerTask_ != 0) {
-    return openWorkerTask_ == kUnheldWorkerTask ? 0 : openWorkerTask_;
+    return openWorkerTask_;
   }
   const auto binding = RuntimeSchedulerBinding::getBinding(rt);
   const auto scheduler = binding != nullptr ? binding->getRuntimeScheduler() : nullptr;
   if (scheduler == nullptr) {
     return 0;
   }
-  // A surface's first task mounts as it commits: nothing is on screen yet to show a stale frame against, and the
-  // first frame is not held behind the rest of the startup task.
-  const bool first = startedSurfaces_.insert(surface).second;
-  const auto task = first ? kUnheldWorkerTask : worker_->beginTask();
+  // The surface's first task is held like any other: a layout effect of the first commit updates it before the
+  // first frame, as in Fabric. The hold ends at the microtask checkpoint of the call that rendered it, not at the
+  // end of the startup.
+  const auto task = worker_->beginTask();
   openWorkerTask_ = task;
   // The commits React makes before this JavaScript returns (a layout effect's update renders synchronously in the
   // same commit) mount together: the hold ends at the next microtask checkpoint, or with the task's rendering update.
@@ -126,9 +126,7 @@ uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
       if (binding->openWorkerTask_ == task) {
         binding->openWorkerTask_ = 0;
       }
-      if (task != kUnheldWorkerTask) {
-        binding->worker_->endTask(task);
-      }
+      binding->worker_->endTask(task);
     }
   };
   rt.queueMicrotask(jsi::Function::createFromHostFunction(
@@ -140,7 +138,7 @@ uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
         return jsi::Value::undefined();
       }));
   scheduler->scheduleRenderingUpdate(surface, std::move(end));
-  return first ? 0 : task;
+  return task;
 }
 
 void LoomBinding::publishWorkerCommit(

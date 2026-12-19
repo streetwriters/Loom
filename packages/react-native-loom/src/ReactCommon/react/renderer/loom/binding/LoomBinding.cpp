@@ -555,6 +555,46 @@ bool LoomBinding::submitComponentState(
   return true;
 }
 
+bool LoomBinding::recordNativeTextInput(
+    SurfaceId surfaceId,
+    Tag tag,
+    int64_t contentId,
+    std::shared_ptr<const AttributedString> content) {
+  for (const auto& lifetime : bindingSnapshot()) {
+    std::shared_lock lock(lifetime->gate);
+    auto* binding = lifetime->binding;
+    if (binding != nullptr && binding->submitNativeTextInput(surfaceId, tag, contentId, content)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool LoomBinding::submitNativeTextInput(
+    SurfaceId surfaceId,
+    Tag tag,
+    int64_t contentId,
+    std::shared_ptr<const AttributedString> content) {
+  std::unique_lock state(stateMutex_);
+  auto rendererIt = renderers_.find(surfaceId);
+  if (rendererIt == renderers_.end()) {
+    return false;
+  }
+  auto renderer = rendererIt->second;
+  auto tokenIt = surfaceTokens_.find(surfaceId);
+  if (tokenIt == surfaceTokens_.end() || !tokenIt->second->active) {
+    return true;
+  }
+  auto token = tokenIt->second;
+  state.unlock();
+  auto job = std::make_unique<LoomWorker::Job>();
+  job->compute = [renderer, tag, contentId, content = std::move(content)] {
+    renderer->applyNativeTextInput(tag, contentId, content);
+  };
+  submitWorkerJob(token, std::move(job));
+  return true;
+}
+
 void LoomBinding::releaseSurface(SurfaceId surfaceId) {
   {
     std::lock_guard lock(registryMutex());
@@ -985,6 +1025,27 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
     measurement.width = size->width;
     measurement.height = size->height;
     measurement.attachments = std::move(attachments);
+    return measurement;
+  };
+  operations.textInputThemePadding = [this](SurfaceId surface) { return host_->textInputThemePadding(surface); };
+  operations.measureNativeContent = [this](
+                                        SurfaceId surface,
+                                        int64_t contentId,
+                                        const ParagraphAttributes& paragraphAttributes,
+                                        const Size& minimumSize,
+                                        const Size& maximumSize) {
+    LoomRenderer::TextMeasurement measurement;
+    auto* t = text();
+    if (t == nullptr) {
+      return measurement;
+    }
+    LoomWorkerProfile::TextScope textProfile;
+    auto size = t->measureNativeContent(surface, contentId, paragraphAttributes, minimumSize, maximumSize);
+    if (size.has_value()) {
+      measurement.valid = true;
+      measurement.width = size->width;
+      measurement.height = size->height;
+    }
     return measurement;
   };
   operations.prepareText = [this](

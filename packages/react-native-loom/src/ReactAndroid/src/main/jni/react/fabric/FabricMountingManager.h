@@ -96,6 +96,7 @@ class FabricMountingManager final {
    * rest into the int instruction array.
    */
   bool directCanMeasureTextOnWorker();
+  std::optional<std::array<float, 4>> directTextInputThemePadding(SurfaceId surfaceId);
   void directApplyBatch(SurfaceId surfaceId, LoomMountBatch operations);
   void directFailSurface(SurfaceId surfaceId, const std::string& reason);
   /** Loom: typed props for mounted views, in one JNI call (`loomDirectUpdateProps`). */

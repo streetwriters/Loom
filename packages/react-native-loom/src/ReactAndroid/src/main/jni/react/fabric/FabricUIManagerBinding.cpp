@@ -956,6 +956,11 @@ std::function<void(std::function<void()>)> FabricUIManagerBinding::loomGetUIExec
   };
 }
 
+std::optional<std::array<float, 4>> FabricUIManagerBinding::loomTextInputThemePadding(SurfaceId surfaceId) {
+  auto manager = getMountingManager("loomTextInputThemePadding");
+  return manager ? manager->directTextInputThemePadding(surfaceId) : std::nullopt;
+}
+
 bool FabricUIManagerBinding::loomCanMeasureTextOnWorker() {
   auto manager = getMountingManager("directCanMeasureTextOnWorker");
   return manager && manager->directCanMeasureTextOnWorker();
@@ -1099,6 +1104,29 @@ std::optional<Size> FabricUIManagerBinding::loomMeasureText(
       layoutContext,
       layoutConstraints);
   return measurement.size;
+}
+
+std::optional<Size> FabricUIManagerBinding::loomMeasureNativeContent(
+    SurfaceId surfaceId,
+    int64_t contentId,
+    const ParagraphAttributes& paragraphAttributes,
+    const Size& minimumSize,
+    const Size& maximumSize) {
+  std::shared_ptr<const TextLayoutManager> manager;
+  {
+    std::shared_lock lock(installMutex_);
+    manager = directTextLayoutManager_;
+  }
+  if (!manager) {
+    return std::nullopt;
+  }
+  TextLayoutContext layoutContext;
+  layoutContext.surfaceId = surfaceId;
+  layoutContext.pointScaleFactor = pointScaleFactor_;
+  LayoutConstraints layoutConstraints;
+  layoutConstraints.minimumSize = minimumSize;
+  layoutConstraints.maximumSize = maximumSize;
+  return manager->measureCachedSpannableById(contentId, paragraphAttributes, layoutContext, layoutConstraints).size;
 }
 
 std::optional<LoomTextLines> FabricUIManagerBinding::loomMeasureLines(

@@ -2827,6 +2827,19 @@
       "file": "ReactCommon/react/renderer/loom/transitions/LoomTransitions.h",
       "area": "animation",
       "layer": "core"
+    },
+    {
+      "type": "test",
+      "file": "ReactAndroid/src/test/java/com/facebook/react/uimanager/ViewPoolContaminationTest.kt",
+      "area": "misc",
+      "layer": "android"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/core/ConcreteState.h",
+      "area": "compat",
+      "baseHash": "bb7ebc054cbd9abf753f0068ee0604d7af7930f9038810e88e24510ed1d7da42",
+      "layer": "core"
     }
   ]
 }

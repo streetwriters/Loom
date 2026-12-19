@@ -1170,6 +1170,31 @@ void LoomRenderer::applyYogaProps(Node& node) {
   setEdge(LoomStyleKey::PaddingRight, YGEdgeRight, 1);
   setEdge(LoomStyleKey::PaddingBottom, YGEdgeBottom, 1);
   setEdge(LoomStyleKey::PaddingLeft, YGEdgeLeft, 1);
+  if (node.roleIsTextInput && operations_.textInputThemePadding) {
+    // Fabric's AndroidTextInputComponentDescriptor::adopt: a TextInput's own padding replaces the theme's per edge.
+    if (!textInputThemePadding_) {
+      textInputThemePadding_ = operations_.textInputThemePadding(surfaceId_);
+    }
+    if (textInputThemePadding_) {
+      const auto has = [&](LoomStyleKey key) { return at(key).first != nullptr; };
+      const bool all = has(LoomStyleKey::PaddingAll);
+      const bool horizontal = has(LoomStyleKey::PaddingHorizontal);
+      const bool vertical = has(LoomStyleKey::PaddingVertical);
+      const auto& theme = *textInputThemePadding_;
+      if (!all && !horizontal && !has(LoomStyleKey::PaddingStart) && !has(LoomStyleKey::PaddingLeft)) {
+        YGNodeStyleSetPadding(yogaNode, YGEdgeStart, theme[0]);
+      }
+      if (!all && !horizontal && !has(LoomStyleKey::PaddingEnd) && !has(LoomStyleKey::PaddingRight)) {
+        YGNodeStyleSetPadding(yogaNode, YGEdgeEnd, theme[1]);
+      }
+      if (!all && !vertical && !has(LoomStyleKey::PaddingTop)) {
+        YGNodeStyleSetPadding(yogaNode, YGEdgeTop, theme[2]);
+      }
+      if (!all && !vertical && !has(LoomStyleKey::PaddingBottom)) {
+        YGNodeStyleSetPadding(yogaNode, YGEdgeBottom, theme[3]);
+      }
+    }
+  }
 
   setEdge(LoomStyleKey::BorderAll, YGEdgeAll, 2);
   setEdge(LoomStyleKey::BorderHorizontal, YGEdgeHorizontal, 2);

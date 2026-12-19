@@ -263,6 +263,18 @@ std::optional<Size> LoomAndroidTextServices::measureText(
             surfaceId, attributedString, paragraphAttributes, minimumSize, maximumSize);
 }
 
+std::optional<Size> LoomAndroidTextServices::measureNativeContent(
+    SurfaceId surfaceId,
+    int64_t contentId,
+    const ParagraphAttributes& paragraphAttributes,
+    const Size& minimumSize,
+    const Size& maximumSize) {
+  auto* binding = binding_.load();
+  return binding == nullptr
+      ? std::nullopt
+      : binding->loomMeasureNativeContent(surfaceId, contentId, paragraphAttributes, minimumSize, maximumSize);
+}
+
 std::optional<Size> LoomAndroidTextServices::measureTextWithAttachments(
     SurfaceId surfaceId,
     const AttributedString& attributedString,
@@ -335,6 +347,11 @@ std::function<void(std::function<void()>)> LoomAndroidHost::uiExecutor() {
   if (auto* binding = binding_.load()) { \
     binding->call;                       \
   }
+
+std::optional<std::array<float, 4>> LoomAndroidHost::textInputThemePadding(SurfaceId surfaceId) {
+  auto* binding = binding_.load();
+  return binding == nullptr ? std::nullopt : binding->loomTextInputThemePadding(surfaceId);
+}
 
 void LoomAndroidHost::applyBatch(SurfaceId surfaceId, LoomMountBatch batch) {
   LOOM_ANDROID_FORWARD(loomApplyBatch(surfaceId, std::move(batch)))

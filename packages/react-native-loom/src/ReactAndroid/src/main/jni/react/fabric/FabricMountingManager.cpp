@@ -40,6 +40,7 @@
 #include <react/renderer/mounting/ShadowViewMutation.h>
 
 #include <fbjni/fbjni.h>
+#include <fbjni/NativeRunnable.h>
 #include <glog/logging.h>
 #include <android/log.h>
 
@@ -416,13 +417,26 @@ void FabricMountingManager::directUpdateState(
   if (kind == LoomTextStateKind::TextInput) {
     const auto& attributedString = *update.attributedString;
     const auto eventCount = update.mostRecentEventCount;
-    state = std::make_shared<const ConcreteState<AndroidTextInputState>>(
+    auto inputState = std::make_shared<const ConcreteState<AndroidTextInputState>>(
         std::make_shared<const AndroidTextInputState>(
             AttributedStringBox(attributedString),
             attributedString,
             paragraphAttributes,
             eventCount),
         ShadowNodeFamily::Weak{});
+    // The field reports its own typing through the state wrapper; the renderer measures what it now holds.
+    inputState->loomSetSink([surfaceId, tag](StateData::Shared next) {
+      const auto& data = *static_cast<const AndroidTextInputState*>(next.get());
+      // The view refreshes its cached text after this callback returns; measure once it has.
+      const auto contentId = data.cachedAttributedStringId;
+      static auto schedule = JFabricUIManager::javaClassStatic()->getStaticMethod<
+          void(jni::alias_ref<jni::JRunnable::javaobject>)>("loomDirectScheduleResult");
+      schedule(
+          JFabricUIManager::javaClassStatic(),
+          jni::JNativeRunnable::newObjectCxxArgs(
+              [surfaceId, tag, contentId] { LoomBinding::recordNativeTextInput(surfaceId, tag, contentId, nullptr); }));
+    });
+    state = std::move(inputState);
   } else if (isParagraph) {
     ParagraphState paragraphState{
         *update.attributedString,
@@ -442,9 +456,12 @@ void FabricMountingManager::directUpdateState(
           .measurement = std::move(measurement),
           .preparedTextLayout = *layout};
     }
-    state = std::make_shared<const ConcreteState<ParagraphState>>(
+    auto paragraphStateWrapper = std::make_shared<const ConcreteState<ParagraphState>>(
         std::make_shared<const ParagraphState>(std::move(paragraphState)),
         ShadowNodeFamily::Weak{});
+    // A paragraph's view never updates its state.
+    paragraphStateWrapper->loomSetSink([](StateData::Shared) {});
+    state = std::move(paragraphStateWrapper);
   } else {
     // Managers such as ScrollView, SafeAreaView, and Modal only need a live
     // StateWrapper so their native callbacks can publish later updates. The
@@ -474,9 +491,12 @@ void FabricMountingManager::directUpdateState(
       LoomBinding::recordMeasuredSize(surfaceId, tag, size);
       LoomBinding::reportModalSize(surfaceId, tag, *size.width, *size.height);
     };
-    state = std::make_shared<const ConcreteState<DirectGenericStateData>>(
+    auto genericState = std::make_shared<const ConcreteState<DirectGenericStateData>>(
         std::make_shared<const DirectGenericStateData>(std::move(report)),
         ShadowNodeFamily::Weak{});
+    // The report above already received the update; there is nothing to publish.
+    genericState->loomSetSink([](StateData::Shared) {});
+    state = std::move(genericState);
   }
 
   std::lock_guard lock(allocatedViewsMutex_);
@@ -1765,6 +1785,17 @@ void FabricMountingManager::preallocateShadowView(
 }
 
 #if LOOM_RENDERER
+std::optional<std::array<float, 4>> FabricMountingManager::directTextInputThemePadding(SurfaceId surfaceId) {
+  static auto method =
+      JFabricUIManager::javaClassStatic()->getMethod<jboolean(jint, jni::alias_ref<jni::JArrayFloat>)>("getThemeData");
+  auto array = jni::make_float_array(4);
+  if (method(javaUIManager_, surfaceId, array) == 0u) {
+    return std::nullopt;
+  }
+  auto region = array->getRegion(0, 4);
+  return std::array<float, 4>{region[0], region[1], region[2], region[3]};
+}
+
 bool FabricMountingManager::directCanMeasureTextOnWorker() {
   static auto method = JFabricUIManager::javaClassStatic()->getMethod<jboolean()>(
       "loomDirectCanMeasureTextOnWorker");

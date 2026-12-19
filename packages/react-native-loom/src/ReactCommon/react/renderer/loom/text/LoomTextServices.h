@@ -92,6 +92,19 @@ class LoomTextServices {
   }
 
   /**
+   * Measures the text a native input holds itself, which the view named `contentId` when it reported it. Called
+   * where `measureText` is. `std::nullopt` means the host has no such content: the core measures the string it has.
+   */
+  virtual std::optional<Size> measureNativeContent(
+      SurfaceId,
+      int64_t contentId,
+      const ParagraphAttributes&,
+      const Size& minimumSize,
+      const Size& maximumSize) {
+    return std::nullopt;
+  }
+
+  /**
    * Whether `measureText` and `prepareText` may be called off the UI thread.
    * Called on the UI thread, only when the answer can change a decision, and
    * never cached across commits, so it may change at runtime.
