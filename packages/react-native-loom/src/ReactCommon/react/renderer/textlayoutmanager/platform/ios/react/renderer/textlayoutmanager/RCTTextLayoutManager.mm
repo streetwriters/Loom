@@ -219,7 +219,8 @@ static void LoomRecordText(NSAttributedString *identity, CGFloat width, bool hit
 
 - (void)_replayTextWarm
 {
-  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+  // Run on efficiency cores so unarchiving and pre-layout never compete with main or JS on the P-cores.
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
     NSDictionary *saved = [NSDictionary dictionaryWithContentsOfFile:LoomTextWarmPath()];
     if (![saved[@"config"] isEqual:LoomTextWarmConfiguration()]) {
       return;
