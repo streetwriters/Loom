@@ -443,6 +443,10 @@ public open class ReactEditText public constructor(context: Context) :
   override fun addTextChangedListener(watcher: TextWatcher) {
     if (listeners == null) {
       listeners = CopyOnWriteArrayList()
+      // Loom: AppCompatEditText's constructor adds a watcher before this class is initialized, and `init` then
+      // clears `listeners`, so the delegator may already be registered: registered twice, every text change would
+      // reach the watchers twice.
+      super.removeTextChangedListener(textWatcherDelegator)
       super.addTextChangedListener(textWatcherDelegator)
     }
     listeners?.add(watcher)
