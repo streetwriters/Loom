@@ -17,6 +17,7 @@
 #import <React/RCTViewComponentView.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
+#import <sys/stat.h>
 #import <optional>
 #import <string>
 #import <unordered_map>
@@ -56,12 +57,16 @@ static NSString *RCTLoomLaunchViewsPath()
 static NSString *RCTLoomLaunchConfiguration()
 {
   NSBundle *bundle = [NSBundle mainBundle];
-  NSDate *built = [[NSFileManager defaultManager] attributesOfItemAtPath:bundle.executablePath error:nil].fileModificationDate;
+  struct stat st {};
+  const double mtime =
+      bundle.executablePath != nil && stat(bundle.executablePath.fileSystemRepresentation, &st) == 0
+      ? static_cast<double>(st.st_mtimespec.tv_sec) + static_cast<double>(st.st_mtimespec.tv_nsec) * 1e-9
+      : 0.0;
   return [NSString stringWithFormat:@"%@|%@|%@|%f",
                                     [NSProcessInfo processInfo].operatingSystemVersionString,
                                     bundle.infoDictionary[@"CFBundleShortVersionString"],
                                     bundle.infoDictionary[@"CFBundleVersion"],
-                                    built.timeIntervalSince1970];
+                                    mtime];
 }
 
 // Whether `+componentDescriptorProvider` can be asked of the class: UIView's and RCTViewComponentView's own versions
@@ -148,30 +153,42 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
 
 - (void)_startLaunchPrewarm
 {
-  NSDictionary *saved = [NSDictionary dictionaryWithContentsOfFile:RCTLoomLaunchViewsPath()];
-  if (![saved[@"config"] isEqual:RCTLoomLaunchConfiguration()]) {
-    return;
-  }
-  NSDictionary<NSString *, NSArray *> *views = saved[@"views"];
-  for (NSString *name in views) {
-    NSArray *entry = views[name];
-    Class viewClass = NSClassFromString(entry.firstObject);
-    const int count = [entry.lastObject intValue];
-    if (viewClass != nil && [viewClass isSubclassOfClass:[UIView class]] &&
-        [viewClass conformsToProtocol:@protocol(RCTComponentViewProtocol)] && count > 0) {
-      _launchViews.push_back({name.UTF8String, viewClass, count, {}});
-    }
-  }
-  if (_launchViews.empty()) {
-    return;
-  }
   __weak RCTComponentViewRegistry *weakSelf = self;
-  _prewarmObserver = CFRunLoopObserverCreateWithHandler(
-      kCFAllocatorDefault, kCFRunLoopBeforeWaiting, true, 0, ^(CFRunLoopObserverRef, CFRunLoopActivity) {
-        [weakSelf _prewarmSlice];
-      });
-  CFRunLoopAddObserver(CFRunLoopGetMain(), _prewarmObserver, kCFRunLoopCommonModes);
-  CFRunLoopWakeUp(CFRunLoopGetMain());
+  // Read the cached plist and stat the executable off the main thread so init never blocks on disk I/O or getpwuid_r.
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    NSDictionary *saved = [NSDictionary dictionaryWithContentsOfFile:RCTLoomLaunchViewsPath()];
+    if (![saved[@"config"] isEqual:RCTLoomLaunchConfiguration()]) {
+      return;
+    }
+    NSDictionary<NSString *, NSArray *> *views = saved[@"views"];
+    auto loaded = std::make_shared<std::vector<RCTLoomLaunchViews>>();
+    loaded->reserve(views.count);
+    for (NSString *name in views) {
+      NSArray *entry = views[name];
+      Class viewClass = NSClassFromString(entry.firstObject);
+      const int count = [entry.lastObject intValue];
+      if (viewClass != nil && [viewClass isSubclassOfClass:[UIView class]] &&
+          [viewClass conformsToProtocol:@protocol(RCTComponentViewProtocol)] && count > 0) {
+        loaded->push_back({name.UTF8String, viewClass, count, {}});
+      }
+    }
+    if (loaded->empty()) {
+      return;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+      RCTComponentViewRegistry *strongSelf = weakSelf;
+      if (strongSelf == nil || !strongSelf->_recordingLaunch) {
+        return;
+      }
+      strongSelf->_launchViews = std::move(*loaded);
+      strongSelf->_prewarmObserver = CFRunLoopObserverCreateWithHandler(
+          kCFAllocatorDefault, kCFRunLoopBeforeWaiting, true, 0, ^(CFRunLoopObserverRef, CFRunLoopActivity) {
+            [weakSelf _prewarmSlice];
+          });
+      CFRunLoopAddObserver(CFRunLoopGetMain(), strongSelf->_prewarmObserver, kCFRunLoopCommonModes);
+      CFRunLoopWakeUp(CFRunLoopGetMain());
+    });
+  });
 }
 
 // Main run loop, before it sleeps: builds views for a short slice, interleaving the kinds in the order a

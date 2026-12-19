@@ -20,6 +20,7 @@
 #import <react/utils/SimpleThreadSafeCache.h>
 #if LOOM_RENDERER
 #import <QuartzCore/QuartzCore.h>
+#include <sys/stat.h>
 #include <atomic>
 #include <deque>
 #include <optional>
@@ -96,12 +97,16 @@ static NSString *LoomTextWarmPath()
 static NSString *LoomTextWarmConfiguration()
 {
   NSBundle *bundle = [NSBundle mainBundle];
-  NSDate *built = [[NSFileManager defaultManager] attributesOfItemAtPath:bundle.executablePath error:nil].fileModificationDate;
+  struct stat st {};
+  const double mtime =
+      bundle.executablePath != nil && stat(bundle.executablePath.fileSystemRepresentation, &st) == 0
+      ? static_cast<double>(st.st_mtimespec.tv_sec) + static_cast<double>(st.st_mtimespec.tv_nsec) * 1e-9
+      : 0.0;
   return [NSString stringWithFormat:@"%@|%@|%@|%f",
                                     [NSProcessInfo processInfo].operatingSystemVersionString,
                                     bundle.infoDictionary[@"CFBundleShortVersionString"],
                                     bundle.infoDictionary[@"CFBundleVersion"],
-                                    built.timeIntervalSince1970];
+                                    mtime];
 }
 
 static NSAttributedString *LoomWarmIdentity(NSAttributedString *string)
