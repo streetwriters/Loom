@@ -41,7 +41,13 @@ const PATCHES = [
     // since a fallback appeared) only while it still shows a fallback. The npm build holds every retry render.
     name: 'throttle-retries-only-when-suspended',
     find: /\(lanes & 62914560\) === lanes &&(\s*)(\(\(\w+ =\s*globalMostRecentFallbackTime \+\s*(?:300|FALLBACK_THROTTLE_MS))/,
-    replace: (match, space, rest) => `(lanes & 62914560) === lanes &&${space}3 === exitStatus &&${space}${rest}`,
+    // The exit status is whatever the switch above it reads: `exitStatus` or a local holding it in production,
+    // `startTime` in development.
+    replace: (match, space, rest, offset, source) => {
+      const switches = [...source.slice(0, offset).matchAll(/switch \((\w+)\) \{/g)];
+      const status = switches[switches.length - 1][1];
+      return `(lanes & 62914560) === lanes &&${space}3 === ${status} &&${space}${rest}`;
+    },
   },
   {
     // ...and its throttle counts from a fallback that appeared, not from one that disappeared.
