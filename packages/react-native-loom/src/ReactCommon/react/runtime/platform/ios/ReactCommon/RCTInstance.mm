@@ -558,7 +558,10 @@ extern "C" __attribute__((visibility("default"))) void LoomSetJavaScriptOnUIThre
 
     RCTScreenSize();
     RCTScreenScale();
-    RCTSwitchSize();
+    // Measuring UISwitch loads CoreUI's theme catalog (~5 ms on launch); warm it after the first screen is drawn.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+      RCTSwitchSize();
+    });
   });
 
   RCTLogSetBridgelessModuleRegistry(_bridgeModuleDecorator.moduleRegistry);
