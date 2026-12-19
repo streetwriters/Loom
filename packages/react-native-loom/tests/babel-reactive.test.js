@@ -289,13 +289,14 @@ test('Reanimated shared values are not Loom state: their .value reads and workle
   assert.doesNotMatch(out, /_loomR\.read\(sv\)/);
 });
 
-test('TextInput and Switch of react-native take a signal for value; their other props are render reads', () => {
+test('TextInput and Switch of react-native take a signal for value (and TextInput for selection); their other props are render reads', () => {
   const out = compile(
     "import {TextInput, Switch} from 'react-native';\nimport {signal} from 'react-native-loom';\n" +
-      'const amount = signal(""); const on = signal(false); const hint = signal("0");\n' +
-      'export function A() { return <><TextInput value={amount.value} placeholder={hint.value} onChangeText={t => (amount.value = t)} /><Switch value={on.value} /></>; }',
+      'const amount = signal(""); const on = signal(false); const hint = signal("0"); const sel = signal({start: 0});\n' +
+      'export function A() { return <><TextInput value={amount.value} selection={sel.value} placeholder={hint.value} onChangeText={t => (amount.value = t)} /><Switch value={on.value} /></>; }',
   );
   assert.match(out, /value: amount\b|value=\{amount\}/);
+  assert.match(out, /selection: sel\b|selection=\{sel\}/);
   assert.match(out, /value: on\b|value=\{on\}/);
   assert.match(out, /hint\.value/); // placeholder: left to the render
   assert.match(out, /_loomR\.track/); // so the component subscribes for it

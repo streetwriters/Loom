@@ -137,6 +137,58 @@ describe('TextInput with a signal value', () => {
   });
 });
 
+describe('TextInput selection', () => {
+  const host = root => root.root.findByType('RCTSinglelineTextInputView');
+  const select = (root, start, end) =>
+    act(() => {
+      host(root).props.onSelectionChange({nativeEvent: {selection: {start, end}, target: 1}});
+    });
+
+  it('renders nothing for a selection change without a selection prop', () => {
+    const {root, commits} = mount(React.createElement(TextInput, {value: 'abc', onChangeText: () => {}}));
+    const before = commits();
+    select(root, 2, 2);
+    expect(commits()).toBe(before);
+    expect(TextCommands.setTextAndSelection).not.toHaveBeenCalled();
+  });
+
+  it('turns back a move the handler does not accept with a selection prop', () => {
+    const {root} = mount(React.createElement(TextInput, {value: 'abc', selection: {start: 1, end: 1}}));
+    TextCommands.setTextAndSelection.mockClear();
+    select(root, 3, 3);
+    expect(TextCommands.setTextAndSelection).toHaveBeenLastCalledWith(NODE, 0, 'abc', 1, 1);
+  });
+
+  it('takes a signal: sends it at mount and on writes, and renders nothing', () => {
+    const sel = signal({start: 1});
+    const {root, commits} = mount(
+      React.createElement(TextInput, {value: 'abc', selection: sel, onSelectionChange: e => (sel.value = e.nativeEvent.selection)}),
+    );
+    expect(host(root).props.selection).toBeNull();
+    expect(TextCommands.setTextAndSelection).toHaveBeenLastCalledWith(NODE, 0, null, 1, 1);
+    act(() => {
+      host(root).props.onChange({nativeEvent: {text: 'abc', eventCount: 5, target: 1}});
+    });
+    TextCommands.setTextAndSelection.mockClear();
+    const before = commits();
+    select(root, 2, 2);
+    expect(TextCommands.setTextAndSelection).not.toHaveBeenCalled();
+    act(() => {
+      sel.value = {start: 0, end: 3};
+    });
+    expect(TextCommands.setTextAndSelection).toHaveBeenLastCalledWith(NODE, 5, null, 0, 3);
+    expect(commits()).toBe(before);
+  });
+
+  it('turns back a move a signal does not accept', () => {
+    const sel = signal({start: 1, end: 1});
+    const {root} = mount(React.createElement(TextInput, {value: 'abc', selection: sel}));
+    TextCommands.setTextAndSelection.mockClear();
+    select(root, 3, 3);
+    expect(TextCommands.setTextAndSelection).toHaveBeenLastCalledWith(NODE, 0, null, 1, 1);
+  });
+});
+
 describe('Switch with a signal value', () => {
   function toggle(on, onValueChange) {
     const view = mount(React.createElement(Switch, {value: on, onValueChange}));

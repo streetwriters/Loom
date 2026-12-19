@@ -1,6 +1,7 @@
 'use strict';
 
 const SIGNAL_VALUE_PROPS = new Set(['value']);
+const SIGNAL_TEXT_INPUT_PROPS = new Set(['value', 'selection']);
 
 /**
  * Where Loom state flows, across the project. The `reactive` feature tracks a component when its render reads Loom
@@ -971,7 +972,8 @@ function createModel(program, file, options) {
 
   /**
    * The props of a react-native component other than `View` and `Text` that take a signal itself: the
-   * component's Loom override sends a write to native with no render (`TextInput` and `Switch` `value`).
+   * component's Loom override sends a write to native with no render (`TextInput` `value` and `selection`,
+   * `Switch` `value`).
    * Null for any other element.
    */
   function signalPropsOf(element) {
@@ -988,7 +990,7 @@ function createModel(program, file, options) {
       return null;
     }
     const imported = binding.path.node.imported.name || binding.path.node.imported.value;
-    return imported === 'TextInput' || imported === 'Switch' ? SIGNAL_VALUE_PROPS : null;
+    return imported === 'TextInput' ? SIGNAL_TEXT_INPUT_PROPS : imported === 'Switch' ? SIGNAL_VALUE_PROPS : null;
   }
 
   /** An element of a component imported from a package (not the app, not Loom, not a bound View or Text). */

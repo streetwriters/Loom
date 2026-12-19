@@ -7,8 +7,9 @@
  * is read, the compiler rewrites the read.
  *
  * 1. A read inside JSX, on a `View` or `Text` of react-native, becomes a binding: the view updates with no render.
- *    So does a read for `value` of a `TextInput` or `Switch` of react-native: Loom's override of each sends the
- *    value to native when the signal changes (`<TextInput value={amount.value}>` -> `value={amount}`).
+ *    So does a read for `value` of a `TextInput` or `Switch` of react-native, and for `selection` of a `TextInput`:
+ *    Loom's override of each sends the value to native when the signal changes
+ *    (`<TextInput value={amount.value}>` -> `value={amount}`).
  *      <Text>{count.value}</Text>                 ->  <Text>{count}</Text>               (a signal it can see)
  *      <Text>{item.value}</Text>                  ->  <Text>{_loomR.read(item)}</Text>    (the signal, or plain `.value`)
  *      <Text>{count.value * 2}</Text>             ->  <Text>{_loomR.derive(() => count.value * 2)}</Text>
@@ -279,7 +280,7 @@ module.exports = function reactiveFeature(api) {
       if (host === null) {
         const signalProps = ctx.model.signalPropsOf(element);
         if (signalProps !== null && signalProps.has(name)) {
-          // `TextInput` / `Switch` `value`: the component takes the signal and updates natively.
+          // `TextInput` `value` / `selection`, `Switch` `value`: the component takes the signal and updates natively.
           rewriteValue(ctx, expression);
           continue;
         }

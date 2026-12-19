@@ -166,6 +166,14 @@ type LastNativeSelection = {
 
 const emptyFunctionThatReturnsTrue = () => true;
 
+function normalizeSelection(value: unknown): ?Selection {
+  // $FlowFixMe[incompatible-type]
+  const selection: ?{start: number, end?: ?number} = value;
+  return selection == null
+    ? null
+    : {end: selection.end ?? selection.start, start: selection.start};
+}
+
 /**
  * This hook handles the synchronization between the state of the text input
  * in native and in JavaScript. This is necessary due to the asynchronous nature
@@ -188,6 +196,7 @@ function useTextInputStateSynchronization({
 }): {
   setLastNativeText: string => void,
   setLastNativeSelection: LastNativeSelection => void,
+  lastNativeSelectionRef: {current: Selection},
 } {
   const [lastNativeText, setLastNativeText] = useState<?Stringish>(props.value);
   const [lastNativeSelectionState, setLastNativeSelection] =
@@ -196,7 +205,13 @@ function useTextInputStateSynchronization({
       selection: {end: -1, start: -1},
     });
 
-  const lastNativeSelection = lastNativeSelectionState.selection;
+  // Loom: the native selection, recorded on every selection event. The state above changes only with a
+  // `selection` prop, the one case that compares with it: a selection event reaches JavaScript on its own
+  // (input frame sync), and recording it in state would render again for every keystroke.
+  const lastNativeSelectionRef = useRef<Selection>(
+    lastNativeSelectionState.selection,
+  );
+  const lastNativeSelection = lastNativeSelectionRef.current;
 
   // This is necessary in case native updates the text and JS decides
   // that the update should be ignored and we should stick with the value
@@ -216,6 +231,7 @@ function useTextInputStateSynchronization({
         lastNativeSelection.end !== selection.end)
     ) {
       nativeUpdate.selection = selection;
+      lastNativeSelectionRef.current = selection;
       setLastNativeSelection({mostRecentEventCount, selection});
     }
 
@@ -239,12 +255,12 @@ function useTextInputStateSynchronization({
     props.defaultValue,
     lastNativeText,
     selection,
-    lastNativeSelection,
+    lastNativeSelectionState,
     text,
     viewCommands,
   ]);
 
-  return {setLastNativeSelection, setLastNativeText};
+  return {setLastNativeSelection, setLastNativeText, lastNativeSelectionRef};
 }
 
 function InternalTextInput(props: TextInputProps): React.Node {
@@ -283,13 +299,14 @@ function InternalTextInput(props: TextInputProps): React.Node {
   const nativeTextRef = useRef<?string>(signalText);
   const nativeEventCountRef = useRef<number>(0);
 
+  // Loom: with a signal for `selection` the selection is driven from the signal, not from renders: the
+  // native selection is kept in a ref, and a write is sent with `setTextAndSelection` (no text), so the
+  // state comparison below never sees it.
+  const selectionSignal: $FlowFixMe = isSignal(propsSelection)
+    ? propsSelection
+    : null;
   const selection: ?Selection =
-    propsSelection == null
-      ? null
-      : {
-          end: propsSelection.end ?? propsSelection.start,
-          start: propsSelection.start,
-        };
+    selectionSignal !== null ? null : normalizeSelection(propsSelection);
 
   const text =
     valueSignal !== null
@@ -313,7 +330,7 @@ function InternalTextInput(props: TextInputProps): React.Node {
     valueSignal !== null
       ? nativeEventCountRef.current
       : mostRecentEventCountState;
-  const {setLastNativeText, setLastNativeSelection} =
+  const {setLastNativeText, setLastNativeSelection, lastNativeSelectionRef} =
     useTextInputStateSynchronization({
       inputRef,
       mostRecentEventCount,
@@ -323,9 +340,13 @@ function InternalTextInput(props: TextInputProps): React.Node {
       viewCommands,
     });
 
-  // Loom: signal mode. The latest selection prop, read when a write is sent.
+  // Loom: signal mode. The latest selection, read when a write is sent.
   const selectionRef = useRef<?Selection>(selection);
   selectionRef.current = selection;
+  const currentSelection = (): ?Selection =>
+    selectionSignal !== null
+      ? normalizeSelection(selectionSignal.peek())
+      : selectionRef.current;
   // Sends the signal's text to native unless native shows it already (an echo of the keystroke).
   const sendSignalText = (value: unknown) => {
     const next = value == null ? '' : String(value);
@@ -338,13 +359,43 @@ function InternalTextInput(props: TextInputProps): React.Node {
         inputRef.current,
         nativeEventCountRef.current,
         next,
-        selectionRef.current?.start ?? -1,
-        selectionRef.current?.end ?? -1,
+        currentSelection()?.start ?? -1,
+        currentSelection()?.end ?? -1,
       );
     }
   };
   const sendSignalTextRef = useRef(sendSignalText);
   sendSignalTextRef.current = sendSignalText;
+  // Sends the signal's selection to native unless native has it already. The text is left as it is.
+  const sendSignalSelection = (value: unknown) => {
+    const next = normalizeSelection(value);
+    const native = lastNativeSelectionRef.current;
+    if (
+      next == null ||
+      inputRef.current == null ||
+      (native.start === next.start && native.end === next.end)
+    ) {
+      return;
+    }
+    lastNativeSelectionRef.current = next;
+    viewCommands.setTextAndSelection(
+      inputRef.current,
+      nativeEventCountRef.current,
+      null,
+      next.start,
+      next.end,
+    );
+  };
+  const sendSignalSelectionRef = useRef(sendSignalSelection);
+  sendSignalSelectionRef.current = sendSignalSelection;
+  useLayoutEffect(() => {
+    if (selectionSignal === null) {
+      return;
+    }
+    const send = (value: unknown) => sendSignalSelectionRef.current(value);
+    send(selectionSignal.peek());
+    return selectionSignal.subscribe(send);
+  }, [selectionSignal]);
   useLayoutEffect(() => {
     if (valueSignal === null) {
       return;
@@ -473,6 +524,8 @@ function InternalTextInput(props: TextInputProps): React.Node {
       }
       return;
     }
+    // Loom: the count a signal selection's write is sent with.
+    nativeEventCountRef.current = event.nativeEvent.eventCount;
     props.onChange && props.onChange(event);
     props.onChangeText && props.onChangeText(currentText);
 
@@ -491,6 +544,8 @@ function InternalTextInput(props: TextInputProps): React.Node {
   };
 
   const _onSelectionChange = (event: TextInputSelectionChangeEvent) => {
+    // Loom: recorded before the handlers, so a signal write they make is compared with it.
+    lastNativeSelectionRef.current = event.nativeEvent.selection;
     props.onSelectionChange && props.onSelectionChange(event);
 
     if (inputRef.current == null) {
@@ -499,9 +554,14 @@ function InternalTextInput(props: TextInputProps): React.Node {
       return;
     }
 
-    if (valueSignal !== null && selection == null) {
+    if (selectionSignal !== null) {
+      // A move the handlers did not accept (the signal keeps another selection) is turned back.
+      sendSignalSelection(selectionSignal.peek());
+      return;
+    }
+    if (selection == null) {
       // Loom: only a `selection` prop compares with the native selection (the layout effect of
-      // useTextInputStateSynchronization); without one, recording it would only render.
+      // useTextInputStateSynchronization), which reads it from the ref; without one, state would only render.
       return;
     }
 
