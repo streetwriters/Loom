@@ -329,11 +329,16 @@ void finishCreate(Reader& r, Op& op) {
     op.textIdentity = ++r.nextIdentity;
     r.commit.hasText = true;
   }
-  op.typeName = r.tables.types[op.typeId].name;
-  const auto& roles = r.tables.types[op.typeId].roles;
+  auto& typeInfo = r.tables.types[op.typeId];
+  op.typeName = typeInfo.name;
+  const auto& roles = typeInfo.roles;
   r.commit.hasText = r.commit.hasText || roles.carriesText();
   if (r.compatContext != nullptr && r.compatContext->compat != nullptr) {
-    if (const auto* descriptor = r.compatContext->descriptorFor(r.tables.types[op.typeId].name)) {
+    if (!typeInfo.compatDescriptorResolved) {
+      typeInfo.compatDescriptor = r.compatContext->descriptorFor(typeInfo.name);
+      typeInfo.compatDescriptorResolved = true;
+    }
+    if (const auto* descriptor = typeInfo.compatDescriptor) {
       op.compatProps = r.parseCompatProps(op, *descriptor, nullptr);
       (*r.compatContext->nodes)[op.tag] = {descriptor, op.compatProps};
     }

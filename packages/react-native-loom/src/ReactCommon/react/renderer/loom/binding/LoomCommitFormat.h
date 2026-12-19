@@ -116,6 +116,8 @@ struct Entry {
 struct TypeInfo {
   std::shared_ptr<const std::string> name;
   LoomComponentTable::Roles roles;
+  const ComponentDescriptor* compatDescriptor{nullptr};
+  bool compatDescriptorResolved{false};
 };
 
 /** A registered style: parsed once, shared by every node that refers to it, immutable. */
