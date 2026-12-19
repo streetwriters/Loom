@@ -5,7 +5,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+#include <algorithm>
 #include <atomic>
+#include <cstdlib>
+#include <mutex>
 #import "RCTComponentViewRegistry.h"
 
 #import <Foundation/NSMapTable.h>
@@ -53,8 +56,14 @@ struct RCTLoomLaunchViews {
 
 static NSString *RCTLoomLaunchViewsPath()
 {
-  NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
-  return [caches stringByAppendingPathComponent:@"Loom/launch-views.plist"];
+  // The search path lookup walks the file system; the path never changes while the app runs.
+  static NSString *path;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+    path = [caches stringByAppendingPathComponent:@"Loom/launch-views.plist"];
+  });
+  return path;
 }
 
 static NSString *RCTLoomLaunchConfiguration()
@@ -104,6 +113,31 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
   return count;
 }
 
+// The record read at launch, compared with this launch's before it is written again.
+static std::mutex RCTLoomLaunchSavedMutex;
+static NSDictionary<NSString *, NSArray *> *RCTLoomLaunchSaved;
+
+// Whether this launch's record is close enough to the saved one to keep it: the same kinds, counts within 10%.
+static BOOL RCTLoomLaunchRecordMatches(NSDictionary<NSString *, NSArray *> *saved, NSDictionary<NSString *, NSArray *> *views)
+{
+  if (saved.count != views.count) {
+    return NO;
+  }
+  for (NSString *name in views) {
+    NSArray *old = saved[name];
+    NSArray *now = views[name];
+    if (![old.firstObject isEqual:now.firstObject]) {
+      return NO;
+    }
+    const int oldCount = [old.lastObject intValue];
+    const int newCount = [now.lastObject intValue];
+    if (std::abs(oldCount - newCount) > std::max(1, newCount / 10)) {
+      return NO;
+    }
+  }
+  return YES;
+}
+
 @implementation RCTComponentViewRegistry {
   std::unordered_map<Tag, RCTComponentViewDescriptor> _registry;
   std::unordered_map<ComponentHandle, std::vector<RCTComponentViewDescriptor>> _recyclePool;
@@ -147,6 +181,13 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
       return;
     }
     NSDictionary<NSString *, NSArray *> *views = saved[@"views"];
+    if (![views isKindOfClass:[NSDictionary class]]) {
+      return;
+    }
+    {
+      std::lock_guard<std::mutex> lock(RCTLoomLaunchSavedMutex);
+      RCTLoomLaunchSaved = views;
+    }
     auto loaded = std::make_shared<std::vector<RCTLoomLaunchViews>>();
     loaded->reserve(views.count);
     for (NSString *name in views) {
@@ -294,15 +335,21 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
   }
   _launchRecord.clear();
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-    NSDictionary *saved = @{@"config" : RCTLoomLaunchConfiguration(), @"views" : views};
-    NSString *path = RCTLoomLaunchViewsPath();
-    if (![[NSDictionary dictionaryWithContentsOfFile:path] isEqual:saved]) {
-      [[NSFileManager defaultManager] createDirectoryAtPath:[path stringByDeletingLastPathComponent]
-                                withIntermediateDirectories:YES
-                                                 attributes:nil
-                                                      error:nil];
-      [saved writeToFile:path atomically:YES];
+    NSDictionary<NSString *, NSArray *> *previous;
+    {
+      std::lock_guard<std::mutex> lock(RCTLoomLaunchSavedMutex);
+      previous = RCTLoomLaunchSaved;
+      RCTLoomLaunchSaved = nil;
     }
+    if (RCTLoomLaunchRecordMatches(previous, views)) {
+      return;
+    }
+    NSString *path = RCTLoomLaunchViewsPath();
+    [[NSFileManager defaultManager] createDirectoryAtPath:[path stringByDeletingLastPathComponent]
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:nil];
+    [@{@"config" : RCTLoomLaunchConfiguration(), @"views" : views} writeToFile:path atomically:YES];
   });
 }
 

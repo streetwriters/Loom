@@ -74,8 +74,14 @@ using namespace facebook::react;
 // loads instead of the JS thread waiting on a busy main thread for each.
 static NSString *RCTLoomLaunchModulesPath()
 {
-  NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
-  return [caches stringByAppendingPathComponent:@"Loom/launch-modules.plist"];
+  // The search path lookup walks the file system; the path never changes while the app runs.
+  static NSString *path;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+    path = [caches stringByAppendingPathComponent:@"Loom/launch-modules.plist"];
+  });
+  return path;
 }
 
 static NSString *RCTLoomLaunchModulesConfiguration()
