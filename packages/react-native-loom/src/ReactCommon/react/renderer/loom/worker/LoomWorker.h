@@ -198,6 +198,8 @@ class LoomWorker final {
     std::function<void()> applied;
     std::function<void(std::exception_ptr)> failed;
     bool synchronous{false};
+    // A synchronous job that may run inside an apply in progress (`runInsideApply`).
+    bool insideApply{false};
     bool profileCommit{false};
     // Loom: the producer estimates this commit as cheaper than a
     // worker hand-off. `tryRunInline` then computes it on the calling thread
@@ -587,6 +589,75 @@ class LoomWorker final {
   }
 
   /**
+   * UI only. Applies `applyBatch_` from the front, in order. False when it stops at
+   * a result that is held or parked on a compute: the rest go back to the front of `ready_`.
+   */
+  bool applyBatchInOrder() {
+    while (!applyBatch_.empty()) {
+      if (held(*applyBatch_.front().job)) {
+        requeueApplyBatch();
+        return false;
+      }
+      Ready next = std::move(applyBatch_.front());
+      applyBatch_.pop_front();
+      if (!applyOne(std::move(next.job), std::move(next.result))) {
+        requeueApplyBatch();
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void requeueApplyBatch() {
+    std::lock_guard lock(mutex_);
+    while (!applyBatch_.empty()) {
+      ready_.push_front(std::move(applyBatch_.back()));
+      applyBatch_.pop_back();
+    }
+  }
+
+  /**
+   * UI only. Runs a synchronous job before the apply in progress returns: an effect of that apply (a
+   * view command) made the job inside a platform animation that ends before the apply does. The
+   * results computed before it are applied first, in order. False when the job must queue instead:
+   * earlier work is still computing, held or parked.
+   */
+  bool runInsideApply(std::unique_ptr<Job>& job) {
+    if (!job || !job->synchronous || !job->insideApply || !onUIThread() || !applying_ || applyingEarly_ ||
+        onComputingThread())
+      return false;
+    {
+      std::lock_guard lock(mutex_);
+      if (stopping_ || stalled_ || !jobs_.empty() || (forget() ? running_ : result_ != nullptr))
+        return false;
+      for (auto& ready : ready_) {
+        applyBatch_.push_back(std::move(ready));
+      }
+      ready_.clear();
+    }
+    if (!applyBatchInOrder() || !lockGateToCompute())
+      return false;
+    auto owned = std::move(job);
+    try {
+      ComputeScope scope(*this, std::adopt_lock);
+      if (!owned->active || owned->active()) {
+        if (owned->applied)
+          owned->applied();
+        if (owned->compute)
+          owned->compute();
+      }
+    } catch (...) {
+      const auto error = std::current_exception();
+      try {
+        if (owned->failed)
+          owned->failed(error);
+      } catch (...) {
+      }
+    }
+    return true;
+  }
+
+  /**
    * Loom: computes an asynchronous job on the calling thread instead
    * of waking the worker, for commits small enough that the cross-thread
    * hand-off (two wakeups plus cache-cold data) costs more than the work.
@@ -707,31 +778,17 @@ class LoomWorker final {
       // They are all applied here, in one pass and in order, before the UI thread returns to
       // its run loop; results that finish meanwhile are picked up by the next round.
       for (;;) {
-        std::deque<Ready> batch;
         {
           std::lock_guard lock(mutex_);
           if (ready_.empty())
             return;
-          batch.swap(ready_);
-        }
-        for (size_t index = 0; index < batch.size(); ++index) {
-          if (held(*batch[index].job)) {
-            // Its task is still running: it and everything after it wait for `endTask`.
-            std::lock_guard lock(mutex_);
-            for (size_t rest = batch.size(); rest-- > index;) {
-              ready_.push_front(std::move(batch[rest]));
-            }
-            return;
+          for (auto& ready : ready_) {
+            applyBatch_.push_back(std::move(ready));
           }
-          if (!applyOne(std::move(batch[index].job), std::move(batch[index].result))) {
-            // Parked on a compute: the rest wait, in order, ahead of anything that finished meanwhile.
-            std::lock_guard lock(mutex_);
-            for (size_t rest = batch.size(); rest-- > index + 1;) {
-              ready_.push_front(std::move(batch[rest]));
-            }
-            return;
-          }
+          ready_.clear();
         }
+        if (!applyBatchInOrder())
+          return;
       }
     }
     std::unique_ptr<Result> result;
@@ -1631,6 +1688,9 @@ class LoomWorker final {
     return !ready_.empty() && !held(*ready_.front().job);
   }
   bool applyingEarly_{false}; // UI only, as `applying_`.
+  // UI only: results taken from `ready_` that are being applied, in order. A member so an apply
+  // nested in one of them (`runInsideApply`) continues the same batch.
+  std::deque<Ready> applyBatch_;
   // UI only: the apply that parked on a compute in progress, and the work it parked.
   std::unique_ptr<Ready> stalled_;
   Effect parked_;

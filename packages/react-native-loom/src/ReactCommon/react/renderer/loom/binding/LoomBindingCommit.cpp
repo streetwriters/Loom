@@ -85,6 +85,12 @@ void LoomBinding::submitWorkerJob(
     }
     return;
   }
+  if (job->insideApply && worker_->runInsideApply(job)) {
+    if (ranSynchronously != nullptr) {
+      *ranSynchronously = true;
+    }
+    return;
+  }
   // A small commit costs less than the worker hand-off, so it is computed right
   // here (UI thread in main-thread mode, JS thread otherwise) when no other
   // work is outstanding.

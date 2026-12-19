@@ -1236,6 +1236,9 @@ void LoomBinding::deferAnimationFrame(
       : std::make_shared<std::vector<std::pair<Tag, LoomProps>>>();
   auto job = std::make_unique<LoomWorker::Job>();
   job->synchronous = synchronous;
+  // A view command applied by the worker (a JS `blur`) can open the platform animation: the frame
+  // then mounts before that apply returns, still inside the animation.
+  job->insideApply = joinsPlatformAnimation;
   // A paint-only frame reaches the views without a mount batch, so it reports the applied frame to
   // library listeners itself (`onFrameApplied`); a frame with layout does through its batch. Set by
   // compute, read by `applied` (after compute for async jobs).
