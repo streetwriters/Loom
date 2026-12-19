@@ -2761,6 +2761,76 @@ TEST(LoomRendererTest, UnflatteningViewReparentsItsMountedChildren) {
   EXPECT_EQ(renderer.mountedChildCount(2), 0u);
 }
 
+TEST(LoomRendererTest, AnimationPropsCoverReactsPatchAndKeepItsBaseline) {
+  // Values an animation has for the commit being applied (a CSS transition the same React change
+  // started) cover React's values for a node the commit updates, React's values stay the baseline,
+  // and a node the commit does not update ignores them.
+  LoomRenderer renderer(1, testOperations());
+  makeRoot(renderer);
+  loom_commit::SurfaceState state;
+  const auto viewType = std::make_shared<const std::string>("RCTView");
+  const auto number = [](LoomPropKey key, double value) {
+    loom_commit::Entry entry;
+    entry.kind = loom_commit::Kind::Number;
+    entry.number = value;
+    entry.propKey = key;
+    return entry;
+  };
+  const auto widthOf = [&renderer](Tag tag) {
+    LoomRenderer::Metrics metrics;
+    EXPECT_TRUE(renderer.metricsRelativeTo(tag, 0, metrics));
+    return metrics.width;
+  };
+  const auto updateWidth = [&](double width, const TagMap<LoomProps>* animationProps) {
+    loom_commit::Commit commit;
+    commit.surface = 1;
+    commit.entries = {number(LoomKey::Width, width)};
+    loom_commit::Op op;
+    op.code = loom_commit::Opcode::Update;
+    op.tag = 2;
+    op.styleBegin = 0;
+    op.styleCount = 1;
+    op.styleDelta = true;
+    commit.ops.push_back(std::move(op));
+    loom_commit::ApplyResult result;
+    loom_commit::applyCommit(renderer, state, commit, result, nullptr, animationProps);
+  };
+
+  {
+    loom_commit::Commit commit;
+    commit.surface = 1;
+    commit.entries = {number(LoomKey::Width, 60.0), number(LoomKey::Height, 40.0)};
+    for (const Tag tag : {2, 3}) {
+      loom_commit::Op op;
+      op.code = loom_commit::Opcode::Create;
+      op.tag = tag;
+      op.a = 1;
+      op.typeName = viewType;
+      op.identity = static_cast<uint64_t>(tag);
+      op.styleBegin = 0;
+      op.styleCount = 2;
+      commit.ops.push_back(std::move(op));
+    }
+    loom_commit::ApplyResult result;
+    loom_commit::applyCommit(renderer, state, commit, result, nullptr);
+  }
+  ASSERT_EQ(widthOf(2), 60);
+
+  TagMap<LoomProps> animationProps;
+  animationProps[2] = LoomProps::hoisted(folly::dynamic::object("width", 100.0));
+  animationProps[3] = LoomProps::hoisted(folly::dynamic::object("width", 140.0));
+  updateWidth(180.0, &animationProps);
+  EXPECT_EQ(widthOf(2), 100);
+  EXPECT_EQ(widthOf(3), 60);
+  const auto* baseline = state.styleBaseline[2].get(LoomKey::Width);
+  ASSERT_NE(baseline, nullptr);
+  EXPECT_EQ(baseline->asDouble(), 180.0);
+
+  // React sending the same value again leaves the animated one.
+  updateWidth(180.0, nullptr);
+  EXPECT_EQ(widthOf(2), 100);
+}
+
 TEST(LoomRendererTest, StyleDeltaEqualToBaselineDoesNotOverwriteNativeProps) {
   // Style deltas (`op.styleDelta == true`) must compare incoming values against
   // `SurfaceState::styleBaseline` just like full-style diffs do. When a React

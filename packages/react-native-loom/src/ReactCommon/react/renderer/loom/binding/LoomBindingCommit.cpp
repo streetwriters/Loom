@@ -162,6 +162,8 @@ void LoomBinding::publishWorkerCommit(
   packet->token = tokenFor(surfaceId);
   packet->api = apiInstance_;
   packet->animationFrame = AnimationFrameWork::active();
+  // What animations staged while React built this commit: taken here, so no later commit can apply them.
+  packet->animationProps = takeCommitAnimationProps(surfaceId);
   // Draft data is built once by the host. Freeze each version; appendChild
   // thereafter creates a new version and copies only its changed child list.
   auto identities = std::make_shared<TagMap<uint64_t>>();
@@ -561,7 +563,7 @@ void LoomBinding::reconcileWorkerCommit(
     // The worker path leaves the drafts to the host, which still owns them while
     // this result is in flight, so it does not compact them.
     reconcileSelectedDrafts(
-        liveRenderer, surfaceId, commitSelection, false, *packet.api);
+        liveRenderer, surfaceId, commitSelection, false, *packet.api, packet.animationProps.get());
     if (packet.documentHandle)
       liveRenderer.setInstanceHandle(surfaceId, packet.documentHandle);
   } catch (const std::exception& error) {
@@ -779,7 +781,8 @@ void LoomBinding::reconcileSelectedDrafts(
     SurfaceId surfaceId,
     const CommitSelection& selection,
     bool compact,
-    loom::internal::Instance& api) {
+    loom::internal::Instance& api,
+    const TagMap<LoomProps>* animationProps) {
   static const auto emptyDraftChildren =
       std::make_shared<std::vector<std::shared_ptr<DraftNode>>>();
   const auto& selected = selection.selected;
@@ -832,6 +835,14 @@ void LoomBinding::reconcileSelectedDrafts(
         liveRenderer.updateRawText(draft.tag, *(*patch)->rawText);
       } else {
         liveRenderer.cloneNodeWithNewProps(draft.tag, (*patch)->props);
+      }
+    }
+    if (animationProps != nullptr && !patches.empty()) {
+      // As in `loom_commit::applyCommit`: an animation started by this change knows the values the node
+      // must show in this commit, which Fabric's commit hooks merge. They go over React's patches, before
+      // the layout `completeRoot` runs.
+      if (const auto animated = animationProps->find(draft.tag); animated != animationProps->end()) {
+        liveRenderer.cloneNodeWithNewProps(draft.tag, animated->second);
       }
     }
     if (draft.compatProps != nullptr) {
@@ -1027,8 +1038,9 @@ void LoomBinding::publishRootCommit(
 
     // This path owns the renderer outright, so it compacts the drafts it
     // commits: the live node is now the source of truth for every applied patch.
+    const auto animationProps = takeCommitAnimationProps(surfaceId);
     reconcileSelectedDrafts(
-        liveRenderer, surfaceId, commitSelection, true, *apiInstance_);
+        liveRenderer, surfaceId, commitSelection, true, *apiInstance_, animationProps.get());
     // This path keeps no mounted-identity delta; drop the record.
     (void)liveRenderer.takeDroppedTags();
 #if LOOM_PROFILE
@@ -1130,6 +1142,16 @@ void LoomBinding::flushPendingPatches(SurfaceId surfaceId) {
   pendingPatches_.erase(pending);
   if (patches->empty()) {
     return;
+  }
+  // As in a completeRoot: what animations staged while React built this commit goes over React's patches. Only
+  // the patched nodes' entries are taken; a structural completeRoot after this flush takes the others.
+  if (auto animationProps = takeCommitAnimationProps(surfaceId, *patches); !animationProps.empty()) {
+    for (auto& patch : *patches) {
+      if (const auto animated = animationProps.find(patch.tag);
+          animated != animationProps.end() && !patch.rawText.has_value()) {
+        patch.props.merge(animated->second);
+      }
+    }
   }
   std::shared_ptr<LoomRenderer> owner;
   std::shared_ptr<SurfaceToken> token;

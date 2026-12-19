@@ -14,7 +14,10 @@ Reanimated has no public way for a renderer to provide that per-surface handler.
 
 ## What it changes
 
-- `patched/<version>/ReanimatedModuleProxy.cpp`: Reanimated's file with one change: the layout-animations proxy registry is created by `reanimated::loom::createLayoutAnimationsProxyRegistry` (4 lines, see `git diff --no-index` against the release).
+- `patched/<version>/ReanimatedModuleProxy.cpp`: Reanimated's file with these changes (see `git diff --no-index` against the release):
+  - The layout-animations proxy registry is created by `reanimated::loom::createLayoutAnimationsProxyRegistry`.
+  - The CSS operations loop starts the animation backend when it asks for a frame. Under `USE_ANIMATION_BACKEND` only the backend applies the loop's frames, and the platform frame request the loop makes does not start it: without this, CSS transitions and animations do not run on 4.8, and on 4.7.1 they run only once something else has started the backend (a transition a pseudo selector such as `:active` starts can stay still). In 4.7.1, `performOperations` starts the backend instead of asserting, since 4.7.1's iOS display link still calls it.
+  - After `runCSSTransition` and `applyCSSAnimations` update the updates registry, the view's registry props, read as a commit hook reads them, go to Loom through `loomStageCommitAnimationProps`. On Fabric, Reanimated's commit hook merges them into the React commit that started the transition; Loom applies React's commits itself and puts them over React's values in that commit. Without them, that commit's frame shows React's new value before the transition's first frame.
 - `cpp/LoomLayoutAnimationsProxy.*`: a `LayoutAnimationsProxyCommon` subclass, so Reanimated's own code still starts animations, collects their frames and ends them. It replaces the light tree with Loom's batches (`LoomLayoutAnimationDriver`, in Loom's renderer) and mounts each frame as Loom operations.
 
 `node_modules` is never modified:

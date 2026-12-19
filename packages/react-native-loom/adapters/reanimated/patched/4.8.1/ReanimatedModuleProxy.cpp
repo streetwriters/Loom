@@ -37,6 +37,11 @@
 #include <utility>
 #include <vector>
 
+namespace facebook::react {
+// Loom adapter: declared in Loom's LoomFabricBridge.h.
+void loomStageCommitAnimationProps(SurfaceId surfaceId, Tag tag, const folly::dynamic &props);
+} // namespace facebook::react
+
 namespace reanimated {
 
 using namespace worklets;
@@ -48,6 +53,17 @@ static inline std::shared_ptr<const ShadowNode> shadowNodeFromValue(
 }
 
 namespace {
+
+// Loom adapter: a CSS transition or animation starts in the render that changes the style, and the values
+// the view must show are in the updates registry, which Fabric's commit hooks merge into that commit.
+// Loom applies React's commits itself, so they are handed to it here. Called with the registry locked.
+void stageForReactCommit(UpdatesRegistryManager &updatesRegistryManager, const ShadowNode &shadowNode) {
+  folly::dynamic props = folly::dynamic::object();
+  updatesRegistryManager.mergeRegistryProps(shadowNode.getTag(), props);
+  if (!props.empty()) {
+    facebook::react::loomStageCommitAnimationProps(shadowNode.getSurfaceId(), shadowNode.getTag(), props);
+  }
+}
 
 void mergeAnimatedProps(AnimatedProps &target, AnimatedProps &&source) {
   if (source.rawProps) {
@@ -210,7 +226,15 @@ ReanimatedModuleProxy::ReanimatedModuleProxy(
       updatesRegistryManager_(std::make_shared<UpdatesRegistryManager>(staticPropsRegistry_, mountedRootsRegistry_)),
       operationsLoop_(std::make_shared<OperationsLoop>(
           uiScheduler,
-          platformDepMethodsHolder.requestRender,
+          // Loom adapter: under USE_ANIMATION_BACKEND only the backend applies this loop's frames, and nothing
+          // else starts it for them. Every CSS transition and animation asks for frames here, on the UI thread
+          // where the backend is started, including those pseudo selectors start.
+          [this, requestRender = platformDepMethodsHolder.requestRender](std::function<void(const double)> callback) {
+            requestRender(std::move(callback));
+            if constexpr (StaticFeatureFlags::getFlag("USE_ANIMATION_BACKEND")) {
+              startBackendIfNeeded();
+            }
+          },
           platformDepMethodsHolder.getAnimationTimestamp,
           updatesRegistryManager_)),
       animatedPropsRegistry_(std::make_shared<AnimatedPropsRegistry>()),
@@ -659,6 +683,9 @@ void ReanimatedModuleProxy::applyCSSAnimations(
 
   auto lock = updatesRegistryManager_->lock();
   cssAnimationsRegistry_->apply(shadowNode, compoundComponentNameStr, updates);
+  if constexpr (StaticFeatureFlags::getFlag("USE_ANIMATION_BACKEND")) {
+    stageForReactCommit(*updatesRegistryManager_, *shadowNode);
+  }
 }
 
 void ReanimatedModuleProxy::unregisterCSSAnimations(const jsi::Value &viewTag) {
@@ -682,6 +709,9 @@ void ReanimatedModuleProxy::runCSSTransition(
   // Subscribed before the run so the first `transitionrun` already has a listener.
   cssTransitionsRegistry_->setEventMask(shadowNode, static_cast<CSSEventMask>(eventMask.asNumber()));
   cssTransitionsRegistry_->updateConfigOrRun(rt, shadowNode, std::move(config));
+  if constexpr (StaticFeatureFlags::getFlag("USE_ANIMATION_BACKEND")) {
+    stageForReactCommit(*updatesRegistryManager_, *shadowNode);
+  }
 }
 
 void ReanimatedModuleProxy::unregisterCSSTransition(jsi::Runtime &rt, const jsi::Value &viewTag) {

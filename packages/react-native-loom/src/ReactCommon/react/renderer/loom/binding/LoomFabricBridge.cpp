@@ -96,6 +96,10 @@ void loomFlushAnimationFrames() {
   LoomBinding::flushAnimationFrames();
 }
 
+void loomStageCommitAnimationProps(SurfaceId surfaceId, Tag tag, const folly::dynamic& props) {
+  LoomBinding::stageCommitAnimationProps(surfaceId, tag, LoomProps::hoisted(props));
+}
+
 void LoomBinding::synchronizeForFabricRead() {
   // A read sees the layout of every submitted commit, not its mount (Fabric reads the committed revision).
   // Off the UI thread it waits for those computes only. On the UI thread it applies what is computed; the
@@ -931,6 +935,10 @@ std::optional<ShadowTreeCommitStatus> LoomBinding::commitOnDemandImpl(
   }
   return ShadowTreeCommitStatus::Succeeded;
 }
+
+#else // LOOM_RENDERER
+
+void loomStageCommitAnimationProps(SurfaceId, Tag, const folly::dynamic&) {}
 
 #endif // LOOM_RENDERER
 

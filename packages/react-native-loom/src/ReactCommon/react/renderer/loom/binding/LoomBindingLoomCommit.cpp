@@ -223,6 +223,9 @@ void LoomBinding::loomCommit(
       }
     }
   }
+  // What animations staged while React built this commit (`stageCommitAnimationProps`): taken here, so
+  // no later commit can apply them.
+  auto animationProps = takeCommitAnimationProps(surface);
   std::shared_ptr<const InstanceHandle> documentHandle;
   if (auto document = pendingDocumentInstanceHandles_.find(surface);
       document != pendingDocumentInstanceHandles_.end()) {
@@ -263,6 +266,7 @@ void LoomBinding::loomCommit(
                                    removedTags,
                                    fullIdentities,
                                    documentHandle,
+                                   animationProps,
                                    animationFrame,
                                    forceSync,
                                    smallCommit,
@@ -277,7 +281,8 @@ void LoomBinding::loomCommit(
         *state,
         *commit,
         *result,
-        statsOwner != nullptr ? &applied : nullptr);
+        statsOwner != nullptr ? &applied : nullptr,
+        animationProps.get());
     if (statsOwner != nullptr) {
       std::lock_guard lock(loomCommitStatsMutex_);
       statsOwner->applyMs = applied.applyMs;

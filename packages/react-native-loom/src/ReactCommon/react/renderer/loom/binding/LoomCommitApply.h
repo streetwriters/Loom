@@ -40,13 +40,18 @@ struct ApplyResult {
   uint32_t skippedOps{0};
 };
 
-/** Applies one decoded commit to the renderer: creates, props, child edits, hide, text, then the commit. */
+/**
+ * Applies one decoded commit to the renderer: creates, props, child edits, hide, text, then the commit.
+ * `animationProps`: values animation libraries computed for this commit, by tag (`stageCommitAnimationProps`).
+ * They cover React's values for a node the commit updates; React's values stay the node's baseline.
+ */
 void applyCommit(
     LoomRenderer& renderer,
     SurfaceState& state,
     Commit& commit,
     ApplyResult& result,
-    Stats* stats);
+    Stats* stats,
+    const TagMap<LoomProps>* animationProps = nullptr);
 
 /** Forgets the style baselines of nodes the renderer dropped. */
 void forgetNodes(SurfaceState& state, const std::vector<Tag>& tags);

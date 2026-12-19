@@ -67,4 +67,11 @@ void loomApplyPaintFrame(std::vector<std::pair<Tag, LoomProps>> frame);
 /** `LoomBinding::flushAnimationFrames`, for the animation backend. */
 void loomFlushAnimationFrames();
 
+/**
+ * `LoomBinding::stageCommitAnimationProps`, for animation libraries: the props (a props object, as
+ * `setNativeProps` takes) an animation has for `tag` at the React commit being built. JS thread.
+ * Without the Loom renderer it does nothing.
+ */
+void loomStageCommitAnimationProps(SurfaceId surfaceId, Tag tag, const folly::dynamic& props);
+
 } // namespace facebook::react
