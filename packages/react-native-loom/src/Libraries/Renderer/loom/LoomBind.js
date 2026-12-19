@@ -1096,15 +1096,19 @@ function resolveProps(instance, props) {
     return props;
   }
   if (instance.bindings == null && instance.loomAnimated == null && instance.loomSourceIds == null) {
-    let any = false;
+    let hasObject = false;
     for (const key in props) {
-      if (key !== 'children') {
-        any = true;
+      if (key === 'children') {
+        continue;
+      }
+      const value = props[key];
+      if (value !== null && typeof value === 'object') {
+        hasObject = true;
         break;
       }
     }
-    if (!any) {
-      return props; // nothing to bind, and nothing bound before
+    if (!hasObject) {
+      return props; // no objects: cannot hold Animated nodes, sources, or signals
     }
   }
   if (Animated.isUsed()) {

@@ -77,8 +77,12 @@ function isViewProp(key, valid) {
 }
 
 function holdsInProps(props, valid) {
+  if (AnimatedNode === null) {
+    AnimatedNode = require('../../Animated/nodes/AnimatedNode').default;
+  }
   for (const key in props) {
-    if (isViewProp(key, valid) && holds(props[key], 0)) {
+    const value = props[key];
+    if (value !== null && typeof value === 'object' && isViewProp(key, valid) && holds(value, 0)) {
       return true;
     }
   }
@@ -99,17 +103,30 @@ function proven(element) {
 }
 
 function holds(value, depth) {
-  if (value === null || typeof value !== 'object') {
+  if (Array.isArray(value)) {
+    if (depth > 4) {
+      return false;
+    }
+    for (let i = 0; i < value.length; i++) {
+      const item = value[i];
+      if (item !== null && typeof item === 'object' && holds(item, depth + 1)) {
+        return true;
+      }
+    }
     return false;
   }
-  if (isNode(value)) {
+  if (value instanceof AnimatedNode) {
     return true;
   }
-  if (depth > 4 || (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype)) {
+  if (depth > 4 || Object.getPrototypeOf(value) !== Object.prototype) {
     return false;
   }
   for (const key in value) {
-    if (key !== 'children' && holds(value[key], depth + 1)) {
+    if (key === 'children') {
+      continue;
+    }
+    const item = value[key];
+    if (item !== null && typeof item === 'object' && holds(item, depth + 1)) {
       return true;
     }
   }
@@ -118,7 +135,13 @@ function holds(value, depth) {
 
 /** Development: whether `props` holds an Animated node, which must not be frozen (it changes as it animates). */
 function holdsNode(props) {
-  return isUsed() && holds(props, -1);
+  if (!isUsed() || props === null || typeof props !== 'object') {
+    return false;
+  }
+  if (AnimatedNode === null) {
+    AnimatedNode = require('../../Animated/nodes/AnimatedNode').default;
+  }
+  return holds(props, -1);
 }
 
 function sameNodes(previous, state) {
