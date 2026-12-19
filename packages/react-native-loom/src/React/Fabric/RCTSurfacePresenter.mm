@@ -1445,22 +1445,32 @@ static Props::Shared LoomCloneTypedProps(
   if (_directFinalizeViews.count == 0) {
     return;
   }
-  NSArray<UIView<RCTComponentViewProtocol> *> *views = _directFinalizeViews;
-  auto masks = std::move(_directFinalizeMasks);
-  _directFinalizeViews = [NSMutableArray new];
-  _directFinalizeMasks.clear();
-  for (UIView<RCTComponentViewProtocol> *view in views) {
-    // None: `directFinalizeView:` did it.
-    if (auto entry = masks.extract((__bridge const void *)view)) {
-      [view finalizeUpdates:entry.mapped()];
+  const NSUInteger count = _directFinalizeViews.count;
+  for (NSUInteger i = 0; i < count; ++i) {
+    UIView<RCTComponentViewProtocol> *view = _directFinalizeViews[i];
+    // Absent: `directFinalizeView:` already finalized it.
+    auto it = _directFinalizeMasks.find((__bridge const void *)view);
+    if (it != _directFinalizeMasks.end()) {
+      const RNComponentViewUpdateMask mask = it->second;
+      _directFinalizeMasks.erase(it);
+      [view finalizeUpdates:mask];
     }
+  }
+  if (_directFinalizeViews.count == count) {
+    [_directFinalizeViews removeAllObjects];
+    _directFinalizeMasks.clear();
+  } else {
+    [_directFinalizeViews removeObjectsInRange:NSMakeRange(0, count)];
   }
 }
 
 - (void)directFinalizeView:(UIView<RCTComponentViewProtocol> *)view
 {
-  if (auto entry = _directFinalizeMasks.extract((__bridge const void *)view)) {
-    [view finalizeUpdates:entry.mapped()];
+  auto it = _directFinalizeMasks.find((__bridge const void *)view);
+  if (it != _directFinalizeMasks.end()) {
+    const RNComponentViewUpdateMask mask = it->second;
+    _directFinalizeMasks.erase(it);
+    [view finalizeUpdates:mask];
   }
 }
 

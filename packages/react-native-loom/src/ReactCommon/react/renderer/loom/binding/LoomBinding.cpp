@@ -1300,6 +1300,9 @@ void LoomBinding::presentIfAsked() {
   if (!present) {
     return;
   }
+  if (worker_ && worker_->hasPendingWork()) {
+    return;
+  }
   const auto now = std::chrono::steady_clock::now();
   const double sinceLast =
       std::chrono::duration<double, std::milli>(now - lastPresent_).count();

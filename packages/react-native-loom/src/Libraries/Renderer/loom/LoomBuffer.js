@@ -891,6 +891,12 @@ function writeInstantiate(templateId, baseTag, parentTag, rootHandle) {
 function writeProps(type, props) {
   const countSlot = len;
   put(0);
+  if (props == null) {
+    put(0);
+    return 0;
+  }
+  const attrs = type.attrs;
+  const processes = type.process;
   let written = 0;
   let total = 0;
   for (const key in props) {
@@ -899,14 +905,14 @@ function writeProps(type, props) {
     if (value == null || key === 'children' || key === 'style') {
       continue;
     }
-    let keyId = type.attrs[key];
+    let keyId = attrs[key];
     if (keyId === undefined) {
       keyId = resolveKey(type, key);
     }
     if (keyId === NESTED) {
       written += writeNested(type, key, value, undefined);
     } else if (keyId !== 0) {
-      const process = type.process[key];
+      const process = processes[key];
       if (process !== undefined && typeof value !== 'function') {
         value = processValue(process, value);
       }

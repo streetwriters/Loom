@@ -1068,6 +1068,12 @@ class LoomWorker final {
     });
   }
 
+  /** True while the worker has a running job, queued jobs, or unapplied results. */
+  bool hasPendingWork() const {
+    std::lock_guard lock(mutex_);
+    return running_ || !jobs_.empty() || !ready_.empty() || result_ != nullptr;
+  }
+
   /**
    * JavaScript thread, before work it sends to the UI thread's queue: every job submitted before this call is
    * computed and its result queued for the UI thread ahead of that work. Without a job in flight it returns at once.
@@ -1595,7 +1601,7 @@ class LoomWorker final {
     }
   }
 
-  std::mutex mutex_;
+  mutable std::mutex mutex_;
   // Taken before `mutex_`: keeps the calls `handOffLater` kept in call order while they are run.
   std::mutex handedOffMutex_;
   std::deque<std::pair<uint64_t, std::function<void()>>> handedOff_; // (jobs submitted before it, dispatch)

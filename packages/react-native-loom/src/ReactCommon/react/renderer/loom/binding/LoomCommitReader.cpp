@@ -149,7 +149,7 @@ struct Reader {
     for (size_t i = 0; i < count; i++) {
       const auto slot = static_cast<uint64_t>(next());
       const double value = next();
-      Entry entry;
+      auto& entry = into.emplace_back();
       entry.key = static_cast<uint32_t>(slot >> 3);
       entry.kind = static_cast<Kind>(slot & 7);
       entry.number = value;
@@ -168,7 +168,6 @@ struct Reader {
           entry.value = LoomValue::fromJsi(runtime, js, entry.propKey == LoomKey::Transform);
         }
       }
-      into.push_back(std::move(entry));
     }
   }
 
