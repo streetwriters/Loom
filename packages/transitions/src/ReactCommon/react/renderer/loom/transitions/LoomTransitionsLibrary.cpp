@@ -1,7 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
-// Transitions on the Loom API: the `transition` style, LayoutAnimation and <ViewTransition> in the mount pipeline,
-// and their JavaScript side as a C++ TurboModule (`LoomTransitions`).
+// Transitions on the Loom API: the `transition` style and <ViewTransition> in the mount pipeline, and the
+// JavaScript side of <ViewTransition> as a C++ TurboModule (`LoomTransitions`). LayoutAnimation is core.
 
 #include <react/loom/LoomApi.h>
 
@@ -11,27 +11,12 @@
 #include <jsi/JSIDynamic.h>
 #include <react/bridging/Function.h>
 
-#include "LoomTransitions.h"
+#include <react/renderer/loom/transitions/LoomTransitions.h>
 #include "LoomViewTransitions.h"
 
 namespace facebook::react {
 
 namespace {
-
-std::shared_ptr<LoomTransitions> transitionsOf(const loom::MountHost& host) {
-  return host.state<LoomTransitions>("transitions", [&host] {
-    LoomTransitions::Host transitionsHost;
-    transitionsHost.applyBatch = [host](SurfaceId surface, loom::MountBatch batch) { host.apply(surface, std::move(batch)); };
-    transitionsHost.applyPaint = [host](const std::vector<std::pair<Tag, loom::Props>>& updates) {
-      host.applyViewProps(updates);
-    };
-    transitionsHost.applyText = [host](SurfaceId surface, Tag tag, loom::Props props) {
-      return host.applyTextProps(surface, tag, std::move(props));
-    };
-    transitionsHost.isSurfaceActive = [host](SurfaceId surface) { return host.isSurfaceActive(surface); };
-    return std::make_shared<LoomTransitions>(std::move(transitionsHost));
-  });
-}
 
 std::vector<LoomViewTransitions::Entry> entriesOf(const folly::dynamic& list) {
   std::vector<LoomViewTransitions::Entry> entries;
@@ -62,10 +47,7 @@ std::vector<LoomViewTransitions::Entry> entriesOf(const folly::dynamic& list) {
   return entries;
 }
 
-/**
- * `LoomTransitions.beginViewTransition(surfaceId, entries)`, `.endViewTransition(surfaceId, entries)` and
- * `.configureNextLayoutAnimation(config, onEnd)` (true when native takes the animation; `onEnd` runs once it ended).
- */
+/** `LoomTransitions.beginViewTransition(surfaceId, entries)` and `.endViewTransition(surfaceId, entries)`. */
 class LoomTransitionsModule : public TurboModule {
  public:
   explicit LoomTransitionsModule(std::shared_ptr<CallInvoker> jsInvoker)
@@ -82,24 +64,6 @@ class LoomTransitionsModule : public TurboModule {
       }
       return jsi::Value::undefined();
     }};
-    methodMap_["configureNextLayoutAnimation"] =
-        MethodMetadata{2, [](jsi::Runtime& rt, TurboModule& module, const jsi::Value* args, size_t count) {
-          if (count < 1) {
-            return jsi::Value(false);
-          }
-          LoomTransitions::NextAnimation next;
-          if (!LoomTransitions::parseNext(jsi::dynamicFromValue(rt, args[0]), next)) {
-            return jsi::Value(false);
-          }
-          if (count >= 2 && args[1].isObject() && args[1].getObject(rt).isFunction(rt)) {
-            auto onEnd = std::make_shared<AsyncCallback<>>(
-                rt, args[1].getObject(rt).getFunction(rt), static_cast<LoomTransitionsModule&>(module).jsInvoker_);
-            next.onEnd = [onEnd] { onEnd->call(); };
-          }
-          loom::syncNextCommit();
-          LoomTransitions::armNext(std::move(next));
-          return jsi::Value(true);
-        }};
   }
 };
 
@@ -136,8 +100,8 @@ void loomRegisterTransitions() {
         viewTransition = LoomViewTransitions::beforeBatch(surface, tags);
       }
       // `transition` styles: one key lookup per batch until a view uses one.
-      if (geometry.available() && (LoomTransitions::used() || loom::keepsPreviousFrames())) {
-        transitionsOf(host)->processBatch(surface, batch, geometry);
+      if (geometry.available() && LoomTransitions::used()) {
+        loomTransitionsOf(host)->processBatch(surface, batch, geometry);
       }
       if (viewTransition == nullptr) {
         return nullptr;
@@ -167,7 +131,7 @@ void loomRegisterTransitions() {
       if (transition == nullptr || transition->isNull()) {
         return std::nullopt;
       }
-      auto shown = transitionsOf(host)->textColor(surface, tag, *previous, *next, *transition);
+      auto shown = loomTransitionsOf(host)->textColor(surface, tag, *previous, *next, *transition);
       if (!shown) {
         return std::nullopt;
       }

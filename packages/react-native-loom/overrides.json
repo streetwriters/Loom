@@ -407,9 +407,8 @@
     {
       "type": "platform",
       "file": "Libraries/Renderer/loom/LoomLayoutAnimation.js",
-      "area": "transitions",
-      "layer": "core",
-      "standIn": true
+      "area": "animation",
+      "layer": "core"
     },
     {
       "type": "platform",
@@ -1432,12 +1431,6 @@
       "type": "test",
       "file": "ReactAndroid/src/test/java/com/facebook/react/views/text/TextLayoutManagerAbsoluteLayoutWithFractionalPixelTest.kt",
       "area": "text",
-      "layer": "android"
-    },
-    {
-      "type": "test",
-      "file": "ReactAndroid/src/test/java/com/facebook/react/views/view/paint/LoomPaintRendererTest.kt",
-      "area": "views",
       "layer": "android"
     },
     {
@@ -2816,6 +2809,24 @@
       "file": "scripts/ios-prebuild/xcframework.js",
       "area": "build",
       "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/transitions/LoomLayoutAnimationLibrary.cpp",
+      "area": "animation",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/transitions/LoomTransitions.cpp",
+      "area": "animation",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/transitions/LoomTransitions.h",
+      "area": "animation",
+      "layer": "core"
     }
   ]
 }

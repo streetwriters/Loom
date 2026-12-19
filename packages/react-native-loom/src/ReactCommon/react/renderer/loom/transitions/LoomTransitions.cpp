@@ -720,31 +720,36 @@ bool LoomTransitions::used() {
   return transitionKey() != 0;
 }
 
-void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry) {
-  using loom::MountOp;
-  const auto key = transitionKey();
-  const bool nextArmed = loom::keepsPreviousFrames() && !batch.isAnimationFrame();
-  if (key == 0 && !nextArmed) {
-    return;
-  }
-  std::lock_guard<std::mutex> lock(mutex_);
+void LoomTransitions::dropInactiveSurfaces(SurfaceId surfaceId) {
   if (surfaces_.size() > 1 && host_.isSurfaceActive) {
     // A stopped surface's frames go with the next batch of another: `frame` only runs while something animates.
     for (auto it = surfaces_.begin(); it != surfaces_.end();) {
       it = it->first != surfaceId && !host_.isSurfaceActive(it->first) ? surfaces_.erase(it) : std::next(it);
     }
   }
-  const double now = nowSeconds();
-  bool started = false;
-  if (nextArmed) {
-    started = applyNext(surfaceId, batch, geometry, now);
+}
+
+void LoomTransitions::applyNextBatch(
+    SurfaceId surfaceId,
+    loom::MountBatch& batch,
+    const loom::MountGeometry& geometry) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  dropInactiveSurfaces(surfaceId);
+  if (applyNext(surfaceId, batch, geometry, nowSeconds())) {
+    ensureRunning();
   }
+}
+
+void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry) {
+  using loom::MountOp;
+  const auto key = transitionKey();
   if (key == 0) {
-    if (started) {
-      ensureRunning();
-    }
     return;
   }
+  std::lock_guard<std::mutex> lock(mutex_);
+  dropInactiveSurfaces(surfaceId);
+  const double now = nowSeconds();
+  bool started = false;
   auto& surface = surfaces_[surfaceId];
   auto& views = surface.views;
   /** Layout ops of views without `transition`, with the frame they had before this batch. */

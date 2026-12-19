@@ -331,7 +331,10 @@ std::string LoomLibraries::define(loom::internal::Definitions&& spec) {
 
 void LoomLibraries::registerInstalled() {
   static std::once_flag registered;
-  std::call_once(registered, [] { loomRegisterFeatures(); });
+  std::call_once(registered, [] {
+    loomRegisterLayoutAnimation();
+    loomRegisterFeatures();
+  });
 }
 
 void LoomLibraries::freeze() {

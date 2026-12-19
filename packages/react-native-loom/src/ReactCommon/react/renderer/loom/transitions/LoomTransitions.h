@@ -79,7 +79,11 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
   /** The next commit that creates, lays out or removes views animates as `next` says. */
   static void armNext(NextAnimation next);
 
+  /** The `transition` style of a batch (called while `used()`). */
   void processBatch(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry);
+
+  /** The animation `armNext` armed, applied to the batch that creates, lays out or removes views (called while armed). */
+  void applyNextBatch(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry);
 
   /**
    * A paragraph's `color` changes from `from` to `to` under `transition` (`Api::onTextPatch`): returns
@@ -100,6 +104,8 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
   struct Surface;
   struct TextAnimation;
   struct Moved;
+
+  void dropInactiveSurfaces(SurfaceId surfaceId);
 
   bool applyNext(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry, double now);
 
@@ -134,5 +140,8 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
   loom::Subscription subscription_;
   bool running_{false};
 };
+
+/** The transitions engine of `host`'s runtime, shared by LayoutAnimation (core) and the `transition` style. */
+std::shared_ptr<LoomTransitions> loomTransitionsOf(const loom::MountHost& host);
 
 } // namespace facebook::react
