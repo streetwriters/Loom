@@ -10,11 +10,14 @@ package com.facebook.react.uimanager;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.core.view.ViewCompat;
 import com.facebook.common.logging.FLog;
 import com.facebook.react.BuildConfig;
+import com.facebook.react.R;
 import com.facebook.react.bridge.BaseJavaModule;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactNoCrashSoftException;
@@ -350,13 +353,53 @@ public abstract class ViewManager<T extends View, C extends ReactShadowNode>
     if (recyclableViews != null && shouldRetainRecycledView(recyclableViews.size())) {
       T recyclableView = prepareToRecycleView(themedReactContext, view);
       if (recyclableView != null) {
-        // What `prepareToRecycleView` leaves from the previous component's props.
-        recyclableView.setTag(com.facebook.react.R.id.accessibility_links, null);
-        recyclableView.setPressed(false);
+        resetCarriedOverState(recyclableView);
         recyclableViews.push(recyclableView);
         sLoomPooledViews.incrementAndGet();
       }
     }
+  }
+
+  /**
+   * Loom: the state {@link BaseViewManager#prepareToRecycleView} leaves on a view. The next
+   * component writes only the props it has, so a pooled view must look like a new one.
+   */
+  private static void resetCarriedOverState(@NonNull View view) {
+    view.setTag(R.id.role, null);
+    view.setTag(R.id.accessibility_collection, null);
+    view.setTag(R.id.accessibility_collection_item, null);
+    view.setTag(R.id.accessibility_links, null);
+    view.setTag(R.id.accessibility_order_parent, null);
+    view.setTag(R.id.original_focusability, null);
+    // The delegate caches links, actions and the labelling view. Cleared on the view itself:
+    // ViewCompat would leave an empty delegate that keeps React Native from setting its own.
+    if (ViewCompat.getAccessibilityDelegate(view) instanceof ReactAccessibilityDelegate) {
+      view.setAccessibilityDelegate(null);
+    }
+    if (view.getContentDescription() != null) {
+      view.setContentDescription(null);
+    }
+    // After the content description and the delegate, which both change it. A TextView starts as YES.
+    final int important =
+        view instanceof TextView
+            ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;
+    if (view.getImportantForAccessibility() != important) {
+      view.setImportantForAccessibility(important);
+    }
+    if (view.getAccessibilityLiveRegion() != View.ACCESSIBILITY_LIVE_REGION_NONE) {
+      view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);
+    }
+    if (ViewCompat.isScreenReaderFocusable(view)) {
+      ViewCompat.setScreenReaderFocusable(view, false);
+    }
+    view.setSelected(false);
+    view.setPressed(false);
+    view.setNextFocusLeftId(View.NO_ID);
+    view.setNextFocusRightId(View.NO_ID);
+    view.setNextFocusUpId(View.NO_ID);
+    view.setNextFocusDownId(View.NO_ID);
+    view.setNextFocusForwardId(View.NO_ID);
   }
 
   /**
