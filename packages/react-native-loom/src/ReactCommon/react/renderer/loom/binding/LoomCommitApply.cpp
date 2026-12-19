@@ -36,17 +36,47 @@ LoomValue toValue(const Entry& entry) {
   return nullptr;
 }
 
+/** Moves a single-use entry's value into a prop list without bumping refcounts. */
+LoomValue takeValue(Entry& entry) {
+  switch (entry.kind) {
+    case Kind::Number:
+      return entry.number;
+    case Kind::True:
+      return true;
+    case Kind::False:
+      return false;
+    case Kind::String:
+    case Kind::Side:
+      return std::move(entry.value);
+    case Kind::Reset:
+    case Kind::StyleRef:
+      break;
+  }
+  return nullptr;
+}
+
 /** Sorts a list built in entry order by key; for a key that occurs twice the later entry wins. */
 void finishProps(LoomProps& props) {
   auto entries = props.mutableEntries();
-  if (entries.size() < 2) {
+  const size_t n = entries.size();
+  if (n < 2) {
+    return;
+  }
+  bool sortedUnique = true;
+  for (size_t i = 1; i < n; ++i) {
+    if (entries[i].key <= entries[i - 1].key) {
+      sortedUnique = false;
+      break;
+    }
+  }
+  if (sortedUnique) {
     return;
   }
   std::stable_sort(entries.begin(), entries.end(), [](const LoomPropEntry& a, const LoomPropEntry& b) {
     return a.key < b.key;
   });
   size_t write = 0;
-  for (size_t read = 0; read < entries.size(); ++read) {
+  for (size_t read = 0; read < n; ++read) {
     if (write > 0 && entries[write - 1].key == entries[read].key) {
       entries[write - 1] = std::move(entries[read]);
     } else {
@@ -64,7 +94,7 @@ bool validKey(const Entry& entry) {
 }
 
 /** Appends one style layer entry in layer order: a nested style's compiled entries, a reset as null. */
-void appendLayer(const Entry& entry, LoomProps::Entries out) {
+void appendLayer(Entry& entry, LoomProps::Entries out, bool move) {
   if (entry.kind == Kind::StyleRef) {
     if (entry.style != nullptr) {
       out.append(entry.style->compiled.begin(), entry.style->compiled.end());
@@ -74,24 +104,46 @@ void appendLayer(const Entry& entry, LoomProps::Entries out) {
   if (entry.propKey == 0) {
     return;
   }
-  out.push_back(LoomPropEntry{entry.propKey, entry.kind == Kind::Reset ? LoomValue() : toValue(entry)});
+  out.push_back(LoomPropEntry{
+      entry.propKey,
+      entry.kind == Kind::Reset ? LoomValue() : (move ? takeValue(entry) : toValue(entry))});
 }
 
 /** The style section as one list: the last layer that has a key wins and a reset removes it. */
-LoomProps styleOf(const Entry* layers, size_t count) {
+LoomProps styleOf(Entry* layers, size_t count) {
   LOOM_TRACE("loomCommit.apply.styleMerge");
-  if (count == 1 && layers[0].kind == Kind::StyleRef) {
-    if (layers[0].style == nullptr) {
-      return LoomProps();
+  if (count == 1) {
+    if (layers[0].kind == Kind::StyleRef) {
+      if (layers[0].style == nullptr) {
+        return LoomProps();
+      }
+      if (!layers[0].style->hasReset) {
+        return layers[0].style->compiled; // shared: no copy, no merge
+      }
+    } else {
+      if (layers[0].propKey == 0 || layers[0].kind == Kind::Reset) {
+        return LoomProps();
+      }
+      LoomProps single;
+      single.mutableEntries().push_back(LoomPropEntry{layers[0].propKey, takeValue(layers[0])});
+      return single;
     }
-    if (!layers[0].style->hasReset) {
-      return layers[0].style->compiled; // shared: no copy, no merge
+  }
+  size_t total = 0;
+  for (size_t i = 0; i < count; i++) {
+    if (layers[i].kind == Kind::StyleRef) {
+      if (layers[i].style != nullptr) {
+        total += layers[i].style->compiled.size();
+      }
+    } else if (layers[i].propKey != 0) {
+      ++total;
     }
   }
   LoomProps merged;
   auto out = merged.mutableEntries();
+  out.reserve(total);
   for (size_t i = 0; i < count; i++) {
-    appendLayer(layers[i], out);
+    appendLayer(layers[i], out, true);
   }
   finishProps(merged);
   auto entries = merged.mutableEntries();
@@ -128,9 +180,9 @@ void diffStyle(const LoomProps& style, const LoomProps& baseline, LoomProps& pat
 /** The props of a `CREATE`: its top-level entries, then its style over them. */
 LoomProps createProps(
     SurfaceState& state,
-    const Commit& commit,
+    Commit& commit,
     const Op& op) {
-  const auto* entries = commit.entries.data() + op.propsBegin;
+  auto* entries = commit.entries.data() + op.propsBegin;
   uint32_t topLevel = 0;
   for (uint32_t i = 0; i < op.propsCount; i++) {
     if (entries[i].kind != Kind::Reset && validKey(entries[i])) {
@@ -152,7 +204,7 @@ LoomProps createProps(
   out.reserve(topLevel + style.size());
   for (uint32_t i = 0; i < op.propsCount; i++) {
     if (entries[i].kind != Kind::Reset && validKey(entries[i])) {
-      out.push_back(LoomPropEntry{entries[i].propKey, toValue(entries[i])});
+      out.push_back(LoomPropEntry{entries[i].propKey, takeValue(entries[i])});
     }
   }
   out.append(style.begin(), style.end());
@@ -166,13 +218,16 @@ LoomProps createProps(
 /** The patch of an `UPDATE`: changed props, then the style's changes over them. */
 LoomProps updatePatch(
     SurfaceState& state,
-    const Commit& commit,
+    Commit& commit,
     const Op& op) {
   LoomProps patch;
-  const auto* entries = commit.entries.data() + op.propsBegin;
-  for (uint32_t i = 0; i < op.propsCount; i++) {
-    if (validKey(entries[i])) {
-      patch.mutableEntries().push_back(LoomPropEntry{entries[i].propKey, toValue(entries[i])});
+  auto* entries = commit.entries.data() + op.propsBegin;
+  if (op.propsCount > 0) {
+    patch.mutableEntries().reserve(op.propsCount);
+    for (uint32_t i = 0; i < op.propsCount; i++) {
+      if (validKey(entries[i])) {
+        patch.mutableEntries().push_back(LoomPropEntry{entries[i].propKey, takeValue(entries[i])});
+      }
     }
   }
   if (op.styleDelta) {
@@ -180,9 +235,9 @@ LoomProps updatePatch(
     // `diffStyle` so a fresh array/object reference with equal contents (e.g.
     // `transform`) never overwrites an imperative or animated value.
     auto& baseline = state.styleBaseline[op.tag];
-    const auto* styleEntries = commit.entries.data() + op.styleBegin;
+    auto* styleEntries = commit.entries.data() + op.styleBegin;
     for (int32_t i = 0; i < op.styleCount; i++) {
-      const auto& entry = styleEntries[i];
+      auto& entry = styleEntries[i];
       if (entry.propKey == 0) {
         continue;
       }
@@ -192,7 +247,7 @@ LoomProps updatePatch(
           baseline.erase(entry.propKey);
         }
       } else {
-        auto value = toValue(entry);
+        auto value = takeValue(entry);
         const auto* prev = baseline.get(entry.propKey);
         if (prev == nullptr || (!value.identical(*prev) && value != *prev)) {
           patch.mutableEntries().push_back(LoomPropEntry{entry.propKey, value});
@@ -328,8 +383,8 @@ struct StageTimer {
 
 void compileStyle(StyleDefinition& style) {
   LoomProps compiled;
-  for (const auto& entry : style.entries) {
-    appendLayer(entry, compiled.mutableEntries());
+  for (auto& entry : style.entries) {
+    appendLayer(entry, compiled.mutableEntries(), false);
   }
   finishProps(compiled);
   style.hasReset = false;
@@ -368,23 +423,27 @@ void applyCommit(
     // Before the ops, so the commit's change set records them.
     LoomLibraries::attach(*state.libraries, renderer);
   }
-  // A removed subtree keeps the edges of its own views for this commit's diff (and for layout
-  // animations), as the draft path does before it applies a commit.
+  // Single pass: gather removed subtree roots and check whether every op is an Update.
   std::vector<Tag> removalRoots;
+  bool onlyUpdates = !commit.ops.empty() && commit.channelOps.empty();
+  size_t createCount = 0;
   for (const auto& op : commit.ops) {
     if (op.code == Opcode::Remove) {
       removalRoots.push_back(op.a);
+      onlyUpdates = false;
+    } else if (op.code == Opcode::Create || op.code == Opcode::CreateText) {
+      ++createCount;
+      onlyUpdates = false;
+    } else if (op.code != Opcode::Update) {
+      onlyUpdates = false;
     }
+  }
+  if (createCount > 0) {
+    result.created.reserve(createCount * 2);
   }
   if (!removalRoots.empty()) {
     renderer.captureRemovedMountedEdgesFrom(TagMap<uint64_t>{}, removalRoots);
   }
-  // A commit with channel messages applies its updates in order: the library callbacks that handle the messages see the
-  // new props, and may edit the tree, which the paint-only path would not commit.
-  const bool onlyUpdates = !commit.ops.empty() && commit.channelOps.empty() &&
-      std::all_of(commit.ops.begin(), commit.ops.end(), [](const Op& op) {
-        return op.code == Opcode::Update;
-      });
   std::vector<std::pair<Tag, LoomProps>> updates;
   // Compat props wait for the end of an updates-only commit, which may take the paint-only path.
   std::vector<std::pair<Tag, std::shared_ptr<const Props>>> pendingCompat;
