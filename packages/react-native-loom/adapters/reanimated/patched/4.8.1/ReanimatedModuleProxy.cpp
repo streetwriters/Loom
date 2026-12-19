@@ -210,7 +210,15 @@ ReanimatedModuleProxy::ReanimatedModuleProxy(
       updatesRegistryManager_(std::make_shared<UpdatesRegistryManager>(staticPropsRegistry_, mountedRootsRegistry_)),
       operationsLoop_(std::make_shared<OperationsLoop>(
           uiScheduler,
-          platformDepMethodsHolder.requestRender,
+          // Loom adapter: under USE_ANIMATION_BACKEND only the backend applies this loop's frames, and nothing
+          // else starts it for them. Every CSS transition and animation asks for frames here, on the UI thread
+          // where the backend is started, including those pseudo selectors start.
+          [this, requestRender = platformDepMethodsHolder.requestRender](std::function<void(const double)> callback) {
+            requestRender(std::move(callback));
+            if constexpr (StaticFeatureFlags::getFlag("USE_ANIMATION_BACKEND")) {
+              startBackendIfNeeded();
+            }
+          },
           platformDepMethodsHolder.getAnimationTimestamp,
           updatesRegistryManager_)),
       animatedPropsRegistry_(std::make_shared<AnimatedPropsRegistry>()),

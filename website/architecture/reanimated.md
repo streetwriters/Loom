@@ -30,6 +30,11 @@ configures:
 
 Other static flags are the app's own (`reanimated.staticFeatureFlags` in `package.json`).
 
+CSS transitions and animations are computed in Reanimated's operations loop, which asks the
+platform for its frames. With the backend on, only the backend applies them, so the adapter starts
+the backend whenever the loop asks for a frame, whether JavaScript or a pseudo selector started
+the transition.
+
 `measure`, `scrollTo` and reading a view's layout from a worklet read Loom's tree through the
 same `UIManager` calls Reanimated makes on Fabric.
 
