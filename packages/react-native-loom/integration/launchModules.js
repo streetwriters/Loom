@@ -55,12 +55,12 @@ if (!__DEV__) {
       }
       leaves.add(moduleId);
       return define(
-        function (_global, _require, _importDefault, _importAll, module) {
+        function (_global, _require, _importDefault, _importAll, module, exports, map) {
           if (recorded === null) {
-            return factory.apply(this, arguments);
+            return factory.call(this, _global, _require, _importDefault, _importAll, module, exports, map);
           }
           const start = Date.now();
-          const result = factory.apply(this, arguments);
+          const result = factory.call(this, _global, _require, _importDefault, _importAll, module, exports, map);
           if (recorded !== null && Date.now() - start >= MIN_MS && isData(module.exports)) {
             recorded.push(moduleId);
           }
