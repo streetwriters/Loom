@@ -15,8 +15,13 @@
 #import <algorithm>
 #import <cmath>
 #import <limits>
+#import <functional>
 #import <map>
+#import <memory>
 #import <mutex>
+#import <string>
+#import <unordered_map>
+#import <vector>
 
 static RCTFontProperties RCTDefaultFontProperties()
 {
@@ -305,26 +310,77 @@ void RCTSetDefaultFontResolver(RCTDefaultFontResolver handler)
   defaultFontResolver = handler;
 }
 
+namespace {
+
+// Resolved fonts by family, size (0.1 pt), weight (0.01) and style.
+struct RCTFontCacheKey {
+  std::string family;
+  long size;
+  long weight;
+  long style;
+  bool operator==(const RCTFontCacheKey &other) const
+  {
+    return size == other.size && weight == other.weight && style == other.style && family == other.family;
+  }
+};
+
+struct RCTFontCacheKeyHash {
+  size_t operator()(const RCTFontCacheKey &key) const
+  {
+    size_t seed = std::hash<std::string>{}(key.family);
+    for (const long value : {key.size, key.weight, key.style}) {
+      seed ^= std::hash<long>{}(value) + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+    }
+    return seed;
+  }
+};
+
+RCTFontCacheKey RCTMakeFontCacheKey(const RCTFontProperties &fontProperties, CGFloat effectiveFontSize)
+{
+  const CGFloat weight = fontProperties.weight;
+  return {
+      fontProperties.family.UTF8String ?: "",
+      std::lround(effectiveFontSize * 10),
+      std::isnan(weight) ? std::numeric_limits<long>::min() : std::lround(weight * 100),
+      (long)fontProperties.style};
+}
+
+class RCTFontCache {
+ public:
+  UIFont *get(const RCTFontCacheKey &key)
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = fonts_.find(key);
+    return it == fonts_.end() ? nil : it->second;
+  }
+  void set(RCTFontCacheKey key, UIFont *font)
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (fonts_.size() >= 512) {
+      fonts_.clear();
+    }
+    fonts_[std::move(key)] = font;
+  }
+  void clear()
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    fonts_.clear();
+  }
+
+ private:
+  std::mutex mutex_;
+  std::unordered_map<RCTFontCacheKey, UIFont *, RCTFontCacheKeyHash> fonts_;
+};
+
+} // namespace
+
 static UIFont *RCTDefaultFontWithFontProperties(const RCTFontProperties &fontProperties)
 {
-  static NSCache *fontCache;
-  static std::mutex fontCacheMutex;
+  static auto *fontCache = new RCTFontCache();
 
   CGFloat effectiveFontSize = fontProperties.sizeMultiplier * fontProperties.size;
-  NSString *cacheKey = [NSString stringWithFormat:@"%@/%.1f/%.2f/%ld",
-                                                  fontProperties.family,
-                                                  effectiveFontSize,
-                                                  fontProperties.weight,
-                                                  (long)fontProperties.style];
-  UIFont *font;
-
-  {
-    std::lock_guard<std::mutex> lock(fontCacheMutex);
-    if (fontCache == nil) {
-      fontCache = [NSCache new];
-    }
-    font = [fontCache objectForKey:cacheKey];
-  }
+  RCTFontCacheKey cacheKey = RCTMakeFontCacheKey(fontProperties, effectiveFontSize);
+  UIFont *font = fontCache->get(cacheKey);
 
   if (font == nil) {
     if (defaultFontResolver != nil) {
@@ -360,10 +416,7 @@ static UIFont *RCTDefaultFontWithFontProperties(const RCTFontProperties &fontPro
       font = [UIFont fontWithDescriptor:fontDescriptor size:effectiveFontSize];
     }
 
-    {
-      std::lock_guard<std::mutex> lock(fontCacheMutex);
-      [fontCache setObject:font forKey:cacheKey];
-    }
+    fontCache->set(std::move(cacheKey), font);
   }
 
   return font;
@@ -381,6 +434,120 @@ static UIFontDescriptorSystemDesign RCTGetFontDescriptorSystemDesign(NSString *f
 
   return systemDesigns[family];
 }
+
+namespace {
+
+struct RCTFontFace {
+  NSString *name;
+  CGFloat weight;
+  RCTFontStyle style;
+};
+
+using RCTFontFaces = std::shared_ptr<const std::vector<RCTFontFace>>;
+
+std::mutex fontFacesMutex;
+std::unordered_map<std::string, RCTFontFaces> fontFaces;
+RCTFontCache *familyFontCache;
+
+// Fonts registered while the app runs can add faces to a family or make a family resolvable.
+void RCTFontFacesInvalidate(CFNotificationCenterRef, void *, CFNotificationName, const void *, CFDictionaryRef)
+{
+  {
+    std::lock_guard<std::mutex> lock(fontFacesMutex);
+    fontFaces.clear();
+  }
+  familyFontCache->clear();
+}
+
+RCTFontCache *RCTFamilyFontCache()
+{
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    familyFontCache = new RCTFontCache();
+    CFNotificationCenterAddObserver(
+        CFNotificationCenterGetLocalCenter(),
+        nullptr,
+        RCTFontFacesInvalidate,
+        kCTFontManagerRegisteredFontsChangedNotification,
+        nullptr,
+        CFNotificationSuspensionBehaviorDeliverImmediately);
+  });
+  return familyFontCache;
+}
+
+// The family's faces with their weight and style, which do not depend on the size.
+RCTFontFaces RCTFontFacesForFamily(NSString *family)
+{
+  RCTFamilyFontCache();
+  const std::string key = family.UTF8String ?: "";
+  {
+    std::lock_guard<std::mutex> lock(fontFacesMutex);
+    auto it = fontFaces.find(key);
+    if (it != fontFaces.end()) {
+      return it->second;
+    }
+  }
+  auto faces = std::make_shared<std::vector<RCTFontFace>>();
+  for (NSString *name in [UIFont fontNamesForFamilyName:family]) {
+    UIFont *face = [UIFont fontWithName:name size:12];
+    if (face != nil) {
+      faces->push_back({name, RCTGetFontWeight(face), RCTGetFontStyle(face)});
+    }
+  }
+  std::lock_guard<std::mutex> lock(fontFacesMutex);
+  return fontFaces.emplace(key, std::move(faces)).first->second;
+}
+
+UIFont *RCTFamilyFontWithFontProperties(const RCTFontProperties &fontProperties, CGFloat effectiveFontSize)
+{
+  UIFont *font = nil;
+  RCTFontFaces faces = RCTFontFacesForFamily(fontProperties.family);
+  UIFontWeight fontWeight = fontProperties.weight;
+  RCTFontStyle fontStyle = fontProperties.style;
+
+  if (faces->empty()) {
+    // Gracefully handle being given a font name rather than font family, for
+    // example: "Helvetica Light Oblique" rather than just "Helvetica".
+    font = [UIFont fontWithName:fontProperties.family size:effectiveFontSize];
+    if (font != nullptr) {
+      fontWeight = (fontWeight != 0.0) ? fontWeight : RCTGetFontWeight(font);
+    } else {
+      // Failback to system font.
+      font = RCTDefaultFontWithFontProperties(fontProperties);
+    }
+    faces = RCTFontFacesForFamily(font.familyName);
+    fontWeight = isnan(fontWeight) ? RCTGetFontWeight(font) : fontWeight;
+    fontStyle = fontStyle == RCTFontStyleUndefined ? RCTGetFontStyle(font) : fontStyle;
+  }
+
+  if (!faces->empty()) {
+    // Get the closest font that matches the given weight for the fontFamily
+    CGFloat closestWeight = INFINITY;
+    NSString *closest = nil;
+    for (const auto &face : *faces) {
+      if (face.style != fontStyle) {
+        continue;
+      }
+      if (ABS(face.weight - fontWeight) < ABS(closestWeight - fontWeight)) {
+        closest = face.name;
+        closestWeight = face.weight;
+      }
+    }
+    if (closest != nil) {
+      font = [UIFont fontWithName:closest size:effectiveFontSize];
+    }
+
+    if (font == nil) {
+      // If we still don't have a match at least return the first font in the
+      // fontFamily This is to support built-in font Zapfino and other custom
+      // single font families like Impact
+      font = [UIFont fontWithName:faces->front().name size:effectiveFontSize];
+    }
+  }
+  return font;
+}
+
+} // namespace
 
 UIFont *RCTFontWithFontProperties(RCTFontProperties fontProperties)
 {
@@ -407,48 +574,13 @@ UIFont *RCTFontWithFontProperties(RCTFontProperties fontProperties)
         fontProperties.style != RCTFontStyleUndefined ? fontProperties.style : defaultFontProperties.style;
     font = RCTDefaultFontWithFontProperties(fontProperties);
   } else {
-    NSArray<NSString *> *fontNames = [UIFont fontNamesForFamilyName:fontProperties.family];
-    UIFontWeight fontWeight = fontProperties.weight;
-    RCTFontStyle fontStyle = fontProperties.style;
-
-    if (fontNames.count == 0) {
-      // Gracefully handle being given a font name rather than font family, for
-      // example: "Helvetica Light Oblique" rather than just "Helvetica".
-      font = [UIFont fontWithName:fontProperties.family size:effectiveFontSize];
-      if (font != nullptr) {
-        fontNames = [UIFont fontNamesForFamilyName:font.familyName];
-        fontWeight = (fontWeight != 0.0) ? fontWeight : RCTGetFontWeight(font);
-      } else {
-        // Failback to system font.
-        font = RCTDefaultFontWithFontProperties(fontProperties);
-      }
-      fontNames = [UIFont fontNamesForFamilyName:font.familyName];
-          fontWeight = isnan(fontWeight) ? RCTGetFontWeight(font) : fontWeight;
-          fontStyle = fontStyle == RCTFontStyleUndefined ? RCTGetFontStyle(font) : fontStyle;
-    }
-
-    if (fontNames.count != 0) {
-      // Get the closest font that matches the given weight for the fontFamily
-      CGFloat closestWeight = INFINITY;
-      for (NSString *name in fontNames) {
-        UIFont *fontMatch = [UIFont fontWithName:name size:effectiveFontSize];
-
-        if (RCTGetFontStyle(fontMatch) != fontStyle) {
-          continue;
-        }
-
-        CGFloat testWeight = RCTGetFontWeight(fontMatch);
-        if (ABS(testWeight - fontWeight) < ABS(closestWeight - fontWeight)) {
-          font = fontMatch;
-          closestWeight = testWeight;
-        }
-      }
-
-      if (font == nil) {
-        // If we still don't have a match at least return the first font in the
-        // fontFamily This is to support built-in font Zapfino and other custom
-        // single font families like Impact
-        font = [UIFont fontWithName:fontNames[0] size:effectiveFontSize];
+    RCTFontCache *cache = RCTFamilyFontCache();
+    RCTFontCacheKey cacheKey = RCTMakeFontCacheKey(fontProperties, effectiveFontSize);
+    font = cache->get(cacheKey);
+    if (font == nil) {
+      font = RCTFamilyFontWithFontProperties(fontProperties, effectiveFontSize);
+      if (font != nil) {
+        cache->set(std::move(cacheKey), font);
       }
     }
   }

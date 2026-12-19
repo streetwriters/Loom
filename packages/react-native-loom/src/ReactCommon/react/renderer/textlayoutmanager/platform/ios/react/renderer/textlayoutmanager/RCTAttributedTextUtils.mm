@@ -15,6 +15,8 @@
 #include <react/renderer/textlayoutmanager/RCTTextPrimitivesConversions.h>
 #include <react/utils/ManagedObjectWrapper.h>
 #include <array>
+#include <mutex>
+#include <unordered_map>
 
 using namespace facebook::react;
 
@@ -463,6 +465,28 @@ void RCTApplyBaselineOffset(NSMutableAttributedString *attributedText)
   }
 }
 
+// The attributes of a fragment depend on its text attributes only, and many fragments share them: one
+// immutable dictionary per text attributes also shares its font, colors and paragraph style objects.
+static NSDictionary<NSAttributedStringKey, id> *RCTSharedTextAttributes(const TextAttributes &textAttributes)
+{
+  static std::mutex mutex;
+  static auto *cache = new std::unordered_map<TextAttributes, NSDictionary<NSAttributedStringKey, id> *>();
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    auto it = cache->find(textAttributes);
+    if (it != cache->end()) {
+      return it->second;
+    }
+  }
+  NSDictionary<NSAttributedStringKey, id> *attributes = [RCTNSTextAttributesFromTextAttributes(textAttributes) copy];
+  std::lock_guard<std::mutex> lock(mutex);
+  if (cache->size() >= 256) {
+    cache->clear();
+  }
+  cache->emplace(textAttributes, attributes);
+  return attributes;
+}
+
 static NSMutableAttributedString *RCTNSAttributedStringFragmentFromFragment(
     const AttributedString::Fragment &fragment,
     UIImage *placeholderImage)
@@ -491,7 +515,7 @@ static NSMutableAttributedString *RCTNSAttributedStringFragmentFromFragment(
 
     return [[NSMutableAttributedString alloc]
         initWithString:string
-            attributes:RCTNSTextAttributesFromTextAttributes(fragment.textAttributes)];
+            attributes:RCTSharedTextAttributes(fragment.textAttributes)];
   }
 }
 

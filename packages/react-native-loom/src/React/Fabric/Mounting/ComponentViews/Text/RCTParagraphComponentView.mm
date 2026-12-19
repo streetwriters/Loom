@@ -798,10 +798,43 @@ static UIImage *LoomRenderTextImage(
     CGSize size,
     CGFloat scale)
 {
+  const bool wide = LoomTextNeedsWideColor(attributedString);
+  const size_t pixelWidth = (size_t)ceil(size.width * scale);
+  const size_t pixelHeight = (size_t)ceil(size.height * scale);
+  if (!wide && pixelWidth > 0 && pixelHeight > 0) {
+    // sRGB text draws into a zeroed buffer that becomes the image as is: an image renderer clears
+    // its buffer first and copies it into the image after.
+    static CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    const CGBitmapInfo info = kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Host;
+    const size_t bytesPerRow = pixelWidth * 4;
+    void *data = calloc(pixelHeight, bytesPerRow);
+    CGContextRef context = data != nullptr
+        ? CGBitmapContextCreate(data, pixelWidth, pixelHeight, 8, bytesPerRow, space, info)
+        : nullptr;
+    if (context != nullptr) {
+      CGContextTranslateCTM(context, 0, pixelHeight);
+      CGContextScaleCTM(context, scale, -scale);
+      UIGraphicsPushContext(context);
+      [textLayoutManager drawAttributedStringInBackground:attributedString
+                                      paragraphAttributes:paragraphAttributes
+                                                    frame:frame];
+      UIGraphicsPopContext();
+      CGContextRelease(context);
+      CGDataProviderRef provider = CGDataProviderCreateWithData(
+          nullptr, data, pixelHeight * bytesPerRow, [](void *, const void *bytes, size_t) { free((void *)bytes); });
+      CGImageRef cgImage = CGImageCreate(
+          pixelWidth, pixelHeight, 8, 32, bytesPerRow, space, info, provider, nullptr, false, kCGRenderingIntentDefault);
+      CGDataProviderRelease(provider);
+      UIImage *image = [UIImage imageWithCGImage:cgImage scale:scale orientation:UIImageOrientationUp];
+      CGImageRelease(cgImage);
+      return image;
+    }
+    free(data);
+  }
   UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
   format.scale = scale;
   format.opaque = NO;
-  if (LoomTextNeedsWideColor(attributedString)) {
+  if (wide) {
     gLoomTextCounters.wideColor.fetch_add(1);
   } else {
     format.preferredRange = UIGraphicsImageRendererFormatRangeStandard;

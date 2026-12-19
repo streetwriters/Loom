@@ -26,6 +26,7 @@
 #include <optional>
 #include <mutex>
 #include <unordered_map>
+#include <unordered_set>
 #endif
 
 using namespace facebook::react;
@@ -64,7 +65,10 @@ struct LoomLaidOutText {
 // thread from process start, which also sets up their fonts, and a measure takes such a layout when its
 // attributed string is equal to the saved one (fonts, paragraph styles, colors, every attribute but the
 // event emitter, which no layout or draw reads) and its width is the same. Anything else is laid out
-// as before.
+// as before. Only paragraphs measured in two launches in a row are saved whole; one seen once is saved
+// as its hash, so text that changes every launch (relative times, new content) is never archived or
+// replayed. The saved paragraphs are one archive, so the fonts, colors and paragraph styles they share
+// are decoded once, and the replay skips any paragraph this launch already measured without it.
 struct LoomWarmText {
   NSAttributedString *identity;
   CGFloat width;
@@ -79,6 +83,10 @@ static std::mutex gLoomRecordMutex;
 static NSMutableArray<NSArray *> *gLoomRecord;
 static CFTimeInterval gLoomRecordStart = 0;
 static NSUInteger gLoomRecordMisses = 0;
+// Hashes of the paragraphs the previous launch measured once.
+static NSSet<NSNumber *> *gLoomWarmSeen;
+// Hashes of the paragraphs this launch measured without a warm layout; the replay skips them.
+static std::unordered_set<size_t> gLoomMeasured;
 static std::atomic<bool> gLoomRecording{true};
 
 static size_t LoomWarmKey(NSAttributedString *identity, CGFloat width)
@@ -90,8 +98,14 @@ static size_t LoomWarmKey(NSAttributedString *identity, CGFloat width)
 
 static NSString *LoomTextWarmPath()
 {
-  NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
-  return [caches stringByAppendingPathComponent:@"Loom/text-warm.plist"];
+  // The search path lookup walks the file system; the path never changes while the app runs.
+  static NSString *path;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+    path = [caches stringByAppendingPathComponent:@"Loom/text-warm.plist"];
+  });
+  return path;
 }
 
 static NSString *LoomTextWarmConfiguration()
@@ -149,29 +163,49 @@ static void LoomEndTextRecord()
   }
   NSArray<NSArray *> *record;
   NSUInteger misses;
+  NSSet<NSNumber *> *seenBefore;
   {
     std::lock_guard<std::mutex> lock(gLoomRecordMutex);
     record = gLoomRecord;
     misses = gLoomRecordMisses;
+    seenBefore = gLoomWarmSeen;
     gLoomRecord = nil;
+    gLoomWarmSeen = nil;
+    gLoomMeasured.clear();
   }
   // Every paragraph of this launch came from the saved set: it is still the right one.
   if (record.count == 0 || (misses == 0 && unused.empty())) {
     return;
   }
-  NSMutableArray *items = [NSMutableArray arrayWithCapacity:record.count];
+  NSMutableArray<NSAttributedString *> *identities = [NSMutableArray array];
+  NSMutableArray<NSNumber *> *widths = [NSMutableArray array];
+  NSMutableArray<NSNumber *> *seen = [NSMutableArray array];
   for (NSArray *entry in record) {
-    NSData *data = [NSKeyedArchiver archivedDataWithRootObject:entry[0] requiringSecureCoding:YES error:nil];
-    if (data != nil) {
-      [items addObject:@[ data, entry[1] ]];
+    NSAttributedString *identity = entry[0];
+    NSNumber *width = entry[1];
+    const bool hit = [entry[2] boolValue];
+    NSNumber *key = @(LoomWarmKey(identity, width.doubleValue));
+    if (!hit && ![seenBefore containsObject:key]) {
+      [seen addObject:key];
+      continue;
     }
+    [identities addObject:identity];
+    [widths addObject:width];
   }
+  NSData *archive = identities.count == 0
+      ? nil
+      : [NSKeyedArchiver archivedDataWithRootObject:identities requiringSecureCoding:YES error:nil];
   NSString *path = LoomTextWarmPath();
   [[NSFileManager defaultManager] createDirectoryAtPath:[path stringByDeletingLastPathComponent]
                             withIntermediateDirectories:YES
                                              attributes:nil
                                                   error:nil];
-  [@{@"config" : LoomTextWarmConfiguration(), @"items" : items} writeToFile:path atomically:YES];
+  NSMutableDictionary *saved = [@{@"config" : LoomTextWarmConfiguration(), @"seen" : seen} mutableCopy];
+  if (archive != nil) {
+    saved[@"archive"] = archive;
+    saved[@"widths"] = widths;
+  }
+  [saved writeToFile:path atomically:YES];
 }
 
 static void LoomRecordText(NSAttributedString *identity, CGFloat width, bool hit)
@@ -191,9 +225,10 @@ static void LoomRecordText(NSAttributedString *identity, CGFloat width, bool hit
   if (gLoomRecord == nil || now - gLoomRecordStart > kLoomTextRecordSeconds || gLoomRecord.count >= kLoomTextRecordMax) {
     return;
   }
-  [gLoomRecord addObject:@[ identity, @(width) ]];
+  [gLoomRecord addObject:@[ identity, @(width), @(hit) ]];
   if (!hit) {
     gLoomRecordMisses++;
+    gLoomMeasured.insert(LoomWarmKey(identity, width));
   }
 }
 #endif
@@ -238,19 +273,40 @@ static void LoomRecordText(NSAttributedString *identity, CGFloat width, bool hit
     if (![saved[@"config"] isEqual:LoomTextWarmConfiguration()]) {
       return;
     }
+    NSArray *seen = saved[@"seen"];
+    if ([seen isKindOfClass:[NSArray class]]) {
+      std::lock_guard<std::mutex> lock(gLoomRecordMutex);
+      gLoomWarmSeen = [NSSet setWithArray:seen];
+    }
     NSSet *classes = [NSSet setWithArray:@[
       [NSAttributedString class], [NSString class], [NSNumber class], [NSDictionary class], [NSArray class],
       [UIFont class], [UIColor class], [NSParagraphStyle class], [NSShadow class], [NSTextTab class], [NSValue class]
     ]];
-    for (NSArray *item in saved[@"items"]) {
+    NSData *archive = saved[@"archive"];
+    NSArray<NSNumber *> *widths = saved[@"widths"];
+    if (![archive isKindOfClass:[NSData class]] || ![widths isKindOfClass:[NSArray class]]) {
+      return;
+    }
+    NSArray *identities = [NSKeyedUnarchiver unarchivedObjectOfClasses:classes fromData:archive error:nil];
+    if (![identities isKindOfClass:[NSArray class]] || identities.count != widths.count) {
+      return;
+    }
+    for (NSUInteger index = 0; index < identities.count; index++) {
       if (!gLoomWarmOpen) {
         return;
       }
-      NSAttributedString *identity = [NSKeyedUnarchiver unarchivedObjectOfClasses:classes fromData:item[0] error:nil];
+      NSAttributedString *identity = identities[index];
       if (![identity isKindOfClass:[NSAttributedString class]] || identity.length == 0) {
         continue;
       }
-      const CGFloat width = [item[1] doubleValue];
+      const CGFloat width = [widths[index] doubleValue];
+      const size_t key = LoomWarmKey(identity, width);
+      {
+        std::lock_guard<std::mutex> lock(gLoomRecordMutex);
+        if (gLoomMeasured.count(key) != 0) {
+          continue;
+        }
+      }
       NSTextStorage *storage = [self _textStorageAndLayoutManagerWithAttributesString:identity
                                                                   paragraphAttributes:ParagraphAttributes{}
                                                                                  size:CGSize{width, CGFLOAT_MAX}];
@@ -258,7 +314,7 @@ static void LoomRecordText(NSAttributedString *identity, CGFloat width, bool hit
       [layoutManager ensureLayoutForTextContainer:layoutManager.textContainers.firstObject];
       std::lock_guard<std::mutex> lock(gLoomWarmMutex);
       if (gLoomWarmOpen) {
-        gLoomWarm.emplace(LoomWarmKey(identity, width), LoomWarmText{identity, width, storage});
+        gLoomWarm.emplace(key, LoomWarmText{identity, width, storage});
       }
     }
   });
@@ -473,8 +529,9 @@ static bool LoomMeasureLayoutIsDrawable(
   // Debug switches for A/B runs (launch arguments): `-LoomNoTextHandoff YES` keeps only the draw
   // cache, `-LoomNoTextCache YES` turns both off.
   static const BOOL noHandoff = [[NSUserDefaults standardUserDefaults] boolForKey:@"LoomNoTextHandoff"];
-  if (noHandoff || paragraphAttributes.maximumNumberOfLines != 0 || paragraphAttributes.adjustsFontSizeToFit ||
-      !LoomCacheableText(attributedString)) {
+  // A line limit truncates the same way in any width between the used width and the measured one,
+  // by the argument in _laidOutStorageForKey; fitting the font to the size does not.
+  if (noHandoff || paragraphAttributes.adjustsFontSizeToFit || !LoomCacheableText(attributedString)) {
     return false;
   }
   auto leftAligned = [](const std::optional<TextAlignment> &alignment) {
@@ -638,7 +695,7 @@ static bool LoomMeasureLayoutIsDrawable(
   NSTextStorage *textStorage = nil;
 #if LOOM_RENDERER
   static const BOOL noCache = [[NSUserDefaults standardUserDefaults] boolForKey:@"LoomNoTextCache"];
-  const bool reusable = !noCache && paragraphAttributes.maximumNumberOfLines == 0 && !paragraphAttributes.adjustsFontSizeToFit &&
+  const bool reusable = !noCache && !paragraphAttributes.adjustsFontSizeToFit &&
       LoomCacheableText(attributedString);
   const size_t laidOutKey = reusable ? LoomLaidOutKey(attributedString, paragraphAttributes) : 0;
   std::optional<LoomLaidOutText> claimed;
@@ -651,7 +708,9 @@ static bool LoomMeasureLayoutIsDrawable(
                               paragraph:paragraphAttributes
                                    size:frame.size
                             allowResize:NO];
-    if (!claimed) {
+    // A truncated draw removes the colors of the cut-off characters from its storage, so a line-limited
+    // storage is reused only at a size that cuts the same characters.
+    if (!claimed && paragraphAttributes.maximumNumberOfLines == 0) {
       // The same text laid out at another size (a label whose width changed): keep its storage,
       // glyphs and attributes, and only give its container the new size. TextKit re-flows the
       // existing glyphs, which costs a fraction of building the stack again.
