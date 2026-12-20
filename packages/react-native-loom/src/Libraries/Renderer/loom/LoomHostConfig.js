@@ -148,7 +148,11 @@ function createInstance(type, props, container, hostContext, fiber) {
       plain.unfoldedBlock = desc;
       return plain;
     }
-    return createBlockInstance(desc, props.v, props, container, fiber);
+    const block = createBlockInstance(desc, props.v, props, container, fiber);
+    if (__DEV__) {
+      require('./LoomNativeProblems').trackBlock(block);
+    }
+    return block;
   }
   if (__DEV__ && !holdsAnimatedNode(props)) {
     deepFreezeAndThrowOnMutationInDev(props);

@@ -85,6 +85,22 @@ function track(instance) {
 
 function untrack(instance) {
   instances.delete(instance.nativeTag);
+  if (instance.block != null && instance.block.nodes != null) {
+    for (let i = 1; i < instance.block.nodes.length; i++) {
+      instances.delete(instance.nativeTag + 2 * i);
+    }
+  }
 }
 
-module.exports = {track, untrack, componentPath};
+/** A folded block's nodes have no instance of their own: each resolves to the block's fiber and its own host type. */
+function trackBlock(block) {
+  if (!installed) {
+    install();
+  }
+  const nodes = block.block.nodes;
+  for (let i = 0; i < nodes.length; i++) {
+    instances.set(block.nativeTag + 2 * i, {internalInstanceHandle: block.internalInstanceHandle, hostType: nodes[i].hostType});
+  }
+}
+
+module.exports = {track, trackBlock, untrack, componentPath};
