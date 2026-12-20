@@ -2462,6 +2462,48 @@ TEST(LoomRendererTest, EmptyTextInputMeasuresItsPlaceholderButPublishesNothing) 
       << "the placeholder must not be published as the input's value";
 }
 
+TEST(LoomRendererTest, NativeTextInputContentSizesAMultilineFieldUntilReactPublishesNewText) {
+  // A multiline input grows with what the user types, which only the native view knows. The renderer measures the
+  // native content from the moment the view reports it, and goes back to React's text when React changes it.
+  auto operations = testOperations();
+  operations.measureText = [](SurfaceId, const AttributedString& text, const ParagraphAttributes&, const Size&, const Size& maximum) {
+    LoomRenderer::TextMeasurement result;
+    result.width = maximum.width;
+    result.height = 20.0f;
+    result.valid = true;
+    return result;
+  };
+  std::vector<int64_t> measuredContents;
+  operations.measureNativeContent = [&measuredContents](
+                                        SurfaceId, int64_t contentId, const AttributedStringBox*, const ParagraphAttributes&, const Size&, const Size& maximum) {
+    measuredContents.push_back(contentId);
+    LoomRenderer::TextMeasurement result;
+    result.width = maximum.width;
+    result.height = 20.0f * static_cast<float>(contentId);
+    result.valid = true;
+    return result;
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer);
+  renderer.createNode(2, "AndroidTextInput", folly::dynamic::object("width", 160.0)("multiline", true)("value", "a"));
+  renderer.completeRoot(1, {2});
+
+  LoomRenderer::Metrics metrics;
+  ASSERT_TRUE(renderer.metricsRelativeTo(2, 0, metrics));
+  EXPECT_EQ(metrics.height, 20.0f);
+
+  for (int64_t lines = 2; lines <= 4; ++lines) {
+    ASSERT_TRUE(renderer.applyNativeTextInput(2, lines, nullptr));
+    ASSERT_TRUE(renderer.metricsRelativeTo(2, 0, metrics));
+    EXPECT_EQ(metrics.height, 20.0f * static_cast<float>(lines)) << "after " << lines << " native lines";
+  }
+
+  renderer.cloneNodeWithNewProps(2, folly::dynamic::object("value", "reset"));
+  renderer.completeRoot(1, {2});
+  ASSERT_TRUE(renderer.metricsRelativeTo(2, 0, metrics));
+  EXPECT_EQ(metrics.height, 20.0f) << "React's new text is measured again";
+}
+
 TEST(
     LoomRendererTest,
     ExistingViewsReceiveFullMergedPropsAndExplicitResets) {
