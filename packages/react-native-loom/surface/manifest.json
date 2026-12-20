@@ -3149,8 +3149,8 @@
    "createChildSet": "implemented",
    "createNode": "implemented",
    "createViewTransitionInstance": [
-    "unsupported",
-    "React's experimental ViewTransition host calls; Loom provides `<ViewTransition>` in `@react-native-loom/transitions`"
+    "not-in-fabric",
+    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's <ViewTransition> is an opt-in extra in @react-native-loom/transitions"
    ],
    "dispatchCommand": "implemented",
    "findNodeAtPoint": "implemented",
@@ -3167,16 +3167,16 @@
    "setIsJSResponder": "implemented",
    "setNativeProps": "implemented",
    "startViewTransition": [
-    "unsupported",
-    "React's experimental ViewTransition host calls; Loom provides `<ViewTransition>` in `@react-native-loom/transitions`"
+    "not-in-fabric",
+    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's <ViewTransition> is an opt-in extra in @react-native-loom/transitions"
    ],
    "startViewTransitionReadyFinished": [
-    "unsupported",
-    "React's experimental ViewTransition host calls; Loom provides `<ViewTransition>` in `@react-native-loom/transitions`"
+    "not-in-fabric",
+    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's <ViewTransition> is an opt-in extra in @react-native-loom/transitions"
    ],
    "suspendOnActiveViewTransition": [
-    "unsupported",
-    "React's experimental ViewTransition host calls; Loom provides `<ViewTransition>` in `@react-native-loom/transitions`"
+    "not-in-fabric",
+    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's <ViewTransition> is an opt-in extra in @react-native-loom/transitions"
    ],
    "unstable_ContinuousEventPriority": [
     "emulated",

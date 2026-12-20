@@ -11,7 +11,7 @@ import {extractSurface} from './surface-extract.mjs';
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rn = process.argv[2] ?? path.dirname(createRequire(path.join(process.cwd(), 'x.js')).resolve('react-native/package.json'));
 const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'surface/manifest.json'), 'utf8'));
-const DECISIONS = new Set(['implemented', 'emulated', 'passthrough', 'unsupported']);
+const DECISIONS = new Set(['implemented', 'emulated', 'passthrough', 'not-in-fabric', 'unsupported']);
 const surface = extractSurface(rn);
 const problems = [];
 let seeded = 0;
@@ -25,7 +25,8 @@ function compare(label, actual, decided) {
     total++;
     if (raw.endsWith('~')) seeded++;
     if (!DECISIONS.has(decision)) problems.push(`invalid decision "${decision}": ${label}.${key}`);
-    else if (decision === 'unsupported' && Array.isArray(value) && !note) problems.push(`missing note: ${label}.${key}`);
+    else if (decision === 'unsupported') problems.push(`unsupported: ${label}.${key}`);
+    else if (decision === 'not-in-fabric' && !note) problems.push(`missing note: ${label}.${key}`);
     if (!actual.has(key)) problems.push(`stale: ${label}.${key}`);
   }
 }
