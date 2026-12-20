@@ -130,8 +130,10 @@ void LoomRenderer::prepare(
   // text layout). Its own subtree is ordinary, so nothing below it is inside text.
   node.virtualNode = !node.hostOwned && !node.inlineAttachment &&
       (insideText || (text && !node.textRoot));
+  // Where the paragraph hoists its attachments (Android), one with no view props is flattened like any other view.
   node.layoutOnlyNode = !node.hostOwned && !node.virtualNode &&
-      !node.inlineAttachment && node.roleIsLayoutOnlyView &&
+      (!node.inlineAttachment || LoomPlatformTraits::current().paragraphHoistsAttachments) &&
+      node.roleIsLayoutOnlyView &&
       (!parentKeepsChildViews || node.roleForceFlattened);
   // A role change moves this node in or out of its host parent's mounted
   // list (or flattens its children into it); both this node and its parent

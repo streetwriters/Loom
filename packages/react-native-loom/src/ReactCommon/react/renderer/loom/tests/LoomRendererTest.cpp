@@ -5835,6 +5835,25 @@ TEST(LoomRendererTest, ParagraphAttachmentsStayNestedWithoutTheAndroidTrait) {
   EXPECT_FALSE(ops.insertedInto(2, 4));
 }
 
+TEST(LoomRendererTest, AnAttachmentWithNoViewPropsIsFlattenedWhereTheParagraphHoistsAttachments) {
+  for (const bool hoists : {true, false}) {
+    ScopedParagraphHoist hoist(hoists);
+    RecordedOps ops;
+    LoomRenderer renderer(1, recordingOperations(ops));
+    makeRoot(renderer, 400, 400);
+    renderer.createNode(
+        2, "RCTView",
+        folly::dynamic::object("width", 200.0)("height", 200.0)("collapsable", false));
+    renderer.createNode(3, "RCTText", folly::dynamic::object("width", 200.0)("height", 40.0));
+    renderer.createNode(4, "RCTView", folly::dynamic::object("width", 16.0)("height", 16.0));
+    renderer.createNode(5, "RCTRawText", folly::dynamic::object("text", "a "));
+    renderer.setChildren(3, {5, 4});
+    renderer.setChildren(2, {3});
+    renderer.completeRoot(1, {2});
+    EXPECT_EQ(ops.createdTag(4), !hoists) << "hoists=" << hoists;
+  }
+}
+
 TEST(LoomRendererTest, HoistedAttachmentsMoveWithTheParagraph) {
   ScopedParagraphHoist hoist(true);
   RecordedOps ops;
