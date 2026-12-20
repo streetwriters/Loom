@@ -365,6 +365,7 @@ void LoomRenderer::buildTextContent(Node& root) {
   // The React tree published different content: it wins over what the field held.
   if (text.nativeContentId != 0 && !sameTextMeasurementContent(previousReactContent, built)) {
     text.nativeContentId = 0;
+    text.nativeContentBox = nullptr;
   }
   // The field's own text, still the one it holds, stays what is measured.
   text.measurementAttributedString = text.nativeContentId != 0 && previousMeasurement ? previousMeasurement : built;
@@ -549,7 +550,7 @@ LoomRenderer::TextMeasurement LoomRenderer::measureTextWithPlatform(
 #endif
   if (text.nativeContentId != 0 && operations_.measureNativeContent) {
     measurement = operations_.measureNativeContent(
-        surfaceId_, text.nativeContentId, text.paragraphAttributes, minimumSize, maximumSize);
+        surfaceId_, text.nativeContentId, text.nativeContentBox.get(), text.paragraphAttributes, minimumSize, maximumSize);
     if (measurement.valid) {
       return measurement;
     }
@@ -735,16 +736,14 @@ float LoomRenderer::textBaseline(
 bool LoomRenderer::applyNativeTextInput(
     Tag tag,
     int64_t contentId,
-    std::shared_ptr<const AttributedString> content) {
+    std::shared_ptr<const AttributedStringBox> content) {
   auto* node = find(tag);
   if (node == nullptr || !node->componentRoles.textInput || !isSurfaceActive()) {
     return false;
   }
   auto& text = node->ensureText();
   text.nativeContentId = contentId;
-  if (content != nullptr) {
-    text.measurementAttributedString = std::move(content);
-  }
+  text.nativeContentBox = std::move(content);
   ++text.measurementContentGeneration;
   if (node->yogaNode != nullptr) {
     YGNodeMarkDirty(node->yogaNode);

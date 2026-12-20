@@ -559,7 +559,7 @@ bool LoomBinding::recordNativeTextInput(
     SurfaceId surfaceId,
     Tag tag,
     int64_t contentId,
-    std::shared_ptr<const AttributedString> content) {
+    std::shared_ptr<const AttributedStringBox> content) {
   for (const auto& lifetime : bindingSnapshot()) {
     std::shared_lock lock(lifetime->gate);
     auto* binding = lifetime->binding;
@@ -574,7 +574,7 @@ bool LoomBinding::submitNativeTextInput(
     SurfaceId surfaceId,
     Tag tag,
     int64_t contentId,
-    std::shared_ptr<const AttributedString> content) {
+    std::shared_ptr<const AttributedStringBox> content) {
   std::unique_lock state(stateMutex_);
   auto rendererIt = renderers_.find(surfaceId);
   if (rendererIt == renderers_.end()) {
@@ -1031,6 +1031,7 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
   operations.measureNativeContent = [this](
                                         SurfaceId surface,
                                         int64_t contentId,
+                                        const AttributedStringBox* box,
                                         const ParagraphAttributes& paragraphAttributes,
                                         const Size& minimumSize,
                                         const Size& maximumSize) {
@@ -1040,7 +1041,7 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
       return measurement;
     }
     LoomWorkerProfile::TextScope textProfile;
-    auto size = t->measureNativeContent(surface, contentId, paragraphAttributes, minimumSize, maximumSize);
+    auto size = t->measureNativeContent(surface, contentId, box, paragraphAttributes, minimumSize, maximumSize);
     if (size.has_value()) {
       measurement.valid = true;
       measurement.width = size->width;

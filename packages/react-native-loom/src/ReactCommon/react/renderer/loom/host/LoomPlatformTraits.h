@@ -19,6 +19,7 @@
 
 #include <react/renderer/runtimescheduler/LoomJavaScriptThread.h>
 #include <react/renderer/runtimescheduler/LoomRuntimeHooks.h>
+#include <react/renderer/runtimescheduler/LoomSettings.h>
 #include <react/renderer/loom/text/LoomTextMeasurement.h>
 
 namespace facebook::react {
@@ -379,6 +380,10 @@ inline void loomLog(
     const char* tag,
     const char* format,
     ...) {
+  if (level == LoomLogLevel::Profile &&
+      !LoomSettings::enabled(LoomSettingId::ProfileWorker)) {
+    return;
+  }
   char message[1024];
   va_list arguments;
   va_start(arguments, format);

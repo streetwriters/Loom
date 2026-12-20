@@ -41,6 +41,7 @@ class LoomAndroidTextServices final : public LoomTextLayoutManagerServices {
   std::optional<Size> measureNativeContent(
       SurfaceId,
       int64_t contentId,
+      const AttributedStringBox*,
       const ParagraphAttributes&,
       const Size& minimumSize,
       const Size& maximumSize) override;

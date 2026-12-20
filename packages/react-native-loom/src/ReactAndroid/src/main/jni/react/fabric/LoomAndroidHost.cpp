@@ -266,6 +266,7 @@ std::optional<Size> LoomAndroidTextServices::measureText(
 std::optional<Size> LoomAndroidTextServices::measureNativeContent(
     SurfaceId surfaceId,
     int64_t contentId,
+    const AttributedStringBox*,
     const ParagraphAttributes& paragraphAttributes,
     const Size& minimumSize,
     const Size& maximumSize) {

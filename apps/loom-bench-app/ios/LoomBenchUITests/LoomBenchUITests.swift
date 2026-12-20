@@ -365,6 +365,30 @@ final class LoomBenchUITests: XCTestCase {
     Thread.sleep(forTimeInterval: 2.0)
   }
 
+  /// input-grow: a multiline field grows by a line per newline. Prints `GROW <bundle> <label>` after each step.
+  func testInputGrow() throws {
+    let env = ProcessInfo.processInfo.environment
+    let app = XCUIApplication(bundleIdentifier: env["BENCH_BUNDLE"] ?? "com.loombenchapp.bench.js")
+    app.launchArguments = ["-BenchScreen", "input-grow", "-BenchServer", env["BENCH_SERVER"] ?? "http://localhost:8099"]
+    app.launch()
+    let field = app.descendants(matching: .any).matching(identifier: "input-grow-uncontrolled").firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 30))
+    func label() -> String {
+      app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'uncontrolled h='")).firstMatch.label
+    }
+    Thread.sleep(forTimeInterval: 1.0)
+    print("GROW empty \(label())")
+    field.tap()
+    field.typeText("abcd")
+    Thread.sleep(forTimeInterval: 0.7)
+    print("GROW typed \(label())")
+    for i in 1...3 {
+      field.typeText("\n")
+      Thread.sleep(forTimeInterval: 0.7)
+      print("GROW enter\(i) \(label()) frame=\(field.frame.height) value=\((field.value as? String ?? "").debugDescription)")
+    }
+  }
+
   /// The signals demo screen: display-only state must not re-render, a render-body read must, and
   /// the loomComponent row body must run once. Values are printed as `SIGNALS ...` for the report.
   ///   TEST_RUNNER_BENCH_BUNDLE=com.loombenchapp.bench.js xcodebuild test -only-testing:LoomBenchUITests/LoomBenchUITests/testSignals

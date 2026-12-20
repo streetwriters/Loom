@@ -135,6 +135,11 @@ using namespace facebook::react;
                                                        paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
                                                                minimumSize:(const facebook::react::Size &)minimumSize
                                                                maximumSize:(const facebook::react::Size &)maximumSize;
+- (std::optional<facebook::react::Size>)schedulerDirectRendererMeasureNativeContent:(SurfaceId)surfaceId
+                                                                              box:(const AttributedStringBox &)box
+                                                              paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
+                                                                      minimumSize:(const facebook::react::Size &)minimumSize
+                                                                      maximumSize:(const facebook::react::Size &)maximumSize;
 - (LoomTextMeasurement)schedulerDirectRendererPrepareText:(SurfaceId)surfaceId
                                          attributedString:(const AttributedString &)attributedString
                                       paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
@@ -324,6 +329,25 @@ class LoomIOSTextServices final : public LoomTextLayoutManagerServices {
                                       paragraphAttributes:paragraphAttributes
                                               minimumSize:minimumSize
                                               maximumSize:maximumSize];
+  }
+
+  std::optional<facebook::react::Size> measureNativeContent(
+      SurfaceId surfaceId,
+      int64_t /*contentId*/,
+      const AttributedStringBox *box,
+      const ParagraphAttributes &paragraphAttributes,
+      const facebook::react::Size &minimumSize,
+      const facebook::react::Size &maximumSize) override
+  {
+    RCTSurfacePresenter *presenter = presenter_;
+    if (!presenter || box == nullptr) {
+      return std::nullopt;
+    }
+    return [presenter schedulerDirectRendererMeasureNativeContent:surfaceId
+                                                              box:*box
+                                              paragraphAttributes:paragraphAttributes
+                                                      minimumSize:minimumSize
+                                                      maximumSize:maximumSize];
   }
 
   std::optional<facebook::react::Size> measureTextWithAttachments(
@@ -2555,6 +2579,26 @@ static void RCTLoomNoteFirstMount()
   return measurement.size;
 }
 
+- (std::optional<facebook::react::Size>)schedulerDirectRendererMeasureNativeContent:(SurfaceId)surfaceId
+                                                                              box:(const AttributedStringBox &)box
+                                                              paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
+                                                                      minimumSize:(const facebook::react::Size &)minimumSize
+                                                                      maximumSize:(const facebook::react::Size &)maximumSize
+{
+  @autoreleasepool {
+    if (!_directTextLayoutManager) {
+      _directTextLayoutManager = std::make_shared<TextLayoutManager>(_contextContainer);
+    }
+    TextLayoutContext layoutContext;
+    layoutContext.surfaceId = surfaceId;
+    layoutContext.pointScaleFactor = _directTextScale.load();
+    LayoutConstraints constraints;
+    constraints.minimumSize = minimumSize;
+    constraints.maximumSize = maximumSize;
+    return _directTextLayoutManager->measure(box, paragraphAttributes, layoutContext, constraints).size;
+  }
+}
+
 - (LoomTextMeasurement)schedulerDirectRendererPrepareText:(SurfaceId)surfaceId
                                            attributedString:(const AttributedString &)attributedString
                                         paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
@@ -2613,7 +2657,7 @@ static void RCTLoomNoteFirstMount()
           inputSurface,
           inputTag,
           1,
-          std::make_shared<const AttributedString>(data.attributedStringBox.getValue()));
+          std::make_shared<const AttributedStringBox>(data.attributedStringBox));
     });
     State::Shared inputState = std::move(concreteInputState);
     _directCompatStates[inputTag] = inputState;

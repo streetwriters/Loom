@@ -88,10 +88,10 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
         .size;
   }
 
-#if defined(__ANDROID__)
   std::optional<Size> measureNativeContent(
       SurfaceId surfaceId,
       int64_t contentId,
+      const AttributedStringBox* box,
       const ParagraphAttributes& paragraphAttributes,
       const Size& minimumSize,
       const Size& maximumSize) override {
@@ -101,9 +101,15 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
     LayoutConstraints constraints;
     constraints.minimumSize = minimumSize;
     constraints.maximumSize = maximumSize;
+    if (box != nullptr) {
+      return layoutManager_->measure(*box, paragraphAttributes, layoutContext, constraints).size;
+    }
+#if defined(__ANDROID__)
     return layoutManager_->measureCachedSpannableById(contentId, paragraphAttributes, layoutContext, constraints).size;
-  }
+#else
+    return std::nullopt;
 #endif
+  }
 
   std::optional<Size> measureTextWithAttachments(
       SurfaceId surfaceId,

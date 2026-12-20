@@ -208,7 +208,7 @@ class LoomBinding final : public UIManagerBinding {
       SurfaceId surfaceId,
       Tag tag,
       int64_t contentId,
-      std::shared_ptr<const AttributedString> content);
+      std::shared_ptr<const AttributedStringBox> content);
 
   static void recordNativeProps(Tag tag, folly::dynamic props);
   static void recordNativeProps(Tag tag, LoomProps props);
@@ -688,7 +688,7 @@ class LoomBinding final : public UIManagerBinding {
       SurfaceId surfaceId,
       Tag tag,
       int64_t contentId,
-      std::shared_ptr<const AttributedString> content);
+      std::shared_ptr<const AttributedStringBox> content);
   /**
    * Loom: smoothed compute time of recent small commits (few changed
    * nodes), in ms. While it stays under `kInlineBudgetMs` a small commit is

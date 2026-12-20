@@ -8,6 +8,7 @@
 #pragma once
 
 #include <optional>
+#include <react/renderer/attributedstring/AttributedStringBox.h>
 #include <string>
 
 #include <folly/dynamic.h>
@@ -98,6 +99,7 @@ class LoomTextServices {
   virtual std::optional<Size> measureNativeContent(
       SurfaceId,
       int64_t contentId,
+      const AttributedStringBox*,
       const ParagraphAttributes&,
       const Size& minimumSize,
       const Size& maximumSize) {

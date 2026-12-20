@@ -24,6 +24,7 @@
 
 #include <folly/dynamic.h>
 #include <react/renderer/attributedstring/AttributedString.h>
+#include <react/renderer/attributedstring/AttributedStringBox.h>
 #include <react/renderer/attributedstring/ParagraphAttributes.h>
 #include <react/renderer/core/EventDispatcher.h>
 #include <react/renderer/core/EventEmitter.h>
@@ -493,6 +494,7 @@ class LoomRenderer final {
     std::function<TextMeasurement(
         SurfaceId,
         int64_t contentId,
+        const AttributedStringBox*,
         const ParagraphAttributes&,
         const Size& minimumSize,
         const Size& maximumSize)>
@@ -622,7 +624,7 @@ class LoomRenderer final {
   bool applyNativeTextInput(
       Tag tag,
       int64_t contentId,
-      std::shared_ptr<const AttributedString> content);
+      std::shared_ptr<const AttributedStringBox> content);
   void createNode(
       Tag tag,
       const std::string& componentName,
@@ -1281,6 +1283,8 @@ class LoomRenderer final {
     struct TextData {
       /** Non-zero while a native input's own text, not the React tree's, is what gets measured. */
       int64_t nativeContentId{0};
+      /** The native input's text as its platform holds it, when the host reports it by value instead of by id. */
+      std::shared_ptr<const AttributedStringBox> nativeContentBox;
       /**
        * The last `parseTextAttributes` result for this node.
        *
