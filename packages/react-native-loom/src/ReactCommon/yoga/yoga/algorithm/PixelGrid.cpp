@@ -100,10 +100,32 @@ bool roundLayoutResultsToPixelGrid(
   const bool liveTree = node->getConfig()->liveTree();
   auto& layout = node->getLayout();
   const bool watchRounded = liveTree && !node->getHasNewLayout();
-  if (watchRounded && layout.roundedOrigin[0] == absoluteLeft &&
-      layout.roundedOrigin[1] == absoluteTop) {
-    // Neither laid out nor moved, and so nothing below it either.
-    return false;
+  if (liveTree && !layout.recomputed && layout.roundedOrigin[0] == absoluteLeft &&
+      layout.roundedOrigin[1] == absoluteTop &&
+      layout.roundedInputs[0] == layout.rawPosition[0] &&
+      layout.roundedInputs[1] == layout.rawPosition[1] &&
+      layout.roundedInputs[2] == layout.rawDimension(Dimension::Width) &&
+      layout.roundedInputs[3] == layout.rawDimension(Dimension::Height)) {
+    // Yoga restored it from its cache and it did not move or change size: it keeps the rounded layout it had, and only what
+    // Yoga computed below it is rounded.
+    layout.setRoundedPosition(PhysicalEdge::Left, layout.roundedOutputs[0]);
+    layout.setRoundedPosition(PhysicalEdge::Top, layout.roundedOutputs[1]);
+    layout.setDimension(Dimension::Width, layout.roundedOutputs[2]);
+    layout.setDimension(Dimension::Height, layout.roundedOutputs[3]);
+    bool changed = false;
+    for (yoga::Node* child : node->getChildren()) {
+      if (child->getOwner() != node) {
+        continue;
+      }
+      changed |= roundLayoutResultsToPixelGrid(
+          child,
+          absoluteLeft + layout.rawPosition[0],
+          absoluteTop + layout.rawPosition[1]);
+    }
+    if (changed) {
+      node->setHasNewLayout(true);
+    }
+    return changed;
   }
 #ifdef LOOM_YOGA_COUNTERS
   ++gRoundedNodes;
@@ -190,6 +212,19 @@ bool roundLayoutResultsToPixelGrid(
                       absoluteNodeTop, pointScaleFactor, false, textRounding)));
   }
 
+  if (liveTree) {
+    layout.roundedInputs = {
+        layout.rawPosition[0],
+        layout.rawPosition[1],
+        layout.rawDimension(Dimension::Width),
+        layout.rawDimension(Dimension::Height)};
+    layout.roundedOutputs = {
+        layout.position(PhysicalEdge::Left),
+        layout.position(PhysicalEdge::Top),
+        layout.dimension(Dimension::Width),
+        layout.dimension(Dimension::Height)};
+    layout.recomputed = false;
+  }
   bool changed = watchRounded &&
       (roundedBefore[0] != layout.position(PhysicalEdge::Left) ||
        roundedBefore[1] != layout.position(PhysicalEdge::Top) ||

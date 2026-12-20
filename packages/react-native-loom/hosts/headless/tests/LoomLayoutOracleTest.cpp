@@ -1159,8 +1159,7 @@ TEST(LoomLayoutOracleTest, LongListsAndMovedSubtreesDoNoMoreWorkThanFabric) {
 }
 
 
-// After a change, Loom rounds no more nodes than Fabric, which rounds every node of the laid-out clone.
-TEST(LoomLayoutOracleTest, LoomRoundsFewerNodesThanFabricOnALongList) {
+TEST(LoomLayoutOracleTest, LoomRoundsOnlyWhatMovedOnALongList) {
   const auto registry = fabricRegistry();
   const ComponentBuilder builder{registry};
   const float savedScale = oracleScaleRef();
@@ -1186,7 +1185,9 @@ TEST(LoomLayoutOracleTest, LoomRoundsFewerNodesThanFabricOnALongList) {
   FabricMirror mirror(builder, root);
   mirror.layout();
 
-  const auto commit = [&](const char* what, MountedTree& list) {
+  // Fabric rounds every node of the laid-out clone; Loom rounds the surface root, the ancestors of the change and the nodes that moved
+  // or changed size.
+  const auto commit = [&](const char* what, MountedTree& list, unsigned long allowed) {
     renderer.setChildren(list.tag, tagsOf(list));
     mirror.setChildren(list);
     ::facebook::yoga::gRoundedNodes = 0;
@@ -1196,19 +1197,31 @@ TEST(LoomLayoutOracleTest, LoomRoundsFewerNodesThanFabricOnALongList) {
     mirror.layout();
     const auto fabricRounded = ::facebook::yoga::gRoundedNodes;
     std::printf("[rounded] %s: Loom %lu, Fabric %lu\n", what, loomRounded, fabricRounded);
-    // Loom's surface root is a Yoga node the mirror's tree does not have; Fabric's RootShadowNode is one too.
+    EXPECT_LE(loomRounded, allowed) << what;
     EXPECT_LE(loomRounded, fabricRounded + 1) << what;
+    const auto expected = mirror.fresh(root);
+    std::vector<MountedTree*> nodes;
+    listNodes(root, nodes);
+    for (size_t index = 1; index < nodes.size(); ++index) {
+      const auto got = mounted.absolute(nodes[index]->tag);
+      if (!(near(got.x, expected[index].x) && near(got.y, expected[index].y) && near(got.width, expected[index].width) && near(got.height, expected[index].height))) {
+        ADD_FAILURE() << what << ": tag " << nodes[index]->tag;
+        break;
+      }
+    }
   };
   auto& list = root.children[0];
-  const auto cloneRow = [&](size_t index, double width) {
-    list.children[index].props["width"] = width;
-    renderer.cloneNodeWithNewProps(list.children[index].tag, folly::dynamic::object("width", width));
+  const auto setRow = [&](size_t index, const char* prop, double value) {
+    list.children[index].props[prop] = value;
+    renderer.cloneNodeWithNewProps(list.children[index].tag, folly::dynamic::object(prop, value));
     mirror.setProps(list.children[index].tag, list.children[index].props);
   };
-  cloneRow(400, 123);
-  commit("one row of 1000 changed", list);
+  setRow(400, "width", 123);
+  commit("one row of 1000 changes width", list, 4);
+  setRow(400, "height", 33.7);
+  commit("one row of 1000 changes height", list, 4 + 600);
   list.children.insert(list.children.begin(), createMounted(renderer, row(77), next));
-  commit("one row inserted at the top of 1000", list);
+  commit("one row inserted at the top of 1000", list, 4 + 1001);
   oracleScaleRef() = savedScale;
 }
 

@@ -2837,6 +2837,7 @@ bool calculateLayoutInternal(
 
     layout->lastOwnerDirection = ownerDirection;
     layout->configVersion = node->getConfig()->getVersion();
+    layout->recomputed = true;
 
     if (cachedResults == nullptr) {
       layoutMarkerData.maxMeasureCache = std::max(

@@ -42,6 +42,12 @@ struct LayoutResults {
   // The absolute origin the layout was last rounded at, to skip a subtree that did not move.
   std::array<double, 2> roundedOrigin = {{YGUndefined, YGUndefined}};
 
+  // The unrounded left, top, width and height the layout was last rounded from, and whether Yoga computed this node (rather
+  // than restoring it from its cache) since: a node it restored with the same values is not rounded again.
+  std::array<float, 4> roundedInputs = {{YGUndefined, YGUndefined, YGUndefined, YGUndefined}};
+  std::array<float, 4> roundedOutputs = {};
+  bool recomputed = false;
+
   // Left and top as layout set them, before pixel-grid rounding: a live tree rounds a node it did not visit from these.
   std::array<float, 2> rawPosition = {};
   uint32_t configVersion = 0;
