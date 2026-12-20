@@ -3150,7 +3150,7 @@
    "createNode": "implemented",
    "createViewTransitionInstance": [
     "not-in-fabric",
-    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's <ViewTransition> is an opt-in extra in @react-native-loom/transitions"
+    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's `<ViewTransition>` is an opt-in extra in @react-native-loom/transitions"
    ],
    "dispatchCommand": "implemented",
    "findNodeAtPoint": "implemented",
@@ -3168,15 +3168,15 @@
    "setNativeProps": "implemented",
    "startViewTransition": [
     "not-in-fabric",
-    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's <ViewTransition> is an opt-in extra in @react-native-loom/transitions"
+    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's `<ViewTransition>` is an opt-in extra in @react-native-loom/transitions"
    ],
    "startViewTransitionReadyFinished": [
     "not-in-fabric",
-    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's <ViewTransition> is an opt-in extra in @react-native-loom/transitions"
+    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's `<ViewTransition>` is an opt-in extra in @react-native-loom/transitions"
    ],
    "suspendOnActiveViewTransition": [
     "not-in-fabric",
-    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's <ViewTransition> is an opt-in extra in @react-native-loom/transitions"
+    "gated by Fabric's viewTransitionEnabled flag (default false); Loom's `<ViewTransition>` is an opt-in extra in @react-native-loom/transitions"
    ],
    "unstable_ContinuousEventPriority": [
     "emulated",
