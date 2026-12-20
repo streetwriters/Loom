@@ -410,6 +410,14 @@ std::shared_ptr<LoomBinding::NodeRef> LoomBinding::makeLoomNodeRef(
     }
   }
   if (identity == 0) {
+    // A node no native view was published for (a flattened one) still has its place in the renderer's tree.
+    if (const auto owner = rendererOwning(tag); owner != nullptr && owner->identityOf(tag) != 0) {
+      surface = owner->surfaceId();
+      identity = owner->identityOf(tag);
+      token = tokenFor(surface);
+    }
+  }
+  if (identity == 0) {
     if (containerSurface == 0) {
       return nullptr;
     }
