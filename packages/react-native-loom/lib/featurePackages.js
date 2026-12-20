@@ -219,9 +219,26 @@ function androidRegistration(features) {
   return lines.join('\n');
 }
 
-/** The module `name` of an installed feature package, or null when it is not installed. */
+/** The nearest package.json at or above `dir`, parsed; null when there is none. */
+function nearestPackageJson(dir) {
+  for (let current = path.resolve(dir); ; current = path.dirname(current)) {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(current, 'package.json'), 'utf8'));
+    } catch {}
+    if (path.dirname(current) === current) {
+      return null;
+    }
+  }
+}
+
+/** The module `name` of a feature package the app depends on, or null: an install elsewhere in a monorepo is not the app's. */
 function optional(name, projectRoot) {
   const roots = [projectRoot, process.env.LOOM_PROJECT_ROOT, process.cwd()].filter(Boolean);
+  const packageName = name.split('/').slice(0, 2).join('/');
+  const json = nearestPackageJson(roots[0]);
+  if (json == null || ![json.dependencies, json.devDependencies, json.peerDependencies].some(deps => deps != null && packageName in deps)) {
+    return null;
+  }
   let file;
   try {
     file = require.resolve(name, {paths: roots});
