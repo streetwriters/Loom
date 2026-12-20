@@ -1500,6 +1500,7 @@ class LoomRenderer final {
     // `deferredByHider_` (0: none). Re-registered whenever the node that hides it changes.
     Tag deferredUnder{0};
     std::array<float, 4> mountedContentInsets{};
+    std::array<float, 4> mountedBorderWidths{};
     std::array<float, 4> mountedOverflowInsets{};
     /**
      * Per-commit marks, replacing the two hash containers this used to consult.

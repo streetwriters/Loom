@@ -372,6 +372,13 @@ void LoomRenderer::emitLayout(
     return YGNodeLayoutGetBorder(node.yogaNode, yogaEdge) +
         YGNodeLayoutGetPadding(node.yogaNode, yogaEdge);
   };
+  const auto border = [&](YGEdge yogaEdge) {
+    return YGNodeLayoutGetBorder(node.yogaNode, yogaEdge);
+  };
+  const std::array<float, 4> borderWidths = keepLastFrame && node.hasMountedInsets
+      ? node.mountedBorderWidths
+      : std::array<float, 4>{
+            border(YGEdgeLeft), border(YGEdgeTop), border(YGEdgeRight), border(YGEdgeBottom)};
   const std::array<float, 4> contentInsets = keepLastFrame && node.hasMountedInsets
       ? node.mountedContentInsets
       : std::array<float, 4>{
@@ -396,6 +403,7 @@ void LoomRenderer::emitLayout(
       std::abs(nativeTop - node.mountedNativeTop) > epsilon;
   const bool insetsChanged = !node.hasMountedInsets ||
       contentInsets != node.mountedContentInsets ||
+      borderWidths != node.mountedBorderWidths ||
       (!keepLastFrame && overflowInsets != node.mountedOverflowInsets);
   if (node.layoutOnlyNode) {
     if (frameChanged) {
@@ -430,13 +438,14 @@ void LoomRenderer::emitLayout(
     constexpr std::array<float, 4> kNoInsets{};
     if (!initialLayout || contentInsets != kNoInsets) {
       pendingOperations_.append(
-          DirectPaddingOperation{node.tag, contentInsets});
+          DirectPaddingOperation{node.tag, contentInsets, borderWidths});
     }
     if (!initialLayout || overflowInsets != kNoInsets) {
       pendingOperations_.append(
           DirectOverflowInsetOperation{node.tag, overflowInsets});
     }
     node.mountedContentInsets = contentInsets;
+    node.mountedBorderWidths = borderWidths;
     node.mountedOverflowInsets = overflowInsets;
     node.hasMountedInsets = true;
   }

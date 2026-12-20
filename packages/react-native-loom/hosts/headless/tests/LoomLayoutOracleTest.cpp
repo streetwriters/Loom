@@ -140,6 +140,9 @@ struct MountedViews {
     Tag parent{0};
     std::vector<Tag> children;
     float x{0}, y{0}, width{0}, height{0};
+    std::array<float, 4> contentInsets{}, borderWidths{}, overflowInsets{};
+    int displayType{0};
+    bool rightToLeft{false};
     bool created{false};
   };
   std::map<Tag, View> views;
@@ -167,6 +170,13 @@ struct MountedViews {
                 view.y = operation.y;
                 view.width = operation.width;
                 view.height = operation.height;
+                view.displayType = operation.displayType;
+                view.rightToLeft = operation.layoutDirection == 2;
+              } else if constexpr (std::is_same_v<T, DirectPaddingOperation>) {
+                views[operation.tag].contentInsets = operation.insets;
+                views[operation.tag].borderWidths = operation.borderWidths;
+              } else if constexpr (std::is_same_v<T, DirectOverflowInsetOperation>) {
+                views[operation.tag].overflowInsets = operation.insets;
               } else if constexpr (std::is_same_v<T, DirectDeleteOperation>) {
                 views.erase(operation.tag);
               }
@@ -388,6 +398,7 @@ struct FabricMount {
   std::map<Tag, Tag> parent;
   std::map<Tag, std::map<int, Tag>> children;
   std::map<Tag, Frame> frames;
+  std::map<Tag, LayoutMetrics> metrics;
 };
 
 /** The native views Fabric would mount for the tree: what `calculateShadowViewMutations` inserts under which parent. */
@@ -428,6 +439,7 @@ FabricMount fabricMount(const ComponentBuilder& builder, const Tree& tree, bool 
       mount.children[mutation.parentTag][mutation.index] = tag;
       const auto& frame = mutation.newChildShadowView.layoutMetrics.frame;
       mount.frames[tag] = {frame.origin.x, frame.origin.y, frame.size.width, frame.size.height};
+      mount.metrics[tag] = mutation.newChildShadowView.layoutMetrics;
     }
   }
   return mount;
@@ -491,6 +503,31 @@ TEST(LoomLayoutOracleTest, FlattenedTreesMountWithFabricsParentage) {
         const auto got = mounted.absolute(tag);
         if (!(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
           problem = "tag " + std::to_string(tag) + " frame differs from Fabric's";
+        }
+        // The rest of the LayoutMetrics a view receives (Fabric fills them from Yoga).
+        const auto& metrics = expected.metrics.at(tag);
+        const auto& view = it->second;
+        const auto edges = [](const EdgeInsets& e) { return std::array<float, 4>{e.left, e.top, e.right, e.bottom}; };
+        const auto sameEdges = [](const std::array<float, 4>& a, const std::array<float, 4>& b) {
+          for (size_t i = 0; i < 4; ++i) {
+            if (!near(a[i], b[i])) return false;
+          }
+          return true;
+        };
+        if (problem.empty() && !sameEdges(view.contentInsets, edges(metrics.contentInsets))) {
+          problem = "tag " + std::to_string(tag) + " content insets differ from Fabric's";
+        }
+        if (problem.empty() && !sameEdges(view.borderWidths, edges(metrics.borderWidth))) {
+          problem = "tag " + std::to_string(tag) + " border widths differ from Fabric's";
+        }
+        if (problem.empty() && !sameEdges(view.overflowInsets, edges(metrics.overflowInset))) {
+          problem = "tag " + std::to_string(tag) + " overflow insets differ from Fabric's";
+        }
+        if (problem.empty() && view.displayType != static_cast<int>(metrics.displayType)) {
+          problem = "tag " + std::to_string(tag) + " display type differs from Fabric's";
+        }
+        if (problem.empty() && view.rightToLeft != (metrics.layoutDirection == LayoutDirection::RightToLeft)) {
+          problem = "tag " + std::to_string(tag) + " layout direction differs from Fabric's";
         }
       }
     }

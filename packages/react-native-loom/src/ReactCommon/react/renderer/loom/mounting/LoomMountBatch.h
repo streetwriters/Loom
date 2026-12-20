@@ -117,7 +117,10 @@ struct DirectDeleteOperation {
 
 struct DirectPaddingOperation {
   Tag tag;
+  /** Border plus padding: left, top, right, bottom. */
   std::array<float, 4> insets;
+  /** The border part of `insets` (Fabric's `LayoutMetrics::borderWidth`). */
+  std::array<float, 4> borderWidths{};
 };
 
 struct DirectOverflowInsetOperation {
