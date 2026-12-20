@@ -221,7 +221,7 @@ function androidRegistration(features) {
 
 /** The module `name` of an installed feature package, or null when it is not installed. */
 function optional(name, projectRoot) {
-  const roots = [projectRoot, process.env.LOOM_PROJECT_ROOT, process.cwd(), __dirname].filter(Boolean);
+  const roots = [projectRoot, process.env.LOOM_PROJECT_ROOT, process.cwd()].filter(Boolean);
   let file;
   try {
     file = require.resolve(name, {paths: roots});
