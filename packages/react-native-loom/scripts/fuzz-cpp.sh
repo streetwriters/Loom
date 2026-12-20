@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the libFuzzer targets of hosts/headless with Homebrew LLVM and runs one.
 #
-#   scripts/fuzz-cpp.sh asan [seconds]    # address + undefined
+#   scripts/fuzz-cpp.sh asan [seconds] [layout|renderer]   # address + undefined
 #   scripts/fuzz-cpp.sh tsan [seconds]    # thread (the oracle suite under TSan, no fuzzing)
 # The checked-in corpus (hosts/headless/fuzz/corpus/<target>) is a minimized seed set; the fuzzer grows its own copy under
 # $LOOM_FUZZ_CORPUS (default /Volumes/Data/fuzz-corpus/<target>); crashers go to hosts/headless/fuzz/crashes.
@@ -13,6 +13,7 @@ REPO="$(cd "$PKG/../.." && pwd)"
 LLVM="${LLVM_DIR:-/opt/homebrew/opt/llvm}"
 KIND="${1:-asan}"
 SECONDS_TO_RUN="${2:-60}"
+TARGET="${3:-layout}"
 case "$KIND" in
   asan) SAN="address,undefined" ;;
   tsan) SAN="thread" ;;
@@ -32,10 +33,10 @@ if [ "$KIND" = tsan ]; then
   cmake --build "$BUILD" --target loom-oracle-tests loom-core-headless-tests
   ctest --test-dir "$BUILD" --output-on-failure -R 'loom-oracle-tests|loom-core-headless-tests'
 else
-  cmake --build "$BUILD" --target loom-layout-fuzz
-  SEEDS="$PKG/hosts/headless/fuzz/corpus/layout"
-  CORPUS="${LOOM_FUZZ_CORPUS:-/Volumes/Data/fuzz-corpus/layout}"
+  cmake --build "$BUILD" --target "loom-$TARGET-fuzz"
+  SEEDS="$PKG/hosts/headless/fuzz/corpus/$TARGET"
+  CORPUS="${LOOM_FUZZ_CORPUS:-/Volumes/Data/fuzz-corpus/$TARGET}"
   CRASHES="$PKG/hosts/headless/fuzz/crashes"
-  mkdir -p "$CORPUS" "$CRASHES"
-  "$BUILD/loom-layout-fuzz" "$CORPUS" "$SEEDS" -max_total_time="$SECONDS_TO_RUN" -artifact_prefix="$CRASHES/" -max_len=2048
+  mkdir -p "$CORPUS" "$CRASHES" "$SEEDS"
+  "$BUILD/loom-$TARGET-fuzz" "$CORPUS" "$SEEDS" -max_total_time="$SECONDS_TO_RUN" -artifact_prefix="$CRASHES/" -max_len=2048
 fi

@@ -11,6 +11,7 @@
 #include <memory>
 #include <random>
 #include <string>
+#include <set>
 #include <vector>
 
 #include <folly/json.h>

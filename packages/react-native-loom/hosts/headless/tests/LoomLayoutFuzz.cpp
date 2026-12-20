@@ -15,6 +15,7 @@
 #include <cstdlib>
 
 #include "LoomOracleCommon.h"
+#include "LoomOracleMount.h"
 
 // The headless folly build omits SanitizeLeak.cpp, which an ASan build of folly headers references.
 namespace folly::detail {
@@ -22,31 +23,6 @@ void annotate_object_collected_impl(void const*) {}
 } // namespace folly::detail
 
 namespace facebook::react {
-
-namespace {
-
-// Feeds the generator from the fuzz input; an exhausted input yields zeros, which keeps every tree finite.
-class ByteEngine {
- public:
-  using result_type = uint32_t;
-  ByteEngine(const uint8_t* data, size_t size) : data_(data), size_(size) {}
-  static constexpr result_type min() { return 0; }
-  static constexpr result_type max() { return UINT32_MAX; }
-  result_type operator()() {
-    result_type value = 0;
-    for (int i = 0; i < 4; ++i) {
-      value = (value << 8) | (position_ < size_ ? data_[position_++] : 0);
-    }
-    return value;
-  }
-
- private:
-  const uint8_t* data_;
-  size_t size_;
-  size_t position_{0};
-};
-
-} // namespace
 
 } // namespace facebook::react
 
