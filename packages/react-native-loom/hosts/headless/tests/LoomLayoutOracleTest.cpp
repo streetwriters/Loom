@@ -620,27 +620,14 @@ TEST(LoomLayoutOracleTest, DirectionsResolveAsFabricResolvesThem) {
 
 // Yoga divides the free space by the number of in-flow children for `space-around`; with only absolute children that
 // is 0/0, and Fabric hands the host whatever frame results. Loom must hand the host the same, and measure the same.
-TEST(LoomLayoutOracleTest, NonFiniteFramesReachTheHostAsFabricSendsThem) {
+// Host frames, transformed metrics and `measure`'s own origin of every node, against Fabric's.
+static void expectMatchesFabric(const Tree& wrap, float width = 300, float height = 400) {
   const auto registry = fabricRegistry();
   const ComponentBuilder builder{registry};
-  Tree wrap;
-  wrap.props = folly::dynamic::object("flexDirection", "row")("flexWrap", "wrap")("width", 300)("height", 200)(
-      "collapsable", false);
-  Tree mid;
-  mid.props = folly::dynamic::object("justifyContent", "space-around")("collapsable", false);
-  Tree kid;
-  kid.props = folly::dynamic::object("position", "absolute")("width", 50)("height", 50)("left", 5)("top", 5)(
-      "collapsable", false);
-  mid.children.push_back(kid);
-  Tree sibling;
-  sibling.props = folly::dynamic::object("width", 60)("height", 40)("collapsable", false)(
-      "transform", folly::dynamic::array(folly::dynamic::object("scale", 2)));
-  wrap.children = {mid, sibling};
-
   auto fabricRoot = buildFabric(builder, wrap);
   LayoutContext context;
   context.pointScaleFactor = 1;
-  fabricRoot->layoutTree(context, LayoutConstraints{{0, 0}, {300, 400}, LayoutDirection::LeftToRight});
+  fabricRoot->layoutTree(context, LayoutConstraints{{0, 0}, {width, height}, LayoutDirection::LeftToRight});
   std::vector<Frame> expected;
   collectFabric(*fabricRoot, 0, 0, expected);
 
@@ -650,7 +637,7 @@ TEST(LoomLayoutOracleTest, NonFiniteFramesReachTheHostAsFabricSendsThem) {
   operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
   operations.unregisterEventTarget = [](SurfaceId, Tag) {};
   LoomRenderer renderer(1, operations);
-  renderer.setConstraints(300, 400, 300, 400);
+  renderer.setConstraints(width, height, width, height);
   renderer.createNode(1, "Root", folly::dynamic::object());
   Tag next = 2;
   std::vector<Tag> order;
@@ -693,6 +680,45 @@ TEST(LoomLayoutOracleTest, NonFiniteFramesReachTheHostAsFabricSendsThem) {
         << "node " << index << ": own origin " << local.x << "," << local.y << ", Fabric " << origin.x << ","
         << origin.y;
   }
+}
+
+TEST(LoomLayoutOracleTest, NonFiniteFramesReachTheHostAsFabricSendsThem) {
+  Tree wrap;
+  wrap.props = folly::dynamic::object("flexDirection", "row")("flexWrap", "wrap")("width", 300)("height", 200)(
+      "collapsable", false);
+  Tree mid;
+  mid.props = folly::dynamic::object("justifyContent", "space-around")("collapsable", false);
+  Tree kid;
+  kid.props = folly::dynamic::object("position", "absolute")("width", 50)("height", 50)("left", 5)("top", 5)(
+      "collapsable", false);
+  mid.children.push_back(kid);
+  Tree sibling;
+  sibling.props = folly::dynamic::object("width", 60)("height", 40)("collapsable", false)(
+      "transform", folly::dynamic::array(folly::dynamic::object("scale", 2)));
+  wrap.children = {mid, sibling};
+
+  expectMatchesFabric(wrap);
+}
+
+TEST(LoomLayoutOracleTest, TransformsMeasureAsFabricMeasuresThem) {
+  const auto scale = folly::dynamic::array(folly::dynamic::object("scale", 1.5));
+  const auto rotate = folly::dynamic::array(folly::dynamic::object("rotate", "30deg"), folly::dynamic::object("translateX", 7));
+  Tree root;
+  root.props = folly::dynamic::object("width", 300)("height", 400)("padding", 10)("collapsable", false);
+  Tree centred;
+  centred.props = folly::dynamic::object("width", 80)("height", 60)("margin", 12)("collapsable", false)("transform", scale);
+  Tree withOrigin;
+  withOrigin.props = folly::dynamic::object("width", 80)("height", 60)("marginLeft", 30)("collapsable", false)(
+      "transform", rotate)("transformOrigin", folly::dynamic::array("0%", "100%", 0));
+  Tree child;
+  child.props = folly::dynamic::object("width", 20)("height", 20)("left", 4)("top", 3)("collapsable", false);
+  Tree nested;
+  nested.props = folly::dynamic::object("width", 100)("height", 70)("margin", 5)("collapsable", false)("transform", scale)(
+      "transformOrigin", folly::dynamic::array(10, 20, 0));
+  nested.children = {child};
+  centred.children = {child};
+  root.children = {centred, withOrigin, nested};
+  expectMatchesFabric(root);
 }
 
 } // namespace facebook::react
