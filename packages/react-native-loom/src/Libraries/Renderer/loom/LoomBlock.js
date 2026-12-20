@@ -519,11 +519,31 @@ function resolveNodeProps(node, values, block) {
   return extras === null || extras === undefined ? props : {...props, ...extras};
 }
 
-/** The props a block element carries besides its own (`desc`, `v`, `children`), or null. */
+/**
+ * A clone gave the block element children other than its holes (`cloneElement(view, props, ...children)`): the View it
+ * replaced would have taken them in place of all of its own, which a block, keeping its static children in the
+ * descriptor, cannot. Such an element renders as the plain host view of its root for its lifetime.
+ */
+function isUnfolded(props, desc) {
+  const children = props.children === undefined ? null : props.children;
+  return children !== props.h && props.h !== undefined && !desc.nodes[0].isText;
+}
+
+/** The root node's own props and the cloned ones: what the plain host view of an unfolded block element takes. */
+function unfoldedProps(desc, props) {
+  const root = desc.nodes[0];
+  const own = resolveFoldedNodeProps(root, props.v);
+  const extras = extrasOf(props);
+  const merged = extras === null ? {...own} : {...own, ...extras};
+  merged.children = props.children;
+  return merged;
+}
+
+/** The props a block element carries besides its own (`desc`, `v`, `h`, `children`), or null. */
 function extrasOf(props) {
   let extras = null;
   for (const key in props) {
-    if (key !== 'desc' && key !== 'v' && key !== 'children') {
+    if (key !== 'desc' && key !== 'v' && key !== 'h' && key !== 'children') {
       (extras || (extras = {}))[key] = props[key];
     }
   }
@@ -1765,5 +1785,6 @@ function updateBlock(block, oldProps, newProps) {
 }
 
 module.exports = {
+  build, isUnfolded, unfoldedProps,
   nextHoleOf,
   matchBlock, hydrateBlock, commitHydratedBlock, isBlockType, isSlotValue, textSlot, setTextMapper, variantFor, setPublicInstanceGetter, detachBlock, defineBlock, slot, signalSlot, hole, createBlockInstance, placeBlock, updateBlock, flushHostLinks, createSlotInstance, slotAppend, slotInsert, slotRemove, blockAppendHole, blockInsertHole, blockRemoveHole};

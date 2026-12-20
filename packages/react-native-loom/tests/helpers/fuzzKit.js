@@ -51,6 +51,7 @@ function makeSource(random, read) {
     if (chance(0.3)) extra.push(`testID: 'cloned${++counter}'`);
     if (chance(0.3)) extra.push(`style: {opacity: ${read.opacity}}`);
     if (chance(0.3)) extra.push(`importantForAccessibility: '${['auto', 'yes', 'no'][pick(3)]}'`);
+    if (chance(0.2)) extra.push('kids: true');
     const kids = [];
     for (let i = pick(3); i > 0; i--) kids.push(child(depth + 1));
     return `<Clone extra={{${extra.join(', ')}}}><View ${props()}>${kids.join('')}</View></Clone>`;
@@ -67,7 +68,7 @@ function makeSource(random, read) {
   }
   return `import {View, Text} from 'react-native';
 export function Box({id, children}) { return <View testID={id}>{children}</View>; }
-export function Clone({extra, children}) { return require('react').cloneElement(children, extra); }
+export function Clone({extra, children}) { const {kids, ...props} = extra; const React = require('react'); return kids ? React.cloneElement(children, props, React.createElement(require('react-native').View, {testID: 'extra'})) : React.cloneElement(children, props); }
 export default function App(props) { const p = props.p; return ${node(0)}; }`;
 }
 

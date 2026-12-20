@@ -297,7 +297,8 @@ function block(desc, key, values, holes) {
     const at = desc.textHoles[i];
     holes[at] = real.jsx('LoomTextSlot', {children: holes[at]}); // the text host context for what the hole holds
   }
-  return holes === null ? real.jsx(desc.type, {desc, v: values}, key) : real.jsxs(desc.type, {desc, v: values, children: holes}, key);
+  // `h` is the holes the element was made with: a clone that gives it other children differs from it (`isUnfolded`).
+  return holes === null ? real.jsx(desc.type, {desc, v: values, h: null}, key) : real.jsxs(desc.type, {desc, v: values, h: holes, children: holes}, key);
 }
 
 /** Development: the plugin could not compile a tree, which stays unfolded (reported once, with the place). */

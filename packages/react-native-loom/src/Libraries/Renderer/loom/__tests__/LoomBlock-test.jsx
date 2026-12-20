@@ -236,6 +236,23 @@ describe('a folded block', () => {
     expect(h.Buffer.writeUpdate.mock.calls[0][2].accessible).toBe(false);
   });
 
+  it('renders the plain view of its root when a clone gives it children, on every update', async () => {
+    const React = require('react');
+    const tree = opacity => (
+      <View opacity={opacity}>
+        <View testID="static" />
+      </View>
+    );
+    const extra = <View testID="extra" />;
+    h.mount(React.cloneElement(tree(1), {accessible: true}, extra));
+    const created = h.Buffer.writeCreate.mock.calls.map(call => call[0]);
+    expect(created).toHaveLength(2); // the root and the cloned child: the static child is not made
+    h.clear();
+    h.update(React.cloneElement(tree(0.5), {accessible: true}, extra));
+    expect(h.Buffer.writeUpdate).toHaveBeenCalledTimes(1);
+    expect(h.Buffer.writeUpdate.mock.calls[0][2].opacity).toBe(0.5);
+  });
+
   it('replaces the block when the tree is another one', async () => {
     h.mount(
       <View>
