@@ -40,7 +40,7 @@ const {setup} = require('../../../../../tests/helpers/eventsHarness');
 const [seedFrom, seedTo] = (process.env.LOOM_FUZZ_SEEDS ?? '1-40').split('-').map(Number);
 const STEPS = Number(process.env.LOOM_FUZZ_STEPS ?? 8);
 
-const READ = {text: i => `p.t${i}`, flag: i => `p.b${i}`, id: i => `p.a${i}`, opacity: 'p.o', list: 'p.list'};
+const READ = {text: i => `p.t${i}`, flag: i => `p.b${i}`, id: i => `p.a${i}`, opacity: 'p.o', list: 'p.list', clones: true};
 
 describe('folded blocks against unfolded React', () => {
   for (let seed = seedFrom; seed <= seedTo; seed++) {

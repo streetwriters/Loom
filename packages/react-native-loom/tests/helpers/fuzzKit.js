@@ -41,6 +41,19 @@ function makeSource(random, read) {
     for (let i = pick(depth === 0 ? 5 : 4); i > 0; i--) kids.push(child(depth + 1));
     return `<View ${props()}>${kids.join('')}</View>`;
   }
+  // A wrapper that clones props onto its folded child, as a touchable does.
+  function clone(depth) {
+    const extra = [];
+    if (chance(0.6)) extra.push('accessible: true');
+    if (chance(0.5)) extra.push(`nativeID: 'n${++counter}'`);
+    if (chance(0.4)) extra.push(`accessibilityLabel: ${dynamicProp()}`);
+    if (chance(0.3)) extra.push(`testID: 'cloned${++counter}'`);
+    if (chance(0.3)) extra.push(`style: {opacity: ${read.opacity}}`);
+    if (chance(0.3)) extra.push(`importantForAccessibility: '${['auto', 'yes', 'no'][pick(3)]}'`);
+    const kids = [];
+    for (let i = pick(3); i > 0; i--) kids.push(child(depth + 1));
+    return `<Clone extra={{${extra.join(', ')}}}><View ${props()}>${kids.join('')}</View></Clone>`;
+  }
   function child(depth) {
     const roll = pick(10);
     if (roll < 5) return node(depth);
@@ -48,10 +61,12 @@ function makeSource(random, read) {
     if (roll < 8) return `{${read.flag(pick(4))} ? ${node(depth)} : ${node(depth)}}`;
     if (roll < 9) return `{${read.list}.map(i => <View key={i} testID={'i' + i}>${node(depth + 1)}</View>)}`;
     if (read.components === false) return node(depth);
+    if (read.clones === true && chance(0.4)) return clone(depth);
     return `<Box id="c${++counter}">${node(depth)}</Box>`;
   }
   return `import {View, Text} from 'react-native';
 export function Box({id, children}) { return <View testID={id}>{children}</View>; }
+export function Clone({extra, children}) { return require('react').cloneElement(children, extra); }
 export default function App(props) { const p = props.p; return ${node(0)}; }`;
 }
 
