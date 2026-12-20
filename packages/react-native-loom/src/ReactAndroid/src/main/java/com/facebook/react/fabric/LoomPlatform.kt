@@ -19,16 +19,16 @@ import android.view.View
 import com.facebook.react.uimanager.IllegalViewOperationException
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.WindowInsets
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import com.facebook.proguard.annotations.DoNotStripAny
 import com.facebook.react.fabric.mounting.MountingManager
 import java.lang.ref.WeakReference
 
 /**
- * Loom's Android entry points for native sources and style conditions: the window's safe area and keyboard (from a
- * 0x0 probe view in the activity's content, so the app's own inset listeners are untouched), light/dark and reduce
+ * Loom's Android entry points for native sources and style conditions: the window's safe area and keyboard (read in the
+ * surface view's own dispatch methods, so the app's inset listeners are untouched and no extra view exists), light/dark and reduce
  * motion, scroll offsets, pans with release velocity, and the frame loop of release springs. Values are in dp.
  */
 @DoNotStripAny
@@ -211,11 +211,10 @@ internal object LoomPlatform {
 
   private val main = Handler(Looper.getMainLooper())
   private var mounting: WeakReference<MountingManager>? = null
-  private var probeActivity: WeakReference<Activity>? = null
   private var installed = false
   private var keyboardShown = 0.0
   private var springsRunning = false
-  private var probeView: WeakReference<View>? = null
+  private var surfaceView: WeakReference<View>? = null
   private var lastFrameNanos = 0L
 
   /** UI thread, when the React host resumes: the native libraries are loaded and the activity is known. */
@@ -233,55 +232,57 @@ internal object LoomPlatform {
     // Frames resume after time away: the first one must not span it (LoomFrameMonitor).
     nativeFramesResumed()
     com.facebook.react.shell.LoomFeatureHooks.hostResumed(activity)
-    if (activity != null && probeActivity?.get() !== activity) {
-      probeActivity = WeakReference(activity)
-      attachProbe(activity)
-    }
+    surfaceView?.get()?.let { reportSurface(it) }
   }
 
   private fun density(view: View): Float = view.resources.displayMetrics.density
 
-  private fun attachProbe(activity: Activity) {
-    val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-    val probe =
-        object : View(activity) {
-          override fun onConfigurationChanged(newConfig: Configuration) {
-            super.onConfigurationChanged(newConfig)
-            sendMedia(this)
-          }
-        }
-    probe.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-    content.addView(probe, 0, ViewGroup.LayoutParams(0, 0))
-    probeView = WeakReference(probe)
-    ViewCompat.setOnApplyWindowInsetsListener(probe) { view, insets ->
-      sendInsets(view, insets, null)
-      insets
+  /** The surface view is attached to a window: report where the insets and the media settings stand. */
+  @JvmStatic
+  fun surfaceAttached(view: View) {
+    surfaceView = WeakReference(view)
+    if (installed) {
+      reportSurface(view)
     }
-    ViewCompat.setWindowInsetsAnimationCallback(
-        probe,
-        object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
-          override fun onProgress(
-              insets: WindowInsetsCompat,
-              running: MutableList<WindowInsetsAnimationCompat>,
-          ): WindowInsetsCompat {
-            sendInsets(probe, insets, running)
-            return insets
-          }
-        },
-    )
-    ViewCompat.requestApplyInsets(probe)
-    sendMedia(probe)
   }
 
-  private fun sendInsets(view: View, insets: WindowInsetsCompat, running: List<WindowInsetsAnimationCompat>?) {
+  private fun reportSurface(view: View) {
+    ViewCompat.requestApplyInsets(view)
+    sendMedia(view)
+  }
+
+  /** The surface view received the window insets (before its own and its parents' listeners). */
+  @JvmStatic
+  fun surfaceInsets(view: View, insets: WindowInsets) {
+    if (installed) {
+      sendInsets(view, WindowInsetsCompat.toWindowInsetsCompat(insets, view), false)
+    }
+  }
+
+  /** An insets animation (the keyboard) moved; API 30+. */
+  @JvmStatic
+  fun surfaceInsetsAnimating(view: View, insets: WindowInsets) {
+    if (installed) {
+      sendInsets(view, WindowInsetsCompat.toWindowInsetsCompat(insets, view), true)
+    }
+  }
+
+  @JvmStatic
+  fun surfaceConfigurationChanged(view: View) {
+    if (installed) {
+      sendMedia(view)
+    }
+  }
+
+  private fun sendInsets(view: View, insets: WindowInsetsCompat, animating: Boolean) {
     val d = density(view).toDouble()
     val bars =
         insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-    if (running == null) {
+    if (!animating) {
       nativeSafeArea(bars.top / d, bars.right / d, bars.bottom / d, bars.left / d)
     }
     val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / d
-    if (running == null && insets.isVisible(WindowInsetsCompat.Type.ime())) {
+    if (!animating && insets.isVisible(WindowInsetsCompat.Type.ime())) {
       keyboardShown = ime
     } else if (ime > keyboardShown) {
       keyboardShown = ime
@@ -546,7 +547,7 @@ internal object LoomPlatform {
   /** Native: something started reading the keyboard (any thread): report where it is now. */
   @JvmStatic
   private fun onKeyboardWanted() {
-    main.post { probeView?.get()?.let { ViewCompat.requestApplyInsets(it) } }
+    main.post { surfaceView?.get()?.let { ViewCompat.requestApplyInsets(it) } }
   }
 
   /** Native: a release spring started (any thread). */

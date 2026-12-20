@@ -13,8 +13,11 @@ import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
 import android.view.KeyEvent
+import android.content.res.Configuration
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.facebook.common.logging.FLog
@@ -126,6 +129,29 @@ public class ReactSurfaceView(context: Context?, internal val surface: ReactSurf
           viewportOffset.y,
       )
     }
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    com.facebook.react.fabric.LoomPlatform.surfaceAttached(this)
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration?) {
+    super.onConfigurationChanged(newConfig)
+    com.facebook.react.fabric.LoomPlatform.surfaceConfigurationChanged(this)
+  }
+
+  override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets {
+    com.facebook.react.fabric.LoomPlatform.surfaceInsets(this, insets)
+    return super.dispatchApplyWindowInsets(insets)
+  }
+
+  override fun dispatchWindowInsetsAnimationProgress(
+      insets: WindowInsets,
+      runningAnimations: MutableList<WindowInsetsAnimation>,
+  ): WindowInsets {
+    com.facebook.react.fabric.LoomPlatform.surfaceInsetsAnimating(this, insets)
+    return super.dispatchWindowInsetsAnimationProgress(insets, runningAnimations)
   }
 
   override fun dispatchHoverEvent(event: MotionEvent): Boolean {
