@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <folly/dynamic.h>
@@ -466,6 +467,35 @@ TEST(LoomPointerEvents, EventsNobodyListensToAreNotEmitted) {
   EXPECT_EQ(run.text(), "PointerMove@3 ");
   run.send(3, "topPointerDown", run.make(0, 0, 1));
   EXPECT_EQ(run.text(), "");
+}
+
+// The members the platform hosts call. Taking their addresses makes a declaration without a definition fail here, at link
+// time, instead of in a device build.
+TEST(LoomEventManagerLinkTest, EveryEntryPointTheHostsCallIsDefined) {
+  auto entryPoints = std::make_tuple(
+      &LoomEventManager::registerTarget,
+      &LoomEventManager::unregisterTarget,
+      &LoomEventManager::touchEmitter,
+      &LoomEventManager::takeSurfaceTargets,
+      &LoomEventManager::clearSurface,
+      &LoomEventManager::setPointerCapture,
+      &LoomEventManager::releasePointerCapture,
+      &LoomEventManager::hasPointerCapture,
+      &LoomEventManager::setAppliesPointerCapture,
+      &LoomEventManager::pendingCaptureOf,
+      &LoomEventManager::activeCaptureOf,
+      &LoomEventManager::setActiveCapture,
+      &LoomEventManager::releasePendingCapture,
+      &LoomEventManager::notePointerButtons,
+      &LoomEventManager::endPointer,
+      &LoomEventManager::targetOf,
+      &LoomEventManager::replayDispatcher,
+      &LoomEventManager::parkReplayEmitted,
+      &LoomEventManager::dispatch,
+      &LoomEventManager::dispatchPayload);
+  // Keeps the optimiser from dropping the references.
+  asm volatile("" : : "r"(&entryPoints) : "memory");
+  EXPECT_EQ(std::tuple_size_v<decltype(entryPoints)>, 20);
 }
 
 } // namespace facebook::react
