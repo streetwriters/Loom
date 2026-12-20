@@ -33,6 +33,31 @@ bool contains(std::string_view text, std::string_view part) {
   return text.find(part) != std::string_view::npos;
 }
 
+/** The props View's `FormsView` and `FormsStackingContext` read, and the event props that set a ViewEvents bit. */
+bool readByViewTerms(std::string_view key) {
+  static constexpr std::string_view names[] = {
+      "collapsable", "pointerEvents", "nativeID", "testID", "accessible", "opacity", "transform", "zIndex", "position",
+      "display", "overflow", "backgroundColor", "shadowColor", "accessibilityElementsHidden", "accessibilityViewIsModal",
+      "accessibilityLiveRegion", "importantForAccessibility", "removeClippedSubviews", "cursor",
+      "onSafeAreaInsetsChange", "experimental_onSafeAreaInsetsChange", "filter", "mixBlendMode", "isolation",
+      "elevation", "accessibilityOrder", "experimental_accessibilityOrder", "boxShadow", "backgroundImage",
+      "outlineWidth", "focusable", "nativeBackgroundAndroid", "nativeForegroundAndroid",
+      "needsOffscreenAlphaCompositing", "renderToHardwareTextureAndroid", "screenReaderFocusable",
+      "onPointerEnter", "onPointerMove", "onPointerLeave", "onMoveShouldSetResponder",
+      "onMoveShouldSetResponderCapture", "onStartShouldSetResponder", "onStartShouldSetResponderCapture",
+      "onResponderGrant", "onResponderReject", "onResponderStart", "onResponderEnd", "onResponderRelease",
+      "onResponderMove", "onResponderTerminate", "onResponderTerminationRequest", "onShouldBlockNativeResponder",
+      "onTouchStart", "onTouchMove", "onTouchEnd", "onTouchCancel", "onPointerEnterCapture", "onPointerLeaveCapture",
+      "onPointerMoveCapture", "onPointerOver", "onPointerOut", "onPointerOverCapture", "onPointerOutCapture", "onClick",
+      "onClickCapture", "onGotPointerCapture", "onLostPointerCapture", "onPointerDown", "onPointerDownCapture",
+      "onPointerUp", "onPointerUpCapture"};
+  for (const auto name : names) {
+    if (key == name) {
+      return true;
+    }
+  }
+  return false;
+}
 /**
  * The renderer's per-name rules, evaluated once per key. They are the bodies that used to run per
  * prop per call: `classifyAnimatedPropKey`, `isStylePropName`, `LoomSignalTable::paintKeys`,
@@ -40,6 +65,12 @@ bool contains(std::string_view text, std::string_view part) {
  */
 uint32_t computeFlags(LoomPropKey id, std::string_view key) {
   uint32_t flags = 0;
+  if (readByViewTerms(key)) {
+    flags |= kLoomKeyViewTerm;
+    if (startsWith(key, "on") && key != "onSafeAreaInsetsChange") {
+      flags |= kLoomKeyViewEvent;
+    }
+  }
   const bool yogaStyle = id >= LoomKey::Width && id <= LoomKey::InsetBlockEnd;
   if (yogaStyle) {
     flags |= kLoomKeyYogaStyle | kLoomKeyLayoutShape;

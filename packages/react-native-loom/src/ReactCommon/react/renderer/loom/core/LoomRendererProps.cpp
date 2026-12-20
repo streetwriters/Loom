@@ -284,26 +284,31 @@ bool patchValueMayDropView(LoomPropKey key, const LoomValue& value) {
 /** What one prop does to `FormsView`, read straight from its value (no `ViewProps` parse). */
 enum class ViewTerm { None, Forms, Unknown };
 
+/** Reads `value` as a bool: a handler prop is `true` when set. */
+ViewTerm boolTerm(const LoomValue& value) {
+  return value.isNull() ? ViewTerm::None
+                        : (value.isBool() ? (value.asBool() ? ViewTerm::Forms : ViewTerm::None) : ViewTerm::Unknown);
+}
+
 /**
- * Fabric's FormsView term for the props that are common on views, for values of the type the JS
- * layer sends (processed numbers and strings). Anything else is `Unknown` and costs one full parse,
- * so a key never has to be right about a value it does not understand. Mirrors `formsView` below;
- * `LoomFlatteningParityTest` checks the two against Fabric.
+ * What one prop does to `FormsStackingContext`, read straight from its value. `Unknown` is a value this does not
+ * understand (a malformed or rare one): the caller then parses the props with Fabric's own parser, so the answer is
+ * always Fabric's. A key `FormsStackingContext` does not read is `None`.
  */
-ViewTerm directViewTerm(LoomPropKey key, const LoomValue& value) {
+ViewTerm stackingTerm(LoomPropKey key, const LoomValue& value, const LoomProps& props) {
+  if (value.isNull()) {
+    return ViewTerm::None;
+  }
+  const auto text = [&](std::string_view a, std::string_view b, std::string_view c) {
+    if (!value.isString()) {
+      return ViewTerm::Unknown;
+    }
+    const auto& mode = value.getString();
+    return mode == a ? ViewTerm::None : (mode == b || mode == c ? ViewTerm::Forms : ViewTerm::Unknown);
+  };
   switch (key) {
-    case LoomKey::TestID:
-    case LoomKey::NativeID:
-      return value.isString()
-          ? (value.getString().empty() ? ViewTerm::None : ViewTerm::Forms)
-          : ViewTerm::Unknown;
-    case LoomKey::Opacity:
-      return value.isNumber()
-          ? (value.asDouble() == 1.0 ? ViewTerm::None : ViewTerm::Forms)
-          : ViewTerm::Unknown;
-    case LoomKey::Accessible:
-      return value.isBool() ? (value.asBool() ? ViewTerm::Forms : ViewTerm::None)
-                            : ViewTerm::Unknown;
+    case LoomKey::Collapsable:
+      return value.isBool() ? (value.asBool() ? ViewTerm::None : ViewTerm::Forms) : ViewTerm::Unknown;
     case LoomKey::PointerEvents: {
       if (!value.isString()) {
         return ViewTerm::Unknown;
@@ -314,23 +319,86 @@ ViewTerm directViewTerm(LoomPropKey key, const LoomValue& value) {
       }
       return mode == "box-only" || mode == "none" ? ViewTerm::Forms : ViewTerm::Unknown;
     }
-    case LoomKey::BackgroundColor:
-      // A processed colour: meaningful unless its alpha is 0 (Fabric's isColorMeaningful).
-      // An int or a double: the commit buffer carries every number as a Float64.
-      return value.isNumber()
-          ? (isTransparentColorValue(value) ? ViewTerm::None : ViewTerm::Forms)
-          : ViewTerm::Unknown;
-    case LoomKey::Overflow:
-      return value.isString() && value.getString() == "visible" ? ViewTerm::None
-                                                                : ViewTerm::Unknown;
-    case LoomKey::Display: {
-      if (!value.isString()) {
+    case LoomKey::NativeID:
+      return value.isString() ? (value.getString().empty() ? ViewTerm::None : ViewTerm::Forms) : ViewTerm::Unknown;
+    case LoomKey::Accessible:
+    case LoomKey::AccessibilityElementsHidden:
+    case LoomKey::AccessibilityViewIsModal:
+    case LoomKey::RemoveClippedSubviews:
+      return boolTerm(value);
+    case LoomKey::Opacity:
+      return value.isNumber() ? (value.asDouble() == 1.0 ? ViewTerm::None : ViewTerm::Forms) : ViewTerm::Unknown;
+    case LoomKey::Transform:
+      if (value.isTransform()) {
+        return value.transform()->operations.empty() ? ViewTerm::None : ViewTerm::Forms;
+      }
+      return ViewTerm::Unknown;
+    case LoomKey::ZIndex: {
+      if (!value.isNumber()) {
         return ViewTerm::Unknown;
       }
-      const auto& mode = value.getString();
-      return mode == "flex" ? ViewTerm::None
-                            : (mode == "none" ? ViewTerm::Forms : ViewTerm::Unknown);
+      const auto* position = props.get(LoomKey::Position);
+      if (position == nullptr || position->isNull()) {
+        return ViewTerm::Forms; // Yoga's default position type is relative.
+      }
+      return position->isString() ? (position->getString() == "static" ? ViewTerm::None : ViewTerm::Forms)
+                                  : ViewTerm::Unknown;
     }
+    case LoomKey::Display:
+      return text("flex", "none", "none");
+    case LoomKey::Overflow:
+      return text("visible", "hidden", "scroll");
+    case LoomKey::ShadowColor:
+      return value.isNumber() ? (isTransparentColorValue(value) ? ViewTerm::None : ViewTerm::Forms) : ViewTerm::Unknown;
+    case LoomKey::AccessibilityLiveRegion:
+      return text("none", "polite", "assertive");
+    case LoomKey::ImportantForAccessibility:
+      return value.isString() && value.getString() == "auto"
+          ? ViewTerm::None
+          : (value.isString() && (value.getString() == "yes" || value.getString() == "no" ||
+                                  value.getString() == "no-hide-descendants")
+                 ? ViewTerm::Forms
+                 : ViewTerm::Unknown);
+    case LoomKey::Isolation:
+      return text("auto", "isolate", "isolate");
+    case LoomKey::MixBlendMode:
+      return value.isString() && value.getString() == "normal" ? ViewTerm::None : ViewTerm::Unknown;
+    case LoomKey::Cursor:
+      return value.isString() && value.getString() == "auto" ? ViewTerm::None : ViewTerm::Unknown;
+    case LoomKey::Elevation:
+      return value.isNumber() && value.asDouble() == 0 ? ViewTerm::None : ViewTerm::Unknown;
+    case LoomKey::Filter:
+      return value.isArray() && value.array()->items.empty() ? ViewTerm::None : ViewTerm::Unknown;
+    default:
+      break;
+  }
+  const auto flags = LoomPropKeys::flagsOf(key);
+  if ((flags & kLoomKeyViewEvent) != 0) {
+    return boolTerm(value);
+  }
+  if ((flags & kLoomKeyViewTerm) != 0 && key != LoomKey::TestID && key != LoomKey::BackgroundColor &&
+      key != LoomKey::BoxShadow && key != LoomKey::BackgroundImage && key != LoomKey::OutlineWidth &&
+      key != LoomKey::Focusable && key != LoomKey::NeedsOffscreenAlphaCompositing &&
+      key != LoomKey::RenderToHardwareTextureAndroid && key != LoomKey::Position) {
+    return ViewTerm::Unknown; // a stacking-context key this does not read by value (accessibilityOrder, safe-area).
+  }
+  return ViewTerm::None;
+}
+
+/**
+ * What one prop does to `FormsView` beyond the stacking terms: a testID, a meaningful background, a border, a box
+ * shadow, a background image, an outline, the platform's own terms. Same `Unknown` rule as [stackingTerm].
+ */
+ViewTerm viewOnlyTerm(LoomPropKey key, const LoomValue& value) {
+  if (value.isNull()) {
+    return ViewTerm::None;
+  }
+  switch (key) {
+    case LoomKey::TestID:
+      return value.isString() ? (value.getString().empty() ? ViewTerm::None : ViewTerm::Forms) : ViewTerm::Unknown;
+    case LoomKey::BackgroundColor:
+      // A processed colour: meaningful unless its alpha is 0 (Fabric's isColorMeaningful).
+      return value.isNumber() ? (isTransparentColorValue(value) ? ViewTerm::None : ViewTerm::Forms) : ViewTerm::Unknown;
     case LoomKey::FlexDirection:
     case LoomKey::FlexWrap:
     case LoomKey::AlignItems:
@@ -338,16 +406,32 @@ ViewTerm directViewTerm(LoomPropKey key, const LoomValue& value) {
     case LoomKey::AlignContent:
     case LoomKey::JustifyContent:
     case LoomKey::Position:
-      return ViewTerm::None; // Yoga inputs that no view term reads (zIndex is its own key).
+      return ViewTerm::None; // Yoga inputs that no view term reads.
+    case LoomKey::BoxShadow:
+    case LoomKey::BackgroundImage:
+      return value.isArray() && value.array()->items.empty() ? ViewTerm::None : ViewTerm::Unknown;
+    case LoomKey::OutlineWidth:
+      return value.isNumber() ? (value.asDouble() > 0 ? ViewTerm::Forms : ViewTerm::None) : ViewTerm::Unknown;
+    case LoomKey::Focusable:
+    case LoomKey::NeedsOffscreenAlphaCompositing:
+    case LoomKey::RenderToHardwareTextureAndroid:
+      return value.isBool() && !value.asBool() ? ViewTerm::None : ViewTerm::Unknown;
     default:
       break;
   }
   // Any defined border width keeps a view (`hasBorder`).
-  if (LoomPropKeys::has(key, kLoomKeyBorderWidth) && value.isNumber() &&
-      std::isfinite(value.asDouble())) {
+  if (LoomPropKeys::has(key, kLoomKeyBorderWidth) && value.isNumber() && std::isfinite(value.asDouble())) {
     return ViewTerm::Forms;
   }
-  return ViewTerm::Unknown;
+  if ((LoomPropKeys::flagsOf(key) & kLoomKeyViewTerm) != 0 || key == LoomKey::Border) {
+    return ViewTerm::Unknown; // nativeBackgroundAndroid, screenReaderFocusable and the like
+  }
+  return ViewTerm::None;
+}
+
+ViewTerm directViewTerm(LoomPropKey key, const LoomValue& value, const LoomProps& props) {
+  const auto stacking = stackingTerm(key, value, props);
+  return stacking != ViewTerm::None ? stacking : viewOnlyTerm(key, value);
 }
 
 } // namespace
@@ -402,11 +486,15 @@ bool isLayoutOnlyView(bool isBox, const LoomProps& props) {
         (flags & kLoomKeyPaintWithoutView) != 0) {
       continue;
     }
+    // A key neither `FormsView` nor `FormsStackingContext` reads decides nothing, whatever its value.
+    if ((flags & (kLoomKeyViewTerm | kLoomKeyBorderWidth)) == 0 && key != LoomKey::Border) {
+      continue;
+    }
     // A key that can form a view or a stacking context: Fabric's rule, value by value
     // (`pointerEvents: "auto"`, `accessible: false`, `importantForAccessibility: "auto"` and the
     // other defaults keep no view). The common keys are read directly; the terms are an OR, so
     // one that forms a view decides at once, and only an unknown key needs the full parse.
-    switch (directViewTerm(key, entry.value)) {
+    switch (directViewTerm(key, entry.value, props)) {
       case ViewTerm::Forms:
         return false;
       case ViewTerm::None:
@@ -466,6 +554,26 @@ bool formsView(const ViewProps& viewProps) {
       !viewProps.backgroundImage.empty() ||
       HostPlatformViewTraitsInitializer::formsView(viewProps) ||
       viewProps.outlineWidth > 0;
+}
+
+bool formsStackingContextOfProps(const LoomProps& props) {
+  bool needsParse = false;
+  for (const auto& entry : props) {
+    if ((LoomPropKeys::flagsOf(entry.key) & kLoomKeyViewTerm) == 0) {
+      continue;
+    }
+    switch (stackingTerm(entry.key, entry.value, props)) {
+      case ViewTerm::Forms:
+        return true;
+      case ViewTerm::Unknown:
+        needsParse = true;
+        break;
+      case ViewTerm::None:
+        break;
+    }
+  }
+  // A value this does not understand: Fabric's own parse answers, so the result is always Fabric's.
+  return needsParse && formsStackingContext(parseViewProps(props));
 }
 
 } // namespace loom_detail
@@ -1513,7 +1621,7 @@ void LoomRenderer::refreshStackingRoles(Node& node) {
     node.roleFormsStackingContext =
         compat->shadowNode().getTraits().check(ShadowNodeTraits::Trait::FormsStackingContext);
   } else {
-    node.roleFormsStackingContext = formsStackingContext(parseViewProps(node.props));
+    node.roleFormsStackingContext = loom_detail::formsStackingContextOfProps(node.props);
   }
   node.roleStackingValid = true;
 }

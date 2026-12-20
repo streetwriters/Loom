@@ -65,6 +65,10 @@ enum LoomKeyFlag : uint32_t {
   kLoomKeyKeepsView = 1u << 8,
   /** A library prop whose value names a custom layout (`PropDefinition::selectsLayout`). */
   kLoomKeySelectsLayout = 1u << 9,
+  /** A prop that `FormsView` or `FormsStackingContext` reads: every other key never decides either. */
+  kLoomKeyViewTerm = 1u << 10,
+  /** A handler prop that sets a ViewEvents bit (`onClick`, `onTouchStart`, ...). */
+  kLoomKeyViewEvent = 1u << 11,
 };
 
 class LoomPropKeys {

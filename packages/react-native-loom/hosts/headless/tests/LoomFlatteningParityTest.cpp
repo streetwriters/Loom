@@ -88,6 +88,8 @@ void expectSameClassification(const folly::dynamic& props) {
   const auto viewProps = loom_detail::parseViewProps(props);
   ASSERT_EQ(loom_detail::formsStackingContext(viewProps), fabric.formsStackingContext)
       << "formsStackingContext mismatch for " << jsonOf(props);
+  ASSERT_EQ(loom_detail::formsStackingContextOfProps(LoomProps::fromDynamic(props)), fabric.formsStackingContext)
+      << "typed formsStackingContext mismatch for " << jsonOf(props);
   ASSERT_EQ(!loom_detail::isLayoutOnlyView(true, props), fabric.formsView)
       << "FormsView mismatch for " << jsonOf(props);
 }
