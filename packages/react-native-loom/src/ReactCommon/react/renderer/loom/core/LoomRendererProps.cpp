@@ -67,7 +67,30 @@ LengthValue parseLength(const LoomValue& value) {
       result.ok = true;
       return result;
     }
-    // A string is a CSS number (points) or a percentage, as Fabric reads it.
+    // `12`, `-3.5`, `50%`: plain decimals are read directly; anything else (units, exponents, calc) goes to the CSS parser.
+    const char* begin = string.c_str();
+    const char* cursor = begin;
+    if (*cursor == '-') {
+      ++cursor;
+    }
+    const char* digits = cursor;
+    while (*cursor >= '0' && *cursor <= '9') {
+      ++cursor;
+    }
+    bool plain = cursor > digits;
+    if (plain && *cursor == '.') {
+      const char* fraction = ++cursor;
+      while (*cursor >= '0' && *cursor <= '9') {
+        ++cursor;
+      }
+      plain = cursor > fraction;
+    }
+    if (plain && (*cursor == '\0' || (*cursor == '%' && cursor[1] == '\0'))) {
+      result.value = static_cast<float>(std::strtod(begin, nullptr));
+      result.percent = *cursor == '%';
+      result.ok = true;
+      return result;
+    }
     const auto parsed = parseCSSProperty<CSSNumber, CSSPercentage>(string);
     if (std::holds_alternative<CSSPercentage>(parsed)) {
       result.value = std::get<CSSPercentage>(parsed).value;

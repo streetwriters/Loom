@@ -278,7 +278,7 @@ void LoomRenderer::buildTextContent(Node& root) {
   // React Native's TextInput hands its first content to the host as `text` (`value` and `defaultValue` stay in JS).
   const auto* initialDefaultValue = findProp(root.props, "defaultValue");
   if (initialDefaultValue == nullptr && textInput && !root.hostCreated) {
-    initialDefaultValue = findProp(root.props, "text");
+    initialDefaultValue = findProp(root.props, LoomKey::Text);
   }
   const bool animatedInput = textInput && root.animatedInputPending;
   root.animatedInputPending = false;
@@ -293,7 +293,7 @@ void LoomRenderer::buildTextContent(Node& root) {
     buildingAttachmentFragments_.clear();
     appendTextContent(root, textAttributes, attributedString);
     // Fabric prepends the `text` prop to what the children hold.
-    const auto* prefix = root.hostCreated ? nullptr : findProp(root.props, "text");
+    const auto* prefix = root.hostCreated ? nullptr : findProp(root.props, LoomKey::Text);
     if (prefix != nullptr && prefix->isString() && !prefix->getString().empty()) {
       auto fragment = AttributedString::Fragment{};
       fragment.string = prefix->getString();
@@ -377,7 +377,7 @@ void LoomRenderer::buildTextContent(Node& root) {
   text.measurementAttributedString = text.nativeContentId != 0 && previousMeasurement ? previousMeasurement : built;
   if (textInput && built->isEmpty()) {
     // A mounted field owns its text, so nothing is published for it above; `text` is what JavaScript last saw in it.
-    const auto* shown = publishTextState ? nullptr : findProp(root.props, "text");
+    const auto* shown = publishTextState ? nullptr : findProp(root.props, LoomKey::Text);
     if (shown == nullptr || !shown->isString() || shown->getString().empty()) {
       shown = findProp(root.props, "placeholder");
     }

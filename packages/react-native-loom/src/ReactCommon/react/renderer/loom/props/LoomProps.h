@@ -150,7 +150,6 @@ struct LoomTransform : loom_props_detail::RefCounted {
   /** The angle in radians, from the value and unit. */
   static double radians(const Operation& operation);
   /** Parses a JS transform array; null when any op is not one this type represents exactly. */
-  static LoomTransform* parse(const folly::dynamic& array);
   /** The same, from a JS array (no `folly::dynamic` in between). */
   static LoomTransform* parse(jsi::Runtime& runtime, const jsi::Array& array);
   /** The same, from a value held as an array (a signal's or a list binding's). */

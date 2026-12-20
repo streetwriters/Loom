@@ -564,7 +564,8 @@ void LoomEventManager::dispatch(
       activePointers_[pointerKey] = buttons != nullptr && buttons->isNumber() ? static_cast<int32_t>(buttons->asInt()) : 1;
     }
   }
-  const auto eventPayload = end ? payload : folly::dynamic();
+  // Only a captured pointer's end re-reads the payload (to hand the capture on); the others move it into delivery.
+  const auto eventPayload = end && captured ? payload : folly::dynamic();
   deliver(
       surfaceId,
       captured ? static_cast<Tag>(static_cast<uint32_t>(*captured)) : tag,
@@ -578,35 +579,14 @@ void LoomEventManager::dispatch(
     {
       std::lock_guard lock(pointerCaptureMutex_);
       if (captured) pointerCaptureTargets_.erase(pointerKey);
+      if (!captured) activePointers_.erase(pointerKey);
     }
-    if (captured) processPendingCapture(surfaceId, pointerKey, eventPayload, eventTimestamp);
-    std::lock_guard lock(pointerCaptureMutex_);
-    activePointers_.erase(pointerKey);
-  }
-}
-
-void LoomEventManager::dispatchPayload(
-    SurfaceId surfaceId,
-    Tag tag,
-    const std::string& type,
-    SharedEventPayload payload,
-    RawEvent::Category category,
-    bool unique) {
-  SharedEventTarget target;
-  {
-    std::lock_guard lock(targetsMutex_);
-    const auto iterator = targets_.find(key(surfaceId, tag));
-    if (iterator != targets_.end()) {
-      target = iterator->second;
+    if (captured) {
+      processPendingCapture(surfaceId, pointerKey, eventPayload, eventTimestamp);
+      std::lock_guard lock(pointerCaptureMutex_);
+      activePointers_.erase(pointerKey);
     }
   }
-  if (target == nullptr) {
-    if (isReplayTag(tag)) {
-      park(key(surfaceId, tag), DeferredEvent{type, folly::dynamic(), std::move(payload), category, unique, HighResTimeStamp::now(), false});
-    }
-    return;
-  }
-  enqueue(target, type, std::move(payload), category, unique, HighResTimeStamp::now());
 }
 
 void LoomEventManager::deliver(
