@@ -27,7 +27,8 @@ bool LoomRenderer::unmountsHidden() {
     return forced != 0;
   }
 #ifdef ANDROID
-  return ReactNativeFeatureFlags::useTraitHiddenOnAndroid();
+  static const bool flag = ReactNativeFeatureFlags::useTraitHiddenOnAndroid();
+  return flag;
 #else
   return true;
 #endif

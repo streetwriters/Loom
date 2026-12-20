@@ -262,8 +262,8 @@ void LoomRenderer::syncYogaChildren(Node& node) {
   // The children that stay keep their layout caches, as in a cloned Fabric shadow tree: only the ones that leave lose
   // theirs. A child is "listed" when it carries this pass's stamp, so telling who left is linear in the two lists.
   const uint32_t stamp = ++yogaSyncEpoch_;
-  std::vector<yoga::Node*> children;
-  children.reserve(node.children.size());
+  thread_local std::vector<yoga::Node*> children;
+  children.clear();
   for (const Tag childTag : node.children) {
     auto* child = find(childTag);
     if (child == nullptr || child->virtualNode || child->yogaNode == nullptr) {
@@ -275,7 +275,7 @@ void LoomRenderer::syncYogaChildren(Node& node) {
   auto* owner = static_cast<yoga::Node*>(node.yogaNode);
   // As in Fabric, a node stays clean when its children changed only in identity: the same number of them, none of them
   // dirty, and each with the style the child in its place had.
-  const std::vector<yoga::Node*> oldChildren = owner->getChildren();
+  const std::vector<yoga::Node*>& oldChildren = owner->getChildren();
   bool clean = !owner->isDirty() && oldChildren.size() == children.size();
   if (clean && owner->style().display() != yoga::Display::None) {
     for (size_t i = 0; i < children.size(); ++i) {
