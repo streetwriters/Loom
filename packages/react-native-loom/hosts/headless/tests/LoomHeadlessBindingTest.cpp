@@ -61,6 +61,14 @@ struct LoomBindingTestAccess {
     return node;
   }
 
+  /** One of the three measure answers, read once every commit published so far has computed, as the JavaScript thread reads it. */
+  static LoomBinding::MeasureValues measure(
+      LoomBinding& binding, const std::string& method, Tag tag, Tag relativeTag = 0, bool validRelative = true) {
+    binding.worker_->awaitComputed();
+    auto gate = binding.worker_->readLock();
+    return binding.measureValues(method, tag, relativeTag, validRelative);
+  }
+
   /** The platform's tag-only native-props entry, with the lane writing the view itself. */
   static void recordNativeProps(Tag tag, folly::dynamic props) {
     LoomBinding::recordNativePropsImpl(
@@ -276,6 +284,74 @@ TEST_F(LoomHeadlessBindingTest, CommitReachesTheRegisteredHost) {
   }
   EXPECT_TRUE(created);
   EXPECT_TRUE(host_->takeFailures().empty());
+}
+
+// measure, measureInWindow and measureLayout answer from the computed layout: a commit published before the call is in
+// the answer without waiting for it to mount, the window offset is the surface's, and a view the renderer does not know
+// (or one whose target is on another surface) answers with nothing.
+TEST_F(LoomHeadlessBindingTest, MeasureAnswersFromTheComputedLayoutWithoutAMount) {
+  using Access = LoomBindingTestAccess;
+  if (loomJavaScriptOnUIThread()) {
+    GTEST_SKIP() << "with JavaScript on the main thread, measure waits for the mount";
+  }
+  LoomBinding::setSurfaceConstraints(1, 200, 200, 200, 200, false, 7, 9);
+  const auto token = Access::tokenFor(*binding_, 1);
+  auto parent = Access::draft(
+      1, token->generation, 11, 2, "View",
+      folly::dynamic::object("width", 100.0)("height", 80.0)("marginLeft", 10.0)("marginTop", 20.0)(
+          "backgroundColor", "red")("collapsable", false));
+  auto child = Access::draft(
+      1, token->generation, 12, 3, "View",
+      folly::dynamic::object("width", 30.0)("height", 15.0)("marginLeft", 4.0)("marginTop", 6.0)(
+          "backgroundColor", "blue")("collapsable", false));
+  child->children = std::make_shared<std::vector<std::shared_ptr<Access::Draft>>>();
+  parent->children = std::make_shared<std::vector<std::shared_ptr<Access::Draft>>>(
+      std::vector<std::shared_ptr<Access::Draft>>{child});
+  Access::publish(*binding_, 1, parent, token->generation);
+
+  // No synchronize, no drainUIQueue: the commit has computed, and nothing has mounted.
+  const auto measure = Access::measure(*binding_, "measure", 3);
+  EXPECT_EQ(measure.values[0], 4);
+  EXPECT_EQ(measure.values[1], 6);
+  EXPECT_EQ(measure.values[2], 30);
+  EXPECT_EQ(measure.values[3], 15);
+  EXPECT_EQ(measure.values[4], 14);
+  EXPECT_EQ(measure.values[5], 26);
+
+  const auto inWindow = Access::measure(*binding_, "measureInWindow", 3);
+  EXPECT_EQ(inWindow.values[0], 14 + 7);
+  EXPECT_EQ(inWindow.values[1], 26 + 9);
+  EXPECT_EQ(inWindow.values[2], 30);
+  EXPECT_EQ(inWindow.values[3], 15);
+
+  const auto layout = Access::measure(*binding_, "measureLayout", 3, 2);
+  EXPECT_TRUE(layout.ok);
+  EXPECT_EQ(layout.values[0], 4);
+  EXPECT_EQ(layout.values[1], 6);
+  EXPECT_EQ(layout.values[2], 30);
+  EXPECT_EQ(layout.values[3], 15);
+
+  EXPECT_FALSE(Access::measure(*binding_, "measureLayout", 3, 2, false).ok);
+  EXPECT_FALSE(Access::measure(*binding_, "measureLayout", 99, 2).ok);
+  const auto unknown = Access::measure(*binding_, "measure", 99);
+  for (const double value : unknown.values) {
+    EXPECT_EQ(value, 0);
+  }
+
+  // A later commit is part of the next answer.
+  Access::publish(
+      *binding_, 1,
+      [&] {
+        auto moved = Access::draft(
+            1, token->generation, 13, 2, "View",
+            folly::dynamic::object("width", 100.0)("height", 80.0)("marginLeft", 50.0)("marginTop", 20.0)(
+                "backgroundColor", "red")("collapsable", false));
+        moved->children = std::make_shared<std::vector<std::shared_ptr<Access::Draft>>>(
+            std::vector<std::shared_ptr<Access::Draft>>{child});
+        return moved;
+      }(),
+      token->generation);
+  EXPECT_EQ(Access::measure(*binding_, "measureInWindow", 3).values[0], 54 + 7);
 }
 
 // A library updating props from the main thread while a commit computes (another thread holds the

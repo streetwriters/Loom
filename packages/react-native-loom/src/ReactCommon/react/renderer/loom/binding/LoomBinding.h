@@ -1359,6 +1359,16 @@ class LoomBinding final : public UIManagerBinding {
   bool isLiveNodeRef(const NodeRef& ref) const;
   static std::vector<Tag> tagsOf(const std::shared_ptr<ChildSet>& set);
 
+  /** What `measure`, `measureInWindow` and `measureLayout` hand their callback: `ok` is `measureLayout`'s success. */
+  struct MeasureValues {
+    bool ok{false};
+    double values[6]{0, 0, 0, 0, 0, 0};
+  };
+  /**
+   * Reads the renderer's laid-out tree, on whichever thread holds the layout: the caller has waited for the
+   * commits it needs and holds any live-read scope.
+   */
+  MeasureValues measureValues(const std::string& method, Tag tag, Tag relativeTag, bool hasValidRelativeTarget);
   /** `measure()` semantics: own size, origin relative to the parent. */
   bool parentMetrics(Tag tag, LoomRenderer::Metrics& out);
   /** `measureInWindow()` semantics: own size, origin relative to the surface.

@@ -55,13 +55,15 @@ jsi::Value LoomBinding::getDirectDOM(
       method == "measure" || method == "measureInWindow" || method == "measureLayout";
   // With `asyncMeasure` the measurement runs after the pending commits apply and its callback is
   // delivered later, so JavaScript never waits for the worker or the UI thread.
-  const bool asyncMeasure = measureMethod && runtimeExecutor_ &&
+  // It is only for JavaScript on the UI thread or a worker that does not compute ahead: otherwise `measure` is
+  // answered from the computed layout, as Fabric answers it from the committed shadow tree, with no UI thread hop.
+  const bool computedLayoutAvailable = worker_->computesAhead() && !worker_->onUIThread();
+  const bool asyncMeasure = measureMethod && runtimeExecutor_ && !computedLayoutAvailable &&
       LoomSettings::enabled(LoomSettingId::AsyncMeasure);
   // With `computeAhead` and JavaScript on its own thread, `measure` stays synchronous but waits
   // only for the layout of every commit submitted so far, not for them to be mounted: the layout is
   // the renderer's own state, and nothing it reports needs a native view.
-  const bool fastMeasure = measureMethod && !asyncMeasure && worker_->computesAhead() &&
-      !worker_->onUIThread();
+  const bool fastMeasure = measureMethod && !asyncMeasure && computedLayoutAvailable;
   // The layout readers answer from the renderer's computed layout alone, like `measure`: with
   // `computeAhead` and JavaScript on its own thread they wait for the layout of every submitted commit
   // but not for it to be mounted. Waiting for the mount (`synchronize`) made a screen whose first
@@ -230,38 +232,9 @@ jsi::Value LoomBinding::getDirectDOM(
           if (auto owner = rendererOwning(tag);
               owner != nullptr && !owner->componentRoles(tag).isRawText()) {
             LoomRenderer::LiveReadScope liveReads(*owner, tag, method != "measureLayout");
-            LoomRenderer::Metrics metrics;
-            // `measureLayout` is Fabric's DOM measureLayout: layout offsets only, without
-            // transforms or the scroll offsets of the ScrollViews in between (Fabric applies a
-            // ScrollView's content offset only together with transforms).
-            const bool layoutOnly = method == "measureLayout";
-            const bool measured = hasValidRelativeTarget &&
-                owner->metricsRelativeTo(tag, relativeTag, metrics, !layoutOnly, !layoutOnly);
-            if (method == "measureLayout") {
-              result.ok = measured;
-              result.values[0] = metrics.x;
-              result.values[1] = metrics.y;
-              result.values[2] = metrics.width;
-              result.values[3] = metrics.height;
-            } else {
-              LoomRenderer::Metrics pageMetrics;
-              const bool hasPage = windowMetrics(tag, pageMetrics, true, method == "measureInWindow");
-              if (method == "measureInWindow") {
-                result.values[0] = hasPage ? pageMetrics.x : 0;
-                result.values[1] = hasPage ? pageMetrics.y : 0;
-                result.values[2] = hasPage ? pageMetrics.width : 0;
-                result.values[3] = hasPage ? pageMetrics.height : 0;
-              } else {
-                LoomRenderer::Metrics localMetrics;
-                const bool hasLocal = parentMetrics(tag, localMetrics);
-                result.values[0] = hasLocal ? localMetrics.x : 0;
-                result.values[1] = hasLocal ? localMetrics.y : 0;
-                result.values[2] = measured ? metrics.width : 0;
-                result.values[3] = measured ? metrics.height : 0;
-                result.values[4] = hasPage ? pageMetrics.x : 0;
-                result.values[5] = hasPage ? pageMetrics.y : 0;
-              }
-            }
+            const auto values = measureValues(method, tag, relativeTag, hasValidRelativeTarget);
+            result.ok = values.ok;
+            std::copy(std::begin(values.values), std::end(values.values), result.values);
           }
           answer->send(result);
         });
@@ -579,42 +552,21 @@ jsi::Value LoomBinding::getDirectDOM(
               (!LoomPlatformTraits::current().measureReadsLivePosition || !owner->hasNativelyPositionedAncestor(ref->tag)));
     }
     const auto measureLive = timeMeasure ? LoomWorkerProfile::Clock::now() : LoomWorkerProfile::Clock::time_point{};
-    LoomRenderer::Metrics metrics;
-    LoomRenderer::Metrics pageMetrics;
     const Tag relativeTag = relativeRef == nullptr ? 0 : tagFor(relativeRef);
-    // `measureLayout` reads layout offsets only: Fabric's DOM measureLayout excludes transforms,
-    // and with them the content offset of every ScrollView between the two nodes. A virtualized
-    // list measures its items against a view outside its ScrollView and must not see the scroll.
-    const bool layoutOnlyMetrics = method == "measureLayout";
-    const bool measured = owner != nullptr && hasValidRelativeTarget &&
-        owner->metricsRelativeTo(
-            ref->tag, relativeTag, metrics, !layoutOnlyMetrics, !layoutOnlyMetrics);
+    // A virtualized list measures its items with `measureLayout` against a view outside its ScrollView and must not
+    // see the scroll, so that call reads layout offsets only (see `measureValues`).
+    const auto values = owner == nullptr
+        ? MeasureValues{}
+        : measureValues(method, ref->tag, relativeTag, hasValidRelativeTarget);
+    const auto& v = values.values;
     if (method == "measureLayout") {
       auto fail = arguments[2].asObject(rt).asFunction(rt);
       auto success = arguments[3].asObject(rt).asFunction(rt);
-      if (!measured) fail.call(rt); else success.call(rt, {metrics.x, metrics.y, metrics.width, metrics.height});
+      if (!values.ok) fail.call(rt); else success.call(rt, {v[0], v[1], v[2], v[3]});
     } else if (method == "measureInWindow") {
-      auto callback = arguments[1].asObject(rt).asFunction(rt);
-      const bool hasPageMetrics = owner != nullptr && windowMetrics(ref->tag, pageMetrics);
-      callback.call(rt, {hasPageMetrics ? pageMetrics.x : 0,
-                         hasPageMetrics ? pageMetrics.y : 0,
-                         hasPageMetrics ? pageMetrics.width : 0,
-                         hasPageMetrics ? pageMetrics.height : 0});
+      arguments[1].asObject(rt).asFunction(rt).call(rt, {v[0], v[1], v[2], v[3]});
     } else {
-      auto callback = arguments[1].asObject(rt).asFunction(rt);
-      const bool hasPageMetrics = owner != nullptr && windowMetrics(ref->tag, pageMetrics, true, false);
-      // `measure()` reports its origin relative to the parent, exactly like the
-      // shadow-tree path; `measureLayout` keeps the caller's relative target and
-      // `measureInWindow` reports window coordinates.
-      LoomRenderer::Metrics localMetrics;
-      const bool hasLocalMetrics =
-          owner != nullptr && parentMetrics(ref->tag, localMetrics);
-      callback.call(rt, {hasLocalMetrics ? localMetrics.x : 0,
-                         hasLocalMetrics ? localMetrics.y : 0,
-                         measured ? metrics.width : 0,
-                         measured ? metrics.height : 0,
-                         hasPageMetrics ? pageMetrics.x : 0,
-                         hasPageMetrics ? pageMetrics.y : 0});
+      arguments[1].asObject(rt).asFunction(rt).call(rt, {v[0], v[1], v[2], v[3], v[4], v[5]});
     }
     if (timeMeasure) {
       loomLog(
@@ -623,8 +575,8 @@ jsi::Value LoomBinding::getDirectDOM(
           "%s tag=%d size=%.1fx%.1f computedOnly=%d synchronize=%.2fms liveRead=%.2fms rest=%.2fms",
           method.c_str(),
           ref == nullptr ? 0 : static_cast<int>(ref->tag),
-          static_cast<double>(metrics.width),
-          static_cast<double>(metrics.height),
+          values.values[2],
+          values.values[3],
           computedOnly ? 1 : 0,
           LoomWorkerProfile::ms(measureStart, measureSynced),
           LoomWorkerProfile::ms(measureSynced, measureLive),
