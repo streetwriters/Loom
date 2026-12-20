@@ -987,6 +987,15 @@ static char kLoomInputFrameSyncKey;
 @end
 #endif
 
+namespace {
+/** The insets a padding or overflow-inset operation recorded for a tag, read when its layout arrives. */
+struct DirectInsets {
+  std::array<float, 4> content{};
+  std::array<float, 4> border{};
+  std::array<float, 4> overflow{};
+};
+} // namespace
+
 @implementation RCTSurfacePresenter {
   RCTMountingManager *_mountingManager; // Thread-safe.
   RCTSurfaceRegistry *_surfaceRegistry; // Thread-safe.
@@ -1052,9 +1061,7 @@ static char kLoomInputFrameSyncKey;
   // Fabric compatibility layer: the last state object of each compat node's own ShadowNode.
   std::unordered_map<Tag, State::Shared> _directCompatStates;
   std::unordered_map<Tag, LayoutMetrics> _directLayoutMetrics;
-  std::unordered_map<Tag, std::array<float, 4>> _directContentInsets;
-  std::unordered_map<Tag, std::array<float, 4>> _directBorderWidths;
-  std::unordered_map<Tag, std::array<float, 4>> _directOverflowInsets;
+  std::unordered_map<Tag, DirectInsets> _directInsets;
   // Views updated by the commit being mounted, and what changed in each: like Fabric's mounting
   // manager, a view gets one finalizeUpdates: with everything applied, after the commit's last
   // operation, instead of one per operation (a commit delivers text states before the batch that
@@ -1935,10 +1942,11 @@ static void RCTLoomNoteFirstMount()
               }
             }
           } else if constexpr (std::is_same_v<Operation, DirectPaddingOperation>) {
-            _directContentInsets[operation.tag] = operation.insets;
-            _directBorderWidths[operation.tag] = operation.borderWidths;
+            auto &recorded = _directInsets[operation.tag];
+            recorded.content = operation.insets;
+            recorded.border = operation.borderWidths;
           } else if constexpr (std::is_same_v<Operation, DirectOverflowInsetOperation>) {
-            _directOverflowInsets[operation.tag] = operation.insets;
+            _directInsets[operation.tag].overflow = operation.insets;
           } else if constexpr (std::is_same_v<Operation, DirectLayoutOperation>) {
             auto *view = [registry findComponentViewWithTag:operation.tag];
             if (!view) {
@@ -1959,23 +1967,20 @@ static void RCTLoomNoteFirstMount()
             metrics.layoutDirection = operation.layoutDirection == 2 ? LayoutDirection::RightToLeft
                                                                       : LayoutDirection::LeftToRight;
             metrics.pointScaleFactor = screenScale;
-            if (auto insets = _directContentInsets.find(operation.tag); insets != _directContentInsets.end()) {
-              metrics.contentInsets.left = insets->second[0];
-              metrics.contentInsets.top = insets->second[1];
-              metrics.contentInsets.right = insets->second[2];
-              metrics.contentInsets.bottom = insets->second[3];
-            }
-            if (auto border = _directBorderWidths.find(operation.tag); border != _directBorderWidths.end()) {
-              metrics.borderWidth.left = border->second[0];
-              metrics.borderWidth.top = border->second[1];
-              metrics.borderWidth.right = border->second[2];
-              metrics.borderWidth.bottom = border->second[3];
-            }
-            if (auto insets = _directOverflowInsets.find(operation.tag); insets != _directOverflowInsets.end()) {
-              metrics.overflowInset.left = insets->second[0];
-              metrics.overflowInset.top = insets->second[1];
-              metrics.overflowInset.right = insets->second[2];
-              metrics.overflowInset.bottom = insets->second[3];
+            if (auto recorded = _directInsets.find(operation.tag); recorded != _directInsets.end()) {
+              const auto &insets = recorded->second;
+              metrics.contentInsets.left = insets.content[0];
+              metrics.contentInsets.top = insets.content[1];
+              metrics.contentInsets.right = insets.content[2];
+              metrics.contentInsets.bottom = insets.content[3];
+              metrics.borderWidth.left = insets.border[0];
+              metrics.borderWidth.top = insets.border[1];
+              metrics.borderWidth.right = insets.border[2];
+              metrics.borderWidth.bottom = insets.border[3];
+              metrics.overflowInset.left = insets.overflow[0];
+              metrics.overflowInset.top = insets.overflow[1];
+              metrics.overflowInset.right = insets.overflow[2];
+              metrics.overflowInset.bottom = insets.overflow[3];
             }
             auto oldMetrics = _directLayoutMetrics.find(operation.tag);
             [view updateLayoutMetrics:metrics
@@ -2016,9 +2021,7 @@ static void RCTLoomNoteFirstMount()
               // every flattened node ever created.
               _directPendingStates.erase(operation.tag);
               _directLayoutMetrics.erase(operation.tag);
-              _directContentInsets.erase(operation.tag);
-              _directBorderWidths.erase(operation.tag);
-              _directOverflowInsets.erase(operation.tag);
+              _directInsets.erase(operation.tag);
               return;
             }
             // A speculative Loom renderer revision can retire a tag before
@@ -2041,9 +2044,7 @@ static void RCTLoomNoteFirstMount()
               _directTextStates.erase(operation.tag);
               _directCompatStates.erase(operation.tag);
               _directLayoutMetrics.erase(operation.tag);
-              _directContentInsets.erase(operation.tag);
-              _directBorderWidths.erase(operation.tag);
-              _directOverflowInsets.erase(operation.tag);
+              _directInsets.erase(operation.tag);
               return;
             }
             auto descriptor = [registry componentViewDescriptorWithTag:operation.tag];
@@ -2073,9 +2074,7 @@ static void RCTLoomNoteFirstMount()
             _directTextStates.erase(operation.tag);
             _directCompatStates.erase(operation.tag);
             _directLayoutMetrics.erase(operation.tag);
-            _directContentInsets.erase(operation.tag);
-            _directBorderWidths.erase(operation.tag);
-            _directOverflowInsets.erase(operation.tag);
+            _directInsets.erase(operation.tag);
           }
         },
         batch.operations.at(operationIndex));
@@ -2976,9 +2975,7 @@ static void RCTLoomNoteFirstMount()
     self->_directComponentNames.erase(tag);
     self->_directParsedProps.erase(tag);
     self->_directLayoutMetrics.erase(tag);
-    self->_directContentInsets.erase(tag);
-    self->_directBorderWidths.erase(tag);
-    self->_directOverflowInsets.erase(tag);
+    self->_directInsets.erase(tag);
     self->_directSurfaceByTag.erase(tag);
   }
   self->_directTransactionObservers.erase(surfaceId);
