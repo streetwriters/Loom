@@ -390,6 +390,10 @@ bool operationFromString(const std::string& text, LoomTransform::Operation& oper
   return !(
       (operation.unit == Unit::Percent && !translate) || (operation.unit != Unit::Percent && !angle));
 }
+// A 2D matrix of nine values is widened to the 4x4 form, as Fabric does.
+std::vector<double> widenedMatrix(const std::vector<double>& nine) {
+  return {nine[0], nine[1], 0, nine[2], nine[3], nine[4], 0, nine[5], 0, 0, 1, 0, nine[6], nine[7], 0, nine[8]};
+}
 } // namespace
 
 LoomTransform* LoomTransform::parse(const folly::dynamic& array) {
@@ -409,7 +413,7 @@ LoomTransform* LoomTransform::parse(const folly::dynamic& array) {
     }
     Operation operation{op, Unit::Number, 0, 0};
     if (op == Op::Matrix) {
-      if (!value.isArray() || value.size() != 16) {
+      if (!value.isArray() || (value.size() != 16 && value.size() != 9)) {
         return nullptr;
       }
       std::vector<double> matrix;
@@ -419,6 +423,9 @@ LoomTransform* LoomTransform::parse(const folly::dynamic& array) {
           return nullptr;
         }
         matrix.push_back(element.asDouble());
+      }
+      if (matrix.size() == 9) {
+        matrix = widenedMatrix(matrix);
       }
       operation.matrix = static_cast<uint16_t>(transform->matrices.size());
       transform->matrices.push_back(std::move(matrix));
@@ -452,7 +459,7 @@ LoomTransform* LoomTransform::parse(const LoomArray& array) {
     Operation operation{op, Unit::Number, 0, 0};
     if (op == Op::Matrix) {
       const auto* elements = value.array();
-      if (elements == nullptr || elements->items.size() != 16) {
+      if (elements == nullptr || (elements->items.size() != 16 && elements->items.size() != 9)) {
         return nullptr;
       }
       std::vector<double> matrix;
@@ -462,6 +469,9 @@ LoomTransform* LoomTransform::parse(const LoomArray& array) {
           return nullptr;
         }
         matrix.push_back(element.asDouble());
+      }
+      if (matrix.size() == 9) {
+        matrix = widenedMatrix(matrix);
       }
       operation.matrix = static_cast<uint16_t>(transform->matrices.size());
       transform->matrices.push_back(std::move(matrix));

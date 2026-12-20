@@ -86,6 +86,17 @@ TEST(LoomTransform, ParsesAndRoundTrips) {
   ASSERT_TRUE(withMatrix.isTransform());
   EXPECT_EQ(withMatrix.toDynamic()[0]["matrix"].size(), 16u);
 
+  const auto planar = LoomValue::fromDynamic(
+      folly::dynamic::array(folly::dynamic::object("matrix", folly::dynamic::array(1, 2, 3, 4, 5, 6, 7, 8, 9))), true);
+  ASSERT_TRUE(planar.isTransform());
+  const auto widened = planar.toDynamic()[0]["matrix"];
+  ASSERT_EQ(widened.size(), 16u);
+  EXPECT_EQ(widened[3], 3);
+  EXPECT_EQ(widened[5], 5);
+  EXPECT_EQ(widened[10], 1);
+  EXPECT_EQ(widened[12], 7);
+  EXPECT_EQ(widened[15], 9);
+
   const auto simple = LoomValue::fromDynamic(
       folly::dynamic::array(folly::dynamic::object("translateX", 1), folly::dynamic::object("scale", 1)),
       true);
