@@ -1520,6 +1520,8 @@ class LoomRenderer final {
     Tag deferredUnder{0};
     std::array<float, 4> mountedContentInsets{};
     std::array<float, 4> mountedBorderWidths{};
+    /** The frame `onLayout` last reported (NaN: none yet): Fabric reports only a frame that differs from it. */
+    std::array<float, 4> reportedLayout{{NAN, NAN, NAN, NAN}};
     std::array<float, 4> mountedOverflowInsets{};
     /**
      * Per-commit marks, replacing the two hash containers this used to consult.
@@ -1766,9 +1768,6 @@ class LoomRenderer final {
       uint32_t attachmentFragmentIndex{0};
       /** The lines last sent to `onTextLayout`; only a paragraph with that handler ever has any. */
       LoomTextLines reportedLines;
-      /** The frame `onLayout` last reported: Fabric reports only a frame that differs from it. */
-      bool hasReportedLayout{false};
-      std::array<float, 4> reportedLayout{};
     };
     std::unique_ptr<ColdData> cold;
     ColdData& ensureCold() {

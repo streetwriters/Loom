@@ -609,12 +609,10 @@ void LoomRenderer::dispatchLayoutEvent(Tag tag) {
       fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode))};
   // Fabric's emitter sends a frame once: a change of anything else in the layout metrics (direction, display, parent)
   // that leaves the frame where it was reports nothing.
-  auto& cold = node->ensureCold();
-  if (cold.hasReportedLayout && cold.reportedLayout == frame) {
+  if (node->reportedLayout == frame) {
     return;
   }
-  cold.hasReportedLayout = true;
-  cold.reportedLayout = frame;
+  node->reportedLayout = frame;
   // The shadow-tree path normalizes "layout" to "topLayout" on the way out, and that is the name the JS renderer matches on.
   sendPayload(tag, "topLayout", std::make_shared<LoomLayoutPayload>(frame));
 }
@@ -665,7 +663,7 @@ void LoomRenderer::emitLayoutEvents() {
 void LoomRenderer::reportLayoutOfAdopted(Tag tag) {
   // A replayed node was laid out (and its layout event dropped) before any JS handler existed; the
   // JS node adopting it is mounted for the first time, so it gets the event a mounted node gets.
-  const auto* node = find(tag);
+  auto* node = find(tag);
   if (node == nullptr || !isSurfaceActive()) {
     return;
   }
@@ -679,9 +677,7 @@ void LoomRenderer::reportLayoutOfAdopted(Tag tag) {
   const auto* wantsLayout = node->props.get(LoomKey::OnLayout);
   if (wantsLayout != nullptr && wantsLayout->isBool() && wantsLayout->asBool()) {
     // The JS node is new: a frame dispatched before it existed was dropped, so it is reported again.
-    if (node->cold) {
-      node->cold->hasReportedLayout = false;
-    }
+    node->reportedLayout.fill(NAN);
     dispatchLayoutEvent(tag);
   }
 }
