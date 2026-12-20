@@ -2991,6 +2991,13 @@
       "file": "ReactCommon/react/renderer/loom/binding/LoomTemplateProps.h",
       "area": "js-renderer",
       "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "React/CoreModules/RCTDeviceInfo.mm",
+      "area": "startup",
+      "layer": "ios",
+      "baseHash": "228fdc0eebd4b5c25beb0c1e2a5dcd28c30f923af2dd6b92d259fa93358cf248"
     }
   ]
 }
