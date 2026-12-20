@@ -56,6 +56,7 @@ struct Harness {
   SurfaceId surface;
 
   explicit Harness(SurfaceId surfaceId) : surface(surfaceId) {
+    LoomEventManager::setAppliesPointerCapture(true);
     EventQueueProcessor processor(
         [](jsi::Runtime&, EventTarget*, const std::string&, ReactEventPriority, const EventPayload&, HighResTimeStamp) {},
         [](jsi::Runtime&) {},
@@ -226,6 +227,20 @@ TEST(LoomEventManager, ParksAndReplaysEventsOfReplayedNodes) {
   h.add(removed);
   EXPECT_EQ(h.seen.size(), 2u);
   EXPECT_EQ(LoomEventManager::deferredEventCount(9106, removed), 0u);
+}
+
+TEST(LoomEventManager, AndroidAppliesNoCaptureAsFabricDoesNot) {
+  const Tag a = 41, b = 42;
+  Harness h(9108);
+  h.add(a);
+  h.add(b);
+  LoomEventManager::setAppliesPointerCapture(false);
+  h.send(a, "topPointerDown", 1);
+  LoomEventManager::setPointerCapture(9108, b, 1);
+  EXPECT_FALSE(LoomEventManager::hasPointerCapture(9108, b, 1));
+  h.send(a, "topPointerMove", 2);
+  EXPECT_EQ(h.log(), "topPointerDown@41 topPointerMove@41 ");
+  LoomEventManager::setAppliesPointerCapture(true);
 }
 
 TEST(LoomEventManager, ReplaysOnlyATapMadeOnAReplayedNode) {

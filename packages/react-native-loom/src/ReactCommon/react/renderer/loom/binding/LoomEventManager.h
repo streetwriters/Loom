@@ -34,6 +34,12 @@ class LoomEventManager final {
   static void setPointerCapture(SurfaceId, Tag, int32_t pointerId);
   static void releasePointerCapture(SurfaceId, Tag, int32_t pointerId);
   static bool hasPointerCapture(SurfaceId, Tag, int32_t pointerId);
+  /**
+   * Whether pointer events that arrive as plain payloads get Fabric's capture treatment (retargeting, got/lost). Fabric applies
+   * it only to the PointerEvent structs iOS builds, so it is off on Android, where capture requests are accepted and never
+   * applied; the setting exists for tests.
+   */
+  static void setAppliesPointerCapture(bool);
   /** The pointer state `LoomPointerEvents` runs on: the same capture and active-pointer registries the node events use. */
   static Tag pendingCaptureOf(SurfaceId, int32_t pointerId);
   static Tag activeCaptureOf(SurfaceId, int32_t pointerId);
@@ -121,6 +127,7 @@ class LoomEventManager final {
   /** Pointers between their down and up/cancel, with the buttons of the last event; capture only works for these. */
   static std::unordered_map<uint64_t, int32_t> activePointers_;
   static std::mutex pointerCaptureMutex_;
+  static std::atomic<bool> appliesPointerCapture_;
   /** Moves a pointer's pending capture to active, telling the node that lost it and the one that got it. */
   void processPendingCapture(SurfaceId, uint64_t pointerKey, const folly::dynamic& payload, const HighResTimeStamp&);
   void deliver(

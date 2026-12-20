@@ -138,6 +138,14 @@ std::unordered_map<uint64_t, uint64_t>
 std::unordered_map<uint64_t, uint64_t> LoomEventManager::activeCaptureTargets_;
 std::unordered_map<uint64_t, int32_t> LoomEventManager::activePointers_;
 std::mutex LoomEventManager::pointerCaptureMutex_;
+#ifdef __ANDROID__
+std::atomic<bool> LoomEventManager::appliesPointerCapture_{false};
+#else
+std::atomic<bool> LoomEventManager::appliesPointerCapture_{true};
+#endif
+void LoomEventManager::setAppliesPointerCapture(bool applies) {
+  appliesPointerCapture_ = applies;
+}
 std::unordered_map<uint64_t, std::vector<LoomEventManager::DeferredEvent>>
     LoomEventManager::deferred_;
 std::mutex LoomEventManager::deferredMutex_;
@@ -589,7 +597,7 @@ void LoomEventManager::dispatch(
     HighResTimeStamp eventTimestamp,
     bool synchronous) {
   const auto* pointerId = payload.isObject() && type.rfind("topPointer", 0) == 0 ? payload.get_ptr("pointerId") : nullptr;
-  if (pointerId == nullptr || !pointerId->isNumber()) {
+  if (pointerId == nullptr || !pointerId->isNumber() || !appliesPointerCapture_) {
     deliver(surfaceId, tag, type, std::move(payload), category, unique, eventTimestamp, synchronous);
     return;
   }
