@@ -136,6 +136,11 @@ public class ReactSurfaceView(context: Context?, internal val surface: ReactSurf
     com.facebook.react.fabric.LoomPlatform.surfaceAttached(this)
   }
 
+  override fun onDetachedFromWindow() {
+    com.facebook.react.fabric.LoomPlatform.surfaceDetached(this)
+    super.onDetachedFromWindow()
+  }
+
   override fun onConfigurationChanged(newConfig: Configuration?) {
     super.onConfigurationChanged(newConfig)
     com.facebook.react.fabric.LoomPlatform.surfaceConfigurationChanged(this)

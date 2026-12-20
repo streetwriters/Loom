@@ -214,7 +214,7 @@ internal object LoomPlatform {
   private var installed = false
   private var keyboardShown = 0.0
   private var springsRunning = false
-  private var surfaceView: WeakReference<View>? = null
+  private val surfaceViews = ArrayList<WeakReference<View>>()
   private var lastFrameNanos = 0L
 
   /** UI thread, when the React host resumes: the native libraries are loaded and the activity is known. */
@@ -232,18 +232,26 @@ internal object LoomPlatform {
     // Frames resume after time away: the first one must not span it (LoomFrameMonitor).
     nativeFramesResumed()
     com.facebook.react.shell.LoomFeatureHooks.hostResumed(activity)
-    surfaceView?.get()?.let { reportSurface(it) }
+    synchronized(surfaceViews) { surfaceViews.toList() }.forEach { it.get()?.let(::reportSurface) }
   }
 
   private fun density(view: View): Float = view.resources.displayMetrics.density
 
-  /** The surface view is attached to a window: report where the insets and the media settings stand. */
+  /** A surface view is attached to a window: report where the insets and the media settings stand. */
   @JvmStatic
   fun surfaceAttached(view: View) {
-    surfaceView = WeakReference(view)
+    synchronized(surfaceViews) {
+      surfaceViews.removeAll { it.get() == null || it.get() === view }
+      surfaceViews.add(WeakReference(view))
+    }
     if (installed) {
       reportSurface(view)
     }
+  }
+
+  @JvmStatic
+  fun surfaceDetached(view: View) {
+    synchronized(surfaceViews) { surfaceViews.removeAll { it.get() == null || it.get() === view } }
   }
 
   private fun reportSurface(view: View) {
@@ -251,11 +259,11 @@ internal object LoomPlatform {
     sendMedia(view)
   }
 
-  /** The surface view received the window insets (before its own and its parents' listeners). */
+  /** A surface view received the window insets. The window's own copy is read: an ancestor may have consumed the dispatched one. */
   @JvmStatic
   fun surfaceInsets(view: View, insets: WindowInsets) {
     if (installed) {
-      sendInsets(view, WindowInsetsCompat.toWindowInsetsCompat(insets, view), false)
+      sendInsets(view, ViewCompat.getRootWindowInsets(view) ?: WindowInsetsCompat.toWindowInsetsCompat(insets, view), false)
     }
   }
 
@@ -547,7 +555,7 @@ internal object LoomPlatform {
   /** Native: something started reading the keyboard (any thread): report where it is now. */
   @JvmStatic
   private fun onKeyboardWanted() {
-    main.post { surfaceView?.get()?.let { ViewCompat.requestApplyInsets(it) } }
+    main.post { synchronized(surfaceViews) { surfaceViews.toList() }.forEach { it.get()?.let(ViewCompat::requestApplyInsets) } }
   }
 
   /** Native: a release spring started (any thread). */
