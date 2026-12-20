@@ -2846,6 +2846,13 @@
       "file": "Libraries/Renderer/loom/LoomUnsupported.js",
       "area": "js-renderer",
       "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/algorithm/Cache.cpp",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "175ae2dc551b72f720852d809b8b0bb64792f146f8a55c9f18a530e145583795"
     }
   ]
 }

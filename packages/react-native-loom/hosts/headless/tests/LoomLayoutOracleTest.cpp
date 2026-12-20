@@ -143,7 +143,7 @@ Tree plain(const MountedTree& tree) {
 
 MountedTree createMounted(LoomRenderer& renderer, const Tree& tree, Tag& next) {
   MountedTree out{next++, tree.props, {}};
-  renderer.createNode(out.tag, "RCTView", tree.props);
+  renderer.createNode(out.tag, isMeasureLeaf(tree.props) ? kOracleMeasureName : "RCTView", tree.props);
   std::vector<Tag> tags;
   for (const auto& child : tree.children) {
     out.children.push_back(createMounted(renderer, child, next));
@@ -282,7 +282,9 @@ class FabricMirror {
       children.push_back(build(child));
     }
     auto props = std::make_shared<ViewProps>(loom_detail::parseViewProps(tree.props));
-    auto node = builder_.build(Element<ViewShadowNode>().tag(tree.tag).surfaceId(1).props([props] { return props; }));
+    std::shared_ptr<ShadowNode> node = isMeasureLeaf(tree.props)
+        ? std::shared_ptr<ShadowNode>(builder_.build(Element<OracleMeasureShadowNode>().tag(tree.tag).surfaceId(1).props([props] { return props; })))
+        : std::shared_ptr<ShadowNode>(builder_.build(Element<ViewShadowNode>().tag(tree.tag).surfaceId(1).props([props] { return props; })));
     for (const auto& child : children) {
       node->appendChild(child);
     }
@@ -315,6 +317,28 @@ class FabricMirror {
 
 } // namespace
 
+namespace {
+
+/** Some childless nodes become measure leaves: no explicit size, the measure function decides it. */
+Tree withMeasureLeaves(Tree tree, std::mt19937& random, bool isRoot = true) {
+  if (tree.children.empty() && !isRoot && std::uniform_int_distribution<int>(0, 99)(random) < 35) {
+    tree.props.erase("width");
+    tree.props.erase("height");
+    tree.props.erase("aspectRatio");
+    // A resolved flex basis is cached by Yoga and Fabric does not reset it when a node only becomes dirty.
+    tree.props.erase("flex");
+    tree.props.erase("flexBasis");
+    tree.props["measureLeaf"] = true;
+    tree.props["nativeID"] = std::string(1 + std::uniform_int_distribution<int>(0, 25)(random), 'a');
+  }
+  for (auto& child : tree.children) {
+    child = withMeasureLeaves(std::move(child), random, false);
+  }
+  return tree;
+}
+
+} // namespace
+
 TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
   const auto registry = fabricRegistry();
   const ComponentBuilder builder{registry};
@@ -329,12 +353,14 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
     operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
     operations.unregisterEventTarget = [](SurfaceId, Tag) {};
     LoomRenderer renderer(1, operations);
+    std::shared_ptr<const ComponentDescriptorRegistry> compatRegistry;
+    renderer.setCompat(oracleCompat(compatRegistry));
     renderer.setPointScaleFactor(oracleScale());
     renderer.setConstraints(300, 400, 300, 400);
     renderer.createNode(1, "Root", folly::dynamic::object());
     Tag next = 2;
     Generator generator(seed);
-    MountedTree root = createMounted(renderer, generator.make(0), next);
+    MountedTree root = createMounted(renderer, oracleScale() == 1.0f ? withMeasureLeaves(generator.make(0), random) : generator.make(0), next);
     renderer.completeRoot(1, {root.tag});
     FabricMirror mirror(builder, root);
     recordYogaEvents();
@@ -347,11 +373,13 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
         std::vector<MountedTree*> nodes;
         listNodes(root, nodes);
         auto& target = *nodes[pick(nodes.size())];
-        const auto choice = pick(4);
+        // Measure leaves are checked at density 1: a node Yoga serves from its layout cache keeps its pixel-rounded layout, which a
+        // fractional density can round one pixel differently than the clone-and-relayout Fabric does.
+        const auto choice = pick(oracleScale() == 1.0f ? 5 : 4);
         editLog += "[" + std::to_string(choice) + " on " + std::to_string(target.tag) + "] ";
         switch (choice) {
           case 0:
-            if (&target != &root) {
+            if (&target != &root && !isMeasureLeaf(target.props)) {
               const double width = static_cast<double>(10 + pick(110));
               target.props["width"] = width;
               renderer.cloneNodeWithNewProps(target.tag, folly::dynamic::object("width", width));
@@ -366,13 +394,21 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
             }
             break;
           case 2:
-            if (target.children.size() < 4) {
+            if (target.children.size() < 4 && !isMeasureLeaf(target.props)) {
               Generator child(seed * 31 + step * 7 + edit);
               target.children.insert(
                   target.children.begin() + pick(target.children.size() + 1),
                   createMounted(renderer, child.make(2), next));
               renderer.setChildren(target.tag, tagsOf(target));
               mirror.setChildren(target);
+            }
+            break;
+          case 4:
+            if (isMeasureLeaf(target.props)) {
+              const std::string text(1 + pick(30), 'b');
+              target.props["nativeID"] = text;
+              renderer.cloneNodeWithNewProps(target.tag, folly::dynamic::object("nativeID", text));
+              mirror.setProps(target.tag, target.props);
             }
             break;
           default:
@@ -1257,6 +1293,7 @@ TEST(LoomLayoutOracleTest, LongListsAndMovedSubtreesDoNoMoreWorkThanFabric) {
   list.children.insert(list.children.begin(), nested);
   commit("move a subtree", {&list, &bar});
 }
+
 
 // A direction change that leaves a frame where it was changes the layout metrics, not the frame: no event.
 TEST(LoomLayoutOracleTest, ADirectionChangeThatKeepsTheFrameSendsNoLayoutEvent) {

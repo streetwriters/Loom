@@ -16,6 +16,7 @@
 #include <folly/json.h>
 
 #include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
+#include <react/renderer/components/view/ConcreteViewShadowNode.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/core/ConcreteComponentDescriptor.h>
 #include <react/renderer/core/EventDispatcher.h>
@@ -128,9 +129,45 @@ inline std::string jsonOf(const Tree& tree) {
   return folly::toJson(value);
 }
 
+/** A leaf whose size comes from a measure function of its `nativeID`: 8pt per character, wrapped at the available width, 12pt a line. */
+inline constexpr char kOracleMeasureName[] = "OracleMeasure";
+class OracleMeasureShadowNode final : public ConcreteViewShadowNode<kOracleMeasureName, ViewProps, ViewEventEmitter> {
+ public:
+  using ConcreteViewShadowNode::ConcreteViewShadowNode;
+
+  // A component marks itself dirty when what it measures changes.
+  OracleMeasureShadowNode(const ShadowNode& source, const ShadowNodeFragment& fragment)
+      : ConcreteViewShadowNode(source, fragment) {
+    if (fragment.props != nullptr && static_cast<const OracleMeasureShadowNode&>(source).getConcreteProps().nativeId != getConcreteProps().nativeId) {
+      dirtyLayout();
+    }
+  }
+
+  static ShadowNodeTraits BaseTraits() {
+    auto traits = ConcreteViewShadowNode::BaseTraits();
+    traits.set(ShadowNodeTraits::Trait::LeafYogaNode);
+    traits.set(ShadowNodeTraits::Trait::MeasurableYogaNode);
+    return traits;
+  }
+
+  Size measureContent(const LayoutContext&, const LayoutConstraints& constraints) const override {
+    const double natural = 8.0 * static_cast<double>(getConcreteProps().nativeId.size());
+    const double available = constraints.maximumSize.width;
+    const double lines = natural <= available || natural == 0 ? 1.0 : std::ceil(natural / std::max(available, 1.0));
+    Size size{static_cast<Float>(std::min(natural, available)), static_cast<Float>(12.0 * lines)};
+    return constraints.clamp(size);
+  }
+};
+using OracleMeasureDescriptor = ConcreteComponentDescriptor<OracleMeasureShadowNode>;
+
+inline bool isMeasureLeaf(const folly::dynamic& props) {
+  return props.isObject() && props.count("measureLeaf") != 0;
+}
+
 inline std::shared_ptr<const ComponentDescriptorRegistry> fabricRegistry() {
   ComponentDescriptorProviderRegistry providers;
   providers.add(concreteComponentDescriptorProvider<ViewComponentDescriptor>());
+  providers.add(concreteComponentDescriptorProvider<OracleMeasureDescriptor>());
   return providers.createComponentDescriptorRegistry(ComponentDescriptorParameters{
       .eventDispatcher = EventDispatcher::Shared{}, .contextContainer = nullptr, .flavor = nullptr});
 }
@@ -179,5 +216,21 @@ inline bool near(float a, float b) {
   return a == b || (std::isnan(a) && std::isnan(b)) || std::fabs(a - b) <= 0.01f;
 }
 
+
+} // namespace facebook::react::oracle
+
+namespace facebook::react::oracle {
+
+/** The Loom side of `OracleMeasure`: a compat component resolved from this registry. */
+inline std::shared_ptr<LoomCompat> oracleCompat(std::shared_ptr<const ComponentDescriptorRegistry>& registry) {
+  auto contextContainer = std::make_shared<ContextContainer>();
+  ComponentDescriptorProviderRegistry providerRegistry{};
+  providerRegistry.add(concreteComponentDescriptorProvider<OracleMeasureDescriptor>());
+  registry = providerRegistry.createComponentDescriptorRegistry(ComponentDescriptorParameters{
+      .eventDispatcher = EventDispatcher::Shared{}, .contextContainer = contextContainer, .flavor = nullptr});
+  contextContainer->insert(
+      "ComponentDescriptorRegistry_DO_NOT_USE_PRETTY_PLEASE", std::weak_ptr<const ComponentDescriptorRegistry>(registry));
+  return std::make_shared<LoomCompat>(contextContainer);
+}
 
 } // namespace facebook::react::oracle
