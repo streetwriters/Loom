@@ -265,6 +265,12 @@ class FabricMirror {
 
   std::shared_ptr<const ShadowNode> root() const { return root_; }
 
+  // The frames of a layout of `tree` built from scratch: what Fabric's incremental clones are measured against.
+  std::vector<Frame> fresh(const MountedTree& tree) const {
+    FabricMirror scratch(builder_, tree);
+    return scratch.layout();
+  }
+
   std::vector<Frame> layout() {
     LayoutContext context;
     context.pointScaleFactor = oracleScale();
@@ -337,6 +343,31 @@ Tree withMeasureLeaves(Tree tree, std::mt19937& random, bool isRoot = true) {
   return tree;
 }
 
+/** The frames Loom lays `tree` out to when it is mounted from scratch, in `listNodes` order. */
+std::vector<Frame> loomFreshLayout(const Tree& tree) {
+  MountedViews mounted;
+  LoomRenderer::NativeOperations operations;
+  operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+  operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+  operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+  LoomRenderer renderer(1, operations);
+  std::shared_ptr<const ComponentDescriptorRegistry> compatRegistry;
+  renderer.setCompat(oracleCompat(compatRegistry));
+  renderer.setPointScaleFactor(oracleScale());
+  renderer.setConstraints(300, 400, 300, 400);
+  renderer.createNode(1, "Root", folly::dynamic::object());
+  Tag next = 2;
+  MountedTree root = createMounted(renderer, tree, next);
+  renderer.completeRoot(1, {root.tag});
+  std::vector<MountedTree*> nodes;
+  listNodes(root, nodes);
+  std::vector<Frame> frames;
+  for (auto* node : nodes) {
+    frames.push_back(mounted.absolute(node->tag));
+  }
+  return frames;
+}
+
 } // namespace
 
 TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
@@ -344,6 +375,7 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
   const ComponentBuilder builder{registry};
   int failures = 0;
   for (unsigned seed = 1; seed <= 150 && failures < 3; ++seed) {
+    if (const char* only = std::getenv("ORACLE_SEED"); only != nullptr && seed != static_cast<unsigned>(std::atoi(only))) continue;
     std::mt19937 random(seed * 7919u);
     const auto pick = [&](size_t count) { return std::uniform_int_distribution<size_t>(0, count - 1)(random); };
 
@@ -360,7 +392,7 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
     renderer.createNode(1, "Root", folly::dynamic::object());
     Tag next = 2;
     Generator generator(seed);
-    MountedTree root = createMounted(renderer, oracleScale() == 1.0f ? withMeasureLeaves(generator.make(0), random) : generator.make(0), next);
+    MountedTree root = createMounted(renderer, withMeasureLeaves(generator.make(0), random), next);
     renderer.completeRoot(1, {root.tag});
     FabricMirror mirror(builder, root);
     recordYogaEvents();
@@ -373,9 +405,7 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
         std::vector<MountedTree*> nodes;
         listNodes(root, nodes);
         auto& target = *nodes[pick(nodes.size())];
-        // Measure leaves are checked at density 1: a node Yoga serves from its layout cache keeps its pixel-rounded layout, which a
-        // fractional density can round one pixel differently than the clone-and-relayout Fabric does.
-        const auto choice = pick(oracleScale() == 1.0f ? 5 : 4);
+        const auto choice = pick(5);
         editLog += "[" + std::to_string(choice) + " on " + std::to_string(target.tag) + "] ";
         switch (choice) {
           case 0:
@@ -425,8 +455,9 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
       // Loom lays out from its surface node, which Fabric's tree has no counterpart of: the last event is its own.
       if (!loomEvents.empty()) loomEvents.pop_back();
       gYogaEvents.clear();
-      const std::vector<Frame> expected = mirror.layout();
+      const auto incremental = mirror.layout();
       const auto fabricEvents = gYogaEvents;
+      const std::vector<Frame> expected = mirror.fresh(root);
       std::vector<MountedTree*> nodes;
       listNodes(root, nodes);
 
@@ -445,11 +476,26 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
         // The tree's root is sized by its surface: Fabric leaves its own size unrounded after a layout Yoga served from its
         // cache, and never reads it.
         const bool sizeMatters = index != 0;
-        if (!(near(got.x, want.x) && near(got.y, want.y) && (!sizeMatters || (near(got.width, want.width) && near(got.height, want.height))))) {
+        // Where Fabric's own incremental layout is path dependent, Loom takes either it or the layout from scratch.
+        const auto& inc = incremental[index];
+        const bool matchesIncremental = near(got.x, inc.x) && near(got.y, inc.y) && (!sizeMatters || (near(got.width, inc.width) && near(got.height, inc.height)));
+        if (!matchesIncremental && !(near(got.x, want.x) && near(got.y, want.y) && (!sizeMatters || (near(got.width, want.width) && near(got.height, want.height))))) {
           problem = "tag " + std::to_string(nodes[index]->tag) + " Fabric (" + std::to_string(want.x) + "," + std::to_string(want.y) +
               " " + std::to_string(want.width) + "x" + std::to_string(want.height) + ") mounted (" + std::to_string(got.x) + "," +
               std::to_string(got.y) + " " + std::to_string(got.width) + "x" + std::to_string(got.height) + ")";
         }
+      }
+      if (std::getenv("DIAG") != nullptr && !problem.empty()) {
+        const auto loomFresh = loomFreshLayout(plain(root));
+        std::string diverging;
+        for (size_t index = 1; index < nodes.size(); ++index) {
+          const auto got = mounted.absolute(nodes[index]->tag);
+          const auto& want = loomFresh[index];
+          if (!(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
+            diverging += " " + std::to_string(nodes[index]->tag);
+          }
+        }
+        problem += "\nLoom incremental differs from Loom fresh at tags:" + diverging + "\nedits " + editLog;
       }
       if (problem.empty() && yogaWork(loomEvents) > yogaWork(fabricEvents)) {
         problem = "Loom did " + std::to_string(yogaWork(loomEvents)) + " layout/measure passes, Fabric " + std::to_string(yogaWork(fabricEvents)) +
@@ -805,6 +851,13 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
 
       std::vector<MountedTree*> nodes;
       listNodes(root, nodes);
+      // Fabric's incremental frames are the reference; where its cached subtrees kept an earlier rounding, a layout from
+      // scratch is the other frame Loom may take.
+      std::map<Tag, Frame> freshFrames;
+      {
+        const auto frames = mirror.fresh(root);
+        for (size_t index = 0; index < nodes.size() && index < frames.size(); ++index) freshFrames[nodes[index]->tag] = frames[index];
+      }
       std::string problem;
       size_t loomViews = 0;
       for (const auto& entry : mounted.views) loomViews += entry.second.created && entry.first > 2 ? 1 : 0;
@@ -827,7 +880,10 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
         } else {
           const Frame want = native.absolute(tag);
           const Frame got = mounted.absolute(tag);
-          if (!(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
+          const auto fresh = freshFrames.find(tag);
+          const bool matchesFresh = fresh != freshFrames.end() && near(got.x, fresh->second.x) && near(got.y, fresh->second.y) &&
+              near(got.width, fresh->second.width) && near(got.height, fresh->second.height);
+          if (!matchesFresh && !(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
             problem = "tag " + std::to_string(tag) + " frame differs from Fabric's: Fabric " + std::to_string(want.x) + "," + std::to_string(want.y) + " " +
                 std::to_string(want.width) + "x" + std::to_string(want.height) + " Loom " + std::to_string(got.x) + "," + std::to_string(got.y) + " " +
                 std::to_string(got.width) + "x" + std::to_string(got.height);
@@ -1096,17 +1152,37 @@ TEST(LoomLayoutOracleTest, LayoutEventsFollowTheFramesFabricWouldDispatch) {
     MountedTree root = createMounted(renderer, withOnLayout(generator.make(0)), next);
     FabricMirror mirror(builder, root);
     std::map<Tag, std::array<float, 4>> last;
+    std::set<Tag> pathDependent;
     // Every edit is committed on its own: each commit leaves a different set of subtrees to layout's caches.
     const auto commitAndCheck = [&](int step) {
       events.clear();
       renderer.completeRoot(1, {root.tag});
-      const auto absolute = mirror.layout();
+      const auto incrementalAbsolute = mirror.layout();
+      const auto absolute = mirror.fresh(root);
       std::map<Tag, std::array<float, 4>> relative;
       size_t index = 0;
       relativeFrames(root, absolute, index, 0, 0, relative);
+      // Where Fabric's incremental layout departs from a layout from scratch, its events follow neither reliably.
+      std::map<Tag, std::array<float, 4>> incrementalRelative;
+      index = 0;
+      relativeFrames(root, incrementalAbsolute, index, 0, 0, incrementalRelative);
+      for (const auto& [tag, frame] : relative) {
+        if (incrementalRelative.count(tag) != 0 && !sameFrame(incrementalRelative[tag], frame)) pathDependent.insert(tag);
+      }
+      {
+        // A node under one whose frame differs is placed from it.
+        std::vector<MountedTree*> all;
+        listNodes(root, all);
+        const std::function<void(const MountedTree&, bool)> spread = [&](const MountedTree& node, bool under) {
+          under = under || pathDependent.count(node.tag) != 0;
+          if (under) pathDependent.insert(node.tag);
+          for (const auto& child : node.children) spread(child, under);
+        };
+        spread(root, false);
+      }
       std::string problem;
       for (const auto& [tag, frame] : relative) {
-        if (tag == root.tag) continue;
+        if (tag == root.tag || pathDependent.count(tag) != 0) continue;
         const auto before = last.find(tag);
         const bool expectEvent = before == last.end() || !sameFrame(before->second, frame);
         const int got = events.count(tag) != 0 ? events[tag] : 0;
@@ -1213,8 +1289,9 @@ TEST(LoomLayoutOracleTest, MovedNodesKeepTheirLayoutCaches) {
     auto loomEvents = gYogaEvents;
     if (!loomEvents.empty()) loomEvents.pop_back();
     gYogaEvents.clear();
-    const auto expected = mirror.layout();
+    mirror.layout();
     const auto fabricEvents = gYogaEvents;
+    const auto expected = mirror.fresh(root);
     EXPECT_LE(yogaWork(loomEvents), yogaWork(fabricEvents))
         << (forward ? "forward" : "backward") << "\nloom   " << describeYogaEvents(loomEvents) << "\nfabric " << describeYogaEvents(fabricEvents);
     std::vector<MountedTree*> nodes;
@@ -1264,8 +1341,9 @@ TEST(LoomLayoutOracleTest, LongListsAndMovedSubtreesDoNoMoreWorkThanFabric) {
     auto loomEvents = gYogaEvents;
     if (!loomEvents.empty()) loomEvents.pop_back();
     gYogaEvents.clear();
-    const auto expected = mirror.layout();
+    mirror.layout();
     const auto fabricEvents = gYogaEvents;
+    const auto expected = mirror.fresh(root);
     EXPECT_LE(yogaWork(loomEvents), yogaWork(fabricEvents)) << what;
     std::vector<MountedTree*> nodes;
     listNodes(root, nodes);

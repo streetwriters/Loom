@@ -2860,6 +2860,27 @@
       "area": "renderer-core",
       "layer": "core",
       "baseHash": "3ff0ac130c6b1f79ee9972a68dd1a64e69c3ea21c35cfa8916e1721ca7179700"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/node/LayoutResults.h",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "d8368d589868129d85070b3d2b486bcb1c1e27189947ae8771147e54c27a9309"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/algorithm/PixelGrid.h",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "3e6ec112d3bbb1ac5a2812bf6d71e1e9fb84c0880ffa675ce74a8976d4c81d1e"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/algorithm/PixelGrid.cpp",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "f07b970c1cf545d9e814b3c63230d2a16cbe1afcb4eb5240902832ebf0a91ee5"
     }
   ]
 }
