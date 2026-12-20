@@ -1108,6 +1108,51 @@ TEST(LoomLayoutOracleTest, TransformsMeasureAsFabricMeasuresThem) {
   expectMatchesFabric(root);
 }
 
+// Fabric's relative layout metrics move a descendant by every ancestor's content origin, which for a ScrollView is its
+// content offset carried through its own transform (an inverted list), plus nested scrolled ScrollViews.
+TEST(LoomLayoutOracleTest, ScrolledScrollViewsMeasureAsFabricMeasuresThem) {
+  const auto flip = folly::dynamic::array(folly::dynamic::object("scaleY", -1));
+  const auto scale = folly::dynamic::array(folly::dynamic::object("scale", 1.5));
+  const auto shift = folly::dynamic::array(folly::dynamic::object("translateX", 9));
+  const auto leaf = [](double w, double h) {
+    Tree tree;
+    tree.props = folly::dynamic::object("width", w)("height", h)("collapsable", false);
+    return tree;
+  };
+  const auto content = [&](std::vector<Tree> rows) {
+    Tree tree;
+    tree.props = folly::dynamic::object("collapsable", false);
+    tree.children = std::move(rows);
+    return tree;
+  };
+  const auto scroller = [&](folly::dynamic extra, double x, double y, std::vector<Tree> rows) {
+    Tree tree;
+    tree.props = folly::dynamic::object("width", 200)("height", 120)("collapsable", false)("oracleScroll", folly::dynamic::array(x, y));
+    for (const auto& [key, value] : extra.items()) tree.props[key] = value;
+    tree.children = {content(std::move(rows))};
+    return tree;
+  };
+  const auto rows = [&]() { return std::vector<Tree>{leaf(180, 50), leaf(180, 60), leaf(90, 40)}; };
+
+  const std::vector<folly::dynamic> variants{
+      folly::dynamic::object(), folly::dynamic::object("transform", flip), folly::dynamic::object("transform", scale), folly::dynamic::object("transform", shift),
+      folly::dynamic::object("transform", shift)("transformOrigin", folly::dynamic::array(30, 10, 0))};
+  for (const auto& extra : variants) {
+    Tree root;
+    root.props = folly::dynamic::object("width", 300)("height", 400)("collapsable", false);
+    root.children = {scroller(extra, 0, 35, rows())};
+    expectMatchesFabric(root);
+    // Nested: a horizontal scroller inside a scrolled one, both offset.
+    Tree inner = scroller(folly::dynamic(folly::dynamic::object()), 12, 0, rows());
+    inner.props["width"] = 150;
+    Tree outer = scroller(extra, 0, 20, {leaf(100, 30), inner});
+    Tree nested;
+    nested.props = folly::dynamic::object("width", 300)("height", 400)("padding", 8)("collapsable", false);
+    nested.children = {outer};
+    expectMatchesFabric(nested);
+  }
+}
+
 namespace {
 bool sameFrame(const std::array<float, 4>& a, const std::array<float, 4>& b) {
   for (size_t i = 0; i < 4; ++i) {

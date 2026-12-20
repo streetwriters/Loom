@@ -384,6 +384,20 @@ transformAroundOrigin(const LoomProps& props, float width, float height) {
   return multiplyTransform(toOrigin, multiplyTransform(transform, fromOrigin));
 }
 
+/** Fabric's own transform matrix of a node: its operations, around an explicit `transformOrigin` only. */
+DirectTransform matrixOf(const LoomProps& props, float width, float height) {
+  const auto transform = transformOf(props, width, height);
+  const auto* origin = props.get(LoomKey::TransformOrigin);
+  if (origin == nullptr || !origin->isArray() || origin->array()->items.empty()) {
+    return transform;
+  }
+  const auto x = transformOriginPart(origin->array()->items[0], width, true);
+  const auto y = origin->array()->items.size() > 1 ? transformOriginPart(origin->array()->items[1], height, false)
+                                                   : height * 0.5f;
+  return multiplyTransform(
+      DirectTransform{1, 0, 0, 1, x, y}, multiplyTransform(transform, DirectTransform{1, 0, 0, 1, -x, -y}));
+}
+
 float hitSlopValue(const LoomProps& props, const char* key) {
   const auto* hitSlop = props.get(LoomKey::HitSlop);
   if (hitSlop == nullptr) {
@@ -705,6 +719,7 @@ bool LoomRenderer::metricsAlong(
     return false;
   }
   DirectTransform accumulated;
+  std::pair<float, float> scrollShift{0, 0};
   // Fabric applies each chain node's transform around its centre, so a node with a non-finite frame makes the whole
   // result non-finite even under an identity transform.
   bool nonFinite = false;
@@ -770,6 +785,10 @@ bool LoomRenderer::metricsAlong(
       }
       accumulated = multiplyTransform(local, accumulated);
     }
+    if (scrollShift.first != 0 || scrollShift.second != 0) {
+      accumulated = multiplyTransform(DirectTransform{1, 0, 0, 1, scrollShift.first, scrollShift.second}, accumulated);
+      scrollShift = {0, 0};
+    }
 
     if (current.parent == 0) {
       if (ancestorTag != 0) {
@@ -802,6 +821,11 @@ bool LoomRenderer::metricsAlong(
       translateX -= scroll.x;
       translateY -= scroll.y;
       accumulated = multiplyTransform(DirectTransform{1, 0, 0, 1, -scroll.x, -scroll.y}, accumulated);
+      if (includeTransform && parent.scrollView) {
+        // Fabric moves the content by `transform * (-offset, 1)`: the scroll view's own translation is added once more.
+        const auto matrix = matrixOf(*parent.props, parent.width, parent.height);
+        scrollShift = {matrix.tx, matrix.ty};
+      }
     }
     current = parent;
   }

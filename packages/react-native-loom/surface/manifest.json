@@ -3254,8 +3254,8 @@
     "a native update of this state reaches its ShadowNode through the ComponentDescriptor and shows in the next commit, as in Fabric"
    ],
    "ScrollViewState": [
-    "emulated",
-    "Loom reads the live scroll offset from the view"
+    "implemented",
+    "measure, measureInWindow and relative frames move content by the scroll view's content offset as Fabric does, read live from the view rather than from state that lags a scroll"
    ],
    "TextInputState": "implemented"
   }

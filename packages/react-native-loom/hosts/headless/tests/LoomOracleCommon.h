@@ -16,6 +16,8 @@
 #include <folly/json.h>
 
 #include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
+#include <react/renderer/components/scrollview/ScrollViewComponentDescriptor.h>
+#include <react/renderer/components/scrollview/ScrollViewShadowNode.h>
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/core/ConcreteComponentDescriptor.h>
@@ -205,27 +207,54 @@ inline std::shared_ptr<const ComponentDescriptorRegistry> fabricRegistry() {
   ComponentDescriptorProviderRegistry providers;
   providers.add(concreteComponentDescriptorProvider<ViewComponentDescriptor>());
   providers.add(concreteComponentDescriptorProvider<OracleMeasureDescriptor>());
+  providers.add(concreteComponentDescriptorProvider<ScrollViewComponentDescriptor>());
   return providers.createComponentDescriptorRegistry(ComponentDescriptorParameters{
       .eventDispatcher = EventDispatcher::Shared{}, .contextContainer = nullptr, .flavor = nullptr});
 }
 
+/** A node with `oracleScroll: [x, y]` is a ScrollView at that content offset: Fabric's carries it in its state, Loom's in `contentOffset`. */
+inline bool isOracleScroll(const folly::dynamic& props) {
+  return props.isObject() && props.count("oracleScroll") != 0;
+}
+
 inline std::shared_ptr<ViewShadowNode> buildFabric(const ComponentBuilder& builder, const Tree& tree) {
   struct Local {
-    static std::shared_ptr<ViewShadowNode> build(const ComponentBuilder& builder, const Tree& tree) {
-      std::vector<std::shared_ptr<ViewShadowNode>> children;
+    static std::shared_ptr<ShadowNode> build(const ComponentBuilder& builder, const Tree& tree) {
+      std::vector<std::shared_ptr<ShadowNode>> children;
       for (const auto& child : tree.children) {
         children.push_back(build(builder, child));
       }
-      auto props = std::make_shared<ViewProps>(loom_detail::parseViewProps(tree.props));
-      auto element = Element<ViewShadowNode>().props([props] { return props; });
-      auto node = builder.build(element);
+      std::shared_ptr<ShadowNode> node;
+      if (isOracleScroll(tree.props)) {
+        const auto offset = tree.props["oracleScroll"];
+        folly::dynamic raw = tree.props;
+        raw.erase("oracleScroll");
+        static const ContextContainer contextContainer;
+        static const RawPropsParser parser = [] {
+          RawPropsParser prepared;
+          prepared.prepare<ScrollViewProps>();
+          return prepared;
+        }();
+        PropsParserContext context{-1, contextContainer};
+        RawProps rawProps(raw);
+        rawProps.parse(parser);
+        auto props = std::make_shared<ScrollViewProps>(context, ScrollViewProps(), rawProps);
+        auto element = Element<ScrollViewShadowNode>().props([props] { return props; }).stateData([offset](ScrollViewState& state) {
+          state.contentOffset = {static_cast<Float>(offset[0].asDouble()), static_cast<Float>(offset[1].asDouble())};
+        });
+        node = builder.build(element);
+      } else {
+        auto props = std::make_shared<ViewProps>(loom_detail::parseViewProps(tree.props));
+        auto element = Element<ViewShadowNode>().props([props] { return props; });
+        node = builder.build(element);
+      }
       for (const auto& child : children) {
         node->appendChild(child);
       }
       return node;
     }
   };
-  return Local::build(builder, tree);
+  return std::static_pointer_cast<ViewShadowNode>(Local::build(builder, tree));
 }
 
 inline void collectFabric(const ShadowNode& node, float originX, float originY, std::vector<Frame>& out) {
@@ -240,7 +269,15 @@ inline void collectFabric(const ShadowNode& node, float originX, float originY, 
 inline Tag createLoom(LoomRenderer& renderer, const Tree& tree, Tag& next, std::vector<Tag>& order) {
   const Tag tag = next++;
   order.push_back(tag);
-  renderer.createNode(tag, "RCTView", tree.props);
+  if (isOracleScroll(tree.props)) {
+    folly::dynamic props = tree.props;
+    const auto offset = props["oracleScroll"];
+    props.erase("oracleScroll");
+    props["contentOffset"] = folly::dynamic::object("x", offset[0])("y", offset[1]);
+    renderer.createNode(tag, "RCTScrollView", props);
+  } else {
+    renderer.createNode(tag, "RCTView", tree.props);
+  }
   std::vector<Tag> children;
   for (const auto& child : tree.children) {
     children.push_back(createLoom(renderer, child, next, order));
