@@ -223,7 +223,8 @@ add_executable(loom-core-headless-tests
     tests/LoomAllocationCounter.cpp
     tests/LoomSettingsTest.cpp
     tests/LoomModeTest.cpp
-    tests/LoomFlatteningParityTest.cpp)
+    tests/LoomFlatteningParityTest.cpp
+    tests/LoomHostEntryPointsTest.cpp)
 target_compile_reactnative_options(loom-core-headless-tests PRIVATE)
 target_link_libraries(loom-core-headless-tests PRIVATE loom-core GTest::gtest_main)
 foreach(mode main background)
