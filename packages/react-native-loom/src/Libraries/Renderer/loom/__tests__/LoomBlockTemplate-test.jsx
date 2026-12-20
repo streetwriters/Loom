@@ -1,4 +1,4 @@
-/** A block placed through a template writes its root with the props a library cloned onto the block element. */
+/** A block whose root carries cloned props is created per node: its create holds them, a shared template cannot. */
 import {View, Text} from 'react-native';
 
 global.__DEV__ = false;
@@ -62,7 +62,7 @@ function build() {
 }
 
 describe('a block placed through a template', () => {
-  it('gives the root the props a library cloned onto the block element', async () => {
+  it('creates the root with the props a library cloned onto the block element, not from the template', async () => {
     jest.useFakeTimers();
     const React = require('react');
     const h = build();
@@ -75,9 +75,9 @@ describe('a block placed through a template', () => {
       </View>
     );
     h.mount(React.cloneElement(tree, {accessible: true}));
-    expect(h.Buffer.writeInstantiate).toHaveBeenCalledTimes(1);
-    const written = [...h.Buffer.writeProps.mock.calls.map(call => call[1]), ...h.Buffer.writeUpdate.mock.calls.map(call => call[2])];
-    expect(written.some(props => props.accessible === true)).toBe(true);
+    expect(h.Buffer.writeInstantiate).not.toHaveBeenCalled();
+    expect(h.Buffer.writeUpdate).not.toHaveBeenCalled();
+    expect(h.Buffer.writeProps.mock.calls[0][1].accessible).toBe(true);
     jest.useRealTimers();
   });
 });

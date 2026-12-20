@@ -513,9 +513,14 @@ function detachBlock(block) {
 
 function resolveNodeProps(node, values, block) {
   const props = resolveFoldedNodeProps(node, values, block);
-  const extras = block !== undefined && node.index === 0 ? block.extras : null;
-  // Props a library cloned onto the block element (a touchable's `accessible` and responder handlers) are the root
-  // view's, as they are for the View element the block replaced.
+  return block !== undefined && node.index === 0 ? withExtras(props, block.extras) : props;
+}
+
+/**
+ * Props a library cloned onto the block element (a touchable's `accessible` and responder handlers) are the root
+ * view's, as they are for the View element the block replaced. The one place they join the root's own.
+ */
+function withExtras(props, extras) {
   return extras === null || extras === undefined ? props : {...props, ...extras};
 }
 
@@ -532,9 +537,7 @@ function isUnfolded(props, desc) {
 /** The root node's own props and the cloned ones: what the plain host view of an unfolded block element takes. */
 function unfoldedProps(desc, props) {
   const root = desc.nodes[0];
-  const own = resolveFoldedNodeProps(root, props.v);
-  const extras = extrasOf(props);
-  const merged = extras === null ? {...own} : {...own, ...extras};
+  const merged = {...withExtras(resolveFoldedNodeProps(root, props.v), extrasOf(props))};
   merged.children = props.children;
   return merged;
 }
@@ -1522,6 +1525,9 @@ function placeTemplate(block, placeHole, parentTag) {
   if (id === 0) {
     return false;
   }
+  if (block.extras !== null && block.extras !== undefined) {
+    return false; // the root's create carries props of this instance, which a shared template cannot
+  }
   const values = block.values;
   const textSlots = desc.textSlots;
   let signalTexts = null; // text slot -> the raw text instance that shows a signal there
@@ -1580,10 +1586,7 @@ function placeTemplate(block, placeHole, parentTag) {
     // Every other node's are resolved when an update first needs them (`updateBlock`).
     let props = null;
     if (i === 0 || (flags & T_OWN_HANDLE) !== 0) {
-      props = resolveNodeProps(node, values);
-      if (i === 0 && block.extras !== null && block.extras !== undefined) {
-        props = {...props, ...block.extras};
-      }
+      props = resolveNodeProps(node, values, block);
       const count = countKeys(props);
       block.props[i] = props;
       block.propCounts[i] = count;
@@ -1601,7 +1604,7 @@ function placeTemplate(block, placeHole, parentTag) {
     }
     if ((flags & T_FULL_PROPS) !== 0) {
       if (props === null) {
-        props = resolveNodeProps(node, values);
+        props = resolveNodeProps(node, values, block);
         block.props[i] = props;
       }
       block.propCounts[i] = writeProps(node.type, props);
@@ -1617,12 +1620,6 @@ function placeTemplate(block, placeHole, parentTag) {
     if ((flags & T_DYNAMIC_TEXT) !== 0) {
       writeWord(sideIndex(slotText(signalTexts, values, node.children[0].textSlot)));
     }
-  }
-  // The template carries the root's own props: those a library cloned onto the block element go out as an update.
-  if (block.extras !== null && block.extras !== undefined && (plans[0].flags & T_FULL_PROPS) === 0) {
-    const own = resolveNodeProps(nodes[0], values);
-    block.propCount = countKeys(own);
-    writeUpdate(block, own, block.currentProps);
   }
   // A hole is its node's last child: its children are appended after the template's nodes, in order.
   const holeNodes = desc.holeNodes;
