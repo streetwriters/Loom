@@ -13,6 +13,9 @@
 #include "LoomViewClassification.h"
 
 #include <react/renderer/components/view/HostPlatformViewTraitsInitializer.h>
+#include <react/renderer/components/view/BackgroundImagePropsConversions.h>
+#include <react/renderer/components/view/BoxShadowPropsConversions.h>
+#include <react/renderer/components/view/FilterPropsConversions.h>
 #include <react/renderer/components/view/ViewProps.h>
 #include <react/renderer/core/PropsParserContext.h>
 #include <react/renderer/core/RawProps.h>
@@ -754,6 +757,26 @@ std::optional<LoomValue> withResolvedColors(const LoomValue& value, SurfaceId su
   return std::nullopt;
 }
 
+/** Whether Fabric's parser reads `value` of the structured prop `key` as nothing: the prop then resets, as it does in Fabric. */
+bool parsesToNothing(LoomPropKey key, const LoomValue& value) {
+  static const ContextContainer contextContainer;
+  const PropsParserContext context{-1, contextContainer};
+  const RawValue raw(value.toDynamic());
+  if (key == LoomKey::BoxShadow) {
+    std::vector<BoxShadow> parsed;
+    fromRawValue(context, raw, parsed);
+    return parsed.empty();
+  }
+  if (key == LoomKey::Filter) {
+    std::vector<FilterFunction> parsed;
+    fromRawValue(context, raw, parsed);
+    return parsed.empty();
+  }
+  std::vector<BackgroundImage> parsed;
+  fromRawValue(context, raw, parsed);
+  return parsed.empty();
+}
+
 /** Whether `entry` holds something the boundary rewrites: a platform colour, or a value of a type Fabric cannot parse. */
 bool needsNormalizing(const LoomPropEntry& entry, bool resolvesColors) {
   const auto& value = entry.value;
@@ -766,11 +789,10 @@ bool needsNormalizing(const LoomPropEntry& entry, bool resolvesColors) {
   if (LoomPropKeys::has(entry.key, kLoomKeyBool)) {
     return !value.isBool();
   }
-  if (!resolvesColors) {
-    return false;
+  if (LoomPropKeys::has(entry.key, kLoomKeyNestedColors)) {
+    return true;
   }
-  return (value.isObject() && LoomPropKeys::has(entry.key, kLoomKeyColor)) ||
-      ((value.isArray() || value.isObject()) && LoomPropKeys::has(entry.key, kLoomKeyNestedColors));
+  return resolvesColors && value.isObject() && LoomPropKeys::has(entry.key, kLoomKeyColor);
 }
 } // namespace
 
@@ -793,8 +815,12 @@ std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(const LoomProps& p
     } else if (LoomPropKeys::has(entry.key, kLoomKeyNumber) || LoomPropKeys::has(entry.key, kLoomKeyBool)) {
       resolved.set(entry.key, LoomValue()); // a value Fabric cannot parse resets the prop
     } else if (LoomPropKeys::has(entry.key, kLoomKeyNestedColors)) {
-      auto inner = withResolvedColors(entry.value, surfaceId_, operations_.resolvePlatformColor);
-      resolved.set(entry.key, inner ? std::move(*inner) : entry.value);
+      auto inner = operations_.resolvePlatformColor
+          ? withResolvedColors(entry.value, surfaceId_, operations_.resolvePlatformColor)
+          : std::nullopt;
+      const LoomValue& structured = inner ? *inner : entry.value;
+      const bool emptyList = structured.isArray() && structured.array()->items.empty();
+      resolved.set(entry.key, emptyList || !parsesToNothing(entry.key, structured) ? structured : LoomValue());
     } else if (const auto color = platformColorValue(*entry.value.object(), surfaceId_, operations_.resolvePlatformColor)) {
       resolved.set(entry.key, LoomValue(*color));
     } else {

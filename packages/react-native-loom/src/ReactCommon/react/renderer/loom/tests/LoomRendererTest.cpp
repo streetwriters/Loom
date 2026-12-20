@@ -46,6 +46,7 @@
 #include <react/featureflags/ReactNativeFeatureFlagsDefaults.h>
 #include <react/renderer/animationbackend/AnimatedProps.h>
 #include <react/renderer/loom/core/LoomRenderer.h>
+#include <react/renderer/loom/core/LoomViewClassification.h>
 #include <react/renderer/loom/core/LoomSignalTable.h>
 #include <react/renderer/loom/binding/LoomBinding.h>
 #include <react/renderer/loom/worker/LoomWorker.h>
@@ -986,6 +987,54 @@ TEST(LoomRendererTest, ValuesOfTheWrongTypeResetTheirPropAndNestedPlatformColors
   EXPECT_EQ(shadow->asInt(), 0xFF102030);
   const auto* stop = created->get("backgroundImage")->array()->items[0].object()->get("colorStops")->array()->items[0].object()->get("color");
   EXPECT_EQ(stop->asInt(), 0xFF102030);
+}
+
+// A structured prop Fabric's parser reads as nothing resets at the boundary; every other value reaches the host unchanged.
+TEST(LoomRendererTest, StructuredPropsKeepOrResetAsFabricParsesThem) {
+  const std::vector<std::pair<std::string, std::vector<std::string>>> cases = {
+      {"boxShadow",
+       {R"j([{"offsetX":1,"offsetY":2}])j", R"j([{"offsetX":1,"offsetY":2,"blurRadius":3,"spreadDistance":4,"inset":true,"color":"red"}])j",
+        R"j([{"offsetX":1}])j", R"j([{"offsetX":"1","offsetY":2}])j", R"j([{"offsetX":1,"offsetY":2,"inset":1}])j", R"j([1])j",
+        R"j("1px 2px 3px red")j", R"j("nonsense")j", R"j(5)j", R"j({"offsetX":1,"offsetY":2})j", R"j([])j",
+        R"j([{"offsetX":1,"offsetY":2},{"offsetY":2}])j"}},
+      {"filter",
+       {R"j([{"blur":2}])j", R"j([{"brightness":1.5},{"opacity":0.5}])j", R"j([{"dropShadow":{"offsetX":1,"offsetY":2}}])j", R"j([{"nonsense":1}])j",
+        R"j([{"blur":"x"}])j", R"j("blur(2px)")j", R"j("nonsense")j", R"j(3)j", R"j([])j", R"j([{"hueRotate":"30deg"}])j", R"j([5])j"}},
+      {"backgroundImage",
+       {R"j([{"type":"linear-gradient","colorStops":[{"color":"red","positions":["0%"]},{"color":"blue","positions":["100%"]}]}])j",
+        R"j([{"type":"radial-gradient","colorStops":[{"color":"red"},{"color":"blue"}]}])j", R"j([{"type":"nonsense"}])j",
+        R"j("linear-gradient(red, blue)")j", R"j("nonsense")j", R"j(7)j", R"j([])j", R"j([{"type":"linear-gradient"}])j", R"j([3])j"}}};
+  Tag next = 10;
+  for (const auto& [key, values] : cases) {
+    for (const auto& text : values) {
+      LoomMountBatch batch;
+      auto operations = testOperations();
+      operations.applyBatch = [&batch](SurfaceId, LoomMountBatch applied) {
+        batch = std::move(applied);
+      };
+      LoomRenderer renderer(1, std::move(operations));
+      makeRoot(renderer);
+      const Tag tag = next++;
+      folly::dynamic props = folly::dynamic::object("width", 20)("height", 20)("collapsable", false);
+      props[key] = folly::parseJson(text);
+      const auto fabric = loom_detail::parseViewProps(props);
+      const bool fabricKeeps = key == "boxShadow" ? !fabric.boxShadow.empty()
+          : key == "filter"                       ? !fabric.filter.empty()
+                                                  : !fabric.backgroundImage.empty();
+      renderer.createNode(tag, "RCTView", props);
+      renderer.completeRoot(1, {tag});
+      std::optional<LoomProps> created;
+      for (const auto& operation : batch.operations) {
+        if (const auto* create = std::get_if<DirectCreateOperation>(&operation); create != nullptr && create->tag == tag) {
+          created = create->props;
+        }
+      }
+      ASSERT_TRUE(created.has_value()) << key << ' ' << text;
+      const auto* value = created->get(key);
+      const bool kept = value != nullptr && !value->isNull() && !(value->isArray() && value->array()->items.empty());
+      EXPECT_EQ(kept, fabricKeeps) << key << ' ' << text;
+    }
+  }
 }
 
 // Every fixed prop key, written with a value of each JS type at create and at update: nothing crashes, and a key Fabric reads as
