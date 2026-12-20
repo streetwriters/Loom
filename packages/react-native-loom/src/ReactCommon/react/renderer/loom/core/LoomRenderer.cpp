@@ -10,6 +10,7 @@
 
 #include "LoomRendererShared.h"
 #include "LoomSources.h"
+#include <yoga/config/Config.h>
 
 #if LOOM_RENDERER
 namespace facebook::react {
@@ -36,8 +37,9 @@ LoomRenderer::LoomRenderer(
   // Match YogaLayoutableShadowNode::initializeYogaConfig and its legacy
   // compatibility configuration used by the normal Fabric renderer.
   YGConfigSetUseWebDefaults(yogaConfig_, false);
-  // Errata bit 30 set with bit 29 clear marks a config whose nodes live across commits (Yoga's Cache.cpp reads it).
-  YGConfigSetErrata(yogaConfig_, static_cast<YGErrata>(YGErrataAll & ~(1 << 29)));
+  YGConfigSetErrata(yogaConfig_, YGErrataAll);
+  yoga::resolveRef(yogaConfig_)->setLiveTree(true);
+  yoga::resolveRef(strictYogaConfig_)->setLiveTree(true);
   YGConfigSetExperimentalFeatureEnabled(
       yogaConfig_,
       YGExperimentalFeatureFixFlexBasisFitContent,
@@ -46,11 +48,9 @@ LoomRenderer::LoomRenderer(
   YGConfigSetUseWebDefaults(strictYogaConfig_, false);
   YGConfigSetErrata(
       strictYogaConfig_,
-      static_cast<YGErrata>(
-          (ReactNativeFeatureFlags::enableFlexboxAutoMinSizeInStrictMode()
-               ? YGErrataNone
-               : YGErrataMinSizeUndefinedInsteadOfAuto) |
-          (1 << 30)));
+      ReactNativeFeatureFlags::enableFlexboxAutoMinSizeInStrictMode()
+          ? YGErrataNone
+          : YGErrataMinSizeUndefinedInsteadOfAuto);
   YGConfigSetExperimentalFeatureEnabled(
       strictYogaConfig_,
       YGExperimentalFeatureFixFlexBasisFitContent,

@@ -2706,8 +2706,7 @@ bool calculateLayoutInternal(
     // against what was measured in this pass, as a node cloned for every pass always is. What an earlier pass measured is
     // reused for the exact same request only, and the first request of a pass drops the rest.
     const bool firstVisitOfPass = layout->generationCount != generationCount &&
-        node->getConfig() != nullptr &&
-        (static_cast<uint32_t>(node->getConfig()->getErrata()) & (3u << 29)) == (1u << 30);
+        node->getConfig()->liveTree();
     const auto usable = [&](const CachedMeasurement& entry) {
       if (firstVisitOfPass) {
         return entry.widthSizingMode == widthSizingMode && entry.heightSizingMode == heightSizingMode &&
