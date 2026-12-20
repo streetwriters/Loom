@@ -1,7 +1,7 @@
 /**
  * Differential fuzzer for the JS renderer: seeded random React trees (views, texts, fragments, keyed and unkeyed
  * children, components with state) go through a sequence of edits (insert, delete, key reorder, replace, text and
- * state changes, unmount and remount). After every commit the native tree that the real commit buffer describes (decoded
+ * state changes, Activity hide and unhide, Suspense suspend and resume, unmount and remount). After every commit the native tree that the real commit buffer describes (decoded
  * into a model of the native views) must equal the tree React's own test renderer produces for the same elements.
  * LOOM_FUZZ_SEEDS=<from>-<to> (default 1-40) sets the seed range; LOOM_FUZZ_STEPS the edits per seed.
  */
@@ -74,8 +74,8 @@ function makeGenerator(random) {
     if (inText) return {kind: 'text', id, props: makeProps(), children: Array.from({length: pick(3)}, word)};
     const roll = pick(10);
     if (depth >= 3 || roll < 2) return {kind: 'text', id, props: makeProps(), children: Array.from({length: pick(3)}, word)};
-    const kind = roll < 7 ? 'view' : roll < 8 ? 'frag' : 'comp';
-    const spec = {kind, id, props: makeProps(), keyed: chance(0.6), children: []};
+    const kind = roll < 6 ? 'view' : roll < 7 ? 'activity' : roll < 8 ? 'suspense' : roll < 9 ? 'frag' : 'comp';
+    const spec = {kind, id, props: makeProps(), keyed: chance(0.6), children: [], off: false};
     const count = kind === 'comp' ? 1 : pick(depth === 0 ? 5 : 4);
     for (let i = 0; i < count; i++) spec.children.push(make(depth + 1, false));
     return spec;
@@ -91,7 +91,7 @@ function makeGenerator(random) {
     if (parents.length === 0) return make(0, false);
     const parent = parents[pick(parents.length)];
     const children = parent.children;
-    switch (pick(9)) {
+    switch (pick(10)) {
       case 0:
         if (parent.kind !== 'comp') children.splice(pick(children.length + 1), 0, make(2, false));
         break;
@@ -127,10 +127,25 @@ function makeGenerator(random) {
       case 8:
         if (children.length > 0) children[pick(children.length)].props = makeProps();
         break;
+      case 9:
+        // Hides or shows an Activity, suspends or resumes a Suspense boundary, on the nearest one in the tree.
+        for (const candidate of parents) {
+          if ((candidate.kind === 'activity' || candidate.kind === 'suspense') && chance(0.6)) {
+            candidate.off = !candidate.off;
+            break;
+          }
+        }
+        break;
     }
     return root;
   }
   return {make, edit, pick, chance};
+}
+
+const pending = new Promise(() => {});
+function Gate({suspended, children}) {
+  if (suspended) throw pending;
+  return children ?? null;
 }
 
 function elementOf(React, Comp, spec, keyed) {
@@ -138,6 +153,11 @@ function elementOf(React, Comp, spec, keyed) {
   if (spec.kind === 'text') return React.createElement('RCTText', {key, testID: 't' + spec.id, ...spec.props}, ...spec.children);
   const children = spec.children.map(child => elementOf(React, Comp, child, spec.keyed));
   const kids = spec.keyed ? [children] : children;
+  if (spec.kind === 'activity') return React.createElement(React.Activity, {key, mode: spec.off ? 'hidden' : 'visible'}, ...kids);
+  if (spec.kind === 'suspense') {
+    const fallback = React.createElement('RCTView', {testID: 'f' + spec.id});
+    return React.createElement(React.Suspense, {key, fallback}, React.createElement(Gate, {suspended: spec.off}, ...kids));
+  }
   if (spec.kind === 'view') return React.createElement('RCTView', {key, testID: 'v' + spec.id, ...spec.props}, ...kids);
   if (spec.kind === 'frag') return React.createElement(React.Fragment, {key}, ...kids);
   return React.createElement(Comp, {key, id: spec.id}, ...kids);
@@ -167,9 +187,9 @@ function fromJSON(json) {
 }
 
 function fromModel(rootChildren) {
-  return rootChildren.map(function convert(n) {
+  return rootChildren.filter(n => !n.hidden).map(function convert(n) {
     if (n.type === null || n.text !== null) return n.text ?? '';
-    return [n.type, normalizeProps(n.props), ...n.children.map(convert)];
+    return [n.type, normalizeProps(n.props), ...n.children.filter(c => !c.hidden).map(convert)];
   });
 }
 
