@@ -14,11 +14,16 @@ const manifest = JSON.parse(fs.readFileSync(path.join(pkg, 'surface/manifest.jso
 const DECISIONS = new Set(['implemented', 'emulated', 'passthrough', 'unsupported']);
 const surface = extractSurface(rn);
 const problems = [];
+let seeded = 0;
+let total = 0;
 
 function compare(label, actual, decided) {
   for (const key of actual) if (!(key in decided)) problems.push(`undecided: ${label}.${key}`);
   for (const [key, value] of Object.entries(decided)) {
-    const [decision, note] = Array.isArray(value) ? value : [value];
+    const [raw, note] = Array.isArray(value) ? value : [value];
+    const decision = raw.replace(/~$/, '');
+    total++;
+    if (raw.endsWith('~')) seeded++;
     if (!DECISIONS.has(decision)) problems.push(`invalid decision "${decision}": ${label}.${key}`);
     else if (decision === 'unsupported' && Array.isArray(value) && !note) problems.push(`missing note: ${label}.${key}`);
     if (!actual.has(key)) problems.push(`stale: ${label}.${key}`);
@@ -41,4 +46,4 @@ if (problems.length > 0) {
   console.error(`\n${problems.length} problems against react-native ${JSON.parse(fs.readFileSync(path.join(rn, 'package.json'), 'utf8')).version}; run scripts/gen-surface.mjs, then review the new entries.`);
   process.exit(1);
 }
-console.log('surface: every react-native host prop, event, command and method has a decision');
+console.log(`surface: every react-native host prop, event, command and method has a decision (${total - seeded} reviewed, ${seeded} seeded and not yet reviewed)`);
