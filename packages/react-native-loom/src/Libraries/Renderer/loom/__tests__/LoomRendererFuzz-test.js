@@ -148,17 +148,29 @@ function Gate({suspended, children}) {
   return children ?? null;
 }
 
-function elementOf(React, Comp, spec, keyed) {
+function elementOf(React, Comp, spec, keyed, sink) {
   const key = keyed ? 'k' + spec.id : undefined;
   if (spec.kind === 'text') return React.createElement('RCTText', {key, testID: 't' + spec.id, ...spec.props}, ...spec.children);
-  const children = spec.children.map(child => elementOf(React, Comp, child, spec.keyed));
+  const children = spec.children.map(child => elementOf(React, Comp, child, spec.keyed, sink));
   const kids = spec.keyed ? [children] : children;
   if (spec.kind === 'activity') return React.createElement(React.Activity, {key, mode: spec.off ? 'hidden' : 'visible'}, ...kids);
   if (spec.kind === 'suspense') {
     const fallback = React.createElement('RCTView', {testID: 'f' + spec.id});
     return React.createElement(React.Suspense, {key, fallback}, React.createElement(Gate, {suspended: spec.off}, ...kids));
   }
-  if (spec.kind === 'view') return React.createElement('RCTView', {key, testID: 'v' + spec.id, ...spec.props}, ...kids);
+  if (spec.kind === 'view') {
+    const id = 'v' + spec.id;
+    // Touch handlers log which view ran them and in which phase; `ref` hands the event step a live instance.
+    const handlers = sink == null ? {} : {
+      onTouchStart: () => sink.log.push('b' + id),
+      onTouchStartCapture: () => sink.log.push('c' + id),
+      ref: instance => {
+        if (instance === null) sink.refs.delete(id);
+        else sink.refs.set(id, instance);
+      },
+    };
+    return React.createElement('RCTView', {key, testID: id, ...spec.props, ...handlers}, ...kids);
+  }
   if (spec.kind === 'frag') return React.createElement(React.Fragment, {key}, ...kids);
   return React.createElement(Comp, {key, id: spec.id}, ...kids);
 }
@@ -253,7 +265,8 @@ describe('LoomRenderer fuzz against the test renderer', () => {
         loomRender(build === null ? null : build(LoomComp));
         check(label);
       };
-      const buildOf = current => Comp => elementOf(React, Comp, current, false);
+      const sink = {log: [], refs: new Map()};
+      const buildOf = current => Comp => elementOf(React, Comp, current, false, Comp === LoomComp ? sink : null);
       both('mount', buildOf(spec));
       for (let step = 0; step < STEPS; step++) {
         const roll = generator.pick(10);
@@ -269,6 +282,27 @@ describe('LoomRenderer fuzz against the test renderer', () => {
             loomSetters.get(id)(count => count + 1);
           });
           check('state ' + id);
+        } else if (roll < 9 && generator.chance(0.6)) {
+          // A touch on a random mounted view: capture handlers from the root down to it, then bubble handlers back up.
+          const paths = [];
+          (function walk(node, trail) {
+            if (node == null || typeof node === 'string') return;
+            const id = node.props?.testID;
+            const next = id != null && id[0] === 'v' ? [...trail, id] : trail;
+            if (id != null && id[0] === 'v') paths.push(next);
+            (node.children ?? []).forEach(child => walk(child, next));
+          })({children: [].concat(rendererRoot.toJSON() ?? [])}, []);
+          if (paths.length > 0) {
+            const path = paths[generator.pick(paths.length)];
+            const target = path[path.length - 1];
+            history.push('touch ' + target);
+            sink.log.length = 0;
+            h.touch('topTouchStart', {current: sink.refs.get(target)});
+            const expected = [...path.map(id => 'c' + id), ...[...path].reverse().map(id => 'b' + id)];
+            if (JSON.stringify(sink.log) !== JSON.stringify(expected)) {
+              throw new Error(`seed ${seed} touch ${target}\nexpected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(sink.log)}\nsteps ${JSON.stringify(history)}`);
+            }
+          }
         } else if (roll < 9) {
           both('unmount ' + step, null);
           both('remount ' + step, buildOf(spec));
