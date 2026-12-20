@@ -200,6 +200,24 @@ class OracleMeasureShadowNode final : public ConcreteViewShadowNode<kOracleMeasu
 };
 using OracleMeasureDescriptor = ConcreteComponentDescriptor<OracleMeasureShadowNode>;
 
+/**
+ * A View as Fabric's Android build slices it: `isHiddenWhenSlicing` ignores the Hidden trait while `useTraitHiddenOnAndroid`
+ * is off (its default), so a `display: none` view is mounted like any other. That check is the only Android-specific branch
+ * of the differentiator's inputs; clearing the trait on the node gives the same slicing without a second build of it.
+ */
+inline constexpr char kOracleAndroidViewName[] = "OracleAndroidView";
+class OracleAndroidViewShadowNode final : public ConcreteViewShadowNode<kOracleAndroidViewName, ViewProps, ViewEventEmitter> {
+ public:
+  OracleAndroidViewShadowNode(const ShadowNodeFragment& fragment, const ShadowNodeFamily::Shared& family, ShadowNodeTraits traits)
+      : ConcreteViewShadowNode(fragment, family, traits) {
+    traits_.unset(ShadowNodeTraits::Trait::Hidden);
+  }
+  OracleAndroidViewShadowNode(const ShadowNode& source, const ShadowNodeFragment& fragment) : ConcreteViewShadowNode(source, fragment) {
+    traits_.unset(ShadowNodeTraits::Trait::Hidden);
+  }
+};
+using OracleAndroidViewDescriptor = ConcreteComponentDescriptor<OracleAndroidViewShadowNode>;
+
 inline bool isMeasureLeaf(const folly::dynamic& props) {
   return props.isObject() && props.count("measureLeaf") != 0;
 }
@@ -208,6 +226,7 @@ inline std::shared_ptr<const ComponentDescriptorRegistry> fabricRegistry() {
   ComponentDescriptorProviderRegistry providers;
   providers.add(concreteComponentDescriptorProvider<ViewComponentDescriptor>());
   providers.add(concreteComponentDescriptorProvider<OracleMeasureDescriptor>());
+  providers.add(concreteComponentDescriptorProvider<OracleAndroidViewDescriptor>());
   providers.add(concreteComponentDescriptorProvider<ScrollViewComponentDescriptor>());
   return providers.createComponentDescriptorRegistry(ComponentDescriptorParameters{
       .eventDispatcher = EventDispatcher::Shared{}, .contextContainer = nullptr, .flavor = nullptr});

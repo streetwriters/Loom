@@ -23,6 +23,7 @@
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/element/ComponentBuilder.h>
 #include <react/renderer/element/Element.h>
+#include <react/renderer/mounting/Differentiator.h>
 #include <react/renderer/loom/core/LoomRenderer.h>
 
 #include "LoomOracleCommon.h"
@@ -192,7 +193,9 @@ struct MountedViews {
 /** Fabric's side of the edits: the shadow tree cloned in place (`cloneTree`) the way a commit does, never rebuilt. */
 class FabricMirror {
  public:
-  FabricMirror(const ComponentBuilder& builder, const MountedTree& tree) : builder_(builder) {
+  // `androidViews`: views slice as on Android with `useTraitHiddenOnAndroid` off (see OracleAndroidViewShadowNode).
+  FabricMirror(const ComponentBuilder& builder, const MountedTree& tree, bool androidViews = false)
+      : builder_(builder), androidViews_(androidViews) {
     root_ = build(tree);
   }
 
@@ -221,14 +224,14 @@ class FabricMirror {
 
   // The frames of a layout of `tree` built from scratch: what Fabric's incremental clones are measured against.
   std::vector<Frame> fresh(const MountedTree& tree) const {
-    FabricMirror scratch(builder_, tree);
+    FabricMirror scratch(builder_, tree, androidViews_);
     return scratch.layout();
   }
 
   std::vector<Frame> layout() {
     LayoutContext context;
     context.pointScaleFactor = oracleScale();
-    std::static_pointer_cast<ViewShadowNode>(root_)->layoutTree(
+    std::static_pointer_cast<YogaLayoutableShadowNode>(root_)->layoutTree(
         context, LayoutConstraints{{0, 0}, {300, 400}, LayoutDirection::LeftToRight});
     std::vector<Frame> frames;
     collectFabric(*root_, 0, 0, frames);
@@ -244,7 +247,8 @@ class FabricMirror {
     auto props = std::make_shared<ViewProps>(loom_detail::parseViewProps(tree.props));
     std::shared_ptr<ShadowNode> node = isMeasureLeaf(tree.props)
         ? std::shared_ptr<ShadowNode>(builder_.build(Element<OracleMeasureShadowNode>().tag(tree.tag).surfaceId(1).props([props] { return props; })))
-        : std::shared_ptr<ShadowNode>(builder_.build(Element<ViewShadowNode>().tag(tree.tag).surfaceId(1).props([props] { return props; })));
+        : androidViews_ ? std::shared_ptr<ShadowNode>(builder_.build(Element<OracleAndroidViewShadowNode>().tag(tree.tag).surfaceId(1).props([props] { return props; })))
+                        : std::shared_ptr<ShadowNode>(builder_.build(Element<ViewShadowNode>().tag(tree.tag).surfaceId(1).props([props] { return props; })));
     for (const auto& child : children) {
       node->appendChild(child);
     }
@@ -271,8 +275,76 @@ class FabricMirror {
   }
 
   const ComponentBuilder& builder_;
+  bool androidViews_;
   std::shared_ptr<ShadowNode> root_;
   std::map<Tag, const ShadowNodeFamily*> families_;
+};
+
+
+/** The native view tree a host holds after applying Fabric's mutations in order. */
+struct FabricNative {
+  std::map<Tag, Tag> parent;
+  std::map<Tag, std::vector<Tag>> children;
+  std::map<Tag, Frame> local;
+  std::map<int, int> counts;
+
+  void drop(Tag tag) {
+    for (const Tag child : children[tag]) {
+      drop(child);
+    }
+    children.erase(tag);
+    parent.erase(tag);
+    local.erase(tag);
+  }
+
+  void apply(const ShadowViewMutationList& mutations) {
+    for (const auto& mutation : mutations) {
+      ++counts[mutation.type];
+      const auto frameOf = [](const ShadowView& view) {
+        const auto& frame = view.layoutMetrics.frame;
+        return Frame{frame.origin.x, frame.origin.y, frame.size.width, frame.size.height};
+      };
+      switch (mutation.type) {
+        case ShadowViewMutation::Create:
+          local[mutation.newChildShadowView.tag] = frameOf(mutation.newChildShadowView);
+          break;
+        case ShadowViewMutation::Delete:
+          drop(mutation.oldChildShadowView.tag);
+          break;
+        case ShadowViewMutation::Insert: {
+          auto& list = children[mutation.parentTag];
+          list.insert(list.begin() + std::min<size_t>(mutation.index, list.size()), mutation.newChildShadowView.tag);
+          parent[mutation.newChildShadowView.tag] = mutation.parentTag;
+          local[mutation.newChildShadowView.tag] = frameOf(mutation.newChildShadowView);
+          break;
+        }
+        case ShadowViewMutation::Remove: {
+          auto& list = children[mutation.parentTag];
+          list.erase(std::remove(list.begin(), list.end(), mutation.oldChildShadowView.tag), list.end());
+          parent.erase(mutation.oldChildShadowView.tag);
+          break;
+        }
+        default:
+          local[mutation.newChildShadowView.tag] = frameOf(mutation.newChildShadowView);
+      }
+    }
+    // The root view of the tree is the host's own.
+    local.erase(2);
+  }
+
+  Frame absolute(Tag tag) const {
+    Frame result;
+    for (Tag current = tag; local.count(current) != 0; current = parent.count(current) != 0 ? parent.at(current) : 0) {
+      result.x += local.at(current).x;
+      result.y += local.at(current).y;
+      if (current == tag) {
+        result.width = local.at(current).width;
+        result.height = local.at(current).height;
+      }
+      if (parent.count(current) == 0) break;
+    }
+    return result;
+  }
 };
 
 
