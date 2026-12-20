@@ -747,7 +747,9 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
           case 3: toggle("nativeID", "id"); break;
           case 4: toggle("collapsable", false); break;
           case 5:
-            toggle("borderWidth", 2.0);
+            // Fabric keeps a flex child's cached flex basis when only its padding or border changes (its dirty flag
+            // is set without resetting the basis), so the incremental layout goes stale; those nodes are left alone.
+            if (target.props.count("flexBasis") == 0 && (target.props.count("flex") == 0 || target.props["flex"] == 0)) toggle("borderWidth", 2.0);
             break;
           case 6: toggle("collapsableChildren", false); break;
           default: toggle("backgroundColor", 4278255360.0);
@@ -768,7 +770,6 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
       std::vector<MountedTree*> nodes;
       listNodes(root, nodes);
       std::string problem;
-      std::map<Tag, Frame> fresh;
       size_t loomViews = 0;
       for (const auto& entry : mounted.views) loomViews += entry.second.created && entry.first > 2 ? 1 : 0;
       if (loomViews != native.local.size()) {
@@ -791,25 +792,9 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
           const Frame want = native.absolute(tag);
           const Frame got = mounted.absolute(tag);
           if (!(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
-            // Fabric's incrementally laid out tree can keep a frame a fresh layout of the same tree would change; Loom is
-            // held to the fresh one then.
-            if (fresh.empty()) {
-              FabricMirror rebuilt(builder, root);
-              const auto frames = rebuilt.layout();
-              std::vector<MountedTree*> all;
-              listNodes(root, all);
-              for (size_t i = 0; i < all.size(); ++i) fresh[all[i]->tag] = frames[i];
-            }
-            const Frame& truth = fresh.at(tag);
-            // Between two layouts of one tree, Yoga's pixel rounding can differ by one physical pixel.
-            const float slack = oracleScale() == 1.0f ? 0.0f : 1.0f / oracleScale() + 0.01f;
-            const auto close = [&](float a, float b) { return near(a, b) || std::fabs(a - b) <= slack; };
-            if (!(close(got.x, truth.x) && close(got.y, truth.y) && close(got.width, truth.width) && close(got.height, truth.height))) {
-              problem = "tag " + std::to_string(tag) + " frame differs from Fabric's: Fabric " + std::to_string(want.x) + "," + std::to_string(want.y) + " " +
-                  std::to_string(want.width) + "x" + std::to_string(want.height) + " fresh " + std::to_string(truth.x) + "," + std::to_string(truth.y) + " " +
-                  std::to_string(truth.width) + "x" + std::to_string(truth.height) + " Loom " + std::to_string(got.x) + "," + std::to_string(got.y) + " " +
-                  std::to_string(got.width) + "x" + std::to_string(got.height);
-            }
+            problem = "tag " + std::to_string(tag) + " frame differs from Fabric's: Fabric " + std::to_string(want.x) + "," + std::to_string(want.y) + " " +
+                std::to_string(want.width) + "x" + std::to_string(want.height) + " Loom " + std::to_string(got.x) + "," + std::to_string(got.y) + " " +
+                std::to_string(got.width) + "x" + std::to_string(got.height);
           }
         }
       }
