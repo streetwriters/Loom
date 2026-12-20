@@ -35,7 +35,7 @@ export interface LoomSettings {
   profileWorker: boolean;
   /** Deliver `measure` callbacks after the pending commits apply instead of making JavaScript wait for them. Compile-time option (LOOM_ASYNC_MEASURE): `false` and read-only unless the build includes it. */
   asyncMeasure: boolean;
-  /** Do not create views that are `display: none` when they first mount until they are shown. */
+  /** Beyond Fabric: do not create views that are `display: none` or hidden offscreen when they first mount until they are shown, and keep them once created. Default false. */
   deferHiddenViews: boolean;
   /** The worker computes without waiting for the UI thread, and `measure` waits only for layout (JavaScript on its own thread). Default true. */
   computeAhead: boolean;

@@ -38,10 +38,10 @@ TEST_F(LoomSettingsTest, UnconfiguredDefaults) {
 TEST_F(LoomSettingsTest, PlatformDefaults) {
   LoomSettings::configurePlatform(kLoomPlatformIOS);
   EXPECT_TRUE(LoomSettings::enabled(Id::EarlyCreate));
-  EXPECT_TRUE(LoomSettings::enabled(Id::DeferHiddenViews));
+  EXPECT_FALSE(LoomSettings::enabled(Id::DeferHiddenViews));
   LoomSettings::configurePlatform(kLoomPlatformAndroid);
   EXPECT_TRUE(LoomSettings::enabled(Id::EarlyCreate));
-  EXPECT_TRUE(LoomSettings::enabled(Id::DeferHiddenViews));
+  EXPECT_FALSE(LoomSettings::enabled(Id::DeferHiddenViews));
   LoomSettings::configurePlatform(kLoomPlatformDesktop);
   EXPECT_TRUE(LoomSettings::enabled(Id::EarlyCreate));
   EXPECT_EQ(LoomSettings::write(Id::EarlyCreate, 0), Result::Ok);

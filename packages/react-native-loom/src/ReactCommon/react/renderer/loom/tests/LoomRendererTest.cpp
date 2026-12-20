@@ -458,6 +458,18 @@ float lastLayoutWidth(const LoomMountBatch& batch, Tag tag) {
 
 // A component view's native state update reaches its ShadowNode and changes the next commit's layout, as in Fabric:
 // the scroll content view pads its content for the safe area the scroll view reports.
+namespace {
+/** Fabric on Android keeps `display: none` views mounted; on iOS it leaves them out. */
+struct ScopedHiddenViews {
+  explicit ScopedHiddenViews(bool unmounted) {
+    LoomRenderer::overrideUnmountsHiddenForTesting(unmounted ? 1 : 0);
+  }
+  ~ScopedHiddenViews() {
+    LoomRenderer::overrideUnmountsHiddenForTesting(-1);
+  }
+};
+} // namespace
+
 TEST(LoomRendererTest, ScrollContentViewStateUpdatePadsItsContent) {
   auto contextContainer = std::make_shared<ContextContainer>();
   ComponentDescriptorProviderRegistry providerRegistry{};
@@ -1303,6 +1315,7 @@ TEST(LoomRendererTest, DeferHiddenViewsInsertsContentAddedWhileHiddenWhenShown) 
 }
 
 TEST(LoomRendererTest, DeferHiddenViewsKeepsAViewHiddenAfterItWasCreated) {
+  ScopedHiddenViews android(false);
   ScopedLoomSetting setting(LoomSettingId::DeferHiddenViews, 1);
   RecordedOps ops;
   LoomRenderer renderer(1, recordingOperations(ops));
@@ -1342,7 +1355,55 @@ TEST(LoomRendererTest, DeferHiddenViewsKeepsAViewHiddenAfterItWasCreated) {
   EXPECT_TRUE(ops.insertedInto(2, 5));
 }
 
+// Fabric on iOS (and Android with useTraitHiddenOnAndroid) leaves a `display: none` subtree out of the mounted tree.
+TEST(LoomRendererTest, AHiddenSubtreeHasNoViewsUntilItIsShownAndLosesThemWhenHiddenAgain) {
+  ScopedHiddenViews ios(true);
+  RecordedOps ops;
+  LoomRenderer renderer(1, recordingOperations(ops));
+  makeRoot(renderer, 400, 400);
+  const auto wrapperProps = [](const char* display) {
+    return folly::dynamic::object("flex", 1.0)("display", display)("collapsable", false);
+  };
+  const folly::dynamic leaf = folly::dynamic::object("width", 100.0)("height", 50.0)("collapsable", false);
+  renderer.createNode(2, "RCTView", wrapperProps("none"));
+  renderer.createNode(3, "RCTView", leaf);
+  renderer.createNode(4, "RCTView", leaf);
+  renderer.setChildren(3, {4});
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2});
+  for (const Tag tag : {Tag{2}, Tag{3}, Tag{4}}) {
+    EXPECT_FALSE(ops.createdTag(tag)) << tag << " was created while hidden";
+  }
+
+  ops.clear();
+  renderer.cloneNodeWithNewProps(2, wrapperProps("flex"));
+  renderer.completeRoot(1, {2});
+  for (const Tag tag : {Tag{2}, Tag{3}, Tag{4}}) {
+    EXPECT_TRUE(ops.createdTag(tag)) << tag << " was not created when shown";
+  }
+  EXPECT_TRUE(ops.insertedInto(3, 4));
+
+  ops.clear();
+  renderer.cloneNodeWithNewProps(2, wrapperProps("none"));
+  renderer.completeRoot(1, {2});
+  for (const Tag tag : {Tag{2}, Tag{3}, Tag{4}}) {
+    EXPECT_EQ(std::count(ops.deleted.begin(), ops.deleted.end(), tag), 1) << tag << " kept its view while hidden";
+  }
+
+  // A hide and a show in one batch change nothing.
+  ops.clear();
+  renderer.cloneNodeWithNewProps(2, wrapperProps("flex"));
+  renderer.completeRoot(1, {2});
+  ops.clear();
+  renderer.cloneNodeWithNewProps(2, wrapperProps("none"));
+  renderer.cloneNodeWithNewProps(2, wrapperProps("flex"));
+  renderer.completeRoot(1, {2});
+  EXPECT_TRUE(ops.deleted.empty());
+  EXPECT_FALSE(ops.createdTag(3));
+}
+
 TEST(LoomRendererTest, HidingAWrapperGivesItAHiddenViewAndKeepsItsChildren) {
+  ScopedHiddenViews android(false);
   // Fabric: `display:none` forms a stacking context, so the wrapper keeps a view of its own and
   // that view is hidden. The children stay mounted under it with their last frames.
   RecordedOps ops;
@@ -1526,10 +1587,12 @@ TEST(LoomRendererTest, LiveReadsAskNothingOfAViewThatIsNotMountedYet) {
 }
 
 TEST(LoomRendererTest, TogglingDisplayOnAFlattenedWrapperSwitchesItsContent) {
+  ScopedHiddenViews android(false);
   expectDisplayToggleSwitchesScenes(false);
 }
 
 TEST(LoomRendererTest, TogglingDisplayOnAWrapperViewSwitchesItsContent) {
+  ScopedHiddenViews android(false);
   expectDisplayToggleSwitchesScenes(true);
 }
 

@@ -18,7 +18,7 @@
  * compiled-out setting keeps its name, so apps and JavaScript that write it keep working: it
  * reads 0 and writes are refused as read-only.
  *
- * Compiled in and on by default is the best measured setting: earlyCreate, deferHiddenViews, the
+ * Compiled in and on by default is the best measured setting: earlyCreate, the
  * jank reporter, (iOS) async text, computeAhead (Android -21 ms to the first frame, iOS less JS
  * blocking in `measure`) and presentFirst (iOS first frame 286 vs 365 ms). These are left out:
  */
@@ -204,7 +204,7 @@ class LoomSettings {
       {"profileWorker", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomProfileWorker", nullptr},
       // Compile-time options: built in means on (the defaults below); left out, they read 0.
       {"asyncMeasure", LoomSettingType::Bool, kAll, false, 0, 1, 1, 1, 0, "LoomAsyncMeasure", nullptr},
-      {"deferHiddenViews", LoomSettingType::Bool, kAll, false, 0, 1, 1, 1, 0, "LoomDeferHiddenViews", "debug.loom.deferhidden"},
+      {"deferHiddenViews", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomDeferHiddenViews", "debug.loom.deferhidden"},
       {"computeAhead", LoomSettingType::Bool, kAll, false, 1, 1, 1, 1, 0, "LoomComputeAhead", "debug.loom.computeahead"},
       {"inlineCommits", LoomSettingType::Bool, kAll, false, 0, 1, 1, 1, 0, "LoomInlineCommits", "debug.loom.inlinecommits"},
       {"presentFirst", LoomSettingType::Bool, kAll, false, 1, 1, 1, 1, 0, "LoomPresentFirst", "debug.loom.presentfirst"},

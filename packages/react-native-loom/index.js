@@ -29,7 +29,7 @@ const WRITABLE = {
   jankBudgetMs: 50,
   profileWorker: false,
   asyncMeasure: false,
-  deferHiddenViews: true,
+  deferHiddenViews: false,
   computeAhead: false,
   inlineCommits: false,
   presentFirst: false,

@@ -836,7 +836,7 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
         std::vector<MountedTree*> nodes;
         listNodes(root, nodes);
         auto& target = *nodes[1 + pick(nodes.size() - 1)];
-        const auto choice = pick(8);
+        const auto choice = pick(10);
         editLog += "[" + std::to_string(choice) + " on " + std::to_string(target.tag) + "] ";
         folly::dynamic change = folly::dynamic::object();
         const auto toggle = [&](const char* key, const folly::dynamic& on) {
@@ -861,6 +861,8 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
             break;
           case 6: toggle("collapsableChildren", false); break;
           case 7: toggle("display", "contents"); break;
+          case 8:
+          case 9: toggle("display", "none"); break;
           default: toggle("backgroundColor", 4278255360.0);
         }
         renderer.cloneNodeWithNewProps(target.tag, change);

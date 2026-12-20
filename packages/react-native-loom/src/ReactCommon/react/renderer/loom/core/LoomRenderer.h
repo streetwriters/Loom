@@ -1606,6 +1606,8 @@ class LoomRenderer final {
     bool replacesHostTagThisCommit : 1 {false};
     bool hasMountedLayout : 1 {false};
     bool displayNone : 1 {false};
+    /** `display: none` by style (an offscreen boundary sets `displayNone` without it). */
+    bool styleDisplayNone : 1 {false};
     /** `display: contents` on a node with a box of its own to give up (not text): Yoga lays its children out as its parent's. */
     bool displayContents : 1 {false};
     /**
@@ -2080,8 +2082,24 @@ class LoomRenderer final {
   void failSurface(const std::string& reason) noexcept;
 
   void emitCreate(Node& node);
-  /** `deferHiddenViews`: whether a not-yet-created node is hidden by itself or an ancestor. */
+  /**
+   * Fabric's slicer leaves a `display: none` subtree out of the mounted tree: always on iOS, on Android only with
+   * `useTraitHiddenOnAndroid`. Such a subtree has no views, and gets them (new ones) when it is shown.
+   */
+  static bool unmountsHidden();
+ public:
+  /** Tests only: pretend to be Android without `useTraitHiddenOnAndroid` (false) or iOS (true); -1 reads the platform. */
+  static void overrideUnmountsHiddenForTesting(int value);
+
+ private:
+  /** Whether hidden subtrees are kept out of the mounted tree: Fabric's rule, or the `deferHiddenViews` extra. */
+  bool defersHidden() const;
+  /** A node that was mounted becomes `display: none`: its views are deleted and it waits to be shown. */
+  void unmountHiddenSubtree(Node& root);
+  /** Whether a not-yet-created node is hidden by itself or an ancestor, in the sense `defersHidden` uses. */
   bool hiddenForCreate(const Node& node) const;
+  /** Whether `node` itself hides its subtree from the mounted tree. */
+  bool hidesItsSubtree(const Node& node) const;
   /** `deferHiddenViews`: the nearest node, itself or an ancestor, that hides it (0: none). */
   Tag nearestHider(const Node& node) const;
   /** `deferHiddenViews`: a node became visible; its never-created subtree is prepared and created. */
@@ -2249,6 +2267,8 @@ class LoomRenderer final {
    * hidden elsewhere. Entries for nodes since deleted or created are skipped and dropped.
    */
   std::unordered_map<Tag, std::vector<Tag>> deferredByHider_;
+  /** Some node has had `display: none` by style: until then no node can be hidden from the mounted tree. */
+  bool anyStyleHidden_{false};
   /** The next commit walks everything (first commit, scale change, recovery). */
   bool fullPrepare_{true};
   std::vector<Tag> scratchMounted_;

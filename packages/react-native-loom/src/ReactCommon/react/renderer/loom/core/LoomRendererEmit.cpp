@@ -5,6 +5,7 @@
 
 #include "LoomRendererShared.h"
 
+#include <atomic>
 #include <cmath>
 #include <limits>
 
@@ -13,10 +14,40 @@
 #if LOOM_RENDERER
 namespace facebook::react {
 
+namespace {
+std::atomic<int> gUnmountsHiddenOverride{-1};
+}
+
+void LoomRenderer::overrideUnmountsHiddenForTesting(int value) {
+  gUnmountsHiddenOverride.store(value);
+}
+
+bool LoomRenderer::unmountsHidden() {
+  if (const int forced = gUnmountsHiddenOverride.load(); forced >= 0) {
+    return forced != 0;
+  }
+#ifdef ANDROID
+  return ReactNativeFeatureFlags::useTraitHiddenOnAndroid();
+#else
+  return true;
+#endif
+}
+
+bool LoomRenderer::defersHidden() const {
+  return unmountsHidden() || LoomSettings::enabled(LoomSettingId::DeferHiddenViews);
+}
+
+bool LoomRenderer::hidesItsSubtree(const Node& node) const {
+  return LoomSettings::enabled(LoomSettingId::DeferHiddenViews) ? node.displayNone : node.styleDisplayNone;
+}
+
 bool LoomRenderer::hiddenForCreate(const Node& node) const {
+  if (!anyStyleHidden_ && !LoomSettings::enabled(LoomSettingId::DeferHiddenViews)) {
+    return false;
+  }
   for (const Node* current = &node; current != nullptr;
        current = current->parent == 0 ? nullptr : find(current->parent)) {
-    if (current->displayNone) {
+    if (hidesItsSubtree(*current)) {
       return true;
     }
     if (current->hostOwned) {
@@ -29,7 +60,7 @@ bool LoomRenderer::hiddenForCreate(const Node& node) const {
 Tag LoomRenderer::nearestHider(const Node& node) const {
   for (const Node* current = &node; current != nullptr;
        current = current->parent == 0 ? nullptr : find(current->parent)) {
-    if (current->displayNone) {
+    if (hidesItsSubtree(*current)) {
       return current->tag;
     }
     if (current->hostOwned) {
@@ -39,8 +70,47 @@ Tag LoomRenderer::nearestHider(const Node& node) const {
   return 0;
 }
 
+void LoomRenderer::unmountHiddenSubtree(Node& root) {
+  std::vector<Node*> order;
+  std::vector<Node*> stack{&root};
+  while (!stack.empty()) {
+    auto* node = stack.back();
+    stack.pop_back();
+    if (node->hostOwned || (node->hostDeferred && node != &root)) {
+      continue;
+    }
+    order.push_back(node);
+    for (const Tag childTag : node->children) {
+      if (auto* child = find(childTag); child != nullptr) {
+        stack.push_back(child);
+      }
+    }
+  }
+  // Children before parents, as every other delete.
+  for (size_t index = order.size(); index-- > 0;) {
+    auto* node = order[index];
+    if (node->hostCreated) {
+      retireHostView(*node, /*markHost*/ true);
+      node->hostCreated = false;
+      node->hasMountedLayout = false;
+      node->hasMountedInsets = false;
+      node->childrenDirty = true;
+    }
+    if (!node->hostDeferred) {
+      node->hostDeferred = true;
+      const Tag hider = nearestHider(*node);
+      node->deferredUnder = hider;
+      deferredByHider_[hider].push_back(node->tag);
+    }
+  }
+  if (auto* parent = find(root.parent); parent != nullptr) {
+    parent->childrenDirty = true;
+    markNeedsPrepare(*parent);
+  }
+}
+
 void LoomRenderer::revealDeferred(Node& node) {
-  if (!LoomSettings::enabled(LoomSettingId::DeferHiddenViews)) {
+  if (!defersHidden()) {
     return;
   }
   // Every never-created node under it (or the node itself) is prepared again: an unchanged

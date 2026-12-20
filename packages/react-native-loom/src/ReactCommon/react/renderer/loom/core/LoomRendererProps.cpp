@@ -824,6 +824,10 @@ void LoomRenderer::refreshStyle(Node& node) {
     node.displayContents = nextDisplayContents;
     node.styleDirty = true;
   }
+  const bool nextStyleNone = display == "none";
+  const bool becameHiddenByStyle = nextStyleNone && !node.styleDisplayNone;
+  node.styleDisplayNone = nextStyleNone;
+  anyStyleHidden_ = anyStyleHidden_ || nextStyleNone;
   if (node.displayNone != nextDisplayNone) {
     node.displayNone = nextDisplayNone;
     node.styleDirty = true;
@@ -833,6 +837,10 @@ void LoomRenderer::refreshStyle(Node& node) {
     if (!nextDisplayNone) {
       revealDeferred(node);
     }
+  }
+  if (becameHiddenByStyle && unmountsHidden()) {
+    // The views go in the next commit, if the node is still hidden by then (a hide undone in the same batch is no change).
+    markNeedsPrepare(node);
   }
 }
 
@@ -918,6 +926,8 @@ void LoomRenderer::refreshStyleCached(Node& node) {
     node.direction = shape.direction;
     node.boxSizing = shape.boxSizing;
     node.displayNone = shape.displayNone || node.offscreenHidden;
+    node.styleDisplayNone = shape.displayNone;
+    anyStyleHidden_ = anyStyleHidden_ || shape.displayNone;
     node.displayContents = shape.displayContents;
     node.styleDirty = true;
     node.shape = cached->second;

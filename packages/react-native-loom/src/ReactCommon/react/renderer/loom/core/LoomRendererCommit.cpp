@@ -77,6 +77,9 @@ void LoomRenderer::prepare(
   node.prepareDescendant = false;
   node.firstMountThisCommit = !hadPrepared;
   node.preparedOnce = true;
+  if (hadPrepared && node.styleDisplayNone && !node.hostOwned && !node.hostDeferred && unmountsHidden()) {
+    unmountHiddenSubtree(node);
+  }
   node.lastInsideText = insideText;
   node.lastParentViewTag = parentView.tag;
   node.inheritedStrictLayout = strictLayout;
@@ -437,7 +440,7 @@ void LoomRenderer::emitEarlyCreates() {
       !LoomSettings::enabled(LoomSettingId::EarlyCreate)) {
     return;
   }
-  const bool deferHidden = LoomSettings::enabled(LoomSettingId::DeferHiddenViews);
+  const bool deferHidden = defersHidden();
   const auto earlyCreatable = [this, deferHidden](const Node& node) {
     return !node.hostCreated && !node.hostOwned &&
         !node.replacesHostTagThisCommit &&
@@ -691,7 +694,7 @@ void LoomRenderer::finishCommitAfterLayout() {
     const bool workerProfiling = WorkerProfile::enabled();
     hasCommittedLayout_ = true;
 
-    const bool deferHidden = LoomSettings::enabled(LoomSettingId::DeferHiddenViews);
+    const bool deferHidden = defersHidden();
     for (auto* node : commitNodes_) {
       if (!node->hostCreated) {
         // `deferHiddenViews`: a view hidden on its first mount is not created yet. One already
