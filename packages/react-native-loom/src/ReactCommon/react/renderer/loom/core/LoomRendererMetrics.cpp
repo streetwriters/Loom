@@ -13,9 +13,9 @@ bool LoomBinding::parentMetrics(
   if (liveRenderer == nullptr) {
     return false;
   }
-  // A direct child of the surface root measures from the surface's own origin,
-  // which is what metricsRelativeTo(tag, parentTag) accumulates to.
-  return liveRenderer->metricsRelativeTo(tag, liveRenderer->parentOf(tag), out);
+  // The node's own layout origin in its parent, as Fabric's `measure` reports it: neither the node's transform nor
+  // the parent's scroll position moves it.
+  return liveRenderer->metricsRelativeTo(tag, liveRenderer->parentOf(tag), out, false, false);
 }
 
 bool LoomBinding::windowMetrics(

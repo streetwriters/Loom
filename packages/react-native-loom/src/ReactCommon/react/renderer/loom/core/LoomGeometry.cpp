@@ -367,17 +367,21 @@ float transformOriginPart(
 
 DirectTransform
 transformAroundOrigin(const LoomProps& props, float width, float height) {
-  const auto* origin = props.get(LoomKey::TransformOrigin);
-  if (origin == nullptr || !origin->isArray() || origin->array()->items.empty()) {
-    return transformOf(props);
+  const auto transform = transformOf(props);
+  if (transform.a == 1 && transform.b == 0 && transform.c == 0 && transform.d == 1 && transform.tx == 0 &&
+      transform.ty == 0) {
+    return transform;
   }
-  const auto& parts = origin->array()->items;
-  const auto x = transformOriginPart(parts[0], width, true);
-  const auto y = parts.size() > 1 ? transformOriginPart(parts[1], height, false) : height * 0.5f;
+  // Without `transformOrigin` a transform is applied around the view's centre, as Fabric does.
+  const auto* origin = props.get(LoomKey::TransformOrigin);
+  const bool explicitOrigin = origin != nullptr && origin->isArray() && !origin->array()->items.empty();
+  const auto x = explicitOrigin ? transformOriginPart(origin->array()->items[0], width, true) : width * 0.5f;
+  const auto y = !explicitOrigin ? height * 0.5f
+      : origin->array()->items.size() > 1 ? transformOriginPart(origin->array()->items[1], height, false)
+                                          : height * 0.5f;
   const auto toOrigin = DirectTransform{1, 0, 0, 1, x, y};
   const auto fromOrigin = DirectTransform{1, 0, 0, 1, -x, -y};
-  return multiplyTransform(
-      toOrigin, multiplyTransform(transformOf(props), fromOrigin));
+  return multiplyTransform(toOrigin, multiplyTransform(transform, fromOrigin));
 }
 
 float hitSlopValue(const LoomProps& props, const char* key) {

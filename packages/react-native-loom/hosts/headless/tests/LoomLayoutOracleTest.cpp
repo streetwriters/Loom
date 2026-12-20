@@ -633,7 +633,8 @@ TEST(LoomLayoutOracleTest, NonFiniteFramesReachTheHostAsFabricSendsThem) {
       "collapsable", false);
   mid.children.push_back(kid);
   Tree sibling;
-  sibling.props = folly::dynamic::object("width", 60)("height", 40)("collapsable", false);
+  sibling.props = folly::dynamic::object("width", 60)("height", 40)("collapsable", false)(
+      "transform", folly::dynamic::array(folly::dynamic::object("scale", 2)));
   wrap.children = {mid, sibling};
 
   auto fabricRoot = buildFabric(builder, wrap);
@@ -684,6 +685,13 @@ TEST(LoomLayoutOracleTest, NonFiniteFramesReachTheHostAsFabricSendsThem) {
         << "node " << index << ": measure " << metrics.x << "," << metrics.y << " " << metrics.width << "x"
         << metrics.height << ", Fabric " << fabric.origin.x << "," << fabric.origin.y << " " << fabric.size.width << "x"
         << fabric.size.height;
+    // `measure` reports the node's own layout origin in its parent: no transform, no scroll.
+    LoomRenderer::Metrics local;
+    ASSERT_TRUE(renderer.metricsRelativeTo(order[index], renderer.parentOf(order[index]), local, false, false));
+    const auto origin = dynamic_cast<const LayoutableShadowNode&>(*nodes[index]).getLayoutMetrics().frame.origin;
+    EXPECT_TRUE(same(local.x, origin.x) && same(local.y, origin.y))
+        << "node " << index << ": own origin " << local.x << "," << local.y << ", Fabric " << origin.x << ","
+        << origin.y;
   }
 }
 
