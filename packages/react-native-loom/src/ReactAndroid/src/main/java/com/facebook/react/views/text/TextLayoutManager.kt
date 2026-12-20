@@ -1448,8 +1448,13 @@ internal object TextLayoutManager {
       reactTextViewManagerCallback: ReactTextViewManagerCallback?,
       textEffectRegistry: TextEffectRegistry? = null,
       enableProfiling: Boolean = false,
-      allowSimplePlainTextFastPath: Boolean = false,
+      allowSimplePlainTextFastPathRequested: Boolean = false,
   ): PreparedLayout {
+    // Font fitting scales the text's absolute-size spans; the plain-text path has none.
+    val allowSimplePlainTextFastPath =
+        allowSimplePlainTextFastPathRequested &&
+            !(paragraphAttributes.contains(PA_KEY_ADJUST_FONT_SIZE_TO_FIT) &&
+                paragraphAttributes.getBoolean(PA_KEY_ADJUST_FONT_SIZE_TO_FIT))
     val profile = if (enableProfiling) PreparedLayoutProfile() else null
     val fragments = attributedString.getMapBuffer(AS_KEY_FRAGMENTS)
     val spannableBuildStart = if (profile != null) System.nanoTime() else 0L
