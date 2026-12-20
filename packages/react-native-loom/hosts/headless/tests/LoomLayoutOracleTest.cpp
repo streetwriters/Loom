@@ -32,8 +32,10 @@
 #include <react/renderer/element/ComponentBuilder.h>
 #include <react/renderer/element/Element.h>
 
+#include <react/renderer/mounting/Differentiator.h>
 #include <react/renderer/loom/core/LoomRenderer.h>
 #include <react/renderer/loom/core/LoomViewClassification.h>
+#include <react/renderer/loom/tests/LoomTestTraits.h>
 
 namespace facebook::react {
 
@@ -285,6 +287,7 @@ struct MountedViews {
     Tag parent{0};
     std::vector<Tag> children;
     float x{0}, y{0}, width{0}, height{0};
+    bool created{false};
   };
   std::map<Tag, View> views;
 
@@ -296,6 +299,7 @@ struct MountedViews {
               using T = std::decay_t<decltype(operation)>;
               if constexpr (std::is_same_v<T, DirectCreateOperation>) {
                 views[operation.tag] = View{};
+                views[operation.tag].created = true;
               } else if constexpr (std::is_same_v<T, DirectInsertOperation>) {
                 auto& parent = views[operation.parentTag].children;
                 parent.insert(parent.begin() + std::min(operation.index, parent.size()), operation.tag);
@@ -500,6 +504,223 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
       if (!problem.empty()) {
         ++failures;
         ADD_FAILURE() << "seed " << seed << " step " << step << ": " << problem << "\n" << jsonOf(plain(root));
+      }
+    }
+  }
+}
+
+namespace {
+
+/** A tree whose views may be flattened: no `collapsable: false`, and a random subset of props that force a native view. */
+Tree withFlattening(Tree tree, std::mt19937& random) {
+  const auto chance = [&](int percent) { return std::uniform_int_distribution<int>(0, 99)(random) < percent; };
+  tree.props.erase("collapsable");
+  if (chance(25)) tree.props["backgroundColor"] = 4294901760.0;
+  if (chance(8)) {
+    tree.props["borderWidth"] = 2.0;
+    tree.props["borderColor"] = 4278255360.0;
+  }
+  if (chance(8)) tree.props["opacity"] = 0.5;
+  if (chance(6)) tree.props["zIndex"] = 1.0;
+  if (chance(5)) tree.props["nativeID"] = "id";
+  if (chance(5)) tree.props["collapsable"] = false;
+  if (chance(5)) tree.props["collapsableChildren"] = false;
+  for (auto& child : tree.children) {
+    child = withFlattening(std::move(child), random);
+  }
+  return tree;
+}
+
+struct FabricMount {
+  std::map<Tag, Tag> parent;
+  std::map<Tag, std::map<int, Tag>> children;
+  std::map<Tag, Frame> frames;
+};
+
+/** The native views Fabric would mount for the tree: what `calculateShadowViewMutations` inserts under which parent. */
+FabricMount fabricMount(const ComponentBuilder& builder, const Tree& tree, bool rtl) {
+  Tag next = 2;
+  struct Local {
+    static std::shared_ptr<ViewShadowNode> build(const ComponentBuilder& builder, const Tree& tree, Tag& next) {
+      const Tag tag = next++;
+      std::vector<std::shared_ptr<ViewShadowNode>> children;
+      for (const auto& child : tree.children) {
+        children.push_back(build(builder, child, next));
+      }
+      auto props = std::make_shared<ViewProps>(loom_detail::parseViewProps(tree.props));
+      auto node = builder.build(Element<ViewShadowNode>().tag(tag).surfaceId(1).props([props] { return props; }));
+      for (const auto& child : children) {
+        node->appendChild(child);
+      }
+      return node;
+    }
+  };
+  auto top = Local::build(builder, tree, next);
+  auto rootProps = std::make_shared<ViewProps>(
+      loom_detail::parseViewProps(folly::dynamic::object("collapsable", false)("width", 300.0)("height", 400.0)));
+  auto root = builder.build(Element<ViewShadowNode>().tag(1).surfaceId(1).props([rootProps] { return rootProps; }));
+  root->appendChild(top);
+  LayoutContext context;
+  context.pointScaleFactor = 1;
+  root->layoutTree(
+      context,
+      LayoutConstraints{{0, 0}, {300, 400}, rtl ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight});
+  auto empty = root->clone({.children = std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>()});
+
+  FabricMount mount;
+  for (const auto& mutation : calculateShadowViewMutations(*empty, *root)) {
+    if (mutation.type == ShadowViewMutation::Insert) {
+      const Tag tag = mutation.newChildShadowView.tag;
+      mount.parent[tag] = mutation.parentTag;
+      mount.children[mutation.parentTag][mutation.index] = tag;
+      const auto& frame = mutation.newChildShadowView.layoutMetrics.frame;
+      mount.frames[tag] = {frame.origin.x, frame.origin.y, frame.size.width, frame.size.height};
+    }
+  }
+  return mount;
+}
+
+} // namespace
+
+TEST(LoomLayoutOracleTest, FlattenedTreesMountWithFabricsParentage) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  int failures = 0;
+  for (unsigned seed = 1; seed <= 300 && failures < 3; ++seed) {
+    std::mt19937 random(seed * 104729u);
+    Generator generator(seed);
+    const Tree tree = withFlattening(generator.make(0), random);
+    const FabricMount expected = fabricMount(builder, tree, false);
+
+    MountedViews mounted;
+    LoomRenderer::NativeOperations operations;
+    operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+    operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+    operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+    LoomRenderer renderer(1, operations);
+    renderer.setConstraints(300, 400, 300, 400);
+    renderer.createNode(1, "Root", folly::dynamic::object());
+    Tag next = 2;
+    std::vector<Tag> order;
+    const Tag top = createLoom(renderer, tree, next, order);
+    renderer.completeRoot(1, {top});
+
+    std::string problem;
+    size_t createdViews = 0;
+    for (const auto& entry : mounted.views) createdViews += entry.second.created && entry.first != 1 ? 1 : 0;
+    if (createdViews != expected.parent.size()) {
+      problem = "Loom mounted " + std::to_string(createdViews) + " views, Fabric " + std::to_string(expected.parent.size());
+      for (const auto& entry : mounted.views) {
+        if (entry.second.created && entry.first != 1 && expected.parent.count(entry.first) == 0) problem += "; only Loom: " + std::to_string(entry.first);
+      }
+      for (const auto& entry : expected.parent) {
+        if (mounted.views.count(entry.first) == 0 || !mounted.views.at(entry.first).created) problem += "; only Fabric: " + std::to_string(entry.first);
+      }
+    }
+    for (const auto& [tag, parent] : expected.parent) {
+      if (!problem.empty()) break;
+      const auto it = mounted.views.find(tag);
+      if (it == mounted.views.end()) {
+        problem = "tag " + std::to_string(tag) + " is not mounted by Loom";
+      } else if (it->second.parent != parent) {
+        problem = "tag " + std::to_string(tag) + " is under " + std::to_string(it->second.parent) + ", Fabric mounts it under " + std::to_string(parent);
+      } else {
+        Frame want;
+        for (Tag current = tag; expected.frames.count(current) != 0; current = expected.parent.at(current)) {
+          const auto& frame = expected.frames.at(current);
+          want.x += frame.x;
+          want.y += frame.y;
+          if (current == tag) {
+            want.width = frame.width;
+            want.height = frame.height;
+          }
+        }
+        const auto got = mounted.absolute(tag);
+        if (!(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
+          problem = "tag " + std::to_string(tag) + " frame differs from Fabric's";
+        }
+      }
+    }
+    for (const auto& [parent, byIndex] : expected.children) {
+      if (!problem.empty()) break;
+      std::vector<Tag> want;
+      for (const auto& entry : byIndex) want.push_back(entry.second);
+      if (mounted.views.at(parent).children != want) {
+        problem = "children of " + std::to_string(parent) + " are ordered differently";
+      }
+    }
+    if (!problem.empty()) {
+      ++failures;
+      ADD_FAILURE() << "seed " << seed << ": " << problem << "\n" << jsonOf(tree);
+    }
+  }
+}
+
+namespace {
+
+Tree withDirection(Tree tree, std::mt19937& random, bool isRoot = true) {
+  const auto pick = [&](int high) { return std::uniform_int_distribution<int>(0, high)(random); };
+  if (pick(3) == 0) tree.props["direction"] = pick(1) == 0 ? "rtl" : "ltr";
+  if (pick(4) == 0) tree.props["flexDirection"] = "row";
+  if (pick(5) == 0) tree.props["paddingStart"] = static_cast<double>(pick(20));
+  if (!isRoot && pick(5) == 0) tree.props["marginEnd"] = static_cast<double>(pick(20));
+  if (pick(6) == 0) tree.props["borderStartWidth"] = static_cast<double>(pick(4));
+  if (tree.props.count("position") != 0 && tree.props["position"] == "absolute" && pick(2) == 0) {
+    tree.props["start"] = static_cast<double>(pick(40));
+  }
+  for (auto& child : tree.children) {
+    child = withDirection(std::move(child), random, false);
+  }
+  return tree;
+}
+
+} // namespace
+
+TEST(LoomLayoutOracleTest, DirectionsResolveAsFabricResolvesThem) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  int mismatches = 0;
+  for (const bool rtl : {false, true}) {
+    for (unsigned seed = 1; seed <= 250 && mismatches < 5; ++seed) {
+      std::mt19937 random(seed * 15485863u);
+      Generator generator(seed);
+      const Tree tree = withDirection(generator.make(0), random);
+
+      auto fabricRoot = buildFabric(builder, tree);
+      LayoutContext context;
+      context.pointScaleFactor = 1;
+      fabricRoot->layoutTree(
+          context,
+          LayoutConstraints{{0, 0}, {300, 400}, rtl ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight});
+      std::vector<Frame> expected;
+      collectFabric(*fabricRoot, 0, 0, expected);
+
+      LoomRenderer::NativeOperations operations;
+      operations.applyBatch = [](SurfaceId, LoomMountBatch) {};
+      operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+      operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+      LoomRenderer renderer(1, operations);
+      renderer.setConstraints(300, 400, 300, 400, rtl);
+      renderer.createNode(1, "Root", folly::dynamic::object());
+      Tag next = 2;
+      std::vector<Tag> order;
+      const Tag top = createLoom(renderer, tree, next, order);
+      renderer.completeRoot(1, {top});
+
+      ASSERT_EQ(order.size(), expected.size());
+      for (size_t index = 0; index < order.size(); ++index) {
+        LoomRenderer::Metrics metrics;
+        ASSERT_TRUE(renderer.metricsRelativeTo(order[index], 0, metrics));
+        const auto& want = expected[index];
+        if (!near(metrics.x, want.x) || !near(metrics.y, want.y) || !near(metrics.width, want.width) ||
+            !near(metrics.height, want.height)) {
+          ++mismatches;
+          ADD_FAILURE() << (rtl ? "RTL app" : "LTR app") << ", seed " << seed << " node " << index << ": Fabric (" << want.x << ","
+                        << want.y << " " << want.width << "x" << want.height << ") Loom (" << metrics.x << "," << metrics.y << " "
+                        << metrics.width << "x" << metrics.height << ")\n"
+                        << jsonOf(tree);
+          break;
+        }
       }
     }
   }
