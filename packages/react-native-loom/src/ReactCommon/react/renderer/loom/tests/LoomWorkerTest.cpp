@@ -1235,4 +1235,29 @@ TEST(LoomWorkerTest, AResultWaitsForTheEndOfItsTask) {
   EXPECT_EQ(applied.size(), 4u);
 }
 
+// A JavaScript that commits in every task for as long as it runs (a looping animation, a timer) must still have each
+// task's result applied once the task ends: held results never wait for a later task to finish.
+TEST(LoomWorkerTest, ContinuousTasksEachApplyWhenTheyEnd) {
+  ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
+  LoomWorker worker([] {});
+  std::vector<int> applied;
+  for (int frame = 0; frame < 300; ++frame) {
+    const auto task = worker.beginTask();
+    auto job = std::make_unique<LoomWorker::Job>();
+    job->task = task;
+    job->applied = [&applied, frame] { applied.push_back(frame); };
+    job->compute = [] {};
+    worker.submit(std::move(job));
+    // The next task begins before the previous one's result was necessarily applied.
+    if (frame > 0) {
+      worker.endTask(task - 1);
+    }
+    worker.synchronizeFor(std::chrono::milliseconds(5));
+    EXPECT_GE(static_cast<int>(applied.size()), frame) << "frame " << frame << " left more than one task unapplied";
+  }
+  worker.endTask(worker.beginTask());
+  worker.synchronizeFor(std::chrono::milliseconds(50));
+  EXPECT_EQ(applied.size(), 300u);
+}
+
 } // namespace facebook::react
