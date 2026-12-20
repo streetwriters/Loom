@@ -2718,7 +2718,8 @@ static void RCTLoomNoteFirstMount()
     }
     return;
   }
-  if (update.kind != LoomTextStateKind::Text && update.kind != LoomTextStateKind::Paragraph) {
+  if (update.kind != LoomTextStateKind::Text && update.kind != LoomTextStateKind::Paragraph &&
+      update.kind != LoomTextStateKind::SelectableParagraph) {
     return;
   }
   const SurfaceId surfaceId = update.surfaceId;
