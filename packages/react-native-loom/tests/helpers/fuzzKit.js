@@ -1,0 +1,118 @@
+'use strict';
+
+const babel = require('@babel/core');
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Random JSX source: views, texts, dynamic props and text, conditional holes, mapped lists, components. `read` names how a
+ * value is read: read.text(i), read.flag(i), read.id(i) (i < 4), read.opacity, read.list; `components: false` leaves out user components.
+ */
+function makeSource(random, read) {
+  const pick = n => Math.floor(random() * n);
+  const chance = q => random() < q;
+  let counter = 0;
+  const dynamicProp = () => read.id(pick(4));
+  function props() {
+    const parts = [`testID="s${++counter}"`];
+    if (chance(0.4)) parts.push(`accessibilityLabel={${dynamicProp()}}`);
+    if (chance(0.3)) parts.push(`accessibilityLabel="fixed${pick(3)}"`);
+    if (chance(0.4)) parts.push(`style={{opacity: ${read.opacity}, width: ${pick(50) + 1}}}`);
+    if (chance(0.3)) parts.push(`style={{height: ${pick(50) + 1}}}`);
+    return parts.join(' ');
+  }
+  function textNode() {
+    const parts = [];
+    for (let i = pick(3) + (chance(0.3) ? 0 : 1); i > 0; i--) parts.push(chance(0.5) ? `{${read.text(pick(4))}}` : ['a', 'b c', '1'][pick(3)]);
+    return `<Text ${props()}>${parts.join('')}</Text>`;
+  }
+  function node(depth) {
+    if (depth >= 3 || chance(0.25)) return textNode();
+    const kids = [];
+    for (let i = pick(depth === 0 ? 5 : 4); i > 0; i--) kids.push(child(depth + 1));
+    return `<View ${props()}>${kids.join('')}</View>`;
+  }
+  function child(depth) {
+    const roll = pick(10);
+    if (roll < 5) return node(depth);
+    if (roll < 7) return `{${read.flag(pick(4))} && ${node(depth)}}`;
+    if (roll < 8) return `{${read.flag(pick(4))} ? ${node(depth)} : ${node(depth)}}`;
+    if (roll < 9) return `{${read.list}.map(i => <View key={i} testID={'i' + i}>${node(depth + 1)}</View>)}`;
+    if (read.components === false) return node(depth);
+    return `<Box id="c${++counter}">${node(depth)}</Box>`;
+  }
+  return `import {View, Text} from 'react-native';
+export function Box({id, children}) { return <View testID={id}>{children}</View>; }
+export default function App(props) { const p = props.p; return ${node(0)}; }`;
+}
+
+function makeInputs(random, steps) {
+  const pick = n => Math.floor(random() * n);
+  const words = ['', 'x', 'yz', 'a b', '7'];
+  const one = () => ({
+    t0: words[pick(5)], t1: words[pick(5)], t2: words[pick(5)], t3: words[pick(5)],
+    b0: random() < 0.5, b1: random() < 0.5, b2: random() < 0.5, b3: random() < 0.5,
+    a0: 'a' + pick(3), a1: 'a' + pick(3), a2: 'a' + pick(3), a3: 'a' + pick(3),
+    o: pick(5) / 4,
+    list: Array.from({length: pick(4)}, () => pick(6)).filter((v, i, all) => all.indexOf(v) === i).sort(() => random() - 0.5),
+  });
+  return Array.from({length: steps + 1}, one);
+}
+
+/** Evaluates the source with the given Babel features; `load` resolves its imports. */
+function compile(source, {fold, reactive}, load) {
+  const loom = [require.resolve('../../babel'), {fold, reactive, signals: false}];
+  const result = babel.transformSync(source, {
+    filename: 'fuzz.jsx',
+    babelrc: false,
+    configFile: false,
+    sourceType: 'module',
+    plugins: [
+      ...(fold || reactive ? [loom] : []),
+      [require.resolve('@babel/plugin-transform-react-jsx'), {runtime: 'automatic'}],
+      require.resolve('@babel/plugin-transform-modules-commonjs'),
+    ],
+  });
+  const exports = {};
+  new Function('require', 'exports', result.code)(load, exports);
+  return exports;
+}
+
+function normalizeProps(props) {
+  const flatten = style => (Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style == null || style === false ? {} : style);
+  const out = {};
+  for (const key of Object.keys(props ?? {}).sort()) {
+    if (key === 'children' || props[key] == null) continue;
+    out[key] = key === 'style' ? flatten(props[key]) : props[key];
+  }
+  if (out.style !== undefined && Object.keys(out.style).length === 0) delete out.style;
+  return JSON.stringify(out);
+}
+
+function fromJSON(json) {
+  if (json === null) return [];
+  return (Array.isArray(json) ? json : [json]).map(function convert(item) {
+    return typeof item === 'string' ? item : [item.type, normalizeProps(item.props), ...(item.children ?? []).map(convert)];
+  });
+}
+
+// A folded text slot holds an empty raw text where React creates none; a raw text is no native view, so the empty ones are dropped.
+function fromModel(children) {
+  return children
+    .map(function convert(n) {
+      if (n.type === null || n.text !== null) return n.text ?? '';
+      return [n.type, normalizeProps(n.props), ...n.children.map(convert).filter(c => c !== '')];
+    })
+    .filter(c => c !== '');
+}
+
+module.exports = {mulberry32, makeSource, makeInputs, compile, fromJSON, fromModel};

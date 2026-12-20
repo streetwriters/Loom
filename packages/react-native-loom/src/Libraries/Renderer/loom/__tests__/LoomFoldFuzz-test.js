@@ -33,120 +33,14 @@ jest.mock('../../../Components/View/View', () => ({__esModule: true, default: fu
 jest.mock('../../../Text/TextNativeComponent', () => ({NativeText: 'RCTText', NativeVirtualText: 'RCTVirtualText'}));
 jest.mock('../../../Text/Text', () => ({__esModule: true, default: function Text() {}, loomHostTextProps: props => props, loomBlockTextProps: props => ({...props}), loomBlockTextStyle: style => style}));
 
-const babel = require('@babel/core');
+const {mulberry32, makeSource, makeInputs, compile, fromJSON, fromModel} = require('../../../../../tests/helpers/fuzzKit');
 const {model} = require('../../../../../tests/helpers/fuzzModel');
 const {setup} = require('../../../../../tests/helpers/eventsHarness');
 
 const [seedFrom, seedTo] = (process.env.LOOM_FUZZ_SEEDS ?? '1-40').split('-').map(Number);
 const STEPS = Number(process.env.LOOM_FUZZ_STEPS ?? 8);
 
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Random JSX source over an input object `p` (t0-t3 texts, b0-b3 flags, a0-a3 ids, list, o opacity). */
-function makeSource(random) {
-  const pick = n => Math.floor(random() * n);
-  const chance = q => random() < q;
-  let counter = 0;
-  const dynamicProp = () => `p.a${pick(4)}`;
-  function props() {
-    const parts = [`testID="s${++counter}"`];
-    if (chance(0.4)) parts.push(`accessibilityLabel={${dynamicProp()}}`);
-    if (chance(0.3)) parts.push(`accessibilityLabel="fixed${pick(3)}"`);
-    if (chance(0.4)) parts.push(`style={{opacity: p.o, width: ${pick(50) + 1}}}`);
-    if (chance(0.3)) parts.push(`style={{height: ${pick(50) + 1}}}`);
-    return parts.join(' ');
-  }
-  function textNode() {
-    const parts = [];
-    for (let i = pick(3) + (chance(0.3) ? 0 : 1); i > 0; i--) parts.push(chance(0.5) ? `{p.t${pick(4)}}` : ['a', 'b c', '1'][pick(3)]);
-    return `<Text ${props()}>${parts.join('')}</Text>`;
-  }
-  function node(depth) {
-    if (depth >= 3 || chance(0.25)) return textNode();
-    const kids = [];
-    for (let i = pick(depth === 0 ? 5 : 4); i > 0; i--) kids.push(child(depth + 1));
-    return `<View ${props()}>${kids.join('')}</View>`;
-  }
-  function child(depth) {
-    const roll = pick(10);
-    if (roll < 5) return node(depth);
-    if (roll < 7) return `{p.b${pick(4)} && ${node(depth)}}`;
-    if (roll < 8) return `{p.b${pick(4)} ? ${node(depth)} : ${node(depth)}}`;
-    if (roll < 9) return `{p.list.map(i => <View key={i} testID={'i' + i}>${node(depth + 1)}</View>)}`;
-    return `<Box id="c${++counter}">${node(depth)}</Box>`;
-  }
-  return `import {View, Text} from 'react-native';
-export function Box({id, children}) { return <View testID={id}>{children}</View>; }
-export default function App({p}) { return ${node(0)}; }`;
-}
-
-function makeInputs(random, steps) {
-  const pick = n => Math.floor(random() * n);
-  const words = ['', 'x', 'yz', 'a b', '7'];
-  const one = () => ({
-    t0: words[pick(5)], t1: words[pick(5)], t2: words[pick(5)], t3: words[pick(5)],
-    b0: random() < 0.5, b1: random() < 0.5, b2: random() < 0.5, b3: random() < 0.5,
-    a0: 'a' + pick(3), a1: 'a' + pick(3), a2: 'a' + pick(3), a3: 'a' + pick(3),
-    o: pick(5) / 4,
-    list: Array.from({length: pick(4)}, () => pick(6)).filter((v, i, all) => all.indexOf(v) === i).sort(() => random() - 0.5),
-  });
-  return Array.from({length: steps + 1}, one);
-}
-
-function compile(source, fold, React) {
-  const result = babel.transformSync(source, {
-    filename: 'fuzz.jsx',
-    babelrc: false,
-    configFile: false,
-    sourceType: 'module',
-    plugins: [
-      ...(fold ? [[require.resolve('../../../../../babel'), {fold: true, signals: false}]] : []),
-      [require.resolve('@babel/plugin-transform-react-jsx'), {runtime: 'automatic'}],
-      require.resolve('@babel/plugin-transform-modules-commonjs'),
-    ],
-  });
-  const exports = {};
-  const load = name => require(name);
-  new Function('require', 'exports', result.code)(load, exports);
-  return exports;
-}
-
-function normalizeProps(props) {
-  const flatten = style => (Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style == null || style === false ? {} : style);
-  const out = {};
-  for (const key of Object.keys(props ?? {}).sort()) {
-    if (key === 'children' || props[key] == null) continue;
-    out[key] = key === 'style' ? flatten(props[key]) : props[key];
-  }
-  if (out.style !== undefined && Object.keys(out.style).length === 0) delete out.style;
-  return JSON.stringify(out);
-}
-
-function fromJSON(json) {
-  if (json === null) return [];
-  return (Array.isArray(json) ? json : [json]).map(function convert(item) {
-    return typeof item === 'string' ? item : [item.type, normalizeProps(item.props), ...(item.children ?? []).map(convert)];
-  });
-}
-
-// A folded text slot holds an empty raw text where React creates none; a raw text is no native view, so the empty ones are dropped.
-function fromModel(children) {
-  return children
-    .map(function convert(n) {
-      if (n.type === null || n.text !== null) return n.text ?? '';
-      return [n.type, normalizeProps(n.props), ...n.children.map(convert).filter(c => c !== '')];
-    })
-    .filter(c => c !== '');
-}
+const READ = {text: i => `p.t${i}`, flag: i => `p.b${i}`, id: i => `p.a${i}`, opacity: 'p.o', list: 'p.list'};
 
 describe('folded blocks against unfolded React', () => {
   for (let seed = seedFrom; seed <= seedTo; seed++) {
@@ -163,12 +57,12 @@ describe('folded blocks against unfolded React', () => {
       const TestRenderer = require('react-test-renderer');
       const Renderer = require('../LoomRenderer');
       const random = mulberry32(seed);
-      const generated = makeSource(random);
+      const generated = makeSource(random, READ);
       // LOOM_FUZZ_SOURCE=<file>: fuzz the inputs of a fixed source (a shrunk reproduction).
       const source = process.env.LOOM_FUZZ_SOURCE ? require('fs').readFileSync(process.env.LOOM_FUZZ_SOURCE, 'utf8') : generated;
       const inputs = makeInputs(random, STEPS);
-      const folded = compile(source, true, React);
-      const plain = compile(source, false, React);
+      const folded = compile(source, {fold: true, reactive: true}, name => (name === 'react/jsx-runtime' ? require('../LoomJsxRuntime') : require(name)));
+      const plain = compile(source, {fold: false, reactive: false}, require);
       const rootTag = 11;
       model.roots.set(rootTag, true);
       let reference;
