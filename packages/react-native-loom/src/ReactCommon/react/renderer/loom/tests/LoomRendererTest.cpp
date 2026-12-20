@@ -33,6 +33,7 @@
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
 #include <react/renderer/core/ConcreteComponentDescriptor.h>
 #include <react/renderer/components/root/RootComponentDescriptor.h>
+#include <react/renderer/components/scrollview/ScrollContentViewComponentDescriptor.h>
 #include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
 #include <react/renderer/core/ComponentDescriptor.h>
 #include <react/renderer/core/EventDispatcher.h>
@@ -420,6 +421,28 @@ class MeasuredSelfShadowNode final
 using MeasuredSelfDescriptor =
     ConcreteComponentDescriptor<MeasuredSelfShadowNode>;
 
+ShadowNodeFamily::Shared scrollContentFamily;
+// The descriptor React Native ships, which also keeps the family of the node it adopts.
+class CapturingScrollContentDescriptor final : public ConcreteComponentDescriptor<ScrollContentViewShadowNode> {
+ public:
+  using ConcreteComponentDescriptor::ConcreteComponentDescriptor;
+  void adopt(ShadowNode& shadowNode) const override {
+    static_cast<ScrollContentViewShadowNode&>(shadowNode).applySafeAreaPadding();
+    ConcreteComponentDescriptor::adopt(shadowNode);
+    scrollContentFamily = shadowNode.getFamilyShared();
+  }
+};
+
+float lastLayoutY(const LoomMountBatch& batch, Tag tag) {
+  float y = -1;
+  for (const auto& operation : batch.operations) {
+    if (const auto* layout = std::get_if<DirectLayoutOperation>(&operation); layout != nullptr && layout->tag == tag) {
+      y = layout->y;
+    }
+  }
+  return y;
+}
+
 float lastLayoutWidth(const LoomMountBatch& batch, Tag tag) {
   float width = -1;
   for (const auto& operation : batch.operations) {
@@ -432,6 +455,41 @@ float lastLayoutWidth(const LoomMountBatch& batch, Tag tag) {
 }
 
 } // namespace
+
+// A component view's native state update reaches its ShadowNode and changes the next commit's layout, as in Fabric:
+// the scroll content view pads its content for the safe area the scroll view reports.
+TEST(LoomRendererTest, ScrollContentViewStateUpdatePadsItsContent) {
+  auto contextContainer = std::make_shared<ContextContainer>();
+  ComponentDescriptorProviderRegistry providerRegistry{};
+  providerRegistry.add(concreteComponentDescriptorProvider<CapturingScrollContentDescriptor>());
+  std::shared_ptr<const ComponentDescriptorRegistry> registry = providerRegistry.createComponentDescriptorRegistry(
+      ComponentDescriptorParameters{.eventDispatcher = EventDispatcher::Shared{}, .contextContainer = contextContainer, .flavor = nullptr});
+  contextContainer->insert("ComponentDescriptorRegistry_DO_NOT_USE_PRETTY_PLEASE", std::weak_ptr<const ComponentDescriptorRegistry>(registry));
+
+  LoomMountBatch batch;
+  auto operations = testOperations();
+  operations.applyBatch = [&batch](SurfaceId, LoomMountBatch next) { batch = std::move(next); };
+  LoomRenderer renderer(1, std::move(operations));
+  renderer.setCompat(std::make_shared<LoomCompat>(contextContainer));
+  makeRoot(renderer);
+  renderer.createNode(2, "ScrollContentView", folly::dynamic::object("collapsable", false));
+  renderer.createNode(3, "View", folly::dynamic::object("width", 10)("height", 10)("collapsable", false));
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2});
+  EXPECT_EQ(lastLayoutY(batch, 3), 0);
+  ASSERT_NE(scrollContentFamily, nullptr);
+
+  batch = {};
+  ASSERT_TRUE(renderer.applyComponentState(StateUpdate{
+      .family = scrollContentFamily,
+      .callback = [](const StateData::Shared&) -> StateData::Shared {
+        auto data = std::make_shared<ScrollContentViewState>();
+        data->safeAreaPadding = {0, 47, 0, 0};
+        return data;
+      }}));
+  EXPECT_EQ(lastLayoutY(batch, 3), 47);
+  scrollContentFamily.reset();
+}
 
 // Fabric dirties a measurable node when a new revision (here, new state)
 // invalidates its measurement. Loom must ask the component again rather than

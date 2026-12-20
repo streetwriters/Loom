@@ -3233,12 +3233,12 @@
     "Loom provides the image request; the view update is not read"
    ],
    "InputAccessoryState": [
-    "unsupported",
-    "a native update of this state is not read (only the Modal size is)"
+    "implemented",
+    "a native update of this state reaches its ShadowNode through the ComponentDescriptor and shows in the next commit, as in Fabric"
    ],
    "LegacyViewManagerInteropState": [
-    "unsupported",
-    "a native update of this state is not read (only the Modal size is)"
+    "implemented",
+    "a native update of this state reaches its ShadowNode through the ComponentDescriptor and shows in the next commit, as in Fabric"
    ],
    "ModalHostViewState": "implemented",
    "ParagraphState": [
@@ -3250,8 +3250,8 @@
     "iOS padding matches stock (116 pt top inset on the simulator); Android has no native SafeAreaView"
    ],
    "ScrollContentViewState": [
-    "unsupported",
-    "a native update of this state is not read (only the Modal size is)"
+    "implemented",
+    "a native update of this state reaches its ShadowNode through the ComponentDescriptor and shows in the next commit, as in Fabric"
    ],
    "ScrollViewState": [
     "emulated",
