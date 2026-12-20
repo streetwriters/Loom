@@ -17,7 +17,7 @@ loom_build_lock() {
   local downloads="${REACT_NATIVE_DOWNLOADS_DIR:-}"
   if [ -n "$downloads" ] && [ -d "$downloads" ]; then
     for archive in "$downloads"/*.tar.gz; do
-      [ -e "$archive" ] && ! gzip -t "$archive" 2>/dev/null && rm -f "$archive"
+      if [ -e "$archive" ] && ! gzip -t "$archive" 2>/dev/null; then rm -f "$archive"; fi
     done
   fi
 }
