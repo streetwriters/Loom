@@ -1872,7 +1872,7 @@ class LoomRenderer final {
   void mergeProps(Node& node, const LoomProps& patch);
   void mergePropsNow(Node& node, const LoomProps& patch);
   /** `props` with each platform colour object replaced by the colour the host resolves it to; empty when it has none. */
-  std::optional<LoomProps> resolvedPlatformColors(const LoomProps& props) const;
+  std::optional<LoomProps> resolvedPlatformColors(Tag tag, const LoomProps& props) const;
   /** Takes in a React write of `when`, and diverts React's writes of keys a matched entry overrides. */
   bool mergeQueryProps(Node& node, const LoomProps& patch);
   /** Applies the `when` entries that match each parent's laid-out size; true if any props changed. */

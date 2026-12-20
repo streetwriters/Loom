@@ -689,6 +689,7 @@ namespace {
  * object is not one. A colour no path and no fallback gives is transparent.
  */
 std::optional<int64_t> platformColorValue(
+    Tag tag,
     const LoomObject& object,
     SurfaceId surfaceId,
     const std::function<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)>& resolve) {
@@ -714,6 +715,17 @@ std::optional<int64_t> platformColorValue(
       return static_cast<int64_t>(static_cast<uint32_t>(hostPlatformColorFromRGBA(css.r, css.g, css.b, css.a)));
     }
   }
+  if (!names.empty()) {
+    std::string joined;
+    for (const auto& name : names) {
+      joined += (joined.empty() ? "" : ", ") + name;
+    }
+    loom_diagnostics::reportViewProblem(
+        tag,
+        "None of the paths in the `resource_paths` array resolved to a color resource (" + joined +
+            "). Fabric throws here; Loom draws it transparent.",
+        true);
+  }
   return 0;
 }
 } // namespace
@@ -722,11 +734,11 @@ namespace {
 using PlatformColorResolver = std::function<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)>;
 
 /** `value` with every platform colour object inside it (a shadow's colour, a gradient stop's) replaced; empty when it has none. */
-std::optional<LoomValue> withResolvedColors(const LoomValue& value, SurfaceId surfaceId, const PlatformColorResolver& resolve) {
+std::optional<LoomValue> withResolvedColors(Tag tag, const LoomValue& value, SurfaceId surfaceId, const PlatformColorResolver& resolve) {
   if (const auto* array = value.array()) {
     std::optional<LoomValue> result;
     for (size_t index = 0; index < array->items.size(); ++index) {
-      if (auto inner = withResolvedColors(array->items[index], surfaceId, resolve)) {
+      if (auto inner = withResolvedColors(tag, array->items[index], surfaceId, resolve)) {
         if (!result) {
           auto* copy = new LoomArray();
           copy->items = array->items;
@@ -738,12 +750,12 @@ std::optional<LoomValue> withResolvedColors(const LoomValue& value, SurfaceId su
     return result;
   }
   if (const auto* object = value.object()) {
-    if (const auto color = platformColorValue(*object, surfaceId, resolve)) {
+    if (const auto color = platformColorValue(tag, *object, surfaceId, resolve)) {
       return LoomValue(*color);
     }
     std::optional<LoomValue> result;
     for (size_t index = 0; index < object->items.size(); ++index) {
-      if (auto inner = withResolvedColors(object->items[index].second, surfaceId, resolve)) {
+      if (auto inner = withResolvedColors(tag, object->items[index].second, surfaceId, resolve)) {
         if (!result) {
           auto* copy = new LoomObject();
           copy->items = object->items;
@@ -796,7 +808,7 @@ bool needsNormalizing(const LoomPropEntry& entry, bool resolvesColors) {
 }
 } // namespace
 
-std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(const LoomProps& props) const {
+std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(Tag tag, const LoomProps& props) const {
   const bool resolvesColors = static_cast<bool>(operations_.resolvePlatformColor);
   bool any = false;
   for (const auto& entry : props) {
@@ -816,12 +828,12 @@ std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(const LoomProps& p
       resolved.set(entry.key, LoomValue()); // a value Fabric cannot parse resets the prop
     } else if (LoomPropKeys::has(entry.key, kLoomKeyNestedColors)) {
       auto inner = operations_.resolvePlatformColor
-          ? withResolvedColors(entry.value, surfaceId_, operations_.resolvePlatformColor)
+          ? withResolvedColors(tag, entry.value, surfaceId_, operations_.resolvePlatformColor)
           : std::nullopt;
       const LoomValue& structured = inner ? *inner : entry.value;
       const bool emptyList = structured.isArray() && structured.array()->items.empty();
       resolved.set(entry.key, emptyList || !parsesToNothing(entry.key, structured) ? structured : LoomValue());
-    } else if (const auto color = platformColorValue(*entry.value.object(), surfaceId_, operations_.resolvePlatformColor)) {
+    } else if (const auto color = platformColorValue(tag, *entry.value.object(), surfaceId_, operations_.resolvePlatformColor)) {
       resolved.set(entry.key, LoomValue(*color));
     } else {
       resolved.set(entry.key, entry.value);
@@ -834,7 +846,7 @@ void LoomRenderer::mergePropsNow(Node& node, const LoomProps& patch) {
   if (patch.empty()) {
     return;
   }
-  if (const auto resolved = resolvedPlatformColors(patch)) {
+  if (const auto resolved = resolvedPlatformColors(node.tag, patch)) {
     mergePropsNow(node, *resolved);
     return;
   }
