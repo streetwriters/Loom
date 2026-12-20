@@ -15,6 +15,10 @@
 
 namespace facebook::yoga {
 
+#ifdef LOOM_YOGA_COUNTERS
+unsigned long gRoundedNodes = 0;
+#endif
+
 namespace {
 
 double roundValueToPixelGridDouble(
@@ -101,6 +105,9 @@ bool roundLayoutResultsToPixelGrid(
     // Neither laid out nor moved, and so nothing below it either.
     return false;
   }
+#ifdef LOOM_YOGA_COUNTERS
+  ++gRoundedNodes;
+#endif
   if (liveTree) {
     layout.roundedOrigin = {{absoluteLeft, absoluteTop}};
   }

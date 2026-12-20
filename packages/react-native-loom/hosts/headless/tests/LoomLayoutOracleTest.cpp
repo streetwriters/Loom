@@ -43,6 +43,10 @@
 
 #include <yoga/event/event.h>
 
+namespace facebook::yoga {
+extern unsigned long gRoundedNodes;
+}
+
 namespace facebook::react {
 
 using namespace oracle;
@@ -1154,6 +1158,59 @@ TEST(LoomLayoutOracleTest, LongListsAndMovedSubtreesDoNoMoreWorkThanFabric) {
   commit("move a subtree", {&list, &bar});
 }
 
+
+// After a change, Loom rounds no more nodes than Fabric, which rounds every node of the laid-out clone.
+TEST(LoomLayoutOracleTest, LoomRoundsFewerNodesThanFabricOnALongList) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  const float savedScale = oracleScaleRef();
+  oracleScaleRef() = 2.75f;
+  const auto row = [](double width) { return Tree{folly::dynamic::object("width", width)("height", 20.3)("collapsable", false), {}}; };
+  std::vector<Tree> rows;
+  for (int i = 0; i < 1000; ++i) rows.push_back(row(10 + i % 50));
+  const Tree tree{
+      folly::dynamic::object("flexDirection", "column")("width", 300)("height", 400)("collapsable", false),
+      {Tree{folly::dynamic::object("flexDirection", "column")("collapsable", false), rows}}};
+  MountedViews mounted;
+  LoomRenderer::NativeOperations operations;
+  operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+  operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+  operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+  LoomRenderer renderer(1, operations);
+  renderer.setPointScaleFactor(oracleScale());
+  renderer.setConstraints(300, 400, 300, 400);
+  renderer.createNode(1, "Root", folly::dynamic::object());
+  Tag next = 2;
+  MountedTree root = createMounted(renderer, tree, next);
+  renderer.completeRoot(1, {root.tag});
+  FabricMirror mirror(builder, root);
+  mirror.layout();
+
+  const auto commit = [&](const char* what, MountedTree& list) {
+    renderer.setChildren(list.tag, tagsOf(list));
+    mirror.setChildren(list);
+    ::facebook::yoga::gRoundedNodes = 0;
+    renderer.completeRoot(1, {root.tag});
+    const auto loomRounded = ::facebook::yoga::gRoundedNodes;
+    ::facebook::yoga::gRoundedNodes = 0;
+    mirror.layout();
+    const auto fabricRounded = ::facebook::yoga::gRoundedNodes;
+    std::printf("[rounded] %s: Loom %lu, Fabric %lu\n", what, loomRounded, fabricRounded);
+    // Loom's surface root is a Yoga node the mirror's tree does not have; Fabric's RootShadowNode is one too.
+    EXPECT_LE(loomRounded, fabricRounded + 1) << what;
+  };
+  auto& list = root.children[0];
+  const auto cloneRow = [&](size_t index, double width) {
+    list.children[index].props["width"] = width;
+    renderer.cloneNodeWithNewProps(list.children[index].tag, folly::dynamic::object("width", width));
+    mirror.setProps(list.children[index].tag, list.children[index].props);
+  };
+  cloneRow(400, 123);
+  commit("one row of 1000 changed", list);
+  list.children.insert(list.children.begin(), createMounted(renderer, row(77), next));
+  commit("one row inserted at the top of 1000", list);
+  oracleScaleRef() = savedScale;
+}
 
 namespace {
 

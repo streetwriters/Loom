@@ -54,9 +54,12 @@ class ByteEngine {
 };
 
 // The density the tests lay out at: LOOM_ORACLE_SCALE, 1 by default.
-inline float oracleScale() {
-  static const float scale = std::getenv("LOOM_ORACLE_SCALE") != nullptr ? static_cast<float>(std::atof(std::getenv("LOOM_ORACLE_SCALE"))) : 1.0f;
+inline float& oracleScaleRef() {
+  static float scale = std::getenv("LOOM_ORACLE_SCALE") != nullptr ? static_cast<float>(std::atof(std::getenv("LOOM_ORACLE_SCALE"))) : 1.0f;
   return scale;
+}
+inline float oracleScale() {
+  return oracleScaleRef();
 }
 
 

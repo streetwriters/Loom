@@ -20,6 +20,11 @@ float roundValueToPixelGrid(
     bool forceCeil,
     bool forceFloor);
 
+#ifdef LOOM_YOGA_COUNTERS
+// Nodes whose layout was rounded (not skipped as unchanged) since the counter was last cleared.
+extern unsigned long gRoundedNodes;
+#endif
+
 // Round the layout results of a node and its subtree to the pixel grid.
 // Returns whether a live tree's node, or one below it, that Yoga did not visit has a different rounded layout, which it
 // then reports as a new layout.
