@@ -506,6 +506,11 @@ bool LoomRenderer::inlineAttachmentFrame(
     return false;
   }
   const auto& frame = (*frames)[node.cold->attachmentFragmentIndex];
+  if (frame.clipped) {
+    // Fabric gives a clipped inline view an empty frame (`DisplayType::None`), not the paragraph's padding offset.
+    left = top = width = height = 0;
+    return true;
+  }
   const auto edge = [&](YGEdge yogaEdge) {
     return YGNodeLayoutGetBorder(paragraph->yogaNode, yogaEdge) +
         YGNodeLayoutGetPadding(paragraph->yogaNode, yogaEdge);
