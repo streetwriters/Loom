@@ -11,7 +11,7 @@ global.__DEV__ = false;
 global.RN$Bridgeless = true;
 global.__fbBatchedBridgeConfig = {remoteModuleConfig: [], localModulesConfig: []};
 
-const model = {nodes: new Map(), roots: new Map(), side: new Map(), types: new Map()};
+const model = {nodes: new Map(), roots: new Map(), side: new Map(), types: new Map(), lastCreated: null};
 
 jest.mock('../LoomBuffer', () => {
   const actual = jest.requireActual('../LoomBuffer');
@@ -59,6 +59,8 @@ jest.mock('../LoomBuffer', () => {
     writeCreate(tag, typeId, handle, parent, text) {
       const n = node(tag);
       n.type = model.types.get(typeId);
+      n.props = {};
+      model.lastCreated = n;
       if (parent !== 0) attach(node(parent), n);
       if (text !== -1) {
         const t = node(tag + 2);
@@ -66,6 +68,14 @@ jest.mock('../LoomBuffer', () => {
         attach(n, t);
       }
       return actual.writeCreate(tag, typeId, handle, parent, text);
+    },
+    writeProps(type, props) {
+      model.lastCreated.props = {...props};
+      return actual.writeProps(type, props);
+    },
+    writeUpdate(instance, oldProps, newProps) {
+      node(instance.nativeTag).props = {...newProps};
+      return actual.writeUpdate(instance, oldProps, newProps);
     },
     writeCreateText(tag, text, parent) {
       const n = node(tag);
@@ -139,13 +149,30 @@ function makeGenerator(random) {
   const pick = n => Math.floor(random() * n);
   const chance = p => random() < p;
   const word = () => ['a', 'bc', 'def', '', 'x y', '12'][pick(6)];
+  const colors = ['red', '#00f', 'rgba(0,0,0,0.5)', 'transparent'];
+  function makeProps() {
+    const props = {};
+    if (chance(0.4)) props.opacity = pick(5) / 4;
+    if (chance(0.3)) props.accessibilityLabel = word();
+    if (chance(0.2)) props.pointerEvents = ['auto', 'none', 'box-none'][pick(3)];
+    if (chance(0.5)) {
+      const style = {};
+      if (chance(0.6)) style.width = pick(100);
+      if (chance(0.6)) style.height = pick(100);
+      if (chance(0.4)) style.backgroundColor = colors[pick(colors.length)];
+      if (chance(0.3)) style.margin = pick(10);
+      if (chance(0.2)) style.transform = [{translateX: pick(20)}];
+      props.style = chance(0.3) ? [chance(0.5) && null, style, chance(0.3) && {opacity: pick(2)}].filter(v => v !== false) : style;
+    }
+    return props;
+  }
   function make(depth, inText) {
     const id = ++counter;
-    if (inText) return {kind: 'text', id, children: Array.from({length: pick(3)}, word)};
+    if (inText) return {kind: 'text', id, props: makeProps(), children: Array.from({length: pick(3)}, word)};
     const roll = pick(10);
-    if (depth >= 3 || roll < 2) return {kind: 'text', id, children: Array.from({length: pick(3)}, word)};
+    if (depth >= 3 || roll < 2) return {kind: 'text', id, props: makeProps(), children: Array.from({length: pick(3)}, word)};
     const kind = roll < 7 ? 'view' : roll < 8 ? 'frag' : 'comp';
-    const spec = {kind, id, keyed: chance(0.6), children: []};
+    const spec = {kind, id, props: makeProps(), keyed: chance(0.6), children: []};
     const count = kind === 'comp' ? 1 : pick(depth === 0 ? 5 : 4);
     for (let i = 0; i < count; i++) spec.children.push(make(depth + 1, false));
     return spec;
@@ -161,7 +188,7 @@ function makeGenerator(random) {
     if (parents.length === 0) return make(0, false);
     const parent = parents[pick(parents.length)];
     const children = parent.children;
-    switch (pick(7)) {
+    switch (pick(9)) {
       case 0:
         if (parent.kind !== 'comp') children.splice(pick(children.length + 1), 0, make(2, false));
         break;
@@ -191,6 +218,12 @@ function makeGenerator(random) {
       case 6:
         parent.keyed = !parent.keyed;
         break;
+      case 7:
+        parent.props = makeProps();
+        break;
+      case 8:
+        if (children.length > 0) children[pick(children.length)].props = makeProps();
+        break;
     }
     return root;
   }
@@ -199,26 +232,41 @@ function makeGenerator(random) {
 
 function elementOf(React, Comp, spec, keyed) {
   const key = keyed ? 'k' + spec.id : undefined;
-  if (spec.kind === 'text') return React.createElement('RCTText', {key, testID: 't' + spec.id}, ...spec.children);
+  if (spec.kind === 'text') return React.createElement('RCTText', {key, testID: 't' + spec.id, ...spec.props}, ...spec.children);
   const children = spec.children.map(child => elementOf(React, Comp, child, spec.keyed));
   const kids = spec.keyed ? [children] : children;
-  if (spec.kind === 'view') return React.createElement('RCTView', {key, testID: 'v' + spec.id}, ...kids);
+  if (spec.kind === 'view') return React.createElement('RCTView', {key, testID: 'v' + spec.id, ...spec.props}, ...kids);
   if (spec.kind === 'frag') return React.createElement(React.Fragment, {key}, ...kids);
   return React.createElement(Comp, {key, id: spec.id}, ...kids);
+}
+
+/** Props as both sides see them: no children, functions and nullish values, styles flattened. */
+function flattenStyle(style) {
+  if (Array.isArray(style)) return Object.assign({}, ...style.map(flattenStyle));
+  return style == null || style === false ? {} : style;
+}
+function normalizeProps(props) {
+  const out = {};
+  for (const key of Object.keys(props ?? {}).sort()) {
+    if (key === 'children' || props[key] == null) continue;
+    out[key] = key === 'style' ? flattenStyle(props[key]) : props[key];
+  }
+  if (out.style !== undefined && Object.keys(out.style).length === 0) delete out.style;
+  return JSON.stringify(out);
 }
 
 /** The test renderer's host tree as nested arrays: views as [type, ...children], texts as strings. */
 function fromJSON(json) {
   if (json === null) return [];
   return (Array.isArray(json) ? json : [json]).map(function convert(item) {
-    return typeof item === 'string' ? item : [item.type, ...(item.children ?? []).map(convert)];
+    return typeof item === 'string' ? item : [item.type, normalizeProps(item.props), ...(item.children ?? []).map(convert)];
   });
 }
 
 function fromModel(rootChildren) {
   return rootChildren.map(function convert(n) {
     if (n.type === null || n.text !== null) return n.text ?? '';
-    return [n.type, ...n.children.map(convert)];
+    return [n.type, normalizeProps(n.props), ...n.children.map(convert)];
   });
 }
 
