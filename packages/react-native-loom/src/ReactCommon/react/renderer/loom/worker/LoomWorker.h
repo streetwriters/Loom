@@ -811,6 +811,9 @@ class LoomWorker final {
    */
   bool applyOne(std::unique_ptr<Job> job, std::unique_ptr<Result> result) {
     const auto applyStart = std::chrono::steady_clock::now();
+#if LOOM_PROFILE_WORKER
+    lastApplyNs_.store(applyStart.time_since_epoch().count(), std::memory_order_relaxed);
+#endif
     const bool wasApplying = applying_;
     const auto uiStart = job->profileId
         ? LoomWorkerProfile::Clock::now()
@@ -1140,6 +1143,35 @@ class LoomWorker final {
     std::lock_guard lock(mutex_);
     return {running_, jobs_.size(), ready_.size(), result_ != nullptr, stalled_ != nullptr, submitted_, computed_};
   }
+
+#if LOOM_PROFILE_WORKER
+  /** Profiling builds: where the work behind a long-pending ordered effect stands, for one log line. */
+  std::string diagnose() const {
+    std::lock_guard lock(mutex_);
+    const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto lastApply = lastApplyNs_.load(std::memory_order_relaxed);
+    const auto frontTask = ready_.empty() ? uint64_t{0} : ready_.front().job->task;
+    char text[320];
+    std::snprintf(
+        text,
+        sizeof(text),
+        "queued=%zu ready=%zu running=%d stalled=%d applying=%d result=%d frontReadyTask=%llu endedTask=%llu "
+        "latestTask=%llu submitted=%llu computed=%llu lastApplyMsAgo=%lld",
+        jobs_.size(),
+        ready_.size(),
+        running_ ? 1 : 0,
+        stalled_ ? 1 : 0,
+        applying_ ? 1 : 0,
+        result_ ? 1 : 0,
+        static_cast<unsigned long long>(frontTask),
+        static_cast<unsigned long long>(endedTask_.load()),
+        static_cast<unsigned long long>(latestTask_.load()),
+        static_cast<unsigned long long>(submitted_),
+        static_cast<unsigned long long>(computed_),
+        lastApply == 0 ? -1LL : static_cast<long long>((now - lastApply) / 1000000));
+    return text;
+  }
+#endif
 
   /** True while the worker has a running job, queued jobs, or unapplied results. */
   bool hasPendingWork() const {
@@ -1693,6 +1725,9 @@ class LoomWorker final {
   bool stopping_{false};
   bool applying_{false}; // UI only: every access is behind `onUIThread()`.
   std::atomic<uint64_t> latestTask_{0};
+#if LOOM_PROFILE_WORKER
+  std::atomic<int64_t> lastApplyNs_{0};
+#endif
   std::atomic<uint64_t> endedTask_{0};
 
   bool held(const Job& job) const {

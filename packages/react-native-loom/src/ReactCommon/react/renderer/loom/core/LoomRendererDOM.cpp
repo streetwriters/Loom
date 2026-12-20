@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
+#include <thread>
 
 #include <jsi/JSIDynamic.h>
 #include <react/renderer/core/EventTarget.h>
@@ -194,6 +196,30 @@ jsi::Value LoomBinding::getDirectDOM(
       }
     };
     auto answer = std::make_shared<Answer>(Answer{std::move(callbacks), executor, deliver});
+#if LOOM_PROFILE_WORKER
+    // Profiling builds: a measure still unanswered after two seconds logs where the worker's queue stands.
+    std::thread([weakLifetime = std::weak_ptr<Lifetime>(lifetime_), weakAnswer = std::weak_ptr<Answer>(answer),
+                 surface = ref->surfaceId, tag, method] {
+      std::this_thread::sleep_for(std::chrono::seconds(2));
+      const auto pending = weakAnswer.lock();
+      const auto lifetime = weakLifetime.lock();
+      if (pending == nullptr || lifetime == nullptr) {
+        return;
+      }
+      std::shared_lock lock(lifetime->gate);
+      if (auto* binding = lifetime->binding; binding != nullptr && pending->callbacks != nullptr) {
+        loomLog(
+            LoomLogLevel::Warn,
+            "LoomMeasure",
+            "%s on tag %d (surface %d) pending for 2 s: tokenActive=%d %s",
+            method.c_str(),
+            tag,
+            surface,
+            binding->tokenFor(surface)->active.load() ? 1 : 0,
+            binding->worker_->diagnose().c_str());
+      }
+    }).detach();
+#endif
     // After every commit submitted so far has applied: the renderer then holds their layout and
     // the views exist, which is what `measure` reports. The UI thread reads live view state
     // directly, so no thread waits on another.
