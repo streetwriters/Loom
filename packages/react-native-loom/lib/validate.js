@@ -97,7 +97,7 @@ function unlistedFiles(manifest = loadManifest(), known = new Set(manifest.overr
   const errors = [];
   for (const root of ['src', 'android-tests']) {
     for (const f of walk(path.join(__dirname, '..', root))) {
-      if (isTestFile(f)) continue; // dev-only, not shipped (package.json "files")
+      if (isTestFile(f) || f.endsWith('.md')) continue; // tests are dev-only; Markdown is documentation, never materialized
       if (!known.has(f)) errors.push(`${path.relative(path.join(__dirname, '..'), f)}: not listed in overrides.json`);
     }
   }

@@ -129,6 +129,37 @@ inline std::string jsonOf(const Tree& tree) {
   return folly::toJson(value);
 }
 
+inline bool isAbsolutePositioned(const Tree& tree) {
+  return tree.props.getDefault("position", "relative") == "absolute";
+}
+
+inline const char* fabricBugShapeOf(const Tree& tree) {
+  const auto& props = tree.props;
+  const bool anyInFlow = std::any_of(tree.children.begin(), tree.children.end(), [](const Tree& child) { return !isAbsolutePositioned(child); });
+  if (props.getDefault("justifyContent", "flex-start") == "space-around" && !anyInFlow) {
+    return "space-around over no in-flow children";
+  }
+  const auto direction = props.getDefault("flexDirection", "column");
+  const bool row = direction == "row" || direction == "row-reverse";
+  if (row && props.getDefault("alignItems", "stretch") == "baseline") {
+    for (const auto& child : tree.children) {
+      if (!isAbsolutePositioned(child) && !child.children.empty()) return "baseline alignment over a nested child";
+    }
+  }
+  for (const auto& child : tree.children) {
+    if (const char* shape = fabricBugShapeOf(child)) return shape;
+  }
+  return nullptr;
+}
+
+/** Trees that hit a Yoga bug Fabric has and Loom fixes: Fabric is no reference there; named tests hold the correct values. */
+inline bool fabricBugShape(const Tree& tree, unsigned seed) {
+  const char* shape = fabricBugShapeOf(tree);
+  static std::set<std::pair<unsigned, const char*>> reported;
+  if (shape != nullptr && reported.emplace(seed, shape).second) std::printf("[Fabric bug, Loom correct] seed %u: %s\n", seed, shape);
+  return shape != nullptr;
+}
+
 /** A leaf whose size comes from a measure function of its `nativeID`: 8pt per character, wrapped at the available width, 12pt a line. */
 inline constexpr char kOracleMeasureName[] = "OracleMeasure";
 class OracleMeasureShadowNode final : public ConcreteViewShadowNode<kOracleMeasureName, ViewProps, ViewEventEmitter> {

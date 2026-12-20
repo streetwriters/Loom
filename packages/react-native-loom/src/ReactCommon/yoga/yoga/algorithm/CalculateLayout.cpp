@@ -6,6 +6,7 @@
  */
 
 #include <algorithm>
+#include <optional>
 #include <array>
 #include <atomic>
 #include <cfloat>
@@ -1467,7 +1468,11 @@ static void justifyMainAxis(
     const float availableInnerMainDim,
     const float availableInnerCrossDim,
     const float availableInnerWidth,
-    const bool performLayout) {
+    const bool performLayout,
+    const bool isNodeBaselineLayout,
+    LayoutData& layoutMarkerData,
+    const uint32_t depth,
+    const uint32_t generationCount) {
   const auto& style = node->style();
 
   const float leadingPaddingAndBorderMain =
@@ -1549,9 +1554,11 @@ static void justifyMainAxis(
         break;
       case Justify::SpaceAround:
         // Space on the edges is half of the space between elements
-        leadingMainDim = 0.5f * flexLine.layout.remainingFreeSpace /
-            static_cast<float>(flexLine.itemsInFlow.size());
-        betweenMainDim += leadingMainDim * 2;
+        if (!flexLine.itemsInFlow.empty() || !node->getConfig()->liveTree()) {
+          leadingMainDim = 0.5f * flexLine.layout.remainingFreeSpace /
+              static_cast<float>(flexLine.itemsInFlow.size());
+          betweenMainDim += leadingMainDim * 2;
+        }
         break;
       case Justify::FlexStart:
         break;
@@ -1612,6 +1619,28 @@ static void justifyMainAxis(
           child->dimensionWithMargin(mainAxis, availableInnerWidth);
 
       if (isNodeBaselineLayout) {
+        std::optional<LayoutResults> measured;
+        if (!performLayout && node->getConfig()->liveTree() &&
+            !child->hasBaselineFunc() && child->getChildCount() > 0) {
+          // A measure pass leaves the child's descendants unpositioned, and the
+          // baseline reads their positions: place them for this pass and keep
+          // the child's own measurement.
+          measured = child->getLayout();
+          calculateLayoutInternal(
+              child,
+              child->getLayout().measuredDimension(Dimension::Width),
+              child->getLayout().measuredDimension(Dimension::Height),
+              direction,
+              SizingMode::StretchFit,
+              SizingMode::StretchFit,
+              availableInnerWidth,
+              availableInnerCrossDim,
+              true,
+              LayoutPassReason::kMeasureChild,
+              layoutMarkerData,
+              depth,
+              generationCount);
+        }
         // If the child is baseline aligned then the cross dimension is
         // calculated by adding maxAscent and maxDescent from the baseline.
         const float ascent = calculateBaseline(child) +
@@ -1627,6 +1656,9 @@ static void justifyMainAxis(
             yoga::maxOrDefined(maxAscentForCurrentLine, ascent);
         maxDescentForCurrentLine =
             yoga::maxOrDefined(maxDescentForCurrentLine, descent);
+        if (measured) {
+          child->getLayout() = *measured;
+        }
       } else {
         // The cross dimension is the max of the elements dimension since
         // there can only be one element in that cross dimension in the case
@@ -2103,7 +2135,11 @@ static void calculateLayoutImpl(
         availableInnerMainDim,
         availableInnerCrossDim,
         availableInnerWidth,
-        performLayout);
+        performLayout,
+        isNodeBaselineLayout,
+        layoutMarkerData,
+        depth,
+        generationCount);
 
     float containerCrossAxis = availableInnerCrossDim;
     if (sizingModeCrossDim == SizingMode::MaxContent ||
