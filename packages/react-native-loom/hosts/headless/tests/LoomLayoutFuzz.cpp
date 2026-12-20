@@ -83,7 +83,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
   }
   for (size_t index = 0; index < order.size(); ++index) {
     LoomRenderer::Metrics metrics;
-    if (!renderer.metricsRelativeTo(order[index], 0, metrics)) {
+    if (!renderer.metricsRelativeTo(order[index], 0, metrics, false)) {
       std::fprintf(stderr, "no metrics for node %zu\n%s\n", index, jsonOf(tree).c_str());
       std::abort();
     }

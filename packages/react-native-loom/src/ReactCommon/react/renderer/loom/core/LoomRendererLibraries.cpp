@@ -25,10 +25,10 @@ bool LoomRenderer::layoutFrameOf(Tag tag, float& x, float& y, float& width, floa
     height = node->cold->placedFrame[3];
     return true;
   }
-  x = YGNodeLayoutGetLeft(node->yogaNode);
-  y = YGNodeLayoutGetTop(node->yogaNode);
-  width = YGNodeLayoutGetWidth(node->yogaNode);
-  height = YGNodeLayoutGetHeight(node->yogaNode);
+  x = fabricLayoutValue(YGNodeLayoutGetLeft(node->yogaNode));
+  y = fabricLayoutValue(YGNodeLayoutGetTop(node->yogaNode));
+  width = fabricLayoutValue(YGNodeLayoutGetWidth(node->yogaNode));
+  height = fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode));
   return true;
 }
 
@@ -45,8 +45,8 @@ bool LoomRenderer::measureDetached(
     return false;
   }
   calculateAttachmentLayout(*node, Size{minWidth, minHeight}, Size{maxWidth, maxHeight});
-  width = YGNodeLayoutGetWidth(node->yogaNode);
-  height = YGNodeLayoutGetHeight(node->yogaNode);
+  width = fabricLayoutValue(YGNodeLayoutGetWidth(node->yogaNode));
+  height = fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode));
   if (const auto owner = YGNodeGetOwner(node->yogaNode); owner != nullptr) {
     static_cast<yoga::Node*>(owner)->markDirtyAndPropagate();
   }

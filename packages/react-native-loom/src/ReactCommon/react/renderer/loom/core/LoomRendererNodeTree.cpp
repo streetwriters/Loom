@@ -15,8 +15,8 @@ bool LoomRenderer::layoutSizeOf(Tag tag, float& width, float& height) const {
   if (node == nullptr || node->yogaNode == nullptr) {
     return false;
   }
-  width = YGNodeLayoutGetWidth(node->yogaNode);
-  height = YGNodeLayoutGetHeight(node->yogaNode);
+  width = fabricLayoutValue(YGNodeLayoutGetWidth(node->yogaNode));
+  height = fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode));
   return true;
 }
 
@@ -70,8 +70,8 @@ bool LoomRenderer::layoutRow(Tag tag, float crossSize, bool horizontal, float& w
       horizontal ? YGUndefined : crossSize,
       horizontal ? crossSize : YGUndefined,
       isRTL_ ? YGDirectionRTL : YGDirectionLTR);
-  width = YGNodeLayoutGetWidth(node->yogaNode);
-  height = YGNodeLayoutGetHeight(node->yogaNode);
+  width = fabricLayoutValue(YGNodeLayoutGetWidth(node->yogaNode));
+  height = fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode));
   // The next commit places the cell among its siblings: the list's layout runs again (the cell's own result is reused
   // from Yoga's cache when its constraints match), so the position this root pass gave it is never the one shown.
   if (const auto owner = YGNodeGetOwner(node->yogaNode); owner != nullptr) {

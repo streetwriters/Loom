@@ -259,10 +259,10 @@ void LoomRenderer::emitLayout(
   if (node.hostOwned || node.yogaNode == nullptr || node.hostDeferred) {
     return;
   }
-  auto left = YGNodeLayoutGetLeft(node.yogaNode);
-  auto top = YGNodeLayoutGetTop(node.yogaNode);
-  auto width = YGNodeLayoutGetWidth(node.yogaNode);
-  auto height = YGNodeLayoutGetHeight(node.yogaNode);
+  auto left = fabricLayoutValue(YGNodeLayoutGetLeft(node.yogaNode));
+  auto top = fabricLayoutValue(YGNodeLayoutGetTop(node.yogaNode));
+  auto width = fabricLayoutValue(YGNodeLayoutGetWidth(node.yogaNode));
+  auto height = fabricLayoutValue(YGNodeLayoutGetHeight(node.yogaNode));
   if (node.roleContentsBox && !node.layoutOnlyNode) {
     const auto box = contentsBoxFrame(node);
     left = box.origin.x;
@@ -315,8 +315,8 @@ void LoomRenderer::emitLayout(
     // `layoutOffset` puts it in the host too.
     if ((ancestor->layoutOnlyNode || ancestor->hoistsChildren) &&
         ancestor->yogaNode != nullptr) {
-      float ancestorLeft = YGNodeLayoutGetLeft(ancestor->yogaNode);
-      float ancestorTop = YGNodeLayoutGetTop(ancestor->yogaNode);
+      float ancestorLeft = fabricLayoutValue(YGNodeLayoutGetLeft(ancestor->yogaNode));
+      float ancestorTop = fabricLayoutValue(YGNodeLayoutGetTop(ancestor->yogaNode));
       if (ancestor->inlineAttachment) {
         // Placed by the text layout, not by Yoga.
         float attachmentWidth = 0;
@@ -369,11 +369,11 @@ void LoomRenderer::emitLayout(
   const auto nativeTop = keepLastFrame ? node.mountedNativeTop : flattenedOffsetY + top;
 
   const auto edge = [&](YGEdge yogaEdge) {
-    return YGNodeLayoutGetBorder(node.yogaNode, yogaEdge) +
-        YGNodeLayoutGetPadding(node.yogaNode, yogaEdge);
+    return fabricLayoutValue(YGNodeLayoutGetBorder(node.yogaNode, yogaEdge)) +
+        fabricLayoutValue(YGNodeLayoutGetPadding(node.yogaNode, yogaEdge));
   };
   const auto border = [&](YGEdge yogaEdge) {
-    return YGNodeLayoutGetBorder(node.yogaNode, yogaEdge);
+    return fabricLayoutValue(YGNodeLayoutGetBorder(node.yogaNode, yogaEdge));
   };
   const std::array<float, 4> borderWidths = keepLastFrame && node.hasMountedInsets
       ? node.mountedBorderWidths
@@ -529,10 +529,10 @@ void LoomRenderer::dispatchLayoutEvent(Tag tag) {
       folly::dynamic::object(
           "layout",
           folly::dynamic::object(
-              "x", static_cast<double>(YGNodeLayoutGetLeft(node->yogaNode)))(
-              "y", static_cast<double>(YGNodeLayoutGetTop(node->yogaNode)))(
-              "width", static_cast<double>(YGNodeLayoutGetWidth(node->yogaNode)))(
-              "height", static_cast<double>(YGNodeLayoutGetHeight(node->yogaNode)))),
+              "x", static_cast<double>(fabricLayoutValue(YGNodeLayoutGetLeft(node->yogaNode))))(
+              "y", static_cast<double>(fabricLayoutValue(YGNodeLayoutGetTop(node->yogaNode))))(
+              "width", static_cast<double>(fabricLayoutValue(YGNodeLayoutGetWidth(node->yogaNode))))(
+              "height", static_cast<double>(fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode))))),
       RawEvent::Category::Unspecified,
       false);
 }

@@ -8,6 +8,8 @@
 #include <react/renderer/runtimescheduler/LoomSettings.h>
 
 #include <array>
+#include <cmath>
+#include <limits>
 #include <react/renderer/loom/core/LoomInteraction.h>
 #include <chrono>
 #include <cstdint>
@@ -49,6 +51,11 @@
 #include <yoga/Yoga.h>
 
 namespace facebook::react {
+
+/** A Yoga layout result as Fabric hands it on (`floatFromYogaFloat`): Yoga's undefined (NaN) becomes infinity. */
+inline float fabricLayoutValue(float value) {
+  return std::isnan(value) ? std::numeric_limits<float>::infinity() : value;
+}
 
 /**
  * A size the host measured natively, kept apart from the node's style and props.

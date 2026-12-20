@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <map>
 #include <random>
 #include <set>
@@ -74,7 +75,7 @@ TEST(LoomLayoutOracleTest, RandomViewTreesLayOutAsFabricDoes) {
     ASSERT_EQ(order.size(), expected.size());
     for (size_t index = 0; index < order.size(); ++index) {
       LoomRenderer::Metrics metrics;
-      ASSERT_TRUE(renderer.metricsRelativeTo(order[index], 0, metrics));
+      ASSERT_TRUE(renderer.metricsRelativeTo(order[index], 0, metrics, false));
       const auto& want = expected[index];
       if (!near(metrics.x, want.x) || !near(metrics.y, want.y) || !near(metrics.width, want.width) ||
           !near(metrics.height, want.height)) {
@@ -600,7 +601,7 @@ TEST(LoomLayoutOracleTest, DirectionsResolveAsFabricResolvesThem) {
       ASSERT_EQ(order.size(), expected.size());
       for (size_t index = 0; index < order.size(); ++index) {
         LoomRenderer::Metrics metrics;
-        ASSERT_TRUE(renderer.metricsRelativeTo(order[index], 0, metrics));
+        ASSERT_TRUE(renderer.metricsRelativeTo(order[index], 0, metrics, false));
         const auto& want = expected[index];
         if (!near(metrics.x, want.x) || !near(metrics.y, want.y) || !near(metrics.width, want.width) ||
             !near(metrics.height, want.height)) {
@@ -613,6 +614,76 @@ TEST(LoomLayoutOracleTest, DirectionsResolveAsFabricResolvesThem) {
         }
       }
     }
+  }
+}
+
+
+// Yoga divides the free space by the number of in-flow children for `space-around`; with only absolute children that
+// is 0/0, and Fabric hands the host whatever frame results. Loom must hand the host the same, and measure the same.
+TEST(LoomLayoutOracleTest, NonFiniteFramesReachTheHostAsFabricSendsThem) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  Tree wrap;
+  wrap.props = folly::dynamic::object("flexDirection", "row")("flexWrap", "wrap")("width", 300)("height", 200)(
+      "collapsable", false);
+  Tree mid;
+  mid.props = folly::dynamic::object("justifyContent", "space-around")("collapsable", false);
+  Tree kid;
+  kid.props = folly::dynamic::object("position", "absolute")("width", 50)("height", 50)("left", 5)("top", 5)(
+      "collapsable", false);
+  mid.children.push_back(kid);
+  Tree sibling;
+  sibling.props = folly::dynamic::object("width", 60)("height", 40)("collapsable", false);
+  wrap.children = {mid, sibling};
+
+  auto fabricRoot = buildFabric(builder, wrap);
+  LayoutContext context;
+  context.pointScaleFactor = 1;
+  fabricRoot->layoutTree(context, LayoutConstraints{{0, 0}, {300, 400}, LayoutDirection::LeftToRight});
+  std::vector<Frame> expected;
+  collectFabric(*fabricRoot, 0, 0, expected);
+
+  MountedViews mounted;
+  LoomRenderer::NativeOperations operations;
+  operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+  operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+  operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+  LoomRenderer renderer(1, operations);
+  renderer.setConstraints(300, 400, 300, 400);
+  renderer.createNode(1, "Root", folly::dynamic::object());
+  Tag next = 2;
+  std::vector<Tag> order;
+  const Tag top = createLoom(renderer, wrap, next, order);
+  renderer.completeRoot(1, {top});
+
+  ASSERT_EQ(order.size(), expected.size());
+  std::vector<const ShadowNode*> nodes;
+  std::function<void(const ShadowNode&)> list = [&](const ShadowNode& node) {
+    nodes.push_back(&node);
+    for (const auto& child : node.getChildren()) {
+      list(*child);
+    }
+  };
+  list(*fabricRoot);
+  const auto same = [](float a, float b) {
+    return (std::isnan(a) && std::isnan(b)) || a == b || std::abs(a - b) < 0.01f;
+  };
+  for (size_t index = 0; index < order.size(); ++index) {
+    const auto& view = mounted.views.at(order[index]);
+    const auto& want = expected[index];
+    EXPECT_TRUE(same(view.width, want.width) && same(view.height, want.height))
+        << "node " << index << ": host frame " << view.width << "x" << view.height << ", Fabric " << want.width << "x"
+        << want.height;
+    LoomRenderer::Metrics metrics;
+    ASSERT_TRUE(renderer.metricsRelativeTo(order[index], 0, metrics));
+    const auto fabric = LayoutableShadowNode::computeRelativeLayoutMetrics(
+        nodes[index]->getFamily(), *fabricRoot, {.includeTransform = true}).frame;
+    EXPECT_TRUE(
+        same(metrics.x, fabric.origin.x) && same(metrics.y, fabric.origin.y) && same(metrics.width, fabric.size.width) &&
+        same(metrics.height, fabric.size.height))
+        << "node " << index << ": measure " << metrics.x << "," << metrics.y << " " << metrics.width << "x"
+        << metrics.height << ", Fabric " << fabric.origin.x << "," << fabric.origin.y << " " << fabric.size.width << "x"
+        << fabric.size.height;
   }
 }
 

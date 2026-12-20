@@ -176,7 +176,7 @@ inline Tag createLoom(LoomRenderer& renderer, const Tree& tree, Tag& next, std::
 }
 
 inline bool near(float a, float b) {
-  return std::fabs(a - b) <= 0.01f;
+  return a == b || (std::isnan(a) && std::isnan(b)) || std::fabs(a - b) <= 0.01f;
 }
 
 

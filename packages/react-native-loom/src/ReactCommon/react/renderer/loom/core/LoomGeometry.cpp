@@ -698,6 +698,9 @@ bool LoomRenderer::metricsAlong(
     return false;
   }
   DirectTransform accumulated;
+  // Fabric applies each chain node's transform around its centre, so a node with a non-finite frame makes the whole
+  // result non-finite even under an identity transform.
+  bool nonFinite = false;
 
   // Every ancestor's live scroll offset, read together. Each separate read of
   // live view state makes a JavaScript thread wait for the UI thread, and
@@ -738,6 +741,11 @@ bool LoomRenderer::metricsAlong(
       break;
     }
     if (current.hasFrame) {
+      if (includeTransform && !current.rootNodeKind &&
+          !(std::isfinite(current.left) && std::isfinite(current.top) && std::isfinite(current.width) &&
+            std::isfinite(current.height))) {
+        nonFinite = true;
+      }
       DirectTransform local{1, 0, 0, 1, current.left, current.top};
       if (includeTransform && hasUnsupportedTransform(*current.props)) {
         if (operations_.reportUnsupportedTransform) {
@@ -784,6 +792,20 @@ bool LoomRenderer::metricsAlong(
     current = parent;
   }
 
+  if (nonFinite) {
+    const auto nan = std::numeric_limits<float>::quiet_NaN();
+    out.x = out.y = out.width = out.height = nan;
+    return true;
+  }
+  if (!includeTransform) {
+    // Only translations were accumulated: the size is the node's own, whatever it is.
+    const auto origin = accumulated.apply(0, 0);
+    out.x = origin.first;
+    out.y = origin.second;
+    out.width = self.width;
+    out.height = self.height;
+    return true;
+  }
   const auto p0 = accumulated.apply(0, 0);
   const auto p1 = accumulated.apply(self.width, 0);
   const auto p2 = accumulated.apply(0, self.height);
@@ -822,10 +844,10 @@ struct LoomRenderer::LiveChain {
     out.scrollView = renderer.isScrollViewName(node->componentName);
     out.props = &node->props;
     if (out.hasFrame) {
-      out.width = YGNodeLayoutGetWidth(node->yogaNode);
-      out.height = YGNodeLayoutGetHeight(node->yogaNode);
-      out.left = YGNodeLayoutGetLeft(node->yogaNode);
-      out.top = YGNodeLayoutGetTop(node->yogaNode);
+      out.width = fabricLayoutValue(YGNodeLayoutGetWidth(node->yogaNode));
+      out.height = fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode));
+      out.left = fabricLayoutValue(YGNodeLayoutGetLeft(node->yogaNode));
+      out.top = fabricLayoutValue(YGNodeLayoutGetTop(node->yogaNode));
       renderer.inlineAttachmentFrame(*node, out.left, out.top, out.width, out.height);
     }
     return true;
