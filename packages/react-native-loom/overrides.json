@@ -2916,6 +2916,13 @@
       "area": "build",
       "baseHash": "09bd37375aca9d3a77b9c8e2aea864d597509659be9e8eba01731fba7f9d87cd",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/tests/LoomEventManagerTest.cpp",
+      "devOnly": true,
+      "area": "renderer-core",
+      "layer": "core"
     }
   ]
 }

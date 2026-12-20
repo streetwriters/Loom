@@ -187,6 +187,7 @@ add_executable(loom-core-tests
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomWorkerTest.cpp"
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomPropsTest.cpp"
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomApiConformanceTest.cpp"
+    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomEventManagerTest.cpp"
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomLibrariesTest.cpp")
 # Tests a feature package ships (react-native-loom/lib/featurePackages.js): built when the package is installed.
 foreach(feature_test LoomListControllerTest.cpp LoomPaintTest.cpp LoomSnapshotTest.cpp)

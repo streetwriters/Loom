@@ -2,6 +2,8 @@
 
 #include "LoomEventManager.h"
 
+#include <optional>
+
 #include <algorithm>
 
 #include "../core/LoomMarks.h"
@@ -133,6 +135,8 @@ LoomEventManager::~LoomEventManager() {
 
 std::unordered_map<uint64_t, uint64_t>
     LoomEventManager::pointerCaptureTargets_;
+std::unordered_map<uint64_t, uint64_t> LoomEventManager::activeCaptureTargets_;
+std::unordered_map<uint64_t, int32_t> LoomEventManager::activePointers_;
 std::mutex LoomEventManager::pointerCaptureMutex_;
 std::unordered_map<uint64_t, std::vector<LoomEventManager::DeferredEvent>>
     LoomEventManager::deferred_;
@@ -384,6 +388,13 @@ void LoomEventManager::unregisterTarget(SurfaceId surfaceId, Tag tag) {
       ++iterator;
     }
   }
+  for (auto iterator = activeCaptureTargets_.begin(); iterator != activeCaptureTargets_.end();) {
+    if (iterator->second == targetKey) {
+      iterator = activeCaptureTargets_.erase(iterator);
+    } else {
+      ++iterator;
+    }
+  }
 }
 
 void LoomEventManager::clearSurface(SurfaceId surfaceId) {
@@ -419,6 +430,23 @@ void LoomEventManager::clearSurface(SurfaceId surfaceId) {
       ++iterator;
     }
   }
+  for (auto* map : {&activeCaptureTargets_}) {
+    for (auto iterator = map->begin(); iterator != map->end();) {
+      if ((iterator->first & 0xffffffff00000000ULL) == surfacePrefix ||
+          (iterator->second & 0xffffffff00000000ULL) == surfacePrefix) {
+        iterator = map->erase(iterator);
+      } else {
+        ++iterator;
+      }
+    }
+  }
+  for (auto iterator = activePointers_.begin(); iterator != activePointers_.end();) {
+    if ((iterator->first & 0xffffffff00000000ULL) == surfacePrefix) {
+      iterator = activePointers_.erase(iterator);
+    } else {
+      ++iterator;
+    }
+  }
 }
 
 void LoomEventManager::setPointerCapture(
@@ -426,6 +454,11 @@ void LoomEventManager::setPointerCapture(
     Tag tag,
     int32_t pointerId) {
   std::lock_guard lock(pointerCaptureMutex_);
+  // As the processor: silently ignored unless the pointer is down with a button pressed.
+  const auto pointer = activePointers_.find(key(surfaceId, pointerId));
+  if (pointer == activePointers_.end() || pointer->second == 0) {
+    return;
+  }
   pointerCaptureTargets_[key(surfaceId, pointerId)] = key(surfaceId, tag);
 }
 
@@ -435,6 +468,9 @@ void LoomEventManager::releasePointerCapture(
     int32_t pointerId) {
   const auto captureKey = key(surfaceId, pointerId);
   std::lock_guard lock(pointerCaptureMutex_);
+  if (activePointers_.find(captureKey) == activePointers_.end()) {
+    return;
+  }
   const auto iterator = pointerCaptureTargets_.find(captureKey);
   if (iterator != pointerCaptureTargets_.end() &&
       iterator->second == key(surfaceId, tag)) {
@@ -452,6 +488,48 @@ bool LoomEventManager::hasPointerCapture(
       capture->second == key(surfaceId, tag);
 }
 
+void LoomEventManager::dispatchTo(
+    uint64_t targetKey,
+    const char* type,
+    const folly::dynamic& payload,
+    const HighResTimeStamp& timestamp) {
+  deliver(
+      static_cast<SurfaceId>(targetKey >> 32),
+      static_cast<Tag>(static_cast<uint32_t>(targetKey)),
+      type,
+      payload,
+      RawEvent::Category::Discrete,
+      false,
+      timestamp,
+      false);
+}
+
+void LoomEventManager::processPendingCapture(
+    SurfaceId surfaceId,
+    uint64_t pointerKey,
+    const folly::dynamic& payload,
+    const HighResTimeStamp& timestamp) {
+  (void)surfaceId;
+  std::optional<uint64_t> pending;
+  std::optional<uint64_t> active;
+  {
+    std::lock_guard lock(pointerCaptureMutex_);
+    if (const auto it = pointerCaptureTargets_.find(pointerKey); it != pointerCaptureTargets_.end()) pending = it->second;
+    if (const auto it = activeCaptureTargets_.find(pointerKey); it != activeCaptureTargets_.end()) active = it->second;
+    if (pending) {
+      activeCaptureTargets_[pointerKey] = *pending;
+    } else {
+      activeCaptureTargets_.erase(pointerKey);
+    }
+  }
+  if (active && active != pending) {
+    dispatchTo(*active, "topLostPointerCapture", payload, timestamp);
+  }
+  if (pending && active != pending) {
+    dispatchTo(*pending, "topGotPointerCapture", payload, timestamp);
+  }
+}
+
 void LoomEventManager::dispatch(
     SurfaceId surfaceId,
     Tag tag,
@@ -461,17 +539,57 @@ void LoomEventManager::dispatch(
     bool unique,
     HighResTimeStamp eventTimestamp,
     bool synchronous) {
-  if (payload.isObject()) {
-    const auto* pointerId = payload.get_ptr("pointerId");
-    if (pointerId != nullptr && pointerId->isNumber()) {
-      std::lock_guard lock(pointerCaptureMutex_);
-      const auto capture = pointerCaptureTargets_.find(
-          key(surfaceId, static_cast<int32_t>(pointerId->asInt())));
-      if (capture != pointerCaptureTargets_.end()) {
-        tag = static_cast<Tag>(static_cast<uint32_t>(capture->second));
-      }
+  const auto* pointerId = payload.isObject() && type.rfind("topPointer", 0) == 0 ? payload.get_ptr("pointerId") : nullptr;
+  if (pointerId == nullptr || !pointerId->isNumber()) {
+    deliver(surfaceId, tag, type, std::move(payload), category, unique, eventTimestamp, synchronous);
+    return;
+  }
+  // As Fabric's PointerEventsProcessor: capture requests made since the last event take effect first (lost to the node that
+  // had the pointer, got to the one that has it now), then the event goes to the capturing node; a pointer's up or cancel
+  // releases its capture and ends it.
+  const auto pointerKey = key(surfaceId, static_cast<int32_t>(pointerId->asInt()));
+  const bool down = type == "topPointerDown";
+  const bool end = type == "topPointerUp" || type == "topPointerCancel";
+  processPendingCapture(surfaceId, pointerKey, payload, eventTimestamp);
+  std::optional<uint64_t> captured;
+  {
+    std::lock_guard lock(pointerCaptureMutex_);
+    if (const auto it = activeCaptureTargets_.find(pointerKey); it != activeCaptureTargets_.end()) captured = it->second;
+    if (down || (!end && activePointers_.count(pointerKey) != 0)) {
+      const auto* buttons = payload.get_ptr("buttons");
+      activePointers_[pointerKey] = buttons != nullptr && buttons->isNumber() ? static_cast<int32_t>(buttons->asInt()) : 1;
     }
   }
+  const auto eventPayload = end ? payload : folly::dynamic();
+  deliver(
+      surfaceId,
+      captured ? static_cast<Tag>(static_cast<uint32_t>(*captured)) : tag,
+      type,
+      std::move(payload),
+      category,
+      unique,
+      eventTimestamp,
+      synchronous);
+  if (end) {
+    {
+      std::lock_guard lock(pointerCaptureMutex_);
+      if (captured) pointerCaptureTargets_.erase(pointerKey);
+    }
+    if (captured) processPendingCapture(surfaceId, pointerKey, eventPayload, eventTimestamp);
+    std::lock_guard lock(pointerCaptureMutex_);
+    activePointers_.erase(pointerKey);
+  }
+}
+
+void LoomEventManager::deliver(
+    SurfaceId surfaceId,
+    Tag tag,
+    const std::string& type,
+    folly::dynamic payload,
+    RawEvent::Category category,
+    bool unique,
+    HighResTimeStamp eventTimestamp,
+    bool synchronous) {
   SharedEventTarget target;
   {
     std::lock_guard lock(targetsMutex_);

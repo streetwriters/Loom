@@ -106,8 +106,24 @@ class LoomEventManager final {
   EventDispatcher::Shared replayDispatcher_;
   std::mutex targetsMutex_;
   std::unordered_map<uint64_t, SharedEventTarget> targets_;
+  /** As Fabric's PointerEventsProcessor: the node a pointer asked to capture (pending) and the one it is delivered to (active). */
   static std::unordered_map<uint64_t, uint64_t> pointerCaptureTargets_;
+  static std::unordered_map<uint64_t, uint64_t> activeCaptureTargets_;
+  /** Pointers between their down and up/cancel, with the buttons of the last event; capture only works for these. */
+  static std::unordered_map<uint64_t, int32_t> activePointers_;
   static std::mutex pointerCaptureMutex_;
+  /** Moves a pointer's pending capture to active, telling the node that lost it and the one that got it. */
+  void processPendingCapture(SurfaceId, uint64_t pointerKey, const folly::dynamic& payload, const HighResTimeStamp&);
+  void deliver(
+      SurfaceId,
+      Tag,
+      const std::string&,
+      folly::dynamic,
+      RawEvent::Category,
+      bool unique,
+      HighResTimeStamp,
+      bool synchronous);
+  void dispatchTo(uint64_t targetKey, const char* type, const folly::dynamic& payload, const HighResTimeStamp&);
   static std::unordered_map<uint64_t, std::vector<DeferredEvent>> deferred_;
   static std::unordered_map<uint64_t, PendingTap> taps_;
   static std::mutex deferredMutex_;
