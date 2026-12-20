@@ -306,6 +306,7 @@ void LoomRenderer::createNode(
     props = std::move(*resolved);
   }
   node->props = std::move(props);
+  node->enums.assign(node->props);
   node->query.reset();
   if (loomQueryKeysUsed()) {
     initQuery(*node);
@@ -654,7 +655,7 @@ void LoomRenderer::setOffscreenHidden(Tag tag, bool hidden) {
   }
   node->offscreenHidden = hidden;
   node->displayNone =
-      hidden || node->props.stringAt(LoomKey::Display) == "none";
+      hidden || node->enums.display == loom_enum::Display_None;
   node->styleDirty = true;
   // Everything below is read again when the node is shown (see `collectLayoutNodes`).
   node->hoistFlipped = true;

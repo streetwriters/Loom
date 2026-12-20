@@ -415,8 +415,8 @@ float hitSlopValue(const LoomProps& props, const char* key) {
   return 0;
 }
 
-int zIndexOf(const LoomProps& props) {
-  if (props.stringAt(LoomKey::Position) == "static") {
+int zIndexOf(const LoomProps& props, const LoomStyleEnums& enums) {
+  if (enums.position == loom_enum::Position_Static) {
     return 0;
   }
   const auto* value = props.get(LoomKey::ZIndex);
@@ -593,8 +593,8 @@ Tag LoomRenderer::findNodeAtPoint(Tag tag, float x, float y) const {
       x < width + rightSlop && y < height + bottomSlop;
   const bool insideBounds = x >= 0 && y >= 0 && x < width && y < height;
 
-  const auto& overflow = node->props.stringAt(LoomKey::Overflow);
-  if ((overflow == "hidden" || overflow == "scroll") && !insideBounds) {
+  const auto overflow = node->enums.overflow;
+  if ((overflow == loom_enum::Overflow_Hidden || overflow == loom_enum::Overflow_Scroll) && !insideBounds) {
     return 0;
   }
 
@@ -611,7 +611,7 @@ Tag LoomRenderer::findNodeAtPoint(Tag tag, float x, float y) const {
         const auto* leftNode = find(left);
         const auto* rightNode = find(right);
         return leftNode != nullptr && rightNode != nullptr &&
-            zIndexOf(leftNode->props) < zIndexOf(rightNode->props);
+            zIndexOf(leftNode->props, leftNode->enums) < zIndexOf(rightNode->props, rightNode->enums);
       });
   const auto scroll =
       liveScrollOffsetOf(operations_, surfaceId_, node->tag, node->props);

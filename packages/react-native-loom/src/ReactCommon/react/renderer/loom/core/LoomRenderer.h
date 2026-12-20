@@ -36,6 +36,7 @@
 #include <react/renderer/graphics/Size.h>
 #include <react/renderer/mounting/ShadowView.h>
 #include <react/renderer/loom/compat/LoomCompat.h>
+#include <react/renderer/loom/props/LoomEnums.h>
 #include <react/renderer/loom/core/LoomLibraries.h>
 #include <react/renderer/loom/core/LoomNodeArena.h>
 #include <react/renderer/loom/core/LoomSignalTable.h>
@@ -1520,6 +1521,8 @@ class LoomRenderer final {
     Tag deferredUnder{0};
     std::array<float, 4> mountedContentInsets{};
     std::array<float, 4> mountedBorderWidths{};
+    /** The enumerated style values, parsed when the props are written. */
+    LoomStyleEnums enums;
     /** The frame `onLayout` last reported (NaN: none yet): Fabric reports only a frame that differs from it. */
     std::array<float, 4> reportedLayout{{NAN, NAN, NAN, NAN}};
     std::array<float, 4> mountedOverflowInsets{};

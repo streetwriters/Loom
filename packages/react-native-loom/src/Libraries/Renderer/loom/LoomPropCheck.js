@@ -113,15 +113,7 @@ for (const key of [
 }
 
 const ENUMS = {
-  position: ['absolute', 'relative', 'static', 'sticky'],
-  display: ['flex', 'none', 'contents'],
-  flexDirection: ['row', 'column', 'row-reverse', 'column-reverse'],
-  flexWrap: ['wrap', 'nowrap', 'wrap-reverse'],
-  justifyContent: ['flex-start', 'flex-end', 'center', 'space-between', 'space-around', 'space-evenly'],
-  alignItems: ['flex-start', 'flex-end', 'center', 'stretch', 'baseline'],
-  alignSelf: ['auto', 'flex-start', 'flex-end', 'center', 'stretch', 'baseline'],
-  alignContent: ['flex-start', 'flex-end', 'center', 'stretch', 'space-between', 'space-around', 'space-evenly'],
-  overflow: ['visible', 'hidden', 'scroll'],
+  ...require('./LoomEnumValues'),
   textAlign: ['auto', 'left', 'right', 'center', 'justify'],
 };
 

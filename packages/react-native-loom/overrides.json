@@ -2947,6 +2947,30 @@
       "file": "ReactCommon/react/renderer/loom/core/LoomEventPayloads.h",
       "area": "renderer-core",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomEnumValues.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/props/LoomEnumTable.h",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/props/LoomEnums.cpp",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/props/LoomEnums.h",
+      "area": "renderer-core",
+      "layer": "core"
     }
   ]
 }

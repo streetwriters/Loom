@@ -222,8 +222,8 @@ bool isConservativePaintOnlyPatch(const LoomProps& patch) {
 namespace {
 
 /** Fabric's `orderIndex`: `zIndex` is only defined for views that are not `position: static`. */
-float orderIndexOf(const LoomProps& props) {
-  if (props.stringAt(LoomKey::Position) == "static") {
+float orderIndexOf(const LoomProps& props, const LoomStyleEnums& enums) {
+  if (enums.position == loom_enum::Position_Static) {
     return 0;
   }
   return numberProp(props, LoomKey::ZIndex).value_or(0);
@@ -775,6 +775,7 @@ void LoomRenderer::mergePropsNow(Node& node, const LoomProps& patch) {
         LoomProps cleared = node.props;
         cleared.resetYogaStyleKeys();
         node.props = std::move(cleared);
+        node.enums.assign(node.props);
         if (delta != nullptr) {
           for (const auto& existing : node.props) {
             if (isYogaStyleKey(existing.key)) {
@@ -823,6 +824,9 @@ void LoomRenderer::mergePropsNow(Node& node, const LoomProps& patch) {
         node.props.set(entry.key, entry.value);
       }
     }
+  }
+  for (const auto& entry : patch) {
+    node.enums.apply(entry.key, entry.value);
   }
   node.propsDirty = true;
   // The role flags stay valid when every merged key is a paint key that cannot change the answer:
@@ -1000,10 +1004,9 @@ void LoomRenderer::refreshStyle(Node& node) {
     node.styleDirty = true;
   }
   auto nextDirection = YGDirectionInherit;
-  const auto& direction = node.props.stringAt(LoomKey::Direction);
-  if (direction == "ltr") {
+  if (node.enums.direction == loom_enum::Direction_Ltr) {
     nextDirection = YGDirectionLTR;
-  } else if (direction == "rtl") {
+  } else if (node.enums.direction == loom_enum::Direction_Rtl) {
     nextDirection = YGDirectionRTL;
   }
   if (node.direction != nextDirection) {
@@ -1011,7 +1014,7 @@ void LoomRenderer::refreshStyle(Node& node) {
     node.styleDirty = true;
   }
   auto nextBoxSizing = YGBoxSizingBorderBox;
-  if (node.props.stringAt(LoomKey::BoxSizing) == "content-box") {
+  if (node.enums.boxSizing == loom_enum::BoxSizing_ContentBox) {
     nextBoxSizing = YGBoxSizingContentBox;
   }
   if (node.boxSizing != nextBoxSizing) {
@@ -1021,14 +1024,14 @@ void LoomRenderer::refreshStyle(Node& node) {
   // Yoga takes `display` from the node's style, which is only copied over when it is dirty:
   // a toggle (a tab view showing one scene and hiding the others) has to mark it, as every
   // other style change above does, or the layout never changes.
-  const auto& display = node.props.stringAt(LoomKey::Display);
-  const bool nextDisplayNone = node.offscreenHidden || display == "none";
-  const bool nextDisplayContents = display == "contents" && givesUpItsBox(node);
+  const bool styleNone = node.enums.display == loom_enum::Display_None;
+  const bool nextDisplayNone = node.offscreenHidden || styleNone;
+  const bool nextDisplayContents = node.enums.display == loom_enum::Display_Contents && givesUpItsBox(node);
   if (node.displayContents != nextDisplayContents) {
     node.displayContents = nextDisplayContents;
     node.styleDirty = true;
   }
-  const bool nextStyleNone = display == "none";
+  const bool nextStyleNone = styleNone;
   const bool becameHiddenByStyle = nextStyleNone && !node.styleDisplayNone;
   node.styleDisplayNone = nextStyleNone;
   anyStyleHidden_ = anyStyleHidden_ || nextStyleNone;
@@ -1150,11 +1153,11 @@ void LoomRenderer::refreshStyleCached(Node& node) {
   shape->style = node.style;
   shape->direction = node.direction;
   shape->boxSizing = node.boxSizing;
-  shape->displayNone = node.props.stringAt(LoomKey::Display) == "none";
+  shape->displayNone = node.enums.display == loom_enum::Display_None;
   shape->displayContents = node.displayContents;
   shape->layoutOnly = isLayoutOnlyView(
       node.componentRoles.has(LoomComponentTable::Box), node.props);
-  shape->zIndex = orderIndexOf(node.props);
+  shape->zIndex = orderIndexOf(node.props, node.enums);
   if (const auto* overflow = node.props.get(LoomKey::Overflow);
       overflow != nullptr && overflow->isString()) {
     const auto& value = overflow->getString();
@@ -1202,7 +1205,7 @@ void LoomRenderer::applyYogaProps(Node& node) {
     }
   };
 
-  const bool sticky = node.props.stringAt(LoomKey::Position) == "sticky";
+  const bool sticky = node.enums.position == loom_enum::Position_Sticky;
   const auto setEdge = [&](LoomStyleKey key, YGEdge edge, int kind) {
     const auto [value, isAuto] = at(key);
     const auto percent =
@@ -1460,113 +1463,97 @@ void LoomRenderer::applyYogaProps(Node& node) {
 
   // Enumerated styles. Yoga's C API has no "unset" for these, so an absent prop
   // is written back as React Native's default.
-  const auto& flexDirection = node.props.stringAt(LoomKey::FlexDirection);
-  if (flexDirection == "row") {
-    YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionRow);
-  } else if (flexDirection == "row-reverse") {
-    YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionRowReverse);
-  } else if (flexDirection == "column-reverse") {
-    YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionColumnReverse);
-  } else if (flexDirection.empty() || flexDirection == "column") {
-    YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionColumn);
-  } else {
-    // Invalid enum values are an explicit reset to RN's default, never a
-    // partially retained value from the previous revision.
-    YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionColumn);
+  const auto& enums = node.enums;
+  switch (enums.flexDirection) {
+    case loom_enum::FlexDirection_Row:
+      YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionRow);
+      break;
+    case loom_enum::FlexDirection_RowReverse:
+      YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionRowReverse);
+      break;
+    case loom_enum::FlexDirection_ColumnReverse:
+      YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionColumnReverse);
+      break;
+    default: // column, absent, or invalid: an explicit reset to RN's default
+      YGNodeStyleSetFlexDirection(yogaNode, YGFlexDirectionColumn);
+      break;
   }
 
-  const auto& flexWrap = node.props.stringAt(LoomKey::FlexWrap);
-  if (flexWrap == "wrap") {
-    YGNodeStyleSetFlexWrap(yogaNode, YGWrapWrap);
-  } else if (flexWrap == "wrap-reverse") {
-    YGNodeStyleSetFlexWrap(yogaNode, YGWrapWrapReverse);
-  } else if (flexWrap.empty() || flexWrap == "nowrap") {
-    YGNodeStyleSetFlexWrap(yogaNode, YGWrapNoWrap);
-  } else {
-    YGNodeStyleSetFlexWrap(yogaNode, YGWrapNoWrap);
-  }
+  YGNodeStyleSetFlexWrap(
+      yogaNode,
+      enums.flexWrap == loom_enum::FlexWrap_Wrap ? YGWrapWrap
+          : enums.flexWrap == loom_enum::FlexWrap_WrapReverse ? YGWrapWrapReverse
+                                                              : YGWrapNoWrap);
 
-  const auto& justifyContent = node.props.stringAt(LoomKey::JustifyContent);
-  if (justifyContent == "center") {
-    YGNodeStyleSetJustifyContent(yogaNode, YGJustifyCenter);
-  } else if (justifyContent == "flex-end") {
-    YGNodeStyleSetJustifyContent(yogaNode, YGJustifyFlexEnd);
-  } else if (justifyContent == "space-between") {
-    YGNodeStyleSetJustifyContent(yogaNode, YGJustifySpaceBetween);
-  } else if (justifyContent == "space-around") {
-    YGNodeStyleSetJustifyContent(yogaNode, YGJustifySpaceAround);
-  } else if (justifyContent == "space-evenly") {
-    YGNodeStyleSetJustifyContent(yogaNode, YGJustifySpaceEvenly);
-  } else if (justifyContent.empty() || justifyContent == "flex-start") {
-    YGNodeStyleSetJustifyContent(yogaNode, YGJustifyFlexStart);
-  } else {
-    YGNodeStyleSetJustifyContent(yogaNode, YGJustifyFlexStart);
+  YGJustify justify = YGJustifyFlexStart;
+  switch (enums.justify) {
+    case loom_enum::Justify_Center:
+      justify = YGJustifyCenter;
+      break;
+    case loom_enum::Justify_FlexEnd:
+      justify = YGJustifyFlexEnd;
+      break;
+    case loom_enum::Justify_SpaceBetween:
+      justify = YGJustifySpaceBetween;
+      break;
+    case loom_enum::Justify_SpaceAround:
+      justify = YGJustifySpaceAround;
+      break;
+    case loom_enum::Justify_SpaceEvenly:
+      justify = YGJustifySpaceEvenly;
+      break;
+    default:
+      break;
   }
+  YGNodeStyleSetJustifyContent(yogaNode, justify);
 
-  const auto alignFromString = [](const std::string& value) {
-    if (value == "flex-start") {
-      return YGAlignFlexStart;
+  // An unknown or `auto` value reads as stretch; an absent one is the prop's own default.
+  const auto alignOf = [](uint8_t id) {
+    switch (id) {
+      case loom_enum::Align_FlexStart:
+        return YGAlignFlexStart;
+      case loom_enum::Align_Center:
+        return YGAlignCenter;
+      case loom_enum::Align_FlexEnd:
+        return YGAlignFlexEnd;
+      case loom_enum::Align_SpaceBetween:
+        return YGAlignSpaceBetween;
+      case loom_enum::Align_SpaceAround:
+        return YGAlignSpaceAround;
+      case loom_enum::Align_SpaceEvenly:
+        return YGAlignSpaceEvenly;
+      case loom_enum::Align_Baseline:
+        return YGAlignBaseline;
+      default:
+        return YGAlignStretch;
     }
-    if (value == "center") {
-      return YGAlignCenter;
-    }
-    if (value == "flex-end") {
-      return YGAlignFlexEnd;
-    }
-    if (value == "space-between") {
-      return YGAlignSpaceBetween;
-    }
-    if (value == "space-around") {
-      return YGAlignSpaceAround;
-    }
-    if (value == "space-evenly") {
-      return YGAlignSpaceEvenly;
-    }
-    if (value == "baseline") {
-      return YGAlignBaseline;
-    }
-    if (value == "stretch") {
-      return YGAlignStretch;
-    }
-    return YGAlignStretch;
   };
-  const auto& alignItems = node.props.stringAt(LoomKey::AlignItems);
-  YGNodeStyleSetAlignItems(
-      yogaNode,
-      alignItems.empty() ? YGAlignStretch : alignFromString(alignItems));
-  const auto& alignContent = node.props.stringAt(LoomKey::AlignContent);
+  YGNodeStyleSetAlignItems(yogaNode, enums.alignItems == loom_enum::kUnset ? YGAlignStretch : alignOf(enums.alignItems));
   YGNodeStyleSetAlignContent(
-      yogaNode,
-      alignContent.empty() ? YGAlignFlexStart : alignFromString(alignContent));
-  const auto& alignSelf = node.props.stringAt(LoomKey::AlignSelf);
-  const bool hasExplicitAlignSelf = !alignSelf.empty() && alignSelf != "auto";
-  YGNodeStyleSetAlignSelf(
-      yogaNode,
-      hasExplicitAlignSelf ? alignFromString(alignSelf) : YGAlignAuto);
+      yogaNode, enums.alignContent == loom_enum::kUnset ? YGAlignFlexStart : alignOf(enums.alignContent));
+  const bool hasExplicitAlignSelf = enums.alignSelf != loom_enum::kUnset && enums.alignSelf != loom_enum::Align_Auto;
+  YGNodeStyleSetAlignSelf(yogaNode, hasExplicitAlignSelf ? alignOf(enums.alignSelf) : YGAlignAuto);
   YGNodeStyleSetBoxSizing(yogaNode, node.boxSizing);
 
-  auto position = node.props.stringAt(LoomKey::Position);
-  if (position.empty()) {
-    position = node.props.stringAt(LoomKey::PositionType);
-  }
-  if (position == "absolute") {
-    YGNodeStyleSetPositionType(yogaNode, YGPositionTypeAbsolute);
-  } else if (position == "static") {
-    YGNodeStyleSetPositionType(yogaNode, YGPositionTypeStatic);
-  } else {
-    YGNodeStyleSetPositionType(yogaNode, YGPositionTypeRelative);
+  switch (enums.effectivePosition()) {
+    case loom_enum::Position_Absolute:
+      YGNodeStyleSetPositionType(yogaNode, YGPositionTypeAbsolute);
+      break;
+    case loom_enum::Position_Static:
+      YGNodeStyleSetPositionType(yogaNode, YGPositionTypeStatic);
+      break;
+    default:
+      YGNodeStyleSetPositionType(yogaNode, YGPositionTypeRelative);
+      break;
   }
 
   YGNodeStyleSetDisplay(yogaNode, yogaDisplay(node));
 
-  const auto& overflow = node.props.stringAt(LoomKey::Overflow);
-  if (overflow == "hidden") {
-    YGNodeStyleSetOverflow(yogaNode, YGOverflowHidden);
-  } else if (overflow == "scroll") {
-    YGNodeStyleSetOverflow(yogaNode, YGOverflowScroll);
-  } else {
-    YGNodeStyleSetOverflow(yogaNode, YGOverflowVisible);
-  }
+  YGNodeStyleSetOverflow(
+      yogaNode,
+      enums.overflow == loom_enum::Overflow_Hidden ? YGOverflowHidden
+          : enums.overflow == loom_enum::Overflow_Scroll ? YGOverflowScroll
+                                                         : YGOverflowVisible);
 
   node.styleDirty = false;
 }
@@ -1645,8 +1632,8 @@ void LoomRenderer::refreshRoleFlags(Node& node) {
     }
   }
   const auto previousZIndex = node.roleZIndex;
-  node.roleZIndex = useShape ? node.shape->zIndex : orderIndexOf(node.props);
-  node.rolePositionStatic = node.props.stringAt(LoomKey::Position) == "static";
+  node.roleZIndex = useShape ? node.shape->zIndex : orderIndexOf(node.props, node.enums);
+  node.rolePositionStatic = node.enums.position == loom_enum::Position_Static;
   // Registered here, not in applyYogaProps: views sharing a shape copy its Yoga template and skip that.
   if (const auto* position = node.props.get(LoomKey::Position); position != nullptr && position->isString() &&
       position->getString() == "sticky") {
