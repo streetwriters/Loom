@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomCommitReader.h"
+#include "LoomTemplateProps.h"
 #include "../core/LoomLibraries.h"
 
 #include <algorithm>
@@ -496,33 +497,7 @@ void instantiateOp(Reader& r) {
     if (!fiber.isNull() && !fiber.isUndefined()) {
       op.handle = std::make_shared<InstanceHandle>(r.runtime, fiber, tag);
     }
-    if ((node.flags & TemplateFullProps) != 0) {
-      r.readPropsBlock(op);
-    } else {
-      op.propsBegin = static_cast<uint32_t>(entries.size());
-      entries.insert(entries.end(), node.props.begin(), node.props.end());
-      if ((node.flags & TemplateDynamicProps) != 0) {
-        r.need(1);
-        r.readEntries(static_cast<size_t>(r.nextInteger()), entries);
-      }
-      if (i == 0 && rootExtras) {
-        r.need(1);
-        r.readEntries(static_cast<size_t>(r.nextInteger()), entries);
-      }
-      op.propsCount = static_cast<uint32_t>(entries.size() - op.propsBegin);
-      op.styleBegin = static_cast<uint32_t>(entries.size());
-      if ((node.flags & TemplateStyleDynamic) != 0) {
-        r.need(1);
-        const auto styleCount = r.nextInteger();
-        if (styleCount < 0) {
-          r.fail("an instance's style section has no count");
-        }
-        r.readEntries(static_cast<size_t>(styleCount), entries);
-      } else {
-        entries.insert(entries.end(), node.style.begin(), node.style.end());
-      }
-      op.styleCount = static_cast<int32_t>(entries.size() - op.styleBegin);
-    }
+    readTemplateElementProps(r, node, i == 0 && rootExtras, entries, op);
     if ((node.flags & TemplateInline) != 0) {
       op.inlineText = true;
       if ((node.flags & TemplateDynamicText) != 0) {

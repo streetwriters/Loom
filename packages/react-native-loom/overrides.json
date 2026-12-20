@@ -2985,6 +2985,12 @@
       "area": "renderer-core",
       "baseHash": "4dc58e15abd091b8aa625c57c8ed8f5c496dfd0e65b12772257d8f9b3d2901ca",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomTemplateProps.h",
+      "area": "js-renderer",
+      "layer": "core"
     }
   ]
 }
