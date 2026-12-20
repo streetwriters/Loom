@@ -65,6 +65,9 @@ bool readByViewTerms(std::string_view key) {
  */
 uint32_t computeFlags(LoomPropKey id, std::string_view key) {
   uint32_t flags = 0;
+  if (key == "color" || endsWith(key, "Color")) {
+    flags |= kLoomKeyColor;
+  }
   if (readByViewTerms(key)) {
     flags |= kLoomKeyViewTerm;
     if (startsWith(key, "on") && key != "onSafeAreaInsetsChange") {

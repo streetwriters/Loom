@@ -5,6 +5,7 @@
 // Private to the LoomRenderer*.cpp files: the includes they share and the few helpers
 // that more than one of them uses. Defined in LoomRendererProps.cpp unless inline here.
 
+#include "LoomEventPayloads.h"
 #include "LoomRenderer.h"
 #include "LoomRendererInternals.h"
 #include "../worker/LoomWorkerProfile.h"

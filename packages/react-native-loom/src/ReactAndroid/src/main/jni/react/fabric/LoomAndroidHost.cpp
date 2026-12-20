@@ -354,6 +354,13 @@ std::optional<std::array<float, 4>> LoomAndroidHost::textInputThemePadding(Surfa
   return binding == nullptr ? std::nullopt : binding->loomTextInputThemePadding(surfaceId);
 }
 
+std::optional<int32_t> LoomAndroidHost::resolvePlatformColor(
+    SurfaceId surfaceId,
+    const std::vector<std::string>& resourcePaths) {
+  auto* binding = binding_.load();
+  return binding == nullptr ? std::nullopt : binding->loomPlatformColor(surfaceId, resourcePaths);
+}
+
 void LoomAndroidHost::applyBatch(SurfaceId surfaceId, LoomMountBatch batch) {
   LOOM_ANDROID_FORWARD(loomApplyBatch(surfaceId, std::move(batch)))
 }
@@ -379,6 +386,16 @@ void LoomAndroidHost::registerEventTarget(
 
 void LoomAndroidHost::unregisterEventTarget(SurfaceId surfaceId, Tag tag) {
   LOOM_ANDROID_FORWARD(loomUnregisterEventTarget(surfaceId, tag))
+}
+
+void LoomAndroidHost::dispatchPayload(
+    SurfaceId surfaceId,
+    Tag tag,
+    const std::string& eventName,
+    SharedEventPayload payload,
+    RawEvent::Category category,
+    bool unique) {
+  LOOM_ANDROID_FORWARD(loomDispatchPayload(surfaceId, tag, eventName, std::move(payload), category, unique))
 }
 
 void LoomAndroidHost::dispatchEvent(

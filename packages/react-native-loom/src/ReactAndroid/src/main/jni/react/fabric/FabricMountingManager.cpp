@@ -1802,6 +1802,22 @@ std::optional<std::array<float, 4>> FabricMountingManager::directTextInputThemeP
   return std::array<float, 4>{region[0], region[1], region[2], region[3]};
 }
 
+std::optional<int32_t> FabricMountingManager::directPlatformColor(
+    SurfaceId surfaceId,
+    const std::vector<std::string>& resourcePaths) {
+  static auto method = JFabricUIManager::javaClassStatic()
+                           ->getMethod<jni::JInteger::javaobject(jint, jni::JArrayClass<jni::JString>)>("getColor");
+  auto paths = jni::JArrayClass<jni::JString>::newArray(resourcePaths.size());
+  for (size_t index = 0; index < resourcePaths.size(); ++index) {
+    paths->setElement(index, *jni::make_jstring(resourcePaths[index]));
+  }
+  auto boxed = method(javaUIManager_, surfaceId, *paths);
+  if (!boxed) {
+    return std::nullopt;
+  }
+  return static_cast<int32_t>(boxed->value());
+}
+
 bool FabricMountingManager::directCanMeasureTextOnWorker() {
   static auto method = JFabricUIManager::javaClassStatic()->getMethod<jboolean()>(
       "loomDirectCanMeasureTextOnWorker");

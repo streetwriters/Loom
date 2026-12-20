@@ -958,6 +958,9 @@ public class FabricUIManager
             mTextEffectRegistry);
   }
 
+  private final java.util.HashMap<String, Integer> mResolvedColors = new java.util.HashMap<>();
+  private int mResolvedColorsUiMode = -1;
+
   public @Nullable Integer getColor(int surfaceId, String[] resourcePaths) {
     ThemedReactContext context =
         mMountingManager.getSurfaceManagerEnforced(surfaceId, "getColor").getContext();
@@ -966,15 +969,32 @@ public class FabricUIManager
       return null;
     }
 
+    // A resource colour only changes with the configuration (night mode, theme): the resolved ones are kept until it does.
+    final String key = String.join("\u0000", resourcePaths);
+    final int uiMode = context.getResources().getConfiguration().uiMode;
+    synchronized (mResolvedColors) {
+      if (uiMode != mResolvedColorsUiMode) {
+        mResolvedColors.clear();
+        mResolvedColorsUiMode = uiMode;
+      }
+      if (mResolvedColors.containsKey(key)) {
+        return mResolvedColors.get(key);
+      }
+    }
+    Integer resolved = null;
     for (String resourcePath : resourcePaths) {
       Integer color = ColorPropConverter.resolveResourcePath(context, resourcePath);
       if (color != null) {
-        return color;
+        resolved = color;
+        break;
       }
+    }
+    synchronized (mResolvedColors) {
+      mResolvedColors.put(key, resolved);
     }
     // Null (explicit miss), not 0, so native can tell an unresolved color from
     // one that resolves to transparent black (ARGB 0).
-    return null;
+    return resolved;
   }
 
   /**

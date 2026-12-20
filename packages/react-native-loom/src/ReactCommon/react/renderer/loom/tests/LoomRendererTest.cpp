@@ -917,6 +917,40 @@ TEST(
   EXPECT_EQ(layoutEvents, (std::vector<Tag>{2}));
 }
 
+TEST(LoomRendererTest, PlatformColorsReachTheHostAsTheColorTheyResolveTo) {
+  LoomMountBatch batch;
+  auto operations = testOperations();
+  operations.applyBatch = [&batch](SurfaceId, LoomMountBatch next) {
+    batch = std::move(next);
+  };
+  operations.resolvePlatformColor = [](SurfaceId, const std::vector<std::string>& paths) -> std::optional<int32_t> {
+    if (paths.size() == 2 && paths[0] == "?missing" && paths[1] == "@color/known") {
+      return static_cast<int32_t>(0xFF336699);
+    }
+    return std::nullopt;
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer);
+  renderer.createNode(
+      2,
+      "RCTView",
+      folly::parseJson(R"({"width":50,"height":50,"backgroundColor":{"resource_paths":["?missing","@color/known"]},)"
+                       R"("borderColor":{"resource_paths":["?none"],"fallback":"#ff0000"},)"
+                       R"("shadowColor":{"resource_paths":["?none"]}})"));
+  renderer.completeRoot(1, {2});
+
+  std::optional<LoomProps> created;
+  for (const auto& operation : batch.operations) {
+    if (const auto* create = std::get_if<DirectCreateOperation>(&operation); create != nullptr && create->tag == 2) {
+      created = create->props;
+    }
+  }
+  ASSERT_TRUE(created.has_value());
+  EXPECT_EQ(created->get("backgroundColor")->asInt(), 0xFF336699);
+  EXPECT_EQ(created->get("borderColor")->asInt(), 0xFFFF0000);
+  EXPECT_EQ(created->get("shadowColor")->asInt(), 0);
+}
+
 TEST(LoomRendererTest, NativeVisibleViewPropPreventsFlattening) {
   LoomMountBatch batch;
   auto operations = testOperations();

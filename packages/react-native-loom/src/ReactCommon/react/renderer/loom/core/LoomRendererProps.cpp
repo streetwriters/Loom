@@ -3,6 +3,9 @@
 // LoomRenderer: props and style. The style table and Yoga style parsing, prop merging,
 // role flags, and the animated-prop classification.
 
+#include <react/renderer/css/CSSColor.h>
+#include <react/renderer/css/CSSValueParser.h>
+#include <react/renderer/graphics/HostPlatformColor.h>
 #include "LoomRendererShared.h"
 #include "LoomSignalTable.h"
 #include "LoomSources.h"
@@ -654,8 +657,78 @@ void LoomRenderer::mergeProps(Node& node, const LoomProps& patch) {
   mergePropsNow(node, patch);
 }
 
+namespace {
+/**
+ * The ARGB value of a `PlatformColor` object (`resource_paths`, then its `fallback` as a CSS colour), or nothing when the
+ * object is not one. A colour no path and no fallback gives is transparent.
+ */
+std::optional<int64_t> platformColorValue(
+    const LoomObject& object,
+    SurfaceId surfaceId,
+    const std::function<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)>& resolve) {
+  const auto* paths = object.get("resource_paths");
+  if (paths == nullptr || !paths->isArray()) {
+    return std::nullopt;
+  }
+  std::vector<std::string> names;
+  for (const auto& item : paths->array()->items) {
+    if (item.isString()) {
+      names.push_back(item.getString());
+    }
+  }
+  if (!names.empty()) {
+    if (const auto color = resolve(surfaceId, names)) {
+      return static_cast<int64_t>(static_cast<uint32_t>(*color));
+    }
+  }
+  if (const auto* fallback = object.get("fallback"); fallback != nullptr && fallback->isString()) {
+    const auto parsed = parseCSSProperty<CSSColor>(fallback->getString());
+    if (std::holds_alternative<CSSColor>(parsed)) {
+      const auto& css = std::get<CSSColor>(parsed);
+      return static_cast<int64_t>(static_cast<uint32_t>(hostPlatformColorFromRGBA(css.r, css.g, css.b, css.a)));
+    }
+  }
+  return 0;
+}
+} // namespace
+
+std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(const LoomProps& props) const {
+  // A platform colour reaches the views as the colour it resolves to, not as the object JS holds.
+  if (!operations_.resolvePlatformColor) {
+    return std::nullopt;
+  }
+  const auto isPlatformColor = [](const LoomPropEntry& entry) {
+    return entry.value.isObject() && LoomPropKeys::has(entry.key, kLoomKeyColor);
+  };
+  bool any = false;
+  for (const auto& entry : props) {
+    if (isPlatformColor(entry)) {
+      any = true;
+      break;
+    }
+  }
+  if (!any) {
+    return std::nullopt;
+  }
+  LoomProps resolved;
+  for (const auto& entry : props) {
+    if (isPlatformColor(entry)) {
+      if (const auto color = platformColorValue(*entry.value.object(), surfaceId_, operations_.resolvePlatformColor)) {
+        resolved.set(entry.key, LoomValue(*color));
+        continue;
+      }
+    }
+    resolved.set(entry.key, entry.value);
+  }
+  return resolved;
+}
+
 void LoomRenderer::mergePropsNow(Node& node, const LoomProps& patch) {
   if (patch.empty()) {
+    return;
+  }
+  if (const auto resolved = resolvedPlatformColors(patch)) {
+    mergePropsNow(node, *resolved);
     return;
   }
   // The delta is a second copy of every changed key; only

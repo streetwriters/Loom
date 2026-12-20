@@ -471,6 +471,8 @@ class LoomRenderer final {
         RawEvent::Category,
         bool)>
         dispatchEvent;
+    /** An event whose payload the core built (layout events): delivered without a map in between. Unset on a host with only `dispatchEvent`. */
+    std::function<void(SurfaceId, Tag, const std::string&, SharedEventPayload, RawEvent::Category, bool)> dispatchPayload;
     /**
      * Parses a node's text props through React Native's own props parser,
      * applying them on top of `inherited`. `outParagraphAttributes` is only
@@ -497,6 +499,8 @@ class LoomRenderer final {
         measureText;
     /** The platform's default TextInput padding (start, end, top, bottom), for inputs that set none; empty when none. */
     std::function<std::optional<std::array<float, 4>>(SurfaceId)> textInputThemePadding;
+    /** The platform colour of a `PlatformColor` value's resource paths; unset on a host that has none. */
+    std::function<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)> resolvePlatformColor;
     /** Measures the text a native input holds itself, named by the id the view reported; empty on hosts without it. */
     std::function<TextMeasurement(
         SurfaceId,
@@ -1865,6 +1869,8 @@ class LoomRenderer final {
 
   void mergeProps(Node& node, const LoomProps& patch);
   void mergePropsNow(Node& node, const LoomProps& patch);
+  /** `props` with each platform colour object replaced by the colour the host resolves it to; empty when it has none. */
+  std::optional<LoomProps> resolvedPlatformColors(const LoomProps& props) const;
   /** Takes in a React write of `when`, and diverts React's writes of keys a matched entry overrides. */
   bool mergeQueryProps(Node& node, const LoomProps& patch);
   /** Applies the `when` entries that match each parent's laid-out size; true if any props changed. */
@@ -2079,6 +2085,9 @@ class LoomRenderer final {
    */
   void emitLayoutEvents();
   /** Sends one `topLayout` event with the node's current Yoga frame. */
+  /** Sends a payload the core built through `dispatchPayload`, or as a map when the host has only `dispatchEvent`. */
+  template <typename Payload>
+  void sendPayload(Tag tag, const char* type, std::shared_ptr<Payload> payload);
   void dispatchLayoutEvent(Tag tag);
   /** Sends `topTextLayout` with the paragraph's lines, unless they are the ones it last sent. */
   void dispatchTextLayoutEvent(Tag tag);

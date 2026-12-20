@@ -125,6 +125,12 @@ using namespace facebook::react;
                                      payload:(folly::dynamic)payload
                                     category:(RawEvent::Category)category
                                       unique:(BOOL)unique;
+- (void)schedulerDirectRendererDispatchPayload:(SurfaceId)surfaceId
+                                           tag:(Tag)tag
+                                          name:(const std::string &)name
+                                       payload:(SharedEventPayload)payload
+                                      category:(RawEvent::Category)category
+                                        unique:(BOOL)unique;
 - (LoomTextMeasurement)schedulerDirectRendererMeasureTextRun:(SurfaceId)surfaceId
                                              attributedString:(const AttributedString &)attributedString
                                           paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
@@ -526,6 +532,26 @@ class LoomIOSHost final : public LoomHost {
       return;
     }
     [presenter schedulerDirectRendererUnregisterEventTarget:surfaceId tag:tag];
+  }
+
+  void dispatchPayload(
+      SurfaceId surfaceId,
+      Tag tag,
+      const std::string &eventName,
+      SharedEventPayload payload,
+      RawEvent::Category category,
+      bool unique) override
+  {
+    RCTSurfacePresenter *presenter = presenter_;
+    if (!presenter) {
+      return;
+    }
+    [presenter schedulerDirectRendererDispatchPayload:surfaceId
+                                                  tag:tag
+                                                 name:eventName
+                                              payload:std::move(payload)
+                                             category:category
+                                               unique:unique];
   }
 
   void dispatchEvent(
@@ -2497,6 +2523,19 @@ static void RCTLoomNoteFirstMount()
       category,
       unique,
       HighResTimeStamp::now());
+}
+
+- (void)schedulerDirectRendererDispatchPayload:(SurfaceId)surfaceId
+                                           tag:(Tag)tag
+                                          name:(const std::string &)name
+                                       payload:(SharedEventPayload)payload
+                                      category:(RawEvent::Category)category
+                                        unique:(BOOL)unique
+{
+  if (!_directEventManager) {
+    return;
+  }
+  _directEventManager->dispatchPayload(surfaceId, tag, name, std::move(payload), category, unique);
 }
 
 - (BOOL)schedulerDirectRendererCanMeasureTextOnWorker

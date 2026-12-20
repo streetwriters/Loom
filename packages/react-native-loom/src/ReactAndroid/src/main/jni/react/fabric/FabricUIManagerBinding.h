@@ -109,6 +109,7 @@ class FabricUIManagerBinding : public jni::HybridClass<FabricUIManagerBinding>,
   std::function<void(std::function<void()>)> loomGetUIExecutor();
   bool loomCanMeasureTextOnWorker();
   std::optional<std::array<float, 4>> loomTextInputThemePadding(SurfaceId surfaceId);
+  std::optional<int32_t> loomPlatformColor(SurfaceId surfaceId, const std::vector<std::string>& resourcePaths);
   void loomApplyBatch(SurfaceId, LoomMountBatch);
   /** Typed props written to mounted views now: one JNI call for all of them. UI thread. */
   void loomUpdateViewProps(const std::vector<std::pair<Tag, LoomProps>>& updates);
@@ -116,6 +117,7 @@ class FabricUIManagerBinding : public jni::HybridClass<FabricUIManagerBinding>,
   void loomRegisterEventTarget(SurfaceId, Tag, InstanceHandle::Shared);
   void loomUnregisterEventTarget(SurfaceId, Tag);
   void releaseLoomEventTargets(SurfaceId);
+  void loomDispatchPayload(SurfaceId, Tag, const std::string&, SharedEventPayload, RawEvent::Category, bool);
   void loomDispatchEvent(
       SurfaceId, Tag, const std::string&, folly::dynamic, RawEvent::Category, bool);
   std::optional<Size> loomMeasureText(

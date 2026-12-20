@@ -588,6 +588,15 @@ void LoomRenderer::emitLayout(
   }
 }
 
+template <typename Payload>
+void LoomRenderer::sendPayload(Tag tag, const char* type, std::shared_ptr<Payload> payload) {
+  if (operations_.dispatchPayload) {
+    operations_.dispatchPayload(surfaceId_, tag, type, std::move(payload), RawEvent::Category::Unspecified, false);
+  } else {
+    operations_.dispatchEvent(surfaceId_, tag, type, payload->toDynamic(), RawEvent::Category::Unspecified, false);
+  }
+}
+
 void LoomRenderer::dispatchLayoutEvent(Tag tag) {
   auto* node = find(tag);
   if (node == nullptr || node->yogaNode == nullptr || !operations_.dispatchEvent) {
@@ -606,18 +615,8 @@ void LoomRenderer::dispatchLayoutEvent(Tag tag) {
   }
   cold.hasReportedLayout = true;
   cold.reportedLayout = frame;
-  operations_.dispatchEvent(
-      surfaceId_,
-      tag,
-      // The shadow-tree path normalizes "layout" to "topLayout" on the way
-      // out, and that is the name the JS renderer matches on.
-      "topLayout",
-      folly::dynamic::object(
-          "layout",
-          folly::dynamic::object("x", static_cast<double>(frame[0]))("y", static_cast<double>(frame[1]))(
-              "width", static_cast<double>(frame[2]))("height", static_cast<double>(frame[3]))),
-      RawEvent::Category::Unspecified,
-      false);
+  // The shadow-tree path normalizes "layout" to "topLayout" on the way out, and that is the name the JS renderer matches on.
+  sendPayload(tag, "topLayout", std::make_shared<LoomLayoutPayload>(frame));
 }
 
 void LoomRenderer::dispatchTextLayoutEvent(Tag tag) {
@@ -638,20 +637,9 @@ void LoomRenderer::dispatchTextLayoutEvent(Tag tag) {
   if (!lines || *lines == (node->cold ? node->cold->reportedLines : LoomTextLines{})) {
     return;
   }
-  auto payload = folly::dynamic::array();
-  for (const auto& line : *lines) {
-    payload.push_back(folly::dynamic::object("text", line.text)("x", line.x)("y", line.y)("width", line.width)(
-        "height", line.height)("descender", line.descender)("capHeight", line.capHeight)("ascender", line.ascender)(
-        "xHeight", line.xHeight));
-  }
+  auto payload = std::make_shared<LoomTextLayoutPayload>(*lines);
   node->ensureCold().reportedLines = std::move(*lines);
-  operations_.dispatchEvent(
-      surfaceId_,
-      tag,
-      "topTextLayout",
-      folly::dynamic::object("lines", std::move(payload)),
-      RawEvent::Category::Unspecified,
-      false);
+  sendPayload(tag, "topTextLayout", std::move(payload));
 }
 
 void LoomRenderer::emitLayoutEvents() {

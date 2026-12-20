@@ -961,6 +961,13 @@ std::optional<std::array<float, 4>> FabricUIManagerBinding::loomTextInputThemePa
   return manager ? manager->directTextInputThemePadding(surfaceId) : std::nullopt;
 }
 
+std::optional<int32_t> FabricUIManagerBinding::loomPlatformColor(
+    SurfaceId surfaceId,
+    const std::vector<std::string>& resourcePaths) {
+  auto manager = getMountingManager("loomPlatformColor");
+  return manager ? manager->directPlatformColor(surfaceId, resourcePaths) : std::nullopt;
+}
+
 bool FabricUIManagerBinding::loomCanMeasureTextOnWorker() {
   auto manager = getMountingManager("directCanMeasureTextOnWorker");
   return manager && manager->directCanMeasureTextOnWorker();
@@ -1029,6 +1036,24 @@ void FabricUIManagerBinding::loomUnregisterEventTarget(
   }
   if (eventManager)
     eventManager->unregisterTarget(surfaceId, tag);
+}
+
+void FabricUIManagerBinding::loomDispatchPayload(
+    SurfaceId surfaceId,
+    Tag tag,
+    const std::string& eventName,
+    SharedEventPayload payload,
+    RawEvent::Category category,
+    bool unique) {
+  std::shared_ptr<Scheduler> scheduler;
+  std::shared_ptr<LoomEventManager> eventManager;
+  {
+    std::shared_lock lock(installMutex_);
+    scheduler = scheduler_;
+    eventManager = eventManager_;
+  }
+  if (scheduler && eventManager)
+    eventManager->dispatchPayload(surfaceId, tag, eventName, std::move(payload), category, unique);
 }
 
 void FabricUIManagerBinding::loomDispatchEvent(

@@ -302,6 +302,9 @@ void LoomRenderer::createNode(
       props.merge(add);
     }
   }
+  if (auto resolved = resolvedPlatformColors(props)) {
+    props = std::move(*resolved);
+  }
   node->props = std::move(props);
   node->query.reset();
   if (loomQueryKeysUsed()) {

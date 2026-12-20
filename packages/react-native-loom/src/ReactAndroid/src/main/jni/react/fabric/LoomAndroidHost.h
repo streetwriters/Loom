@@ -120,12 +120,18 @@ class LoomAndroidHost final : public LoomHost {
   }
   std::function<void(std::function<void()>)> uiExecutor() override;
   std::optional<std::array<float, 4>> textInputThemePadding(SurfaceId) override;
+  bool resolvesPlatformColors() const override {
+    return true;
+  }
+  std::optional<int32_t> resolvePlatformColor(SurfaceId, const std::vector<std::string>& resourcePaths) override;
   void applyBatch(SurfaceId, LoomMountBatch) override;
   void failSurface(SurfaceId, const std::string& reason) override;
   void updateViewProps(Tag, const LoomProps& props) override;
   void updateViewPropsBatch(const std::vector<std::pair<Tag, LoomProps>>& updates) override;
   void registerEventTarget(SurfaceId, Tag, InstanceHandle::Shared) override;
   void unregisterEventTarget(SurfaceId, Tag) override;
+  void dispatchPayload(SurfaceId, Tag, const std::string& eventName, SharedEventPayload, RawEvent::Category, bool unique)
+      override;
   void dispatchEvent(
       SurfaceId,
       Tag,

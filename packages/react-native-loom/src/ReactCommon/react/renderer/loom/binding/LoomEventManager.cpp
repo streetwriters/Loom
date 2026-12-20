@@ -24,59 +24,6 @@
 namespace facebook::react {
 
 namespace {
-/**
- * Fabric builds the payload of its own layout events as a `jsi::Object` in a fixed key order (`ViewEventEmitter::onLayout`,
- * `ParagraphEventEmitter::onTextLayout`); a `folly::dynamic` object iterates in hash order, which `Object.keys` and
- * `JSON.stringify` can see. This writes those events' keys in Fabric's order.
- */
-constexpr const char* kLayoutKeyOrder[] = {
-    "layout", "lines", "text", "x", "y", "width", "height", "descender", "capHeight", "ascender", "xHeight"};
-
-jsi::Value orderedValueFromDynamic(jsi::Runtime& runtime, const folly::dynamic& value) {
-  if (value.isArray()) {
-    auto array = jsi::Array(runtime, value.size());
-    for (size_t index = 0; index < value.size(); ++index) {
-      array.setValueAtIndex(runtime, index, orderedValueFromDynamic(runtime, value[index]));
-    }
-    return jsi::Value(runtime, std::move(array));
-  }
-  if (!value.isObject()) {
-    return jsi::valueFromDynamic(runtime, value);
-  }
-  auto object = jsi::Object(runtime);
-  size_t written = 0;
-  for (const char* key : kLayoutKeyOrder) {
-    if (const auto* entry = value.get_ptr(key); entry != nullptr) {
-      object.setProperty(runtime, key, orderedValueFromDynamic(runtime, *entry));
-      ++written;
-    }
-  }
-  if (written < value.size()) {
-    for (const auto& entry : value.items()) {
-      const auto& name = entry.first.getString();
-      if (std::find_if(std::begin(kLayoutKeyOrder), std::end(kLayoutKeyOrder), [&](const char* known) {
-            return name == known;
-          }) == std::end(kLayoutKeyOrder)) {
-        object.setProperty(runtime, name.c_str(), orderedValueFromDynamic(runtime, entry.second));
-      }
-    }
-  }
-  return jsi::Value(runtime, std::move(object));
-}
-
-struct LayoutEventPayload : DynamicEventPayload {
-  using DynamicEventPayload::DynamicEventPayload;
-  jsi::Value asJSIValue(jsi::Runtime& runtime) const override {
-    return orderedValueFromDynamic(runtime, payload_);
-  }
-};
-
-SharedEventPayload payloadFor(const std::string& type, folly::dynamic&& payload) {
-  if (type == "topLayout" || type == "topTextLayout") {
-    return std::make_shared<LayoutEventPayload>(std::move(payload));
-  }
-  return DynamicEventPayload::create(std::move(payload));
-}
 } // namespace
 
 LoomEventManager::LoomEventManager(
@@ -638,6 +585,30 @@ void LoomEventManager::dispatch(
   }
 }
 
+void LoomEventManager::dispatchPayload(
+    SurfaceId surfaceId,
+    Tag tag,
+    const std::string& type,
+    SharedEventPayload payload,
+    RawEvent::Category category,
+    bool unique) {
+  SharedEventTarget target;
+  {
+    std::lock_guard lock(targetsMutex_);
+    const auto iterator = targets_.find(key(surfaceId, tag));
+    if (iterator != targets_.end()) {
+      target = iterator->second;
+    }
+  }
+  if (target == nullptr) {
+    if (isReplayTag(tag)) {
+      park(key(surfaceId, tag), DeferredEvent{type, folly::dynamic(), std::move(payload), category, unique, HighResTimeStamp::now(), false});
+    }
+    return;
+  }
+  enqueue(target, type, std::move(payload), category, unique, HighResTimeStamp::now());
+}
+
 void LoomEventManager::deliver(
     SurfaceId surfaceId,
     Tag tag,
@@ -700,7 +671,7 @@ void LoomEventManager::deliver(
 #endif
   RawEvent event(
       type,
-      payloadFor(type, std::move(payload)),
+      DynamicEventPayload::create(std::move(payload)),
       target,
       std::weak_ptr<const ShadowNodeFamily>{},
       category,

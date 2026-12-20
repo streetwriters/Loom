@@ -69,6 +69,8 @@ enum LoomKeyFlag : uint32_t {
   kLoomKeyViewTerm = 1u << 10,
   /** A handler prop that sets a ViewEvents bit (`onClick`, `onTouchStart`, ...). */
   kLoomKeyViewEvent = 1u << 11,
+  /** A colour prop (`color`, `backgroundColor`, `borderTopColor`, ...): its value is a processed colour or a platform colour. */
+  kLoomKeyColor = 1u << 12,
 };
 
 class LoomPropKeys {

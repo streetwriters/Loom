@@ -166,6 +166,17 @@ class LoomHost {
     return std::nullopt;
   }
 
+  /**
+   * The ARGB colour the platform gives the first of `resourcePaths` that resolves for the surface (its themed context), or
+   * empty when none does. A host that has no such colours leaves the default, and the renderer keeps the value as it is.
+   */
+  virtual bool resolvesPlatformColors() const {
+    return false;
+  }
+  virtual std::optional<int32_t> resolvePlatformColor(SurfaceId, const std::vector<std::string>& /*resourcePaths*/) {
+    return std::nullopt;
+  }
+
   // ---------------------------------------------------------------------
   // Output: mounting
   // ---------------------------------------------------------------------
@@ -265,6 +276,15 @@ class LoomHost {
       Tag,
       const std::string& eventName,
       folly::dynamic payload,
+      RawEvent::Category category,
+      bool unique) {}
+
+  /** `dispatchEvent` for a payload the core built itself (layout events). */
+  virtual void dispatchPayload(
+      SurfaceId,
+      Tag,
+      const std::string& eventName,
+      SharedEventPayload payload,
       RawEvent::Category category,
       bool unique) {}
 

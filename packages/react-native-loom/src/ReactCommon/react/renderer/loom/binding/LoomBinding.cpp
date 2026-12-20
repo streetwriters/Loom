@@ -975,6 +975,15 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
     host_->dispatchEvent(
         surface, tag, eventName, std::move(payload), category, unique);
   };
+  operations.dispatchPayload = [this](
+                                   SurfaceId surface,
+                                   Tag tag,
+                                   const std::string& eventName,
+                                   SharedEventPayload payload,
+                                   RawEvent::Category category,
+                                   bool unique) {
+    host_->dispatchPayload(surface, tag, eventName, std::move(payload), category, unique);
+  };
   operations
       .parseTextAttributes = [this](
                                  SurfaceId surface,
@@ -1028,6 +1037,11 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
     return measurement;
   };
   operations.textInputThemePadding = [this](SurfaceId surface) { return host_->textInputThemePadding(surface); };
+  if (host_->resolvesPlatformColors()) {
+    operations.resolvePlatformColor = [this](SurfaceId surface, const std::vector<std::string>& paths) {
+      return host_->resolvePlatformColor(surface, paths);
+    };
+  }
   operations.measureNativeContent = [this](
                                         SurfaceId surface,
                                         int64_t contentId,
@@ -1265,6 +1279,8 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
       worker_->defer(std::move(operations.unregisterEventTargets));
   operations.dispatchEvent =
       worker_->defer(std::move(operations.dispatchEvent));
+  operations.dispatchPayload =
+      worker_->defer(std::move(operations.dispatchPayload));
   operations.reportUnsupportedTransform =
       worker_->defer(std::move(operations.reportUnsupportedTransform));
   operations.reportUnsupportedIntrinsicMeasurement = worker_->defer(

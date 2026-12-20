@@ -58,6 +58,9 @@ class LoomEventManager final {
    * to the real target, exactly as Android's native events are. Created once; null before that.
    */
   EventDispatcher::Shared replayDispatcher(RuntimeScheduler& runtimeScheduler);
+  /** An event whose payload the caller built (layout events): no map, no pointer-capture handling. */
+  void dispatchPayload(SurfaceId, Tag, const std::string&, SharedEventPayload, RawEvent::Category, bool unique);
+
   /** Handles an event that came through the replay dispatcher: parked under its node. Always true (swallowed). */
   bool parkReplayEmitted(const RawEvent& event);
 
