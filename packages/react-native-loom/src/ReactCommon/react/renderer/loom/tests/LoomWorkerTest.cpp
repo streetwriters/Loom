@@ -346,6 +346,33 @@ TEST(LoomWorkerTest, PublicationBookkeepingIsOrderedAndRunsOnUI) {
   EXPECT_EQ(order, (std::vector<std::string>{"commit-effect", "ordered-effect"}));
 }
 
+// A measure answers once the commits submitted before it are applied, however many commits follow it: an ordered
+// effect never waits for later work, so a screen that commits in every frame still gets its measure callbacks.
+TEST(LoomWorkerTest, AnOrderedEffectIsAppliedWhileCommitsKeepArriving) {
+  ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
+  LoomWorker worker([] {});
+  int applied = 0;
+  std::vector<int> measured;
+  for (int frame = 0; frame < 200; ++frame) {
+    const auto task = worker.beginTask();
+    auto commit = std::make_unique<LoomWorker::Job>();
+    commit->task = task;
+    commit->compute = [] {};
+    commit->applied = [&applied] { ++applied; };
+    worker.submit(std::move(commit));
+    if (frame % 10 == 0) {
+      auto measure = std::make_unique<LoomWorker::Job>();
+      measure->task = task;
+      measure->compute = [] {};
+      measure->applied = [&measured, frame] { measured.push_back(frame); };
+      worker.submit(std::move(measure));
+    }
+    worker.endTask(task);
+    worker.synchronizeFor(std::chrono::milliseconds(5));
+    EXPECT_EQ(measured.size(), static_cast<size_t>(frame / 10 + 1)) << "frame " << frame << " left a measure pending";
+  }
+}
+
 TEST(LoomWorkerTest, ShutdownJoinsAndNeverAppliesPendingEffects) {
   int mounted = 0;
   std::weak_ptr<int> lifetime;

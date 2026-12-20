@@ -173,12 +173,33 @@ jsi::Value LoomBinding::getDirectDOM(
     const Tag relativeTag = relativeRef == nullptr ? 0 : tagFor(relativeRef);
     const Tag tag = ref->tag;
     auto executor = runtimeExecutor_;
+    // The callbacks are always answered, as Fabric answers them: a job dropped without running (its surface stopped
+    // while it waited) answers with nothing, from the destructor. The callbacks are released on the JavaScript thread,
+    // with the runtime, whichever way they end.
+    struct Answer {
+      std::shared_ptr<Callbacks> callbacks;
+      RuntimeExecutor executor;
+      std::function<void(jsi::Runtime&, Callbacks&, const Result&)> deliver;
+      void send(const Result& result) {
+        if (callbacks == nullptr) {
+          return;
+        }
+        executor([callbacks = std::move(callbacks), result, deliver = deliver](jsi::Runtime& runtime) {
+          deliver(runtime, *callbacks, result);
+        });
+        callbacks = nullptr;
+      }
+      ~Answer() {
+        send(Result{});
+      }
+    };
+    auto answer = std::make_shared<Answer>(Answer{std::move(callbacks), executor, deliver});
     // After every commit submitted so far has applied: the renderer then holds their layout and
     // the views exist, which is what `measure` reports. The UI thread reads live view state
     // directly, so no thread waits on another.
     submitOrderedUIEffect(
         ref->surfaceId,
-        [this, tag, relativeTag, hasValidRelativeTarget, method, callbacks, executor, deliver]() mutable {
+        [this, tag, relativeTag, hasValidRelativeTarget, method, answer]() mutable {
           Result result;
           if (auto owner = rendererOwning(tag);
               owner != nullptr && !owner->componentRoles(tag).isRawText()) {
@@ -216,11 +237,7 @@ jsi::Value LoomBinding::getDirectDOM(
               }
             }
           }
-          // The callbacks are released on the JavaScript thread, with the runtime: they are moved
-          // into this function, and nothing here keeps a second reference.
-          executor([callbacks = std::move(callbacks), result, deliver](jsi::Runtime& runtime) {
-            deliver(runtime, *callbacks, result);
-          });
+          answer->send(result);
         });
     return jsi::Value::undefined();
   }
