@@ -12,6 +12,8 @@
 set -e
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$(cd "$APP/../.." && pwd)/.local/bench/real-world"
+. "$APP/../../packages/react-native-loom/scripts/build-lock.sh"
+loom_build_lock
 mkdir -p "$OUT"
 # The materialized tree is what Gradle/Metro build; a changed override file must reach it even when
 # the stamp still matches (cheap: sameFile skips unchanged files).
