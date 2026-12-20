@@ -1581,6 +1581,9 @@ function placeTemplate(block, placeHole, parentTag) {
     let props = null;
     if (i === 0 || (flags & T_OWN_HANDLE) !== 0) {
       props = resolveNodeProps(node, values);
+      if (i === 0 && block.extras !== null && block.extras !== undefined) {
+        props = {...props, ...block.extras};
+      }
       const count = countKeys(props);
       block.props[i] = props;
       block.propCounts[i] = count;
@@ -1614,6 +1617,12 @@ function placeTemplate(block, placeHole, parentTag) {
     if ((flags & T_DYNAMIC_TEXT) !== 0) {
       writeWord(sideIndex(slotText(signalTexts, values, node.children[0].textSlot)));
     }
+  }
+  // The template carries the root's own props: those a library cloned onto the block element go out as an update.
+  if (block.extras !== null && block.extras !== undefined && (plans[0].flags & T_FULL_PROPS) === 0) {
+    const own = resolveNodeProps(nodes[0], values);
+    block.propCount = countKeys(own);
+    writeUpdate(block, own, block.currentProps);
   }
   // A hole is its node's last child: its children are appended after the template's nodes, in order.
   const holeNodes = desc.holeNodes;
