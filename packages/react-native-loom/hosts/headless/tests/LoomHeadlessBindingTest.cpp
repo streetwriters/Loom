@@ -324,6 +324,8 @@ TEST_F(LoomHeadlessBindingTest, AnApiPropsUpdateOnTheMainThreadNeverWaitsForACom
   host_->drainUIQueue();
   auto renderer = Access::renderer(*binding_, 1);
   ASSERT_NE(renderer, nullptr);
+  // A read of the renderer excludes the worker's computes, as the DOM path's reads do.
+  const auto readLock = Access::worker(*binding_).readLock();
   LoomRenderer::Metrics metrics;
   ASSERT_TRUE(renderer->metricsRelativeTo(2, 0, metrics));
   EXPECT_EQ(metrics.width, 60);
@@ -1339,6 +1341,106 @@ TEST_F(LoomHeadlessBindingTest, GridLifecycleProbe) {
         perNode(heldWithHandles, nodes), perNode(heldAfterGC, nodes),
         static_cast<long long>(allocatedBytes()) - baseline);
     EXPECT_TRUE(host_->takeFailures().empty());
+  }
+}
+
+// Random interleavings of what the three threads do concurrently in an app: the JavaScript thread publishes trees and
+// updates props, the UI thread drains mounts and answers live reads, the test thread stands for the main thread
+// (`LOOM_STRESS_SEEDS` sets how many). A watchdog fails the run when a thread stops making progress, and run under
+// ThreadSanitizer (`scripts/fuzz-cpp.sh tsan`) it fails on a data race.
+TEST_F(LoomHeadlessBindingTest, RandomInterleavingsOfCommitsPropsAndReadsNeitherRaceNorDeadlock) {
+  using Access = LoomBindingTestAccess;
+  const char* seedsEnv = std::getenv("LOOM_STRESS_SEEDS");
+  const int seeds = seedsEnv != nullptr ? std::atoi(seedsEnv) : 8;
+  LoomBinding::setSurfaceConstraints(1, 200, 200, 200, 200, false, 0, 0);
+  const auto token = Access::tokenFor(*binding_, 1);
+  uint64_t identity = 1000;
+  Tag nextTag = 3;
+  for (int seed = 1; seed <= seeds; ++seed) {
+    std::atomic<bool> jsDone{false};
+    std::atomic<uint64_t> progress{0};
+    std::atomic<float> lastWidth{0};
+    std::thread javascript([&, seed] {
+      uint32_t state = static_cast<uint32_t>(seed) * 2654435761u;
+      const auto next = [&state](uint32_t n) {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        return state % n;
+      };
+      for (int step = 0; step < 150; ++step) {
+        const auto roll = next(10);
+        if (roll < 6) {
+          const float width = 20.0f + static_cast<float>(next(150));
+          auto parent = Access::draft(
+              1, token->generation, ++identity, 2, "View",
+              folly::dynamic::object("width", width)("height", 50.0)("backgroundColor", "red")("collapsable", false));
+          auto children = std::make_shared<std::vector<std::shared_ptr<Access::Draft>>>();
+          for (auto count = next(5); count > 0; --count) {
+            children->push_back(Access::draft(
+                1, token->generation, ++identity, nextTag++, "View",
+                folly::dynamic::object("width", static_cast<double>(next(40)))("height", 10.0)(
+                    next(2) == 0 ? "backgroundColor" : "opacity", next(2) == 0 ? folly::dynamic("blue") : folly::dynamic(0.5))));
+          }
+          parent->children = children;
+          Access::publishAsync(*binding_, 1, parent);
+          lastWidth = width;
+        } else if (roll < 7) {
+          Access::publishEmptyAsync(*binding_, 1);
+          lastWidth = 0;
+        } else {
+          binding_->apiUpdateProps(1, 2, LoomProps::hoisted(folly::dynamic::object("opacity", next(2) * 0.5)));
+        }
+        ++progress;
+        for (auto spins = next(4); spins > 0; --spins) {
+          std::this_thread::yield();
+        }
+      }
+      jsDone = true;
+    });
+    std::thread watchdog([&] {
+      auto seen = progress.load();
+      auto last = std::chrono::steady_clock::now();
+      while (!jsDone) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        if (progress.load() != seen) {
+          seen = progress.load();
+          last = std::chrono::steady_clock::now();
+        } else if (std::chrono::steady_clock::now() - last > std::chrono::seconds(20)) {
+          std::fprintf(stderr, "no progress for 20 s: deadlock (seed %d)\n", seed);
+          std::_Exit(3);
+        }
+      }
+    });
+    std::atomic<bool> readerDone{false};
+    std::thread reader([&] {
+      while (!jsDone) {
+        Access::readScrollOffset(*binding_, 1, 2);
+        std::this_thread::yield();
+      }
+      readerDone = true;
+    });
+    // A live read is answered on the UI thread, which this thread is.
+    while (!jsDone || !readerDone) {
+      LoomBinding::synchronizeWorkerForUIManager(*uiManager_);
+      host_->drainUIQueue();
+      host_->takeBatches();
+      host_->takeViewProps();
+    }
+    javascript.join();
+    watchdog.join();
+    reader.join();
+    LoomBinding::synchronizeWorkerForUIManager(*uiManager_);
+    host_->drainUIQueue();
+    host_->takeBatches();
+    if (lastWidth > 0) {
+      auto renderer = Access::renderer(*binding_, 1);
+      ASSERT_NE(renderer, nullptr);
+      const auto readLock = Access::worker(*binding_).readLock();
+      LoomRenderer::Metrics metrics;
+      ASSERT_TRUE(renderer->metricsRelativeTo(2, 0, metrics)) << "seed " << seed;
+      EXPECT_EQ(metrics.width, lastWidth.load()) << "seed " << seed;
+    }
   }
 }
 

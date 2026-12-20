@@ -30,7 +30,7 @@ cmake -S "$PKG/hosts/headless" -B "$BUILD" -G Ninja \
   -DLOOM_REACT_NATIVE_DIR="$RN_DIR" -DLOOM_SANITIZE="$SAN" -DLOOM_FUZZ=ON
 if [ "$KIND" = tsan ]; then
   cmake --build "$BUILD" --target loom-oracle-tests loom-core-headless-tests
-  ctest --test-dir "$BUILD" --output-on-failure
+  ctest --test-dir "$BUILD" --output-on-failure -R 'loom-oracle-tests|loom-core-headless-tests'
 else
   cmake --build "$BUILD" --target loom-layout-fuzz
   SEEDS="$PKG/hosts/headless/fuzz/corpus/layout"
