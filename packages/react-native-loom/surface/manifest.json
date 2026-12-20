@@ -3150,7 +3150,7 @@
    "createNode": "implemented",
    "createViewTransitionInstance": [
     "unsupported",
-    "React's experimental ViewTransition host calls; Loom provides <ViewTransition> in @react-native-loom/transitions"
+    "React's experimental ViewTransition host calls; Loom provides `<ViewTransition>` in `@react-native-loom/transitions`"
    ],
    "dispatchCommand": "implemented",
    "findNodeAtPoint": "implemented",
@@ -3168,15 +3168,15 @@
    "setNativeProps": "implemented",
    "startViewTransition": [
     "unsupported",
-    "React's experimental ViewTransition host calls; Loom provides <ViewTransition> in @react-native-loom/transitions"
+    "React's experimental ViewTransition host calls; Loom provides `<ViewTransition>` in `@react-native-loom/transitions`"
    ],
    "startViewTransitionReadyFinished": [
     "unsupported",
-    "React's experimental ViewTransition host calls; Loom provides <ViewTransition> in @react-native-loom/transitions"
+    "React's experimental ViewTransition host calls; Loom provides `<ViewTransition>` in `@react-native-loom/transitions`"
    ],
    "suspendOnActiveViewTransition": [
     "unsupported",
-    "React's experimental ViewTransition host calls; Loom provides <ViewTransition> in @react-native-loom/transitions"
+    "React's experimental ViewTransition host calls; Loom provides `<ViewTransition>` in `@react-native-loom/transitions`"
    ],
    "unstable_ContinuousEventPriority": [
     "emulated",
@@ -3229,36 +3229,33 @@
   "state": {
    "AndroidTextInputState": "implemented",
    "ImageState": [
-    "unsupported",
-    "native updateState is dropped by the no-op state sink"
+    "emulated",
+    "Loom provides the image request; the view update is not read"
    ],
    "InputAccessoryState": [
     "unsupported",
-    "native updateState is dropped by the no-op state sink"
+    "a native update of this state is not read (only the Modal size is)"
    ],
    "LegacyViewManagerInteropState": [
     "unsupported",
-    "native updateState is dropped by the no-op state sink"
+    "a native update of this state is not read (only the Modal size is)"
    ],
-   "ModalHostViewState": [
-    "unsupported",
-    "native updateState is dropped by the no-op state sink"
-   ],
+   "ModalHostViewState": "implemented",
    "ParagraphState": [
-    "unsupported",
-    "native updateState is dropped by the no-op state sink"
+    "emulated",
+    "the paragraph view never updates its state"
    ],
    "SafeAreaViewState": [
     "unsupported",
-    "native updateState is dropped by the no-op state sink"
+    "a native update of this state is not read (only the Modal size is)"
    ],
    "ScrollContentViewState": [
     "unsupported",
-    "native updateState is dropped by the no-op state sink"
+    "a native update of this state is not read (only the Modal size is)"
    ],
    "ScrollViewState": [
-    "unsupported",
-    "native updateState is dropped by the no-op state sink"
+    "emulated",
+    "Loom reads the live scroll offset from the view"
    ],
    "TextInputState": "implemented"
   }

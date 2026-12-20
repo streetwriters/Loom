@@ -504,4 +504,28 @@ function checkFlat(flat, type, fiber, site, owner, host, path) {
   }
 }
 
-module.exports = {checkStyle, problem, suggestion};
+/** Reports once per component and name a prop or event the manifest decides Loom does not support. */
+function checkUnsupported(props, type, fiber) {
+  const entry = require('./LoomUnsupported')[type.name];
+  if (entry === undefined) {
+    return;
+  }
+  for (const kind of ['props', 'events']) {
+    const table = entry[kind];
+    if (table === undefined) {
+      continue;
+    }
+    for (const key in table) {
+      if (props[key] !== undefined) {
+        report(
+          'unsupported|' + type.name + '|' + key,
+          `Loom: <${type.name}> ${kind === 'props' ? 'prop' : 'event'} "${key}" is not supported, so it has no effect` +
+            (table[key] !== '' ? `: ${table[key]}.` : '.'),
+          fiber,
+        );
+      }
+    }
+  }
+}
+
+module.exports = {checkStyle, checkUnsupported, problem, suggestion};

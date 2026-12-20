@@ -43,6 +43,7 @@
 #include <fbjni/NativeRunnable.h>
 #include <glog/logging.h>
 #include <android/log.h>
+#include <folly/json.h>
 
 #include <algorithm>
 #include <array>
@@ -483,6 +484,11 @@ void FabricMountingManager::directUpdateState(
       const auto* height = data.get_ptr("screenHeight");
       if (width == nullptr || height == nullptr || !width->isNumber() ||
           !height->isNumber()) {
+#ifndef NDEBUG
+        LOG(WARNING) << "Loom: the native view with tag " << tag
+                     << " updated its state, which Loom does not read: "
+                     << folly::toJson(data);
+#endif
         return;
       }
       LoomMeasuredSize size;

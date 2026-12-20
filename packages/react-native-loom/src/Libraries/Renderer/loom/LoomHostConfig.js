@@ -159,6 +159,7 @@ function createInstance(type, props, container, hostContext, fiber) {
     if (props.style != null) {
       PropCheck.checkStyle(props.style, instance.type, fiber);
     }
+    PropCheck.checkUnsupported(props, instance.type, fiber);
   }
   instance.currentProps = resolveProps(instance, props);
   if (props.loomCell != null || props.loomBind != null || props.loomProps != null) {
@@ -719,6 +720,7 @@ function commitUpdate(instance, type, oldProps, newProps) {
     if (newProps.style !== oldProps.style && newProps.style != null) {
       PropCheck.checkStyle(newProps.style, instance.type, instance.internalInstanceHandle);
     }
+    PropCheck.checkUnsupported(newProps, instance.type, instance.internalInstanceHandle);
   }
   if (instance.list !== undefined) {
     instance.list.updated(instance, newProps);
