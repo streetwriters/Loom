@@ -46,6 +46,9 @@ class GeneratorT {
   template <class... Args>
   explicit GeneratorT(Args&&... args) : random_(std::forward<Args>(args)...) {}
 
+  /** Nodes may get `display: contents`: layout tests that read every node's frame leave it out. */
+  bool contents{false};
+
   Tree make(int depth) {
     Tree tree;
     tree.props = props(depth == 0);
@@ -102,6 +105,7 @@ class GeneratorT {
         if (chance(20)) props["right"] = static_cast<double>(pick(0, 50));
         if (chance(20)) props["bottom"] = static_cast<double>(pick(0, 50));
       }
+      if (contents && chance(8)) props["display"] = "contents";
       if (chance(10)) props["alignSelf"] = oneOf({"flex-start", "center", "flex-end", "stretch"});
     }
     if (chance(40)) props["flexDirection"] = oneOf({"row", "column", "row-reverse", "column-reverse"});

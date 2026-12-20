@@ -1403,7 +1403,7 @@ void LoomRenderer::refreshRoleFlags(Node& node) {
                display != nullptr && display->isString() && display->getString() == "contents") {
       node.roleContentsBox = true;
     }
-  } else if (!node.roleIsText && !node.roleIsParagraph && !node.roleIsTextInput) {
+  } else {
     if (const auto* display = node.props.get(LoomKey::Display);
         display != nullptr && display->isString() &&
         display->getString() == "contents") {

@@ -614,6 +614,7 @@ TEST(LoomLayoutOracleTest, FlattenedTreesMountWithFabricsParentage) {
   for (unsigned seed = 1; seed <= 300 && failures < 3; ++seed) {
     std::mt19937 random(seed * 104729u);
     Generator generator(seed);
+    generator.contents = true;
     const Tree tree = withFlattening(generator.make(0), random);
     if (fabricBugShape(tree, seed)) continue;
     const FabricMount expected = fabricMount(builder, tree, false);
@@ -814,7 +815,8 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
     renderer.createNode(1, "Root", folly::dynamic::object());
     Tag next = 2;
     Generator generator(seed);
-    const Tree wrapper{folly::dynamic::object("collapsable", false), {withFlattening(generator.make(0), random)}};
+    generator.contents = true;
+    const Tree wrapper{folly::dynamic::object("collapsable", false)("width", 300)("height", 400), {withFlattening(generator.make(0), random)}};
     MountedTree root = createMounted(renderer, wrapper, next);
     renderer.completeRoot(1, {root.tag});
     FabricMirror mirror(builder, root);
@@ -858,6 +860,7 @@ TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
             if (target.props.count("flexBasis") == 0 && (target.props.count("flex") == 0 || target.props["flex"] == 0)) toggle("borderWidth", 2.0);
             break;
           case 6: toggle("collapsableChildren", false); break;
+          case 7: toggle("display", "contents"); break;
           default: toggle("backgroundColor", 4278255360.0);
         }
         renderer.cloneNodeWithNewProps(target.tag, change);
@@ -1532,6 +1535,36 @@ TEST(LoomLayoutOracleTest, ADirectionChangeThatKeepsTheFrameSendsNoLayoutEvent) 
   renderer.cloneNodeWithNewProps(2, folly::dynamic::object("direction", "rtl"));
   renderer.completeRoot(1, {2});
   EXPECT_EQ(events[2], 1) << "the frame did not change";
+}
+
+// A node that turns into `display: contents` after its children were laid out lays them out as its parent's.
+TEST(LoomLayoutOracleTest, ANodeThatTurnsIntoContentsLaysItsChildrenOutInItsParent) {
+  MountedViews mounted;
+  LoomRenderer::NativeOperations operations;
+  operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+  operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+  operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+  LoomRenderer renderer(1, operations);
+  renderer.setPointScaleFactor(oracleScale());
+  renderer.setConstraints(300, 400, 300, 400);
+  renderer.createNode(1, "Root", folly::dynamic::object());
+  renderer.createNode(2, "RCTView", folly::dynamic::object("width", 300)("height", 400)("collapsable", false));
+  renderer.createNode(3, "RCTView", folly::dynamic::object("width", 300)("height", 400)("flexDirection", "row-reverse")("collapsable", false));
+  renderer.createNode(4, "RCTView", folly::dynamic::object("flexGrow", 2)("height", 3)("width", 56)("margin", 14)("collapsable", false));
+  renderer.setChildren(4, {});
+  renderer.setChildren(3, {4});
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2});
+  EXPECT_NEAR(mounted.absolute(4).height, 3, 0.25);
+  EXPECT_NEAR(mounted.absolute(4).width, 272, 0.25);
+  renderer.cloneNodeWithNewProps(3, folly::dynamic::object("display", "contents"));
+  renderer.completeRoot(1, {2});
+  EXPECT_NEAR(mounted.absolute(4).height, 372, 0.25);
+  EXPECT_NEAR(mounted.absolute(4).width, 56, 0.25);
+  renderer.cloneNodeWithNewProps(3, folly::dynamic::object("display", nullptr));
+  renderer.completeRoot(1, {2});
+  EXPECT_NEAR(mounted.absolute(4).height, 3, 0.25);
+  EXPECT_NEAR(mounted.absolute(4).width, 272, 0.25);
 }
 
 } // namespace facebook::react
