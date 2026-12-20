@@ -2849,10 +2849,10 @@
     },
     {
       "type": "patch",
-      "file": "ReactCommon/yoga/yoga/algorithm/Cache.cpp",
+      "file": "ReactCommon/yoga/yoga/algorithm/CalculateLayout.cpp",
       "area": "renderer-core",
       "layer": "core",
-      "baseHash": "175ae2dc551b72f720852d809b8b0bb64792f146f8a55c9f18a530e145583795"
+      "baseHash": "f0321d4cbefbc9b35376020ee4ba269707750c0316babdeba07ea74631f829cd"
     }
   ]
 }

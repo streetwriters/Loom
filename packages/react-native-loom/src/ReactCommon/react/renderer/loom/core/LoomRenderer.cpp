@@ -36,7 +36,8 @@ LoomRenderer::LoomRenderer(
   // Match YogaLayoutableShadowNode::initializeYogaConfig and its legacy
   // compatibility configuration used by the normal Fabric renderer.
   YGConfigSetUseWebDefaults(yogaConfig_, false);
-  YGConfigSetErrata(yogaConfig_, YGErrataAll);
+  // Errata bit 30 set with bit 29 clear marks a config whose nodes live across commits (Yoga's Cache.cpp reads it).
+  YGConfigSetErrata(yogaConfig_, static_cast<YGErrata>(YGErrataAll & ~(1 << 29)));
   YGConfigSetExperimentalFeatureEnabled(
       yogaConfig_,
       YGExperimentalFeatureFixFlexBasisFitContent,
@@ -45,9 +46,11 @@ LoomRenderer::LoomRenderer(
   YGConfigSetUseWebDefaults(strictYogaConfig_, false);
   YGConfigSetErrata(
       strictYogaConfig_,
-      ReactNativeFeatureFlags::enableFlexboxAutoMinSizeInStrictMode()
-          ? YGErrataNone
-          : YGErrataMinSizeUndefinedInsteadOfAuto);
+      static_cast<YGErrata>(
+          (ReactNativeFeatureFlags::enableFlexboxAutoMinSizeInStrictMode()
+               ? YGErrataNone
+               : YGErrataMinSizeUndefinedInsteadOfAuto) |
+          (1 << 30)));
   YGConfigSetExperimentalFeatureEnabled(
       strictYogaConfig_,
       YGExperimentalFeatureFixFlexBasisFitContent,

@@ -1295,6 +1295,62 @@ TEST(LoomLayoutOracleTest, LongListsAndMovedSubtreesDoNoMoreWorkThanFabric) {
 }
 
 
+namespace {
+
+std::map<Tag, Frame> measureLeafLayout(double containerWidth, double widthBefore) {
+  MountedViews mounted;
+  LoomRenderer::NativeOperations operations;
+  operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+  operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+  operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+  LoomRenderer renderer(1, operations);
+  std::shared_ptr<const ComponentDescriptorRegistry> compatRegistry;
+  renderer.setCompat(oracleCompat(compatRegistry));
+  renderer.setConstraints(300, 400, 300, 400);
+  renderer.createNode(1, "Root", folly::dynamic::object());
+  Tag next = 2;
+  const auto view = [](folly::dynamic props) {
+    props["collapsable"] = false;
+    return props;
+  };
+  const Tree leaf{view(folly::dynamic::object("nativeID", "aaaaaaaaaaaaaa")("measureLeaf", true)("marginHorizontal", 16)("padding", 1)), {}};
+  const Tree row{view(folly::dynamic::object("flexDirection", "row-reverse")("margin", 11)("alignSelf", "center")("height", 84)), {leaf}};
+  const Tree container{
+      view(folly::dynamic::object("width", widthBefore)("position", "absolute")("flex", 1)), {row}};
+  const Tree tree{view(folly::dynamic::object("flexDirection", "row")("height", 400)("width", 300)), {container}};
+  MountedTree root = createMounted(renderer, tree, next);
+  renderer.completeRoot(1, {root.tag});
+  if (containerWidth != widthBefore) {
+    renderer.cloneNodeWithNewProps(root.children[0].tag, folly::dynamic::object("width", containerWidth));
+    renderer.completeRoot(1, {root.tag});
+  }
+  std::map<Tag, Frame> frames;
+  std::vector<MountedTree*> nodes;
+  listNodes(root, nodes);
+  for (auto* node : nodes) {
+    frames[node->tag] = mounted.absolute(node->tag);
+  }
+  return frames;
+}
+
+} // namespace
+
+// A measure leaf with a horizontal margin keeps the cached measurement of a smaller container only when the margin is
+// taken off both sides of the comparison.
+TEST(LoomLayoutOracleTest, AMeasureLeafWithAMarginFollowsAGrowingContainer) {
+  for (double before = 30; before <= 60; before += 5) {
+    for (double after = before + 5; after <= 120; after += 5) {
+      const auto grown = measureLeafLayout(after, before);
+      const auto fresh = measureLeafLayout(after, after);
+      for (const auto& [tag, frame] : grown) {
+        const auto& want = fresh.at(tag);
+        ASSERT_TRUE(near(frame.x, want.x) && near(frame.y, want.y) && near(frame.width, want.width) && near(frame.height, want.height))
+            << "container " << before << " -> " << after << ", tag " << tag;
+      }
+    }
+  }
+}
+
 // A direction change that leaves a frame where it was changes the layout metrics, not the frame: no event.
 TEST(LoomLayoutOracleTest, ADirectionChangeThatKeepsTheFrameSendsNoLayoutEvent) {
   std::map<Tag, int> events;
