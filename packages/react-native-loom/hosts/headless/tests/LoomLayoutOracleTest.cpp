@@ -721,4 +721,135 @@ TEST(LoomLayoutOracleTest, TransformsMeasureAsFabricMeasuresThem) {
   expectMatchesFabric(root);
 }
 
+namespace {
+Tree withOnLayout(Tree tree) {
+  tree.props["onLayout"] = true;
+  for (auto& child : tree.children) child = withOnLayout(std::move(child));
+  return tree;
+}
+
+} // namespace
+
+// Fabric delivers `onLayout` for a node whose frame in its parent differs from the last one it dispatched, and only
+// then: a change of anything else in the layout metrics (direction, display, insets) sends nothing. The frames are
+// Loom's own layout (its parity with Fabric is checked by the tests above).
+TEST(LoomLayoutOracleTest, LayoutEventsFollowTheFramesFabricWouldDispatch) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  int failures = 0;
+  for (unsigned seed = 1; seed <= 80 && failures < 3; ++seed) {
+    std::mt19937 random(seed * 104729u);
+    const auto pick = [&](size_t count) { return std::uniform_int_distribution<size_t>(0, count - 1)(random); };
+    std::map<Tag, std::array<float, 4>> delivered;
+    std::map<Tag, int> events;
+    LoomRenderer::NativeOperations operations;
+    operations.applyBatch = [](SurfaceId, LoomMountBatch) {};
+    operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+    operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+    operations.dispatchEvent = [&](SurfaceId, Tag tag, const std::string& name, folly::dynamic payload, RawEvent::Category, bool) {
+      if (name != "topLayout") return;
+      const auto& layout = payload["layout"];
+      delivered[tag] = {static_cast<float>(layout["x"].asDouble()), static_cast<float>(layout["y"].asDouble()),
+                        static_cast<float>(layout["width"].asDouble()), static_cast<float>(layout["height"].asDouble())};
+      ++events[tag];
+    };
+    LoomRenderer renderer(1, operations);
+    renderer.setConstraints(300, 400, 300, 400);
+    renderer.createNode(1, "Root", folly::dynamic::object());
+    Tag next = 2;
+    Generator generator(seed);
+    MountedTree root = createMounted(renderer, withOnLayout(generator.make(0)), next);
+    std::map<Tag, std::array<float, 4>> last;
+    for (int step = 0; step < 6 && failures < 3; ++step) {
+      if (step > 0) {
+        for (int edit = 0, edits = 1 + static_cast<int>(pick(3)); edit < edits; ++edit) {
+          std::vector<MountedTree*> nodes;
+          listNodes(root, nodes);
+          auto& target = *nodes[pick(nodes.size())];
+          switch (pick(4)) {
+            case 0:
+              if (&target != &root) {
+                const double width = static_cast<double>(10 + pick(110));
+                target.props["width"] = width;
+                renderer.cloneNodeWithNewProps(target.tag, folly::dynamic::object("width", width));
+              }
+              break;
+            case 1:
+              if (!target.children.empty()) {
+                target.children.erase(target.children.begin() + pick(target.children.size()));
+                renderer.setChildren(target.tag, tagsOf(target));
+              }
+              break;
+            case 2:
+              if (target.children.size() < 4) {
+                Generator child(seed * 31 + step * 7 + edit);
+                target.children.insert(
+                    target.children.begin() + pick(target.children.size() + 1),
+                    createMounted(renderer, withOnLayout(child.make(2)), next));
+                renderer.setChildren(target.tag, tagsOf(target));
+              }
+              break;
+            default:
+              if (target.children.size() > 1) {
+                std::shuffle(target.children.begin(), target.children.end(), random);
+                renderer.setChildren(target.tag, tagsOf(target));
+              }
+          }
+        }
+      }
+      events.clear();
+      renderer.completeRoot(1, {root.tag});
+      std::map<Tag, std::array<float, 4>> relative;
+      std::vector<MountedTree*> listed;
+      listNodes(root, listed);
+      for (const auto* node : listed) {
+        LoomRenderer::Metrics own;
+        ASSERT_TRUE(renderer.metricsRelativeTo(node->tag, renderer.parentOf(node->tag), own, false, false));
+        relative[node->tag] = {own.x, own.y, own.width, own.height};
+      }
+      std::string problem;
+      for (const auto& [tag, frame] : relative) {
+        const auto before = last.find(tag);
+        const bool expectEvent = before == last.end() || before->second != frame;
+        const int got = events.count(tag) != 0 ? events[tag] : 0;
+        if (got != (expectEvent ? 1 : 0)) {
+          problem = "tag " + std::to_string(tag) + ": " + std::to_string(got) + " layout events, Fabric would send " + (expectEvent ? "1" : "none");
+          break;
+        }
+        if (expectEvent && delivered[tag] != frame) {
+          problem = "tag " + std::to_string(tag) + " event frame (" + std::to_string(delivered[tag][0]) + "," + std::to_string(delivered[tag][1]) + " " + std::to_string(delivered[tag][2]) + "x" + std::to_string(delivered[tag][3]) + ") Fabric (" + std::to_string(frame[0]) + "," + std::to_string(frame[1]) + " " + std::to_string(frame[2]) + "x" + std::to_string(frame[3]) + ")";
+          break;
+        }
+      }
+      last = relative;
+      if (!problem.empty()) {
+        ++failures;
+        ADD_FAILURE() << "seed " << seed << " step " << step << ": " << problem << "\n" << jsonOf(plain(root));
+      }
+    }
+  }
+}
+
+// A direction change that leaves a frame where it was changes the layout metrics, not the frame: no event.
+TEST(LoomLayoutOracleTest, ADirectionChangeThatKeepsTheFrameSendsNoLayoutEvent) {
+  std::map<Tag, int> events;
+  LoomRenderer::NativeOperations operations;
+  operations.applyBatch = [](SurfaceId, LoomMountBatch) {};
+  operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+  operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+  operations.dispatchEvent = [&](SurfaceId, Tag tag, const std::string& name, folly::dynamic, RawEvent::Category, bool) {
+    if (name == "topLayout") ++events[tag];
+  };
+  LoomRenderer renderer(1, operations);
+  renderer.setConstraints(300, 400, 300, 400);
+  renderer.createNode(1, "Root", folly::dynamic::object());
+  renderer.createNode(2, "RCTView", folly::dynamic::object("width", 300)("height", 50)("onLayout", true)("collapsable", false));
+  renderer.setChildren(2, {});
+  renderer.completeRoot(1, {2});
+  ASSERT_EQ(events[2], 1);
+  renderer.cloneNodeWithNewProps(2, folly::dynamic::object("direction", "rtl"));
+  renderer.completeRoot(1, {2});
+  EXPECT_EQ(events[2], 1) << "the frame did not change";
+}
+
 } // namespace facebook::react

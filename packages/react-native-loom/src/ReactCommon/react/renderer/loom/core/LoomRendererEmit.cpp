@@ -516,10 +516,23 @@ void LoomRenderer::emitLayout(
 }
 
 void LoomRenderer::dispatchLayoutEvent(Tag tag) {
-  const auto* node = find(tag);
+  auto* node = find(tag);
   if (node == nullptr || node->yogaNode == nullptr || !operations_.dispatchEvent) {
     return;
   }
+  const std::array<float, 4> frame{
+      fabricLayoutValue(YGNodeLayoutGetLeft(node->yogaNode)),
+      fabricLayoutValue(YGNodeLayoutGetTop(node->yogaNode)),
+      fabricLayoutValue(YGNodeLayoutGetWidth(node->yogaNode)),
+      fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode))};
+  // Fabric's emitter sends a frame once: a change of anything else in the layout metrics (direction, display, parent)
+  // that leaves the frame where it was reports nothing.
+  auto& cold = node->ensureCold();
+  if (cold.hasReportedLayout && cold.reportedLayout == frame) {
+    return;
+  }
+  cold.hasReportedLayout = true;
+  cold.reportedLayout = frame;
   operations_.dispatchEvent(
       surfaceId_,
       tag,
@@ -528,11 +541,8 @@ void LoomRenderer::dispatchLayoutEvent(Tag tag) {
       "topLayout",
       folly::dynamic::object(
           "layout",
-          folly::dynamic::object(
-              "x", static_cast<double>(fabricLayoutValue(YGNodeLayoutGetLeft(node->yogaNode))))(
-              "y", static_cast<double>(fabricLayoutValue(YGNodeLayoutGetTop(node->yogaNode))))(
-              "width", static_cast<double>(fabricLayoutValue(YGNodeLayoutGetWidth(node->yogaNode))))(
-              "height", static_cast<double>(fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode))))),
+          folly::dynamic::object("x", static_cast<double>(frame[0]))("y", static_cast<double>(frame[1]))(
+              "width", static_cast<double>(frame[2]))("height", static_cast<double>(frame[3]))),
       RawEvent::Category::Unspecified,
       false);
 }
@@ -606,6 +616,10 @@ void LoomRenderer::reportLayoutOfAdopted(Tag tag) {
   }
   const auto* wantsLayout = node->props.get(LoomKey::OnLayout);
   if (wantsLayout != nullptr && wantsLayout->isBool() && wantsLayout->asBool()) {
+    // The JS node is new: a frame dispatched before it existed was dropped, so it is reported again.
+    if (node->cold) {
+      node->cold->hasReportedLayout = false;
+    }
     dispatchLayoutEvent(tag);
   }
 }

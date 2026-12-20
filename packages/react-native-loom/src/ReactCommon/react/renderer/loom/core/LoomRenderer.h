@@ -1746,6 +1746,9 @@ class LoomRenderer final {
       uint32_t attachmentFragmentIndex{0};
       /** The lines last sent to `onTextLayout`; only a paragraph with that handler ever has any. */
       LoomTextLines reportedLines;
+      /** The frame `onLayout` last reported: Fabric reports only a frame that differs from it. */
+      bool hasReportedLayout{false};
+      std::array<float, 4> reportedLayout{};
     };
     std::unique_ptr<ColdData> cold;
     ColdData& ensureCold() {
