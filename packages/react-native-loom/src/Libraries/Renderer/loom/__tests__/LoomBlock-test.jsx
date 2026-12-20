@@ -221,6 +221,21 @@ describe('a folded block', () => {
     expect(after.opacity).toBe(0.25);
   });
 
+  it("gives the root the props a library cloned onto the block element", async () => {
+    const React = require('react');
+    const tree = (
+      <View>
+        <View opacity={0.5} />
+      </View>
+    );
+    h.mount(React.cloneElement(tree, {accessible: true}));
+    expect(h.Buffer.writeProps.mock.calls[0][1].accessible).toBe(true);
+    h.clear();
+    h.update(React.cloneElement(tree, {accessible: false}));
+    expect(h.Buffer.writeUpdate).toHaveBeenCalledTimes(1);
+    expect(h.Buffer.writeUpdate.mock.calls[0][2].accessible).toBe(false);
+  });
+
   it('replaces the block when the tree is another one', async () => {
     h.mount(
       <View>

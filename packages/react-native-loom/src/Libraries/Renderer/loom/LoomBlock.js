@@ -512,6 +512,45 @@ function detachBlock(block) {
 }
 
 function resolveNodeProps(node, values, block) {
+  const props = resolveFoldedNodeProps(node, values, block);
+  const extras = block !== undefined && node.index === 0 ? block.extras : null;
+  // Props a library cloned onto the block element (a touchable's `accessible` and responder handlers) are the root
+  // view's, as they are for the View element the block replaced.
+  return extras === null || extras === undefined ? props : {...props, ...extras};
+}
+
+/** The props a block element carries besides its own (`desc`, `v`, `children`), or null. */
+function extrasOf(props) {
+  let extras = null;
+  for (const key in props) {
+    if (key !== 'desc' && key !== 'v' && key !== 'children') {
+      (extras || (extras = {}))[key] = props[key];
+    }
+  }
+  return extras;
+}
+
+function sameExtras(a, b) {
+  if (a === b) {
+    return true;
+  }
+  if (a === null || b === null || a === undefined || b === undefined) {
+    return false;
+  }
+  let count = 0;
+  for (const key in a) {
+    if (a[key] !== b[key]) {
+      return false;
+    }
+    count++;
+  }
+  for (const key in b) {
+    count--;
+  }
+  return count === 0;
+}
+
+function resolveFoldedNodeProps(node, values, block) {
   if (node.hostMaps && block !== undefined) {
     // The host function maps the props: its result also holds the node's ref and subscription (`attachNodeRef`).
     const hosted = runHost(block, node, values);
@@ -561,6 +600,7 @@ function createBlockInstance(desc, values, props, container, fiber) {
   const instance = new Instance(allocateTags(desc.nodes.length), desc.nodes[0].type, props, fiber, container);
   instance.block = desc;
   instance.values = values;
+  instance.extras = extrasOf(props);
   instance.holes = [];
   instance.propCounts = [];
   instance.props = []; // the committed props of every element node, by index: what the next update compares against
@@ -1069,6 +1109,7 @@ function hydrateBlock(instance, desc, props, handle, digestProps) {
   instance.internalInstanceHandle = handle;
   instance.block = desc;
   instance.values = values;
+  instance.extras = extrasOf(props);
   instance.holes = [];
   instance.propCounts = [];
   instance.props = [];
@@ -1613,6 +1654,11 @@ function updateBlock(block, oldProps, newProps) {
     registerBinds(block, newValues, oldValues);
   }
   let changedNodes = null;
+  const extras = extrasOf(newProps);
+  if (!sameExtras(block.extras, extras)) {
+    block.extras = extras;
+    changedNodes = [0];
+  }
   for (let s = 0; s < newValues.length; s++) {
     if (oldValues[s] === newValues[s]) {
       continue;
