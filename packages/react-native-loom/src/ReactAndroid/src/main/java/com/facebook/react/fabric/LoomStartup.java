@@ -200,15 +200,30 @@ public final class LoomStartup {
     LoomSnapshotEvents.fireFirstReplayedFrame();
   }
 
+  private static volatile android.os.Bundle sMetaData;
+
+  /** The manifest's `<meta-data>`, read from the package manager once per process. */
+  public static android.os.Bundle metaData(android.content.Context context) {
+    android.os.Bundle cached = sMetaData;
+    if (cached == null) {
+      try {
+        android.content.pm.ApplicationInfo info =
+            context
+                .getPackageManager()
+                .getApplicationInfo(
+                    context.getPackageName(), android.content.pm.PackageManager.GET_META_DATA);
+        cached = info.metaData == null ? new android.os.Bundle() : info.metaData;
+      } catch (Exception e) {
+        cached = new android.os.Bundle();
+      }
+      sMetaData = cached;
+    }
+    return cached;
+  }
+
   private static int metaDataIntFor(android.content.Context mReactApplicationContext, String key, int absent) {
     try {
-      android.content.pm.ApplicationInfo info =
-          mReactApplicationContext
-              .getPackageManager()
-              .getApplicationInfo(
-                  mReactApplicationContext.getPackageName(),
-                  android.content.pm.PackageManager.GET_META_DATA);
-      Object value = info.metaData == null ? null : info.metaData.get(key);
+      Object value = metaData(mReactApplicationContext).get(key);
       if (value instanceof Boolean) {
         return ((Boolean) value) ? 1 : 0;
       }
