@@ -2700,7 +2700,7 @@
       "type": "platform",
       "file": "Package.swift",
       "area": "build",
-      "layer": "ios"
+      "layer": "core"
     },
     {
       "type": "platform",
@@ -2888,6 +2888,34 @@
       "area": "renderer-core",
       "layer": "core",
       "baseHash": "175ae2dc551b72f720852d809b8b0bb64792f146f8a55c9f18a530e145583795"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/hermes-engine/build.gradle.kts",
+      "area": "build",
+      "baseHash": "555ddeb52b871ce2e218c1d923e0f8792521419191f3a9780d64443dd4351cc9",
+      "layer": "android"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/src/main/jni/react/runtime/hermes/jni/JHermesInstance.cpp",
+      "area": "startup",
+      "layer": "android",
+      "baseHash": "512ce19fca62765f7a42eb5e03e3e20a691ed02c0fc7757c00335b7cf9c97599"
+    },
+    {
+      "type": "patch",
+      "file": "sdks/hermes-engine/utils/build-apple-framework.sh",
+      "area": "build",
+      "baseHash": "dd9aff8235b05b60d0eb8b98df5d241789d9d50fd6c9e443c98e02358312950e",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "sdks/hermes-engine/utils/build-hermes-xcode.sh",
+      "area": "build",
+      "baseHash": "09bd37375aca9d3a77b9c8e2aea864d597509659be9e8eba01731fba7f9d87cd",
+      "layer": "core"
     }
   ]
 }
