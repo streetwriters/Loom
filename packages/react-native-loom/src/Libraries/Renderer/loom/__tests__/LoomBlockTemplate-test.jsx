@@ -1,4 +1,4 @@
-/** A block whose root carries cloned props is created per node: its create holds them, a shared template cannot. */
+/** A block placed through a template creates its root with the props a library cloned onto the block element. */
 import {View, Text} from 'react-native';
 
 global.__DEV__ = false;
@@ -8,7 +8,7 @@ global.__fbBatchedBridgeConfig = {remoteModuleConfig: [], localModulesConfig: []
 jest.mock('react-native', () => ({View: 'RCTView', Text: 'LoomText'}));
 jest.mock('../LoomBuffer', () => ({
   OP_CREATE: 5, OP_CREATE_TEXT: 6, OP_TEXT: 8, OP_APPEND: 9, OP_INSERT: 10, OP_REMOVE: 11, OP_HIDE: 12, OP_UNHIDE: 13, OP_ADOPT: 14,
-  hidesWithDisplayNone: () => true, defineTemplate: jest.fn(() => 7), writeInstantiate: jest.fn(), writeWord: jest.fn(), writeStyle: jest.fn(), writeDynamicEntries: jest.fn(),
+  hidesWithDisplayNone: () => true, defineTemplate: jest.fn(() => 7), writeInstantiate: jest.fn(), writePropEntries: jest.fn(), INSTANTIATE_ROOT_EXTRAS: 1 << 30, writeWord: jest.fn(), writeStyle: jest.fn(), writeDynamicEntries: jest.fn(),
   sideIndex: value => value, writeProps: jest.fn(() => 0), writeUpdate: jest.fn(), writeOp: jest.fn(), writeCreate: jest.fn(),
   writeCreateText: jest.fn(), sameProps: (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(key => a[key] === b[key]), hasOps: () => false, switchRoot: () => {}, currentRoot: () => 0, commit: jest.fn(), takeProfile: () => null,
   defineKey: name => name, defineType: name => name, styleTable: {attrs: {}, process: {}},
@@ -62,7 +62,7 @@ function build() {
 }
 
 describe('a block placed through a template', () => {
-  it('creates the root with the props a library cloned onto the block element, not from the template', async () => {
+  it('creates the root with the props a library cloned onto the block element', async () => {
     jest.useFakeTimers();
     const React = require('react');
     const h = build();
@@ -75,9 +75,13 @@ describe('a block placed through a template', () => {
       </View>
     );
     h.mount(React.cloneElement(tree, {accessible: true}));
-    expect(h.Buffer.writeInstantiate).not.toHaveBeenCalled();
+    // One op: the instance's own words carry the root's cloned props (in its props block, or after its dynamic entries).
+    expect(h.Buffer.writeInstantiate).toHaveBeenCalledTimes(1);
     expect(h.Buffer.writeUpdate).not.toHaveBeenCalled();
-    expect(h.Buffer.writeProps.mock.calls[0][1].accessible).toBe(true);
+    const [typeId] = h.Buffer.writeInstantiate.mock.calls[0];
+    const inProps = h.Buffer.writeProps.mock.calls[0][1].accessible === true;
+    const inEntries = (typeId & (1 << 30)) !== 0 && h.Buffer.writePropEntries.mock.calls[0][1].accessible === true;
+    expect(inProps || inEntries).toBe(true);
     jest.useRealTimers();
   });
 });

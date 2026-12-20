@@ -25,6 +25,22 @@ describe('LoomBuffer templates', () => {
     Buffer = require('../LoomBuffer');
   });
 
+  it('flags an instance whose root carries cloned props, and writes them after its dynamic entries', () => {
+    const opacity = Buffer.defineKey('opacity');
+    const accessible = Buffer.defineKey('accessible');
+    const type = {id: Buffer.defineType('RCTView'), valid: {}, attrs: {opacity, accessible}, process: {}, diffs: {}};
+    const id = Buffer.defineTemplate([{kind: 0, type, parentIndex: -1, handleSource: 0, flags: 8, props: {}, style: undefined, text: null}]);
+    Buffer.writeInstantiate(id | Buffer.INSTANTIATE_ROOT_EXTRAS, 10, 3, Buffer.sideIndex({}));
+    Buffer.writeDynamicEntries(type, ['opacity', 0], [0.5]);
+    Buffer.writePropEntries(type, {accessible: true});
+    Buffer.commit(1);
+    const ops = commits[0].ops;
+    const at = ops.indexOf(16);
+    expect(ops[at + 1] & (1 << 30)).not.toBe(0);
+    expect(ops[at + 1] & ~(1 << 30)).toBe(id);
+    expect(ops[at + 5]).toBe(1); // one dynamic entry, then the extras block
+  });
+
   it('defines a template once and writes an instance as its values only', () => {
     const opacity = Buffer.defineKey('opacity');
     const nativeID = Buffer.defineKey('nativeID');

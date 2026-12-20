@@ -12,7 +12,7 @@
  */
 'use strict';
 
-const {OP_TEXT, OP_ADOPT, sideIndex, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, switchRoot} = require('./LoomBuffer');
+const {OP_TEXT, OP_ADOPT, sideIndex, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, writePropEntries, INSTANTIATE_ROOT_EXTRAS, switchRoot} = require('./LoomBuffer');
 const {registerHostBind, inBoundUpdates} = require('./LoomListHost');
 const {allocateTags, getType, Instance} = require('./LoomTypes');
 const Snapshot = require('./LoomSnapshot');
@@ -1525,9 +1525,6 @@ function placeTemplate(block, placeHole, parentTag) {
   if (id === 0) {
     return false;
   }
-  if (block.extras !== null && block.extras !== undefined) {
-    return false; // the root's create carries props of this instance, which a shared template cannot
-  }
   const values = block.values;
   const textSlots = desc.textSlots;
   let signalTexts = null; // text slot -> the raw text instance that shows a signal there
@@ -1568,7 +1565,9 @@ function placeTemplate(block, placeHole, parentTag) {
       }
     }
   }
-  writeInstantiate(id, block.nativeTag, parentTag, sideIndex(block.internalInstanceHandle));
+  // Props a library cloned onto the root ride in its own create, after its dynamic entries (a full-props root has them in its block).
+  const rootExtras = block.extras !== null && block.extras !== undefined && (plans[0].flags & T_FULL_PROPS) === 0;
+  writeInstantiate(rootExtras ? id | INSTANTIATE_ROOT_EXTRAS : id, block.nativeTag, parentTag, sideIndex(block.internalInstanceHandle));
   for (let i = 0; i < nodes.length; i++) {
     const plan = plans[i];
     if (plan.kind === T_SKIP) {
@@ -1611,6 +1610,9 @@ function placeTemplate(block, placeHole, parentTag) {
     } else {
       if ((flags & T_DYNAMIC_PROPS) !== 0) {
         writeDynamicEntries(node.type, node.dynamic, values);
+      }
+      if (i === 0 && rootExtras) {
+        writePropEntries(node.type, block.extras);
       }
       if ((flags & T_STYLE_DYNAMIC) !== 0) {
         const style = values[plan.styleSlot];
