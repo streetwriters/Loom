@@ -28,6 +28,7 @@ function makeSource(random, read) {
     if (chance(0.3)) parts.push(`accessibilityLabel="fixed${pick(3)}"`);
     if (chance(0.4)) parts.push(`style={{opacity: ${read.opacity}, width: ${pick(50) + 1}}}`);
     if (chance(0.3)) parts.push(`style={{height: ${pick(50) + 1}}}`);
+    if (read.clones === true && chance(0.1)) parts.push(`style={{display: 'contents'}}`);
     return parts.join(' ');
   }
   function textNode() {
