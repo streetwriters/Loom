@@ -1119,6 +1119,13 @@ internal object TextLayoutManager {
    * advances, and a layout that is a fraction of a pixel too narrow moves a trailing word onto a line the view has
    * no height for. The wider of the two is used.
    */
+  private fun glyphBoundsWidthEnabled(): Boolean =
+      try {
+        com.facebook.react.fabric.LoomPlatform.nativeTextGlyphBounds()
+      } catch (ignored: UnsatisfiedLinkError) {
+        false
+      }
+
   private fun getDesiredWidth(
       text: Spannable,
       includeFontPadding: Boolean,
@@ -1132,7 +1139,9 @@ internal object TextLayoutManager {
   ): Int {
     val advanceWidth = ceil(Layout.getDesiredWidth(text, paint)).toInt()
     if (
-        Build.VERSION.SDK_INT < VERSION_CODE_VANILLA_ICE_CREAM || setUseBoundsForWidthMethod == null
+        Build.VERSION.SDK_INT < VERSION_CODE_VANILLA_ICE_CREAM ||
+            setUseBoundsForWidthMethod == null ||
+            !glyphBoundsWidthEnabled()
     ) {
       return advanceWidth
     }

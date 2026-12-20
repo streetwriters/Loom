@@ -46,6 +46,7 @@ internal object LoomPlatform {
 
   @JvmStatic private external fun nativeKeyboard(height: Double, progress: Double)
   @JvmStatic private external fun nativeKeyboardWanted(): Boolean
+  @JvmStatic external fun nativeTextGlyphBounds(): Boolean
 
   @JvmStatic private external fun nativeMedia(colorScheme: Int, reduceMotion: Boolean)
 

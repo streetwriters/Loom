@@ -16,6 +16,7 @@
 #include <react/renderer/loom/core/LoomStyleMath.h>
 #include <react/renderer/runtimescheduler/JankReporter.h>
 #include <react/renderer/runtimescheduler/LoomFrameMonitor.h>
+#include <react/renderer/runtimescheduler/LoomSettings.h>
 #include <memory>
 
 using namespace facebook::react;
@@ -83,6 +84,10 @@ JNIEXPORT void JNICALL Java_com_facebook_react_fabric_LoomPlatform_nativeSafeAre
 
 JNIEXPORT jboolean JNICALL Java_com_facebook_react_fabric_LoomPlatform_nativeKeyboardWanted(JNIEnv*, jclass) {
   return LoomSources::shared().keyboardUsed() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL Java_com_facebook_react_fabric_LoomPlatform_nativeTextGlyphBounds(JNIEnv*, jclass) {
+  return LoomSettings::enabled(LoomSettingId::TextGlyphBounds) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL

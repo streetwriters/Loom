@@ -134,6 +134,12 @@ enum class LoomSettingId : uint8_t {
    * switch). On by default.
    */
   Transitions,
+  /**
+   * Android 15+: text sized to its content is as wide as its glyph bounds when they exceed the advances,
+   * so a glyph that overhangs the last advance (some cursive fonts) is not clipped. Off by default: Fabric
+   * sizes the text to its advances.
+   */
+  TextGlyphBounds,
   /** Read-only build info. */
   JsOnMainThread,
   Worker,
@@ -209,6 +215,7 @@ class LoomSettings {
       {"snapshotIgnoreSystemScheme", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomSnapshotIgnoreSystemScheme", "debug.loom.snapshot_ignore_system_scheme"},
       {"propCheck", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomPropCheck", "debug.loom.prop_check"},
       {"transitions", LoomSettingType::Bool, kAll, false, 1, 1, 1, 1, 0, "LoomTransitions", "debug.loom.transitions"},
+      {"textGlyphBounds", LoomSettingType::Bool, kAll, false, 0, 0, 0, 0, 0, "LoomTextGlyphBounds", "debug.loom.text_glyph_bounds"},
       {"jsOnMainThread", LoomSettingType::Bool, kAll, true, 1, 1, 1, 1, 0, nullptr, nullptr},
       {"worker", LoomSettingType::Bool, kAll, true, 0, 0, 0, 0, 0, nullptr, nullptr},
   };

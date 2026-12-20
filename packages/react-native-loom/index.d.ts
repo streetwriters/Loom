@@ -47,6 +47,8 @@ export interface LoomSettings {
   propCheck: boolean;
   /** `transition` styles animate. `false`: every transition applies at once (tests, app-level reduce-animations). Default true. */
   transitions: boolean;
+  /** Android 15+: content-sized text is as wide as its glyph bounds when they exceed its advances, so an overhanging glyph is not clipped. Default false (Fabric sizes text to its advances). */
+  textGlyphBounds: boolean;
 }
 
 export interface LoomBuildInfo {

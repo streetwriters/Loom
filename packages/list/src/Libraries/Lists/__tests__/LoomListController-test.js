@@ -91,7 +91,14 @@ jest.mock(
 jest.mock('../LoomListNativeComponent', () => ({__esModule: true, default: 'LoomListView'}));
 
 const babel = require('@babel/core');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+
+// The Babel plugin compiles LoomList rows for an app that declares the package.
+const appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-list-app-'));
+fs.writeFileSync(path.join(appRoot, 'package.json'), JSON.stringify({dependencies: {'@react-native-loom/list': '*'}}));
+process.env.LOOM_PROJECT_ROOT = appRoot;
 const React = require('react');
 
 /** Rows the way an app writes them; the plugin compiles them (fold off: test-renderer hosts are plain elements). */

@@ -38,6 +38,7 @@ const WRITABLE = {
   snapshotIgnoreSystemScheme: false,
   propCheck: false,
   transitions: true,
+  textGlyphBounds: false,
 };
 const READ_ONLY = ['renderer', 'jsRenderer', 'jsFold', 'jsOnMainThread', 'worker', 'version'];
 
