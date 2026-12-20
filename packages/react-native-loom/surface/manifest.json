@@ -3246,8 +3246,8 @@
     "the paragraph view never updates its state"
    ],
    "SafeAreaViewState": [
-    "unsupported",
-    "a native update of this state is not read (only the Modal size is)"
+    "implemented",
+    "iOS padding matches stock (116 pt top inset on the simulator); Android has no native SafeAreaView"
    ],
    "ScrollContentViewState": [
     "unsupported",
