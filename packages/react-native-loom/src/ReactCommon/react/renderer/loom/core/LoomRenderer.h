@@ -1308,6 +1308,8 @@ class LoomRenderer final {
       /** Last successful measure; avoids repeated bridge calls during one
        * tree layout. */
       bool hasTextMeasurementCache{false};
+      /** The direction Yoga resolved for this paragraph (`direction` styles), or -1 until it measures: 0 LTR, 1 RTL. */
+      int8_t resolvedDirection{-1};
       /**
        * Bumped when `measurementAttributedString` or the paragraph attributes
        * change what a measurement depends on; a cached measurement is valid
