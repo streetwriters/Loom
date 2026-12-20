@@ -315,8 +315,20 @@ void LoomRenderer::emitLayout(
     // `layoutOffset` puts it in the host too.
     if ((ancestor->layoutOnlyNode || ancestor->hoistsChildren) &&
         ancestor->yogaNode != nullptr) {
-      flattenedOffsetX += YGNodeLayoutGetLeft(ancestor->yogaNode);
-      flattenedOffsetY += YGNodeLayoutGetTop(ancestor->yogaNode);
+      float ancestorLeft = YGNodeLayoutGetLeft(ancestor->yogaNode);
+      float ancestorTop = YGNodeLayoutGetTop(ancestor->yogaNode);
+      if (ancestor->inlineAttachment) {
+        // Placed by the text layout, not by Yoga.
+        float attachmentWidth = 0;
+        float attachmentHeight = 0;
+        if (inlineAttachmentFrame(*ancestor, ancestorLeft, ancestorTop, attachmentWidth, attachmentHeight)) {
+          const float scale = pointScaleFactor_ > 0 ? pointScaleFactor_ : 1.0f;
+          ancestorLeft = std::round(ancestorLeft * scale) / scale;
+          ancestorTop = std::round(ancestorTop * scale) / scale;
+        }
+      }
+      flattenedOffsetX += ancestorLeft;
+      flattenedOffsetY += ancestorTop;
     }
     // A `display: none` ancestor with no view of its own (flattened or hoisting) cannot hide its
     // subtree, so the views under it hide themselves. Yoga zeroes the layout of a hidden subtree,

@@ -205,9 +205,7 @@ void LoomRenderer::prepare(
       }
       // Fabric's third mounting class: a view that is not a stacking context
       // is mounted as a leaf and its children join its host's list after it.
-      // An inline view is mounted whole in the paragraph: it must never flatten.
-      const bool hoists =
-          !child->inlineAttachment && hoistsChildrenUnder(node, *child);
+      const bool hoists = hoistsChildrenUnder(node, *child);
       if (hoists != child->hoistsChildren) {
         child->hoistsChildren = hoists;
         // Its own list empties or fills, and the host's loses or gains its

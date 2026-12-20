@@ -5305,9 +5305,10 @@ TEST(LoomRendererTest, InlineViewIsPlacedAtTheTextLayoutsAttachmentFrame) {
   EXPECT_EQ(layout.parentTag, 2);
   EXPECT_FLOAT_EQ(layout.x, 40);
   EXPECT_FLOAT_EQ(layout.y, 5);
-  // 24 rounds up to the next pixel-grid value (Fabric's "+0.01 then ceil"), which is 25 at scale 1.
+  // Rounded up to the next pixel-grid value (Fabric's "+0.01 then ceil"). Fabric lays the paragraph out at its
+  // final size, so the view is sized under the 20-high paragraph: its height is capped there.
   EXPECT_FLOAT_EQ(layout.width, 25);
-  EXPECT_FLOAT_EQ(layout.height, 25);
+  EXPECT_FLOAT_EQ(layout.height, 21);
   EXPECT_EQ(layout.displayType, 1); // DisplayType::Flex
 
   // A tap on the placeholder targets the inline view; a tap on text beside it still targets the paragraph.

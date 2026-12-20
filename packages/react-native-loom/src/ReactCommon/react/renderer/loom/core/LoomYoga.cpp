@@ -320,9 +320,23 @@ void LoomRenderer::layoutAttachments() {
   }
   const float scale = pointScaleFactor_ > 0 ? pointScaleFactor_ : 1.0f;
   for (const Tag paragraphTag : attachmentParagraphs_) {
-    const auto* paragraph = find(paragraphTag);
-    if (paragraph == nullptr || !paragraph->text) {
+    auto* paragraph = find(paragraphTag);
+    if (paragraph == nullptr || !paragraph->text || paragraph->yogaNode == nullptr) {
       continue;
+    }
+    if (paragraph->text->attachments) {
+      // Fabric measures the paragraph again at its final content size when it lays it out; Yoga does not measure a
+      // paragraph whose size is fixed at all, and a measurement taken for other constraints places the inline views
+      // elsewhere.
+      const auto edge = [&](YGEdge yogaEdge) {
+        return YGNodeLayoutGetBorder(paragraph->yogaNode, yogaEdge) +
+            YGNodeLayoutGetPadding(paragraph->yogaNode, yogaEdge);
+      };
+      const auto size = Size{
+          std::max(0.0f, YGNodeLayoutGetWidth(paragraph->yogaNode) - edge(YGEdgeLeft) - edge(YGEdgeRight)),
+          std::max(0.0f, YGNodeLayoutGetHeight(paragraph->yogaNode) - edge(YGEdgeTop) - edge(YGEdgeBottom))};
+      measureAttachments(*paragraph, size);
+      measureTextNode(*paragraph, size, size);
     }
     const auto& text = *paragraph->text;
     const auto frames = text.latestAttachments();
