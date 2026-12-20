@@ -18,7 +18,7 @@
  *   (babel/listBind.js). Outside a LoomList the added props are `undefined`.
  *
  * `listBind` and `paint` come from the feature packages `@react-native-loom/list` and `@react-native-loom/paint`: they
- * run when the package is installed.
+ * run when the app declares the package.
  */
 function optionalFeature(name) {
   return require('../lib/featurePackages').optional(name);
