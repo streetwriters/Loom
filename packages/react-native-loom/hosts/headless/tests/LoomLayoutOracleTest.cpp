@@ -7,13 +7,18 @@
 
 /*
  * Differential oracle: the layout frames of random View trees, laid out by Fabric's own `ViewShadowNode`
- * (Yoga through `LayoutableShadowNode::layoutTree`) and by `LoomRenderer`, must agree node for node.
+ * (Yoga through `LayoutableShadowNode::layoutTree`) and by `LoomRenderer`, must agree node for node. A second test
+ * edits such a tree over several commits and applies Loom's mount batches to a model of the native views: after every
+ * commit the mounted tree (views, order, frames) must be the tree Fabric lays out for the same edits.
  * The suite runs in both JavaScript thread modes (`LOOM_TEST_JS_THREAD`).
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <map>
 #include <random>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -224,6 +229,277 @@ TEST(LoomLayoutOracleTest, RandomViewTreesLayOutAsFabricDoes) {
                       << metrics.width << "x" << metrics.height << ")\n"
                       << jsonOf(tree);
         break;
+      }
+    }
+  }
+}
+
+
+namespace {
+
+struct MountedTree {
+  Tag tag;
+  folly::dynamic props;
+  std::vector<MountedTree> children;
+};
+
+Tree plain(const MountedTree& tree) {
+  Tree out;
+  out.props = tree.props;
+  for (const auto& child : tree.children) {
+    out.children.push_back(plain(child));
+  }
+  return out;
+}
+
+MountedTree createMounted(LoomRenderer& renderer, const Tree& tree, Tag& next) {
+  MountedTree out{next++, tree.props, {}};
+  renderer.createNode(out.tag, "RCTView", tree.props);
+  std::vector<Tag> tags;
+  for (const auto& child : tree.children) {
+    out.children.push_back(createMounted(renderer, child, next));
+    tags.push_back(out.children.back().tag);
+  }
+  renderer.setChildren(out.tag, tags);
+  return out;
+}
+
+std::vector<Tag> tagsOf(const MountedTree& tree) {
+  std::vector<Tag> tags;
+  for (const auto& child : tree.children) {
+    tags.push_back(child.tag);
+  }
+  return tags;
+}
+
+void listNodes(MountedTree& tree, std::vector<MountedTree*>& out) {
+  out.push_back(&tree);
+  for (auto& child : tree.children) {
+    listNodes(child, out);
+  }
+}
+
+/** The native views a host would hold after applying Loom's batches in phase order. */
+struct MountedViews {
+  struct View {
+    Tag parent{0};
+    std::vector<Tag> children;
+    float x{0}, y{0}, width{0}, height{0};
+  };
+  std::map<Tag, View> views;
+
+  void apply(const LoomMountBatch& batch) {
+    for (const auto& phase : batch.phaseOperationIndexes) {
+      for (const auto index : phase) {
+        std::visit(
+            [this](const auto& operation) {
+              using T = std::decay_t<decltype(operation)>;
+              if constexpr (std::is_same_v<T, DirectCreateOperation>) {
+                views[operation.tag] = View{};
+              } else if constexpr (std::is_same_v<T, DirectInsertOperation>) {
+                auto& parent = views[operation.parentTag].children;
+                parent.insert(parent.begin() + std::min(operation.index, parent.size()), operation.tag);
+                views[operation.tag].parent = operation.parentTag;
+              } else if constexpr (std::is_same_v<T, DirectRemoveOperation>) {
+                auto& parent = views[operation.parentTag].children;
+                parent.erase(std::remove(parent.begin(), parent.end(), operation.tag), parent.end());
+                views[operation.tag].parent = 0;
+              } else if constexpr (std::is_same_v<T, DirectLayoutOperation>) {
+                auto& view = views[operation.tag];
+                view.x = operation.x;
+                view.y = operation.y;
+                view.width = operation.width;
+                view.height = operation.height;
+              } else if constexpr (std::is_same_v<T, DirectDeleteOperation>) {
+                views.erase(operation.tag);
+              }
+            },
+            batch.operations[index]);
+      }
+    }
+  }
+
+  Frame absolute(Tag tag) const {
+    Frame frame;
+    for (Tag current = tag; current != 0 && views.count(current) != 0; current = views.at(current).parent) {
+      frame.x += views.at(current).x;
+      frame.y += views.at(current).y;
+      if (current == tag) {
+        frame.width = views.at(current).width;
+        frame.height = views.at(current).height;
+      }
+    }
+    return frame;
+  }
+};
+
+
+/** Fabric's side of the edits: the shadow tree cloned in place (`cloneTree`) the way a commit does, never rebuilt. */
+class FabricMirror {
+ public:
+  FabricMirror(const ComponentBuilder& builder, const MountedTree& tree) : builder_(builder) {
+    root_ = build(tree);
+  }
+
+  void setProps(Tag tag, const folly::dynamic& props) {
+    const auto family = families_.at(tag);
+    const auto clone = [&](const ShadowNode& old) {
+      auto parsed = std::make_shared<ViewProps>(loom_detail::parseViewProps(props));
+      return old.clone({.props = parsed});
+    };
+    root_ = family == &root_->getFamily() ? clone(*root_) : root_->cloneTree(*family, clone);
+  }
+
+  void setChildren(const MountedTree& parent) {
+    const auto family = families_.at(parent.tag);
+    auto children = std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>();
+    const auto current = currentNodes();
+    for (const auto& child : parent.children) {
+      const auto it = current.find(child.tag);
+      children->push_back(it != current.end() ? it->second : std::shared_ptr<const ShadowNode>(build(child)));
+    }
+    const auto clone = [&](const ShadowNode& old) { return old.clone({.children = children}); };
+    root_ = family == &root_->getFamily() ? clone(*root_) : root_->cloneTree(*family, clone);
+  }
+
+  std::vector<Frame> layout() {
+    LayoutContext context;
+    context.pointScaleFactor = 1;
+    std::static_pointer_cast<ViewShadowNode>(root_)->layoutTree(
+        context, LayoutConstraints{{0, 0}, {300, 400}, LayoutDirection::LeftToRight});
+    std::vector<Frame> frames;
+    collectFabric(*root_, 0, 0, frames);
+    return frames;
+  }
+
+ private:
+  std::shared_ptr<ShadowNode> build(const MountedTree& tree) {
+    std::vector<std::shared_ptr<const ShadowNode>> children;
+    for (const auto& child : tree.children) {
+      children.push_back(build(child));
+    }
+    auto props = std::make_shared<ViewProps>(loom_detail::parseViewProps(tree.props));
+    auto node = builder_.build(Element<ViewShadowNode>().tag(tree.tag).surfaceId(1).props([props] { return props; }));
+    for (const auto& child : children) {
+      node->appendChild(child);
+    }
+    families_[tree.tag] = &node->getFamily();
+    return node;
+  }
+
+  void collect(const std::shared_ptr<const ShadowNode>& node, std::map<Tag, std::shared_ptr<const ShadowNode>>& out) const {
+    for (const auto& [tag, family] : families_) {
+      if (family == &node->getFamily()) {
+        out[tag] = node;
+        break;
+      }
+    }
+    for (const auto& child : node->getChildren()) {
+      collect(child, out);
+    }
+  }
+
+  std::map<Tag, std::shared_ptr<const ShadowNode>> currentNodes() const {
+    std::map<Tag, std::shared_ptr<const ShadowNode>> out;
+    collect(root_, out);
+    return out;
+  }
+
+  const ComponentBuilder& builder_;
+  std::shared_ptr<ShadowNode> root_;
+  std::map<Tag, const ShadowNodeFamily*> families_;
+};
+
+} // namespace
+
+TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  int failures = 0;
+  for (unsigned seed = 1; seed <= 150 && failures < 3; ++seed) {
+    std::mt19937 random(seed * 7919u);
+    const auto pick = [&](size_t count) { return std::uniform_int_distribution<size_t>(0, count - 1)(random); };
+
+    MountedViews mounted;
+    LoomRenderer::NativeOperations operations;
+    operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+    operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+    operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+    LoomRenderer renderer(1, operations);
+    renderer.setConstraints(300, 400, 300, 400);
+    renderer.createNode(1, "Root", folly::dynamic::object());
+    Tag next = 2;
+    Generator generator(seed);
+    MountedTree root = createMounted(renderer, generator.make(0), next);
+    renderer.completeRoot(1, {root.tag});
+    FabricMirror mirror(builder, root);
+
+    for (int step = 0; step < 6 && failures < 3; ++step) {
+      for (int edit = 0, edits = 1 + static_cast<int>(pick(3)); edit < edits; ++edit) {
+        std::vector<MountedTree*> nodes;
+        listNodes(root, nodes);
+        auto& target = *nodes[pick(nodes.size())];
+        switch (pick(4)) {
+          case 0:
+            if (&target != &root) {
+              const double width = static_cast<double>(10 + pick(110));
+              target.props["width"] = width;
+              renderer.cloneNodeWithNewProps(target.tag, folly::dynamic::object("width", width));
+              mirror.setProps(target.tag, target.props);
+            }
+            break;
+          case 1:
+            if (!target.children.empty()) {
+              target.children.erase(target.children.begin() + pick(target.children.size()));
+              renderer.setChildren(target.tag, tagsOf(target));
+              mirror.setChildren(target);
+            }
+            break;
+          case 2:
+            if (target.children.size() < 4) {
+              Generator child(seed * 31 + step * 7 + edit);
+              target.children.insert(
+                  target.children.begin() + pick(target.children.size() + 1),
+                  createMounted(renderer, child.make(2), next));
+              renderer.setChildren(target.tag, tagsOf(target));
+              mirror.setChildren(target);
+            }
+            break;
+          default:
+            if (target.children.size() > 1) {
+              std::shuffle(target.children.begin(), target.children.end(), random);
+              renderer.setChildren(target.tag, tagsOf(target));
+              mirror.setChildren(target);
+            }
+        }
+      }
+      renderer.completeRoot(1, {root.tag});
+
+      const std::vector<Frame> expected = mirror.layout();
+      std::vector<MountedTree*> nodes;
+      listNodes(root, nodes);
+
+      std::string problem;
+      if (nodes.size() != expected.size() || mounted.views.size() != nodes.size() + 1) {
+        problem = "mounted " + std::to_string(mounted.views.size()) + " views for " + std::to_string(nodes.size()) + " nodes";
+      }
+      for (size_t index = 0; problem.empty() && index < nodes.size(); ++index) {
+        const auto it = mounted.views.find(nodes[index]->tag);
+        if (it == mounted.views.end() || it->second.children != tagsOf(*nodes[index])) {
+          problem = "tag " + std::to_string(nodes[index]->tag) + " has the wrong children";
+          break;
+        }
+        const auto got = mounted.absolute(nodes[index]->tag);
+        const auto& want = expected[index];
+        if (!(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
+          problem = "tag " + std::to_string(nodes[index]->tag) + " Fabric (" + std::to_string(want.x) + "," + std::to_string(want.y) +
+              " " + std::to_string(want.width) + "x" + std::to_string(want.height) + ") mounted (" + std::to_string(got.x) + "," +
+              std::to_string(got.y) + " " + std::to_string(got.width) + "x" + std::to_string(got.height) + ")";
+        }
+      }
+      if (!problem.empty()) {
+        ++failures;
+        ADD_FAILURE() << "seed " << seed << " step " << step << ": " << problem << "\n" << jsonOf(plain(root));
       }
     }
   }
