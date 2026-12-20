@@ -6,6 +6,7 @@ jest.mock('../../Utilities/useMergeRefs', () => ({__esModule: true, default: () 
 jest.mock('../View/View', () => ({__esModule: true, default: 'View', loomHostViewProps: () => null}));
 jest.mock('../../StyleSheet/flattenStyle', () => ({__esModule: true, default: style => style}));
 jest.mock('../Pressable/useAndroidRippleForView', () => ({__esModule: true, default: () => ({})}), {virtual: true});
+jest.mock('react-native/Libraries/Components/Pressable/useAndroidRippleForView', () => ({__esModule: true, default: () => ({})}));
 jest.mock('../../Renderer/loom/LoomSelect', () => ({}));
 jest.mock('../../Renderer/loom/LoomSignals', () => ({}));
 jest.mock('../../Pressability/Pressability', () => {
