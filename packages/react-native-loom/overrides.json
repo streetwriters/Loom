@@ -2923,6 +2923,24 @@
       "devOnly": true,
       "area": "renderer-core",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomPointerEvents.cpp",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomPointerEvents.h",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomBindingPointerEvents.cpp",
+      "area": "renderer-core",
+      "layer": "core"
     }
   ]
 }

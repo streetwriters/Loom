@@ -488,6 +488,55 @@ bool LoomEventManager::hasPointerCapture(
       capture->second == key(surfaceId, tag);
 }
 
+Tag LoomEventManager::pendingCaptureOf(SurfaceId surfaceId, int32_t pointerId) {
+  std::lock_guard lock(pointerCaptureMutex_);
+  const auto it = pointerCaptureTargets_.find(key(surfaceId, pointerId));
+  return it == pointerCaptureTargets_.end() ? 0 : static_cast<Tag>(static_cast<uint32_t>(it->second));
+}
+
+Tag LoomEventManager::activeCaptureOf(SurfaceId surfaceId, int32_t pointerId) {
+  std::lock_guard lock(pointerCaptureMutex_);
+  const auto it = activeCaptureTargets_.find(key(surfaceId, pointerId));
+  return it == activeCaptureTargets_.end() ? 0 : static_cast<Tag>(static_cast<uint32_t>(it->second));
+}
+
+void LoomEventManager::setActiveCapture(SurfaceId surfaceId, int32_t pointerId, Tag tag) {
+  std::lock_guard lock(pointerCaptureMutex_);
+  if (tag == 0) {
+    activeCaptureTargets_.erase(key(surfaceId, pointerId));
+  } else {
+    activeCaptureTargets_[key(surfaceId, pointerId)] = key(surfaceId, tag);
+  }
+}
+
+void LoomEventManager::releasePendingCapture(SurfaceId surfaceId, int32_t pointerId, Tag tag) {
+  std::lock_guard lock(pointerCaptureMutex_);
+  const auto it = pointerCaptureTargets_.find(key(surfaceId, pointerId));
+  if (it != pointerCaptureTargets_.end() && it->second == key(surfaceId, tag)) {
+    pointerCaptureTargets_.erase(it);
+  }
+}
+
+void LoomEventManager::notePointerButtons(SurfaceId surfaceId, int32_t pointerId, int32_t buttons) {
+  std::lock_guard lock(pointerCaptureMutex_);
+  activePointers_[key(surfaceId, pointerId)] = buttons;
+}
+
+void LoomEventManager::endPointer(SurfaceId surfaceId, int32_t pointerId) {
+  std::lock_guard lock(pointerCaptureMutex_);
+  activePointers_.erase(key(surfaceId, pointerId));
+}
+
+SharedEventTarget LoomEventManager::targetOf(SurfaceId surfaceId, Tag tag) {
+  std::lock_guard instance(instanceMutex_);
+  if (instance_ == nullptr) {
+    return nullptr;
+  }
+  std::lock_guard lock(instance_->targetsMutex_);
+  const auto it = instance_->targets_.find(key(surfaceId, tag));
+  return it == instance_->targets_.end() ? nullptr : it->second;
+}
+
 void LoomEventManager::dispatchTo(
     uint64_t targetKey,
     const char* type,

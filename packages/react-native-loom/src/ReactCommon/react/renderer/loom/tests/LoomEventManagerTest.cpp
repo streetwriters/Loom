@@ -4,6 +4,8 @@
 
 #include <array>
 #include <deque>
+#include <map>
+#include <set>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -25,6 +27,7 @@
 #include <react/renderer/core/EventListener.h>
 #include <react/renderer/loom/core/LoomRenderer.h>
 #include <react/renderer/loom/binding/LoomEventManager.h>
+#include <react/renderer/loom/binding/LoomPointerEvents.h>
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
 
 namespace facebook::react {
@@ -240,6 +243,214 @@ TEST(LoomEventManager, ReplaysOnlyATapMadeOnAReplayedNode) {
   h.add(tapped);
   h.add(dragged);
   EXPECT_EQ(h.log(), "topTouchStart@" + std::to_string(tapped) + " topTouchEnd@" + std::to_string(tapped) + " ");
+}
+
+
+namespace {
+
+using Offset = ViewEvents::Offset;
+
+/**
+ * The tree of upstream's PointerEventsProcessorTest: root 1, A 2 with AA 3, B 4 with BB 5. A and B are 150 wide and sit
+ * side by side at x 50 and 200; AA and BB are inset in them. Every node listens to every pointer event unless a test says
+ * otherwise.
+ */
+struct FakeTree final : LoomPointerTree {
+  struct Node {
+    Tag parent{0};
+    std::set<Offset> listening;
+    Point origin{0, 0};
+  };
+  std::map<Tag, Node> nodes;
+  std::map<int, Tag> pending, active;
+  std::map<int, int> buttons;
+
+  FakeTree() {
+    const std::set<Offset> all{
+        Offset::PointerDown, Offset::PointerMove, Offset::PointerUp, Offset::PointerEnter, Offset::PointerLeave,
+        Offset::PointerOver, Offset::PointerOut};
+    nodes[1] = {0, all, {0, 0}};
+    nodes[2] = {1, all, {50, 50}};
+    nodes[3] = {2, all, {100, 100}};
+    nodes[4] = {1, all, {200, 50}};
+    nodes[5] = {4, all, {200, 100}};
+  }
+  bool exists(Tag tag) const override { return nodes.count(tag) != 0; }
+  Tag parentOf(Tag tag) const override { return nodes.at(tag).parent; }
+  bool listens(Tag tag, Offset offset) const override {
+    const auto it = nodes.find(tag);
+    return it != nodes.end() && it->second.listening.count(offset) != 0;
+  }
+  bool origin(Tag tag, Point& out) const override {
+    const auto it = nodes.find(tag);
+    if (it == nodes.end()) return false;
+    out = it->second.origin;
+    return true;
+  }
+  Tag pendingCapture(int id) const override { const auto it = pending.find(id); return it == pending.end() ? 0 : it->second; }
+  Tag activeCapture(int id) const override { const auto it = active.find(id); return it == active.end() ? 0 : it->second; }
+  void setActiveCapture(int id, Tag tag) override { if (tag == 0) active.erase(id); else active[id] = tag; }
+  void releasePending(int id, Tag tag) override { if (pendingCapture(id) == tag) pending.erase(id); }
+  void pointerMoved(int id, int b) override { buttons[id] = b; }
+  void pointerEnded(int id) override { buttons.erase(id); }
+  /** As `LoomEventManager::setPointerCapture`: only for a pointer that is down. */
+  void capture(int id, Tag tag) { if (buttons.count(id) != 0 && buttons[id] != 0) pending[id] = tag; }
+};
+
+struct PointerRun {
+  FakeTree tree;
+  LoomPointerEvents events;
+  std::vector<std::pair<Tag, std::string>> log;
+  std::vector<PointerEvent> payloads;
+
+  PointerEvent make(float x = 0, float y = 0, int buttons = 0) {
+    PointerEvent event{};
+    event.pointerId = 1;
+    event.buttons = buttons;
+    event.clientPoint = {x, y};
+    event.offsetPoint = {x, y};
+    return event;
+  }
+  void send(Tag target, const std::string& type, const PointerEvent& event) {
+    log.clear();
+    payloads.clear();
+    events.intercept(
+        target, type, ReactEventPriority::Default, event,
+        [this](Tag tag, const std::string& eventType, ReactEventPriority, const PointerEvent& payload) {
+          log.emplace_back(tag, eventType);
+          payloads.push_back(payload);
+        },
+        tree);
+  }
+  std::string text() const {
+    std::string out;
+    for (const auto& [tag, type] : log) out += type.substr(3) + "@" + std::to_string(tag) + " ";
+    return out;
+  }
+};
+
+} // namespace
+
+TEST(LoomPointerEvents, MoveAcross) {
+  PointerRun run;
+  run.send(3, "topPointerMove", run.make());
+  EXPECT_EQ(run.text(), "PointerOver@3 PointerEnter@1 PointerEnter@2 PointerEnter@3 PointerMove@3 ");
+  run.send(5, "topPointerMove", run.make());
+  EXPECT_EQ(
+      run.text(),
+      "PointerOut@3 PointerLeave@3 PointerLeave@2 PointerOver@5 PointerEnter@4 PointerEnter@5 PointerMove@5 ");
+  run.send(5, "topPointerMove", run.make());
+  EXPECT_EQ(run.text(), "PointerMove@5 ");
+  run.send(1, "topPointerLeave", run.make());
+  EXPECT_EQ(run.text(), "PointerOut@5 PointerLeave@5 PointerLeave@4 PointerLeave@1 ");
+}
+
+TEST(LoomPointerEvents, DirectPress) {
+  PointerRun run;
+  run.send(2, "topPointerDown", run.make(0, 0, 1));
+  EXPECT_EQ(run.text(), "PointerOver@2 PointerEnter@1 PointerEnter@2 PointerDown@2 ");
+  run.send(2, "topPointerUp", run.make());
+  EXPECT_EQ(run.text(), "PointerUp@2 PointerOut@2 PointerLeave@2 PointerLeave@1 ");
+}
+
+TEST(LoomPointerEvents, IndirectPress) {
+  PointerRun run;
+  run.send(2, "topPointerMove", run.make());
+  EXPECT_EQ(run.text(), "PointerOver@2 PointerEnter@1 PointerEnter@2 PointerMove@2 ");
+  run.send(2, "topPointerDown", run.make(0, 0, 1));
+  EXPECT_EQ(run.text(), "PointerDown@2 ");
+  run.send(2, "topPointerUp", run.make());
+  EXPECT_EQ(run.text(), "PointerUp@2 ");
+}
+
+TEST(LoomPointerEvents, ACapturedEventGoesToTheCapturingNodeWithItsOwnOffsets) {
+  PointerRun run;
+  run.send(3, "topPointerDown", run.make(120, 130, 1));
+  run.tree.capture(1, 4);
+  run.send(3, "topPointerMove", run.make(260, 90, 1));
+  // The capture starts before the event: got first, then the retargeted event and the hover change it causes.
+  EXPECT_EQ(
+      run.text(),
+      "GotPointerCapture@4 PointerOut@3 PointerLeave@3 PointerLeave@2 PointerOver@4 PointerEnter@4 PointerMove@4 ");
+  for (const auto& payload : run.payloads) {
+    EXPECT_EQ(payload.offsetPoint.x, 260 - 200);
+    EXPECT_EQ(payload.offsetPoint.y, 90 - 50);
+  }
+  // Another target of the same pointer still goes to the capturing node, and an event for it needs no hover change.
+  run.send(5, "topPointerMove", run.make(10, 10, 1));
+  EXPECT_EQ(run.text(), "PointerMove@4 ");
+  EXPECT_EQ(run.payloads[0].offsetPoint.x, 10 - 200);
+}
+
+TEST(LoomPointerEvents, ReleasingTheCaptureEndsItWithLostAndHoverLeaves) {
+  PointerRun run;
+  run.send(3, "topPointerDown", run.make(120, 130, 1));
+  run.tree.capture(1, 4);
+  run.send(3, "topPointerMove", run.make(260, 90, 1));
+  run.send(3, "topPointerUp", run.make(260, 90, 0));
+  // Up reaches the capturing node, the pointer leaves the screen, and the release is reported to it.
+  EXPECT_EQ(run.text(), "PointerUp@4 PointerOut@4 PointerLeave@4 PointerLeave@1 LostPointerCapture@4 ");
+  EXPECT_EQ(run.tree.activeCapture(1), 0);
+}
+
+TEST(LoomPointerEvents, CaptureChangesReportLostThenGot) {
+  PointerRun run;
+  run.send(3, "topPointerDown", run.make(0, 0, 1));
+  run.tree.capture(1, 2);
+  run.send(3, "topPointerMove", run.make(60, 60, 1));
+  run.tree.capture(1, 4);
+  run.send(3, "topPointerMove", run.make(70, 70, 1));
+  EXPECT_EQ(run.text().rfind("LostPointerCapture@2 GotPointerCapture@4 ", 0), 0u) << run.text();
+}
+
+TEST(LoomPointerEvents, ACaptureNeedsAPointerThatIsDown) {
+  PointerRun run;
+  run.send(3, "topPointerMove", run.make(0, 0, 0));
+  run.tree.capture(1, 4);
+  run.send(3, "topPointerMove", run.make(0, 0, 0));
+  EXPECT_EQ(run.text(), "PointerMove@3 ");
+}
+
+TEST(LoomPointerEvents, ARemovedNodeIsSkippedWhenThePointerLeavesItsPath) {
+  PointerRun run;
+  run.send(3, "topPointerMove", run.make());
+  run.tree.nodes.erase(3);
+  run.send(5, "topPointerMove", run.make());
+  // No out or leave for the node that is gone; its parent leaves.
+  EXPECT_EQ(run.text(), "PointerLeave@2 PointerOver@5 PointerEnter@4 PointerEnter@5 PointerMove@5 ");
+}
+
+TEST(LoomPointerEvents, ACapturingNodeThatIsRemovedEndsTheCapture) {
+  PointerRun run;
+  run.send(3, "topPointerDown", run.make(0, 0, 1));
+  run.tree.capture(1, 4);
+  run.send(3, "topPointerMove", run.make(0, 0, 1));
+  run.tree.nodes.erase(5);
+  run.tree.nodes.erase(4);
+  run.send(3, "topPointerMove", run.make(0, 0, 1));
+  EXPECT_EQ(run.tree.activeCapture(1), 0);
+  EXPECT_EQ(run.log.back(), std::make_pair(Tag{3}, std::string("topPointerMove")));
+}
+
+TEST(LoomPointerEvents, EnterAndLeaveReachWhatListensInTheCapturingPhase) {
+  PointerRun run;
+  for (auto& [tag, node] : run.tree.nodes) node.listening.clear();
+  run.tree.nodes[2].listening = {Offset::PointerEnterCapture, Offset::PointerLeaveCapture};
+  run.send(3, "topPointerMove", run.make());
+  // Neither the root nor AA listens, but A listens in the capturing phase, so it and everything below it get the event.
+  EXPECT_EQ(run.text(), "PointerEnter@2 PointerEnter@3 ");
+  run.send(5, "topPointerMove", run.make());
+  EXPECT_EQ(run.text(), "PointerLeave@3 PointerLeave@2 ");
+}
+
+TEST(LoomPointerEvents, EventsNobodyListensToAreNotEmitted) {
+  PointerRun run;
+  for (auto& [tag, node] : run.tree.nodes) node.listening.clear();
+  run.tree.nodes[1].listening = {Offset::PointerMove};
+  run.send(3, "topPointerMove", run.make());
+  EXPECT_EQ(run.text(), "PointerMove@3 ");
+  run.send(3, "topPointerDown", run.make(0, 0, 1));
+  EXPECT_EQ(run.text(), "");
 }
 
 } // namespace facebook::react

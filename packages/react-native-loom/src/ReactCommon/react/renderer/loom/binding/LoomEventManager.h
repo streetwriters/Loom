@@ -34,6 +34,15 @@ class LoomEventManager final {
   static void setPointerCapture(SurfaceId, Tag, int32_t pointerId);
   static void releasePointerCapture(SurfaceId, Tag, int32_t pointerId);
   static bool hasPointerCapture(SurfaceId, Tag, int32_t pointerId);
+  /** The pointer state `LoomPointerEvents` runs on: the same capture and active-pointer registries the node events use. */
+  static Tag pendingCaptureOf(SurfaceId, int32_t pointerId);
+  static Tag activeCaptureOf(SurfaceId, int32_t pointerId);
+  static void setActiveCapture(SurfaceId, int32_t pointerId, Tag);
+  static void releasePendingCapture(SurfaceId, int32_t pointerId, Tag);
+  static void notePointerButtons(SurfaceId, int32_t pointerId, int32_t buttons);
+  static void endPointer(SurfaceId, int32_t pointerId);
+  /** The event target registered for (surface, tag), or null. */
+  static SharedEventTarget targetOf(SurfaceId, Tag);
   /**
    * iOS: a replayed view is created with an emitter before JS has adopted it, and may report right away
    * (a once-only reporter such as safe-area-context's provider). Those emitters are built from component

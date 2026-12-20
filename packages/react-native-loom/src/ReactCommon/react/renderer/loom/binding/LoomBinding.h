@@ -27,6 +27,8 @@
 #include <folly/dynamic.h>
 #include <jsi/jsi.h>
 #include <ReactCommon/RuntimeExecutor.h>
+#include <react/renderer/components/view/PointerEvent.h>
+#include <react/renderer/loom/binding/LoomPointerEvents.h>
 #include <react/renderer/uimanager/UIManagerBinding.h>
 #include <react/renderer/loom/compat/LoomCompat.h>
 #include <react/renderer/loom/host/LoomHost.h>
@@ -90,6 +92,17 @@ struct NodeRefSpinLock {
 
 class LoomBinding final : public UIManagerBinding {
  public:
+  /**
+   * Fabric's `PointerEventsProcessor` for a pointer event on a Loom node (`LoomPointerEvents`): capture, hover
+   * enter/leave/over/out and the retargeted offsets. Runs on the JavaScript thread; `toJS` delivers each event.
+   */
+  void interceptPointerEvent(
+      EventTarget* target,
+      const std::string& type,
+      ReactEventPriority priority,
+      const PointerEvent& event,
+      const std::function<void(EventTarget*, const std::string&, ReactEventPriority, const EventPayload&)>& toJS) const;
+
   struct Lifetime;
   /**
    * What a surface is laid out against, plus what text measurement and
@@ -675,6 +688,8 @@ class LoomBinding final : public UIManagerBinding {
   uint64_t workerTaskFor(jsi::Runtime& rt, SurfaceId surface);
   uint64_t openWorkerTask_{0};
   std::unique_ptr<LoomWorker> worker_;
+  /** Hover state of the pointers that sent events; touched only on the JavaScript thread. */
+  mutable LoomPointerEvents pointerEvents_;
   // The UI-thread batch apply, for a batch parked on a compute in progress (`LoomWorker::park`).
   std::function<void(SurfaceId, LoomMountBatch)> applyBatchOnUI_;
 
