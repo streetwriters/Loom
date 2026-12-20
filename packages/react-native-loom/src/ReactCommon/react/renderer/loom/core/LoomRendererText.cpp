@@ -292,6 +292,16 @@ void LoomRenderer::buildTextContent(Node& root) {
     buildingAttachmentTags_.clear();
     buildingAttachmentFragments_.clear();
     appendTextContent(root, textAttributes, attributedString);
+    // Fabric prepends the `text` prop to what the children hold.
+    const auto* prefix = root.hostCreated ? nullptr : findProp(root.props, "text");
+    if (prefix != nullptr && prefix->isString() && !prefix->getString().empty()) {
+      auto fragment = AttributedString::Fragment{};
+      fragment.string = prefix->getString();
+      fragment.textAttributes = textAttributes;
+      fragment.textAttributes.backgroundColor = clearColor();
+      fragment.parentShadowView = shadowView(root.tag);
+      attributedString.prependFragment(std::move(fragment));
+    }
   } else if (textInput) {
     // TextInput's displayed content is a host prop, not a React child. Reading
     // only its children publishes an empty AndroidTextInputState on every
