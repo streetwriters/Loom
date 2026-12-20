@@ -217,7 +217,7 @@ void LoomRenderer::prepare(
       if (!child->roleFlagsValid) {
         refreshRoleFlags(*child);
       }
-      orderChain = orderChain || child->roleZIndex != 0.0f ||
+      orderChain = orderChain || child->roleZIndex != 0.0f || child->rolePositionStatic ||
           child->roleElevated || child->roleBlends ||
           (child->orderChain &&
            (child->layoutOnlyNode || child->hoistsChildren));
@@ -731,27 +731,48 @@ void LoomRenderer::finishCommitAfterLayout() {
     childCounts.assign(commitTraversal_.size(), 0);
     childOrderUnchanged.assign(commitTraversal_.size(), 1);
     stationaryChildren.clear();
-    const auto appendMounted = [&](const auto& self,
-                                   const Node& parent) -> void {
+    // Fabric's slicer puts a `position: static` child before every positioned one, and
+    // the children a flattened static child hoists join that static run; a flattened
+    // positioned child's hoisted children follow it. `startOfStatic` is the offset, from
+    // `base`, where the next static entry goes.
+    const auto appendMounted = [&](const auto& self, const Node& parent, size_t base, size_t& startOfStatic) -> void {
+      const auto add = [&](Tag tag, bool isStatic) {
+        if (isStatic && base + startOfStatic < nextMountedChildren.size()) {
+          nextMountedChildren.insert(nextMountedChildren.begin() + (base + startOfStatic), tag);
+        } else {
+          nextMountedChildren.push_back(tag);
+        }
+        if (isStatic) {
+          ++startOfStatic;
+        }
+      };
       for (const Tag childTag : parent.children) {
-        const auto* child = find(childTag);
+        auto* child = find(childTag);
         if (child == nullptr || child->hostDeferred) {
           continue;
         }
         if (child->virtualNode) {
           // A text span has no view; an inline view inside it is mounted in the paragraph's view.
           if (child->textLike) {
-            self(self, *child);
+            self(self, *child, base, startOfStatic);
           }
           continue;
         }
-        if (child->layoutOnlyNode) {
-          self(self, *child);
-        } else {
-          nextMountedChildren.push_back(childTag);
-          // Mounted as a leaf; its children follow it in this list.
-          if (child->hoistsChildren) {
-            self(self, *child);
+        if (!child->roleFlagsValid) {
+          refreshRoleFlags(*child);
+        }
+        const bool isStatic = child->rolePositionStatic;
+        const bool concrete = !child->layoutOnlyNode;
+        if (concrete) {
+          add(childTag, isStatic);
+        }
+        // A layout-only node or a view mounted as a leaf: its children follow in this list.
+        if (child->layoutOnlyNode || child->hoistsChildren) {
+          if (isStatic) {
+            self(self, *child, base, startOfStatic);
+          } else {
+            size_t local = nextMountedChildren.size() - base;
+            self(self, *child, base, local);
           }
         }
       }
@@ -784,7 +805,8 @@ void LoomRenderer::finishCommitAfterLayout() {
       }
       if (!node->virtualNode && !node->layoutOnlyNode &&
           !node->hoistsChildren) {
-        appendMounted(appendMounted, *node);
+        size_t startOfStatic = 0;
+        appendMounted(appendMounted, *node, nextMountedChildren.size(), startOfStatic);
       }
       // Fabric's mount order is the stable order of the flattened child list
       // by orderIndex (ViewProps::zIndex). UIKit hit testing walks siblings in

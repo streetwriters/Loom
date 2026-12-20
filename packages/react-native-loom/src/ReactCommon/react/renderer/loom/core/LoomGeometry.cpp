@@ -402,6 +402,9 @@ float hitSlopValue(const LoomProps& props, const char* key) {
 }
 
 int zIndexOf(const LoomProps& props) {
+  if (props.stringAt(LoomKey::Position) == "static") {
+    return 0;
+  }
   const auto* value = props.get(LoomKey::ZIndex);
   return value != nullptr && value->isNumber() ? value->asInt() : 0;
 }

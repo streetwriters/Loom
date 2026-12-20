@@ -162,6 +162,27 @@ std::vector<Tag> tagsOf(const MountedTree& tree) {
   return tags;
 }
 
+/** The order Fabric mounts the children of a view whose children are all views: statically positioned ones first, then a stable sort by `zIndex` (ignored on static views). */
+std::vector<Tag> mountOrderOf(const MountedTree& tree) {
+  const auto isStatic = [](const MountedTree& child) { return child.props.getDefault("position", "relative") == "static"; };
+  const auto orderIndex = [&](const MountedTree& child) {
+    return isStatic(child) ? 0.0 : child.props.getDefault("zIndex", 0).asDouble();
+  };
+  std::vector<const MountedTree*> ordered;
+  for (const auto& child : tree.children) {
+    if (isStatic(child)) ordered.push_back(&child);
+  }
+  for (const auto& child : tree.children) {
+    if (!isStatic(child)) ordered.push_back(&child);
+  }
+  std::stable_sort(ordered.begin(), ordered.end(), [&](const MountedTree* left, const MountedTree* right) {
+    return orderIndex(*left) < orderIndex(*right);
+  });
+  std::vector<Tag> tags;
+  for (const auto* child : ordered) tags.push_back(child->tag);
+  return tags;
+}
+
 void listNodes(MountedTree& tree, std::vector<MountedTree*>& out) {
   out.push_back(&tree);
   for (auto& child : tree.children) {
@@ -469,7 +490,7 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
       }
       for (size_t index = 0; problem.empty() && index < nodes.size(); ++index) {
         const auto it = mounted.views.find(nodes[index]->tag);
-        if (it == mounted.views.end() || it->second.children != tagsOf(*nodes[index])) {
+        if (it == mounted.views.end() || it->second.children != mountOrderOf(*nodes[index])) {
           problem = "tag " + std::to_string(nodes[index]->tag) + " has the wrong children";
           break;
         }

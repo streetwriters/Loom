@@ -93,6 +93,8 @@ class GeneratorT {
       if (chance(20)) props["margin"] = static_cast<double>(pick(0, 16));
       if (chance(10)) props["marginHorizontal"] = static_cast<double>(pick(0, 16));
       if (chance(10)) props["marginTop"] = static_cast<double>(pick(0, 16));
+      if (chance(10)) props["position"] = oneOf({"relative", "static"});
+      if (chance(10)) props["zIndex"] = static_cast<double>(pick(-2, 3));
       if (chance(15)) {
         props["position"] = "absolute";
         if (chance(60)) props["top"] = static_cast<double>(pick(0, 50));

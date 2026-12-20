@@ -191,6 +191,15 @@ bool isConservativePaintOnlyPatch(const LoomProps& patch) {
 
 namespace {
 
+/** Fabric's `orderIndex`: `zIndex` is only defined for views that are not `position: static`. */
+float orderIndexOf(const LoomProps& props) {
+  if (props.stringAt(LoomKey::Position) == "static") {
+    return 0;
+  }
+  return numberProp(props, LoomKey::ZIndex).value_or(0);
+}
+
+
 /** The identity value of one transform operation key (`scale`, `translateX`, `rotate`...), or false. */
 bool isIdentityTransformOperation(const LoomValue& operation) {
   const auto* object = operation.object();
@@ -927,7 +936,7 @@ void LoomRenderer::refreshStyleCached(Node& node) {
   shape->displayContents = node.displayContents;
   shape->layoutOnly = isLayoutOnlyView(
       node.componentRoles.has(LoomComponentTable::Box), node.props);
-  shape->zIndex = numberProp(node.props, LoomKey::ZIndex).value_or(0);
+  shape->zIndex = orderIndexOf(node.props);
   if (const auto* overflow = node.props.get(LoomKey::Overflow);
       overflow != nullptr && overflow->isString()) {
     const auto& value = overflow->getString();
@@ -1418,8 +1427,8 @@ void LoomRenderer::refreshRoleFlags(Node& node) {
     }
   }
   const auto previousZIndex = node.roleZIndex;
-  node.roleZIndex = useShape ? node.shape->zIndex
-                             : numberProp(node.props, LoomKey::ZIndex).value_or(0);
+  node.roleZIndex = useShape ? node.shape->zIndex : orderIndexOf(node.props);
+  node.rolePositionStatic = node.props.stringAt(LoomKey::Position) == "static";
   // Registered here, not in applyYogaProps: views sharing a shape copy its Yoga template and skip that.
   if (const auto* position = node.props.get(LoomKey::Position); position != nullptr && position->isString() &&
       position->getString() == "sticky") {

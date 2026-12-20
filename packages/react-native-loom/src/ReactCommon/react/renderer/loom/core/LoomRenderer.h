@@ -1657,6 +1657,8 @@ class LoomRenderer final {
      * which clear `roleFlagsValid`.
      */
     bool roleFlagsValid : 1 {false};
+    /** `position: static`: its host-list entries come before every positioned one, as Fabric's slicer orders them. */
+    bool rolePositionStatic : 1 {false};
     bool roleIsText : 1 {false};
     bool roleIsParagraph : 1 {false};
     bool roleIsTextInput : 1 {false};
