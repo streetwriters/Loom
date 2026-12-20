@@ -335,6 +335,24 @@ jsi::Value LoomBinding::get(
   }
 
   // LoomPerformance (LoomPerformance.js): the release frame monitor and launch timings.
+  // The worker's queues, for the example probe: tells commits that never apply from a slow first render.
+  if (method == "loomWorkerState") {
+    return jsi::Function::createFromHostFunction(
+        runtime, name, 0, [this](jsi::Runtime& rt, const jsi::Value&, const jsi::Value*, size_t) -> jsi::Value {
+          auto result = jsi::Object(rt);
+          if (worker_) {
+            const auto state = worker_->state();
+            result.setProperty(rt, "running", state.running);
+            result.setProperty(rt, "queued", static_cast<double>(state.queued));
+            result.setProperty(rt, "ready", static_cast<double>(state.ready));
+            result.setProperty(rt, "hasResult", state.hasResult);
+            result.setProperty(rt, "stalled", state.stalled);
+            result.setProperty(rt, "submitted", static_cast<double>(state.submitted));
+            result.setProperty(rt, "computed", static_cast<double>(state.computed));
+          }
+          return result;
+        });
+  }
   if (method == "loomFrameMonitor") {
     return jsi::Function::createFromHostFunction(
         runtime,

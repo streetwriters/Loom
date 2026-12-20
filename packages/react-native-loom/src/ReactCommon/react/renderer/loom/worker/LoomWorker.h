@@ -1125,6 +1125,22 @@ class LoomWorker final {
     });
   }
 
+  struct State {
+    bool running;
+    size_t queued;
+    size_t ready;
+    bool hasResult;
+    bool stalled;
+    uint64_t submitted;
+    uint64_t computed;
+  };
+
+  /** What the worker holds right now, for diagnostics. */
+  State state() const {
+    std::lock_guard lock(mutex_);
+    return {running_, jobs_.size(), ready_.size(), result_ != nullptr, stalled_ != nullptr, submitted_, computed_};
+  }
+
   /** True while the worker has a running job, queued jobs, or unapplied results. */
   bool hasPendingWork() const {
     std::lock_guard lock(mutex_);
