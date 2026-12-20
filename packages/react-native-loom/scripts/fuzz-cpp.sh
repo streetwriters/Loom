@@ -3,7 +3,9 @@
 #
 #   scripts/fuzz-cpp.sh asan [seconds]    # address + undefined
 #   scripts/fuzz-cpp.sh tsan [seconds]    # thread (the oracle suite under TSan, no fuzzing)
-# The corpus (small, checked in) lives in hosts/headless/fuzz/corpus/<target>; crashers go to hosts/headless/fuzz/crashes.
+# The checked-in corpus (hosts/headless/fuzz/corpus/<target>) is a minimized seed set; the fuzzer grows its own copy under
+# $LOOM_FUZZ_CORPUS (default /Volumes/Data/fuzz-corpus/<target>); crashers go to hosts/headless/fuzz/crashes.
+# Re-minimize the seeds with: loom-layout-fuzz -set_cover_merge=1 <fresh dir> <grown corpus>.
 set -eu
 
 PKG="$(cd "$(dirname "$0")/.." && pwd)"
@@ -31,8 +33,9 @@ if [ "$KIND" = tsan ]; then
   ctest --test-dir "$BUILD" --output-on-failure
 else
   cmake --build "$BUILD" --target loom-layout-fuzz
-  CORPUS="$PKG/hosts/headless/fuzz/corpus/layout"
+  SEEDS="$PKG/hosts/headless/fuzz/corpus/layout"
+  CORPUS="${LOOM_FUZZ_CORPUS:-/Volumes/Data/fuzz-corpus/layout}"
   CRASHES="$PKG/hosts/headless/fuzz/crashes"
   mkdir -p "$CORPUS" "$CRASHES"
-  "$BUILD/loom-layout-fuzz" "$CORPUS" -max_total_time="$SECONDS_TO_RUN" -artifact_prefix="$CRASHES/" -max_len=2048
+  "$BUILD/loom-layout-fuzz" "$CORPUS" "$SEEDS" -max_total_time="$SECONDS_TO_RUN" -artifact_prefix="$CRASHES/" -max_len=2048
 fi
