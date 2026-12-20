@@ -68,6 +68,17 @@ uint32_t computeFlags(LoomPropKey id, std::string_view key) {
   if (key == "color" || endsWith(key, "Color")) {
     flags |= kLoomKeyColor;
   }
+  if (id == LoomKey::Opacity || id == LoomKey::Elevation || id == LoomKey::ShadowOpacity ||
+      id == LoomKey::ShadowRadius || id == LoomKey::ZIndex) {
+    flags |= kLoomKeyNumber;
+  }
+  if (id == LoomKey::Accessible || id == LoomKey::Collapsable || id == LoomKey::Focusable ||
+      id == LoomKey::RenderToHardwareTextureAndroid || id == LoomKey::NeedsOffscreenAlphaCompositing) {
+    flags |= kLoomKeyBool;
+  }
+  if (id == LoomKey::BoxShadow || id == LoomKey::Filter || id == LoomKey::BackgroundImage) {
+    flags |= kLoomKeyNestedColors;
+  }
   if (readByViewTerms(key)) {
     flags |= kLoomKeyViewTerm;
     if (startsWith(key, "on") && key != "onSafeAreaInsetsChange") {

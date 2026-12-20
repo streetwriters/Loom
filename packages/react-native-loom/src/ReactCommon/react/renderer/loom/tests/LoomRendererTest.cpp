@@ -951,6 +951,87 @@ TEST(LoomRendererTest, PlatformColorsReachTheHostAsTheColorTheyResolveTo) {
   EXPECT_EQ(created->get("shadowColor")->asInt(), 0);
 }
 
+TEST(LoomRendererTest, ValuesOfTheWrongTypeResetTheirPropAndNestedPlatformColorsResolve) {
+  LoomMountBatch batch;
+  auto operations = testOperations();
+  operations.applyBatch = [&batch](SurfaceId, LoomMountBatch next) {
+    batch = std::move(next);
+  };
+  operations.resolvePlatformColor = [](SurfaceId, const std::vector<std::string>& paths) -> std::optional<int32_t> {
+    return paths.size() == 1 && paths[0] == "?shadow" ? std::optional<int32_t>(static_cast<int32_t>(0xFF102030)) : std::nullopt;
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer);
+  renderer.createNode(
+      2,
+      "RCTView",
+      folly::parseJson(R"({"width":50,"height":50,"opacity":"0.5","accessible":1,"zIndex":3,)"
+                       R"("boxShadow":[{"offsetX":1,"offsetY":2,"color":{"resource_paths":["?shadow"]}}],)"
+                       R"("backgroundImage":[{"type":"linear-gradient","colorStops":[{"color":{"resource_paths":["?shadow"]},"positions":["0%"]}]}]})"));
+  renderer.completeRoot(1, {2});
+
+  std::optional<LoomProps> created;
+  for (const auto& operation : batch.operations) {
+    if (const auto* create = std::get_if<DirectCreateOperation>(&operation); create != nullptr && create->tag == 2) {
+      created = create->props;
+    }
+  }
+  ASSERT_TRUE(created.has_value());
+  const auto* opacity = created->get("opacity");
+  EXPECT_TRUE(opacity == nullptr || opacity->isNull());
+  const auto* accessible = created->get("accessible");
+  EXPECT_TRUE(accessible == nullptr || accessible->isNull());
+  EXPECT_EQ(created->get("zIndex")->asInt(), 3);
+  const auto* shadow = created->get("boxShadow")->array()->items[0].object()->get("color");
+  EXPECT_EQ(shadow->asInt(), 0xFF102030);
+  const auto* stop = created->get("backgroundImage")->array()->items[0].object()->get("colorStops")->array()->items[0].object()->get("color");
+  EXPECT_EQ(stop->asInt(), 0xFF102030);
+}
+
+// Every fixed prop key, written with a value of each JS type at create and at update: nothing crashes, and a key Fabric reads as
+// a number or a bool holds a value of that type or none.
+TEST(LoomRendererTest, EveryFixedKeyTakesAnyValueTypeAtCreateAndUpdate) {
+  const std::vector<std::string> keys = {
+#define LOOM_PROP_KEY(Id, name) name,
+#include <react/renderer/loom/props/LoomPropKeyTable.h>
+#undef LOOM_PROP_KEY
+  };
+  const std::vector<folly::dynamic> values = {
+      "text", 0.5, true, nullptr, folly::dynamic::object("a", 1), folly::dynamic::array(1, 2)};
+  Tag next = 10;
+  for (const auto& key : keys) {
+    if (key == "style") {
+      continue;
+    }
+    for (const auto& value : values) {
+      LoomMountBatch batch;
+      auto operations = testOperations();
+      operations.applyBatch = [&batch](SurfaceId, LoomMountBatch applied) {
+        batch = std::move(applied);
+      };
+      LoomRenderer renderer(1, std::move(operations));
+      makeRoot(renderer);
+      const Tag tag = next++;
+      renderer.createNode(tag, "RCTView", folly::dynamic::object("width", 20.0)("height", 20.0)(key, value));
+      renderer.completeRoot(1, {tag});
+      renderer.cloneNodeWithNewProps(tag, folly::dynamic::object(key, value));
+      renderer.completeRoot(1, {tag});
+      const auto id = LoomPropKeys::idOf(key);
+      const bool number = LoomPropKeys::has(id, kLoomKeyNumber);
+      const bool boolean = LoomPropKeys::has(id, kLoomKeyBool);
+      if (!number && !boolean) {
+        continue;
+      }
+      for (const auto& operation : batch.operations) {
+        if (const auto* create = std::get_if<DirectCreateOperation>(&operation); create != nullptr && create->tag == tag) {
+          const auto* held = create->props.get(id);
+          EXPECT_TRUE(held == nullptr || held->isNull() || (number && held->isNumber()) || (boolean && held->isBool())) << key;
+        }
+      }
+    }
+  }
+}
+
 TEST(LoomRendererTest, NativeVisibleViewPropPreventsFlattening) {
   LoomMountBatch batch;
   auto operations = testOperations();

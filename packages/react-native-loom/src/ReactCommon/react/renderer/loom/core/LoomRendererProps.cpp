@@ -715,17 +715,70 @@ std::optional<int64_t> platformColorValue(
 }
 } // namespace
 
-std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(const LoomProps& props) const {
-  // A platform colour reaches the views as the colour it resolves to, not as the object JS holds.
-  if (!operations_.resolvePlatformColor) {
-    return std::nullopt;
+namespace {
+using PlatformColorResolver = std::function<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)>;
+
+/** `value` with every platform colour object inside it (a shadow's colour, a gradient stop's) replaced; empty when it has none. */
+std::optional<LoomValue> withResolvedColors(const LoomValue& value, SurfaceId surfaceId, const PlatformColorResolver& resolve) {
+  if (const auto* array = value.array()) {
+    std::optional<LoomValue> result;
+    for (size_t index = 0; index < array->items.size(); ++index) {
+      if (auto inner = withResolvedColors(array->items[index], surfaceId, resolve)) {
+        if (!result) {
+          auto* copy = new LoomArray();
+          copy->items = array->items;
+          result = LoomValue::adopt(copy);
+        }
+        const_cast<LoomArray*>(result->array())->items[index] = std::move(*inner);
+      }
+    }
+    return result;
   }
-  const auto isPlatformColor = [](const LoomPropEntry& entry) {
-    return entry.value.isObject() && LoomPropKeys::has(entry.key, kLoomKeyColor);
-  };
+  if (const auto* object = value.object()) {
+    if (const auto color = platformColorValue(*object, surfaceId, resolve)) {
+      return LoomValue(*color);
+    }
+    std::optional<LoomValue> result;
+    for (size_t index = 0; index < object->items.size(); ++index) {
+      if (auto inner = withResolvedColors(object->items[index].second, surfaceId, resolve)) {
+        if (!result) {
+          auto* copy = new LoomObject();
+          copy->items = object->items;
+          result = LoomValue::adopt(copy);
+        }
+        const_cast<LoomObject*>(result->object())->items[index].second = std::move(*inner);
+      }
+    }
+    return result;
+  }
+  return std::nullopt;
+}
+
+/** Whether `entry` holds something the boundary rewrites: a platform colour, or a value of a type Fabric cannot parse. */
+bool needsNormalizing(const LoomPropEntry& entry, bool resolvesColors) {
+  const auto& value = entry.value;
+  if (value.isNull()) {
+    return false;
+  }
+  if (LoomPropKeys::has(entry.key, kLoomKeyNumber)) {
+    return !value.isNumber();
+  }
+  if (LoomPropKeys::has(entry.key, kLoomKeyBool)) {
+    return !value.isBool();
+  }
+  if (!resolvesColors) {
+    return false;
+  }
+  return (value.isObject() && LoomPropKeys::has(entry.key, kLoomKeyColor)) ||
+      ((value.isArray() || value.isObject()) && LoomPropKeys::has(entry.key, kLoomKeyNestedColors));
+}
+} // namespace
+
+std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(const LoomProps& props) const {
+  const bool resolvesColors = static_cast<bool>(operations_.resolvePlatformColor);
   bool any = false;
   for (const auto& entry : props) {
-    if (isPlatformColor(entry)) {
+    if (needsNormalizing(entry, resolvesColors)) {
       any = true;
       break;
     }
@@ -735,13 +788,18 @@ std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(const LoomProps& p
   }
   LoomProps resolved;
   for (const auto& entry : props) {
-    if (isPlatformColor(entry)) {
-      if (const auto color = platformColorValue(*entry.value.object(), surfaceId_, operations_.resolvePlatformColor)) {
-        resolved.set(entry.key, LoomValue(*color));
-        continue;
-      }
+    if (!needsNormalizing(entry, resolvesColors)) {
+      resolved.set(entry.key, entry.value);
+    } else if (LoomPropKeys::has(entry.key, kLoomKeyNumber) || LoomPropKeys::has(entry.key, kLoomKeyBool)) {
+      resolved.set(entry.key, LoomValue()); // a value Fabric cannot parse resets the prop
+    } else if (LoomPropKeys::has(entry.key, kLoomKeyNestedColors)) {
+      auto inner = withResolvedColors(entry.value, surfaceId_, operations_.resolvePlatformColor);
+      resolved.set(entry.key, inner ? std::move(*inner) : entry.value);
+    } else if (const auto color = platformColorValue(*entry.value.object(), surfaceId_, operations_.resolvePlatformColor)) {
+      resolved.set(entry.key, LoomValue(*color));
+    } else {
+      resolved.set(entry.key, entry.value);
     }
-    resolved.set(entry.key, entry.value);
   }
   return resolved;
 }

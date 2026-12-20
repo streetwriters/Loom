@@ -589,6 +589,30 @@ void LoomEventManager::dispatch(
   }
 }
 
+void LoomEventManager::dispatchPayload(
+    SurfaceId surfaceId,
+    Tag tag,
+    const std::string& type,
+    SharedEventPayload payload,
+    RawEvent::Category category,
+    bool unique) {
+  SharedEventTarget target;
+  {
+    std::lock_guard lock(targetsMutex_);
+    const auto iterator = targets_.find(key(surfaceId, tag));
+    if (iterator != targets_.end()) {
+      target = iterator->second;
+    }
+  }
+  if (target == nullptr) {
+    if (isReplayTag(tag)) {
+      park(key(surfaceId, tag), DeferredEvent{type, folly::dynamic(), std::move(payload), category, unique, HighResTimeStamp::now(), false});
+    }
+    return;
+  }
+  enqueue(target, type, std::move(payload), category, unique, HighResTimeStamp::now());
+}
+
 void LoomEventManager::deliver(
     SurfaceId surfaceId,
     Tag tag,

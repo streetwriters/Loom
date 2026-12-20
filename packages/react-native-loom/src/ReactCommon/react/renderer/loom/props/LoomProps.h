@@ -71,6 +71,11 @@ enum LoomKeyFlag : uint32_t {
   kLoomKeyViewEvent = 1u << 11,
   /** A colour prop (`color`, `backgroundColor`, `borderTopColor`, ...): its value is a processed colour or a platform colour. */
   kLoomKeyColor = 1u << 12,
+  /** A prop Fabric reads as a number / as a bool: any other type is a value it cannot parse, and the prop resets. */
+  kLoomKeyNumber = 1u << 13,
+  kLoomKeyBool = 1u << 14,
+  /** A prop whose structured value holds colours (`boxShadow`, `filter`, `backgroundImage`). */
+  kLoomKeyNestedColors = 1u << 15,
 };
 
 class LoomPropKeys {
