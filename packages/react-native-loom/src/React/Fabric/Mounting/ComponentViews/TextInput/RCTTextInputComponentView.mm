@@ -455,10 +455,12 @@ static NSString *RCTLoomFilterText(NSString *text, const std::string &allow, con
 {
   [super updateLayoutMetrics:layoutMetrics oldLayoutMetrics:oldLayoutMetrics];
 
-  _backedTextInputView.frame =
-      UIEdgeInsetsInsetRect(self.bounds, RCTUIEdgeInsetsFromEdgeInsets(layoutMetrics.borderWidth));
+  // Loom lays views out directly and hands over the combined border and padding as content insets only; the border
+  // is resolved from the props, as Yoga resolves it for Fabric.
+  const auto borderInsets = _props->resolveBorderMetrics(layoutMetrics).borderWidths;
+  _backedTextInputView.frame = UIEdgeInsetsInsetRect(self.bounds, RCTUIEdgeInsetsFromEdgeInsets(borderInsets));
   _backedTextInputView.textContainerInset =
-      RCTUIEdgeInsetsFromEdgeInsets(layoutMetrics.contentInsets - layoutMetrics.borderWidth);
+      RCTUIEdgeInsetsFromEdgeInsets(layoutMetrics.contentInsets - borderInsets);
 
   if (!CGSizeEqualToSize(_previousContentSize, _backedTextInputView.contentSize) && _eventEmitter) {
     _previousContentSize = _backedTextInputView.contentSize;
