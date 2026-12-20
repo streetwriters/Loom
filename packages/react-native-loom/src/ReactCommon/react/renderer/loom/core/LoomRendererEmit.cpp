@@ -46,16 +46,18 @@ bool LoomRenderer::hiddenForCreate(const Node& node) const {
   if (!anyStyleHidden_ && !LoomSettings::enabled(LoomSettingId::DeferHiddenViews)) {
     return false;
   }
-  for (const Node* current = &node; current != nullptr;
-       current = current->parent == 0 ? nullptr : find(current->parent)) {
-    if (hidesItsSubtree(*current)) {
-      return true;
-    }
-    if (current->hostOwned) {
-      break;
+  // The ancestors' answers are shared by the whole pass: each node is resolved once, from its parent's answer.
+  if ((node.hiddenMemo >> 1) == hiddenMemoEpoch_) {
+    return (node.hiddenMemo & 1u) != 0;
+  }
+  bool hidden = hidesItsSubtree(node);
+  if (!hidden && !node.hostOwned && node.parent != 0) {
+    if (const auto* parent = find(node.parent)) {
+      hidden = hiddenForCreate(*parent);
     }
   }
-  return false;
+  node.hiddenMemo = (hiddenMemoEpoch_ << 1) | (hidden ? 1u : 0u);
+  return hidden;
 }
 
 Tag LoomRenderer::nearestHider(const Node& node) const {
@@ -679,6 +681,7 @@ void LoomRenderer::reportLayoutOfAdopted(Tag tag) {
   if (node == nullptr || !isSurfaceActive()) {
     return;
   }
+  ++hiddenMemoEpoch_;
   if (node->roleWantsTextLayout && node->textRoot && !hiddenForCreate(*node)) {
     if (node->cold) {
       node->cold->reportedLines.clear();

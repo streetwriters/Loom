@@ -441,6 +441,7 @@ void LoomRenderer::emitEarlyCreates() {
     return;
   }
   const bool deferHidden = defersHidden();
+  ++hiddenMemoEpoch_;
   const auto earlyCreatable = [this, deferHidden](const Node& node) {
     return !node.hostCreated && !node.hostOwned &&
         !node.replacesHostTagThisCommit &&
@@ -695,6 +696,7 @@ void LoomRenderer::finishCommitAfterLayout() {
     hasCommittedLayout_ = true;
 
     const bool deferHidden = defersHidden();
+    ++hiddenMemoEpoch_;
     for (auto* node : commitNodes_) {
       if (!node->hostCreated) {
         // `deferHiddenViews`: a view hidden on its first mount is not created yet. One already
@@ -1064,6 +1066,7 @@ void LoomRenderer::finishCommitAfterLayout() {
             *node, layoutNodeParents_[index], calculateOverflow(node->tag));
       }
     }
+    ++hiddenMemoEpoch_;
     for (auto* node : layoutNodes_) {
       if (node->yogaNode != nullptr) {
         // As `ParagraphShadowNode::layout`: whenever the paragraph was laid out or its props or text changed, and

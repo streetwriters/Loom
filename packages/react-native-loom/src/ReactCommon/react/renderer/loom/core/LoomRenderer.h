@@ -1614,6 +1614,8 @@ class LoomRenderer final {
     bool replacesHostTagThisCommit : 1 {false};
     bool hasMountedLayout : 1 {false};
     bool displayNone : 1 {false};
+    /** `hiddenForCreate`'s answer, `(epoch << 1) | hidden`, for the pass `hiddenMemoEpoch_` names. */
+    mutable uint32_t hiddenMemo{0};
     /** `display: none` by style (an offscreen boundary sets `displayNone` without it). */
     bool styleDisplayNone : 1 {false};
     /** `display: contents` on a node with a box of its own to give up (not text): Yoga lays its children out as its parent's. */
@@ -2277,6 +2279,8 @@ class LoomRenderer final {
   std::unordered_map<Tag, std::vector<Tag>> deferredByHider_;
   /** Some node has had `display: none` by style: until then no node can be hidden from the mounted tree. */
   bool anyStyleHidden_{false};
+  /** Moves on at the start of each create or layout-event pass: `Node::hiddenMemo` is valid for one value of it. */
+  mutable uint32_t hiddenMemoEpoch_{1};
   /** The next commit walks everything (first commit, scale change, recovery). */
   bool fullPrepare_{true};
   std::vector<Tag> scratchMounted_;
