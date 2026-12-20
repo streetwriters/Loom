@@ -394,6 +394,88 @@ bool operationFromString(const std::string& text, LoomTransform::Operation& oper
 std::vector<double> widenedMatrix(const std::vector<double>& nine) {
   return {nine[0], nine[1], 0, nine[2], nine[3], nine[4], 0, nine[5], 0, 0, 1, 0, nine[6], nine[7], 0, nine[8]};
 }
+
+bool hasSuffixedNumber(const std::string& text, std::initializer_list<std::string_view> suffixes) {
+  for (const auto suffix : suffixes) {
+    if (endsWith(text, suffix)) {
+      return folly::tryTo<double>(std::string_view(text).substr(0, text.size() - suffix.size())).hasValue();
+    }
+  }
+  return false;
+}
+
+// Whether Fabric's converter rejects the whole transform: an unknown operation or an operand it does not take.
+bool fabricRejectsTransform(const folly::dynamic& array) {
+  const auto isPercentOrNumber = [](const folly::dynamic& value) {
+    return value.isNumber() || (value.isString() && hasSuffixedNumber(value.getString(), {"%"}));
+  };
+  for (const auto& item : array) {
+    if (!item.isObject() || item.size() != 1) {
+      return true;
+    }
+    const auto& [key, value] = *item.items().begin();
+    if (!key.isString()) {
+      return true;
+    }
+    const auto& name = key.getString();
+    if (name == "matrix") {
+      if (array.size() != 1 || !value.isArray() || (value.size() != 9 && value.size() != 16)) {
+        return true;
+      }
+      for (const auto& element : value) {
+        if (!element.isNumber()) {
+          return true;
+        }
+      }
+    } else if (name == "perspective" || name == "scale" || name == "scaleX" || name == "scaleY" || name == "scaleZ") {
+      if (!value.isNumber()) {
+        return true;
+      }
+    } else if (name == "translateX" || name == "translateY") {
+      if (!isPercentOrNumber(value)) {
+        return true;
+      }
+    } else if (name == "translate") {
+      if (!value.isArray() || value.size() != 2 || !isPercentOrNumber(value[0]) || !isPercentOrNumber(value[1])) {
+        return true;
+      }
+    } else if (name == "rotate" || name == "rotateX" || name == "rotateY" || name == "rotateZ" || name == "skewX" || name == "skewY") {
+      if (!value.isNumber() && !(value.isString() && hasSuffixedNumber(value.getString(), {"deg", "rad", "grad", "turn"}))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// What Fabric's converter keeps of a transform: an operation it does not know is skipped, a bool in a matrix is a number.
+folly::dynamic fabricKeptTransform(const folly::dynamic& array) {
+  static const char* const known[] = {"matrix", "perspective", "rotateX", "rotateY", "rotateZ", "rotate", "scale", "scaleX",
+                                      "scaleY", "scaleZ", "translate", "translateX", "translateY", "skewX", "skewY"};
+  folly::dynamic kept = folly::dynamic::array();
+  for (const auto& item : array) {
+    if (!item.isObject() || item.size() != 1 || !item.items().begin()->first.isString()) {
+      return nullptr;
+    }
+    const auto& name = item.items().begin()->first.getString();
+    if (std::find_if(std::begin(known), std::end(known), [&](const char* each) { return name == each; }) == std::end(known)) {
+      continue;
+    }
+    if (name == "matrix" && array.size() != 1) {
+      return nullptr;
+    }
+    folly::dynamic copy = item;
+    if (name == "matrix" && copy[name].isArray()) {
+      for (auto& element : copy[name]) {
+        if (element.isBool()) {
+          element = element.asBool() ? 1 : 0;
+        }
+      }
+    }
+    kept.push_back(std::move(copy));
+  }
+  return kept;
+}
 } // namespace
 
 LoomTransform* LoomTransform::parse(const folly::dynamic& array) {
@@ -413,7 +495,7 @@ LoomTransform* LoomTransform::parse(const folly::dynamic& array) {
     }
     Operation operation{op, Unit::Number, 0, 0};
     if (op == Op::Matrix) {
-      if (!value.isArray() || (value.size() != 16 && value.size() != 9)) {
+      if (array.size() != 1 || !value.isArray() || (value.size() != 16 && value.size() != 9)) {
         return nullptr;
       }
       std::vector<double> matrix;
@@ -459,7 +541,7 @@ LoomTransform* LoomTransform::parse(const LoomArray& array) {
     Operation operation{op, Unit::Number, 0, 0};
     if (op == Op::Matrix) {
       const auto* elements = value.array();
-      if (elements == nullptr || (elements->items.size() != 16 && elements->items.size() != 9)) {
+      if (array.items.size() != 1 || elements == nullptr || (elements->items.size() != 16 && elements->items.size() != 9)) {
         return nullptr;
       }
       std::vector<double> matrix;
@@ -515,7 +597,7 @@ LoomTransform* LoomTransform::parse(jsi::Runtime& runtime, const jsi::Array& arr
     const auto value = object.getProperty(runtime, nameString);
     Operation operation{op, Unit::Number, 0, 0};
     if (op == Op::Matrix) {
-      if (!value.isObject() || !value.getObject(runtime).isArray(runtime)) {
+      if (size != 1 || !value.isObject() || !value.getObject(runtime).isArray(runtime)) {
         return nullptr;
       }
       auto elements = value.getObject(runtime).getArray(runtime);
@@ -757,6 +839,14 @@ LoomValue LoomValue::fromDynamic(const folly::dynamic& value, bool transformKey)
       if (transformKey) {
         if (auto* transform = LoomTransform::parse(value)) {
           return adopt(transform);
+        }
+        // A transform Fabric's converter rejects is no transform at all; one it accepts stays as given.
+        const auto kept = fabricKeptTransform(value);
+        if (kept.isNull() || fabricRejectsTransform(kept)) {
+          return adopt(new LoomTransform());
+        }
+        if (kept != value) {
+          return fromDynamic(kept, true);
         }
       }
       auto* array = new LoomArray();

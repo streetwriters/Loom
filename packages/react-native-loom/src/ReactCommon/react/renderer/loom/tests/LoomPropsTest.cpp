@@ -4,6 +4,12 @@
 
 #include <react/renderer/animationbackend/AnimatedPropsBuilder.h>
 #include <react/renderer/animationbackend/LoomAnimatedProps.h>
+#include <random>
+
+#include <folly/json.h>
+#include <react/renderer/components/view/conversions.h>
+#include <react/renderer/core/PropsParserContext.h>
+#include <react/renderer/core/RawValue.h>
 #include <react/renderer/graphics/Color.h>
 #include <react/renderer/loom/props/LoomProps.h>
 
@@ -97,6 +103,18 @@ TEST(LoomTransform, ParsesAndRoundTrips) {
   EXPECT_EQ(widened[12], 7);
   EXPECT_EQ(widened[15], 9);
 
+  // Fabric drops a transform it rejects: a matrix beside other operations, or one of another size.
+  for (const auto& invalid : {
+           folly::dynamic::array(
+               folly::dynamic::object("matrix", folly::dynamic::array(1, 2, 3, 4, 5, 6, 7, 8, 9)),
+               folly::dynamic::object("scale", 2)),
+           folly::dynamic::array(folly::dynamic::object("matrix", folly::dynamic::array(1, 2, 3, 4, 5, 6))),
+           folly::dynamic::array(folly::dynamic::object("bogus", 1))}) {
+    const auto dropped = LoomValue::fromDynamic(invalid, true);
+    ASSERT_TRUE(dropped.isTransform());
+    EXPECT_TRUE(dropped.transform()->operations.empty());
+  }
+
   const auto simple = LoomValue::fromDynamic(
       folly::dynamic::array(folly::dynamic::object("translateX", 1), folly::dynamic::object("scale", 1)),
       true);
@@ -114,6 +132,62 @@ TEST(LoomTransform, ParsesAndRoundTrips) {
   EXPECT_TRUE(LoomValue::fromDynamic(
                   folly::dynamic::array(folly::dynamic::object("translate", folly::dynamic::array(1, 2))), true)
                   .isArray());
+}
+
+// Loom keeps a transform exactly when Fabric's converter accepts it, and drops it as Fabric does when it does not.
+TEST(LoomTransform, AgreesWithFabricsConverterOnRandomValues) {
+  std::mt19937 random(7);
+  const auto pick = [&](size_t count) { return random() % count; };
+  const char* const names[] = {"matrix", "perspective", "rotateX", "rotate", "scale", "scaleX", "translateX", "translateY", "skewY", "bogus", "translate"};
+  const auto number = [&]() -> folly::dynamic { return static_cast<double>(pick(9)) - 3; };
+  const auto operand = [&]() -> folly::dynamic {
+    switch (pick(7)) {
+      case 0: return "45deg";
+      case 1: return "50%";
+      case 2: return "garbage";
+      case 3: return nullptr;
+      case 4: return true;
+      default: return number();
+    }
+  };
+  const ContextContainer contextContainer;
+  const PropsParserContext context{-1, contextContainer};
+  for (int round = 0; round < 4000; ++round) {
+    folly::dynamic array = folly::dynamic::array();
+    const auto count = pick(4);
+    for (size_t i = 0; i < count; ++i) {
+      const std::string name = names[pick(std::size(names))];
+      folly::dynamic value;
+      if (name == "matrix") {
+        value = folly::dynamic::array();
+        static const size_t sizes[] = {9, 16, 16, 6, 4, 0};
+        const auto size = sizes[pick(std::size(sizes))];
+        for (size_t element = 0; element < size; ++element) {
+          value.push_back(pick(12) == 0 ? operand() : number());
+        }
+      } else {
+        value = operand();
+      }
+      array.push_back(folly::dynamic::object(name, std::move(value)));
+    }
+    Transform fabric;
+    try {
+      fromRawValue(context, RawValue(array), fabric);
+    } catch (const std::exception&) {
+      fabric = {}; // convertRawProp logs the exception and keeps the default
+    }
+    const auto loom = LoomValue::fromDynamic(array, true);
+    const bool fabricKeeps = !fabric.operations.empty();
+    const bool loomKeeps = !loom.isTransform() || !loom.transform()->operations.empty();
+    if (array.empty()) {
+      continue;
+    }
+    // Translate lists and signed angles are forms Loom does not type; it keeps them for the platform.
+    EXPECT_EQ(fabricKeeps, loomKeeps) << folly::toJson(array);
+    if (fabricKeeps && loom.isTransform()) {
+      EXPECT_EQ(loom.transform()->operations.size(), fabric.operations.size()) << folly::toJson(array);
+    }
+  }
 }
 
 TEST(LoomProps, SetGetMergeAndShare) {
