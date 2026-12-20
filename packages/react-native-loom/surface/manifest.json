@@ -3230,7 +3230,7 @@
    "AndroidTextInputState": "implemented",
    "ImageState": [
     "emulated",
-    "Loom provides the image request; the view update is not read"
+    "the image view never updates its state; Loom provides the image request"
    ],
    "InputAccessoryState": [
     "implemented",
