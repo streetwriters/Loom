@@ -210,6 +210,24 @@ YGSize LoomRenderer::measureCompat(
   return YGSize{static_cast<float>(size.width), static_cast<float>(size.height)};
 }
 
+void LoomRenderer::resetDetachedYogaNode(yoga::Node* detached) {
+  detached->setLayout({});
+  const auto dirtied = detached->getDirtiedFunc();
+  detached->setDirtiedFunc(nullptr);
+  detached->setDirty(true);
+  detached->setDirtiedFunc(dirtied);
+}
+
+void LoomRenderer::resetDepartedYogaChildren() {
+  for (const Tag tag : departedYogaChildren_) {
+    const auto* node = find(tag);
+    if (node != nullptr && node->yogaNode != nullptr && YGNodeGetOwner(node->yogaNode) == nullptr) {
+      resetDetachedYogaNode(static_cast<yoga::Node*>(node->yogaNode));
+    }
+  }
+  departedYogaChildren_.clear();
+}
+
 void LoomRenderer::syncYogaChildren(Node& node) {
   if (node.textRoot || node.roleCompatLeaf || node.customLayout) {
     // A paragraph measures its own content (its inline views are laid out on their own, see
@@ -242,17 +260,52 @@ void LoomRenderer::syncYogaChildren(Node& node) {
     return;
   }
   // The children that stay keep their layout caches, as in a cloned Fabric shadow tree: only the ones that leave lose
-  // theirs.
-  std::vector<YGNodeRef> children;
+  // theirs. A child is "listed" when it carries this pass's stamp, so telling who left is linear in the two lists.
+  const uint32_t stamp = ++yogaSyncEpoch_;
+  std::vector<yoga::Node*> children;
   children.reserve(node.children.size());
   for (const Tag childTag : node.children) {
     auto* child = find(childTag);
     if (child == nullptr || child->virtualNode || child->yogaNode == nullptr) {
       continue;
     }
-    children.push_back(child->yogaNode);
+    child->yogaSyncStamp = stamp;
+    children.push_back(static_cast<yoga::Node*>(child->yogaNode));
   }
-  YGNodeSetChildren(node.yogaNode, children.data(), children.size());
+  auto* owner = static_cast<yoga::Node*>(node.yogaNode);
+  // As in Fabric, a node stays clean when its children changed only in identity: the same number of them, none of them
+  // dirty, and each with the style the child in its place had.
+  const std::vector<yoga::Node*> oldChildren = owner->getChildren();
+  bool clean = !owner->isDirty() && oldChildren.size() == children.size();
+  if (clean && owner->style().display() != yoga::Display::None) {
+    for (size_t i = 0; i < children.size(); ++i) {
+      if (children[i]->isDirty() || !(children[i]->style() == oldChildren[i]->style())) {
+        clean = false;
+        break;
+      }
+    }
+  }
+  for (yoga::Node* old : oldChildren) {
+    const auto* oldNode = static_cast<const Node*>(old->getContext());
+    // A node another parent already adopted is that parent's now: its owner and layout are not ours to clear.
+    if ((oldNode != nullptr && oldNode->yogaSyncStamp == stamp) || old->getOwner() != owner) {
+      continue;
+    }
+    old->setOwner(nullptr);
+    if (oldNode != nullptr) {
+      // Another parent may adopt it later in this commit (a move): it keeps its layout caches then.
+      departedYogaChildren_.push_back(oldNode->tag);
+    } else {
+      resetDetachedYogaNode(old);
+    }
+  }
+  owner->setChildren(children);
+  for (yoga::Node* child : children) {
+    child->setOwner(owner);
+  }
+  if (!clean) {
+    owner->markDirtyAndPropagate();
+  }
 }
 
 void LoomRenderer::calculateAttachmentLayout(
@@ -488,6 +541,7 @@ Size LoomRenderer::layoutHostedChild(Tag tag, const LayoutConstraints& constrain
 }
 
 void LoomRenderer::layoutTree() {
+  resetDepartedYogaChildren();
   auto* root = find(rootTag_);
   if (root == nullptr || root->yogaNode == nullptr) {
     return;

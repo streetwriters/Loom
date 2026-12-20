@@ -110,7 +110,11 @@ void LoomRenderer::detachFromParent(Node& node) {
     // child inserted into two parents.
     if (parent->yogaNode != nullptr && node.yogaNode != nullptr &&
         YGNodeGetParent(node.yogaNode) == parent->yogaNode) {
-      YGNodeRemoveChild(parent->yogaNode, node.yogaNode);
+      // Its layout caches stay for the parent that adopts it; one that nobody adopts is reset before layout.
+      static_cast<yoga::Node*>(parent->yogaNode)->removeChild(static_cast<yoga::Node*>(node.yogaNode));
+      static_cast<yoga::Node*>(node.yogaNode)->setOwner(nullptr);
+      departedYogaChildren_.push_back(node.tag);
+      static_cast<yoga::Node*>(parent->yogaNode)->markDirtyAndPropagate();
     }
   }
   node.parent = 0;

@@ -903,6 +903,132 @@ TEST(LoomLayoutOracleTest, LayoutEventsFollowTheFramesFabricWouldDispatch) {
   }
 }
 
+// A node that moves to another parent keeps its layout caches whichever parent Loom syncs first, and no layout is lost.
+TEST(LoomLayoutOracleTest, MovedNodesKeepTheirLayoutCaches) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  recordYogaEvents();
+  for (const bool forward : {true, false}) {
+    const auto leaf = [](double width) { return Tree{folly::dynamic::object("width", width)("height", 30)("collapsable", false), {}}; };
+    const auto box = [](std::vector<Tree> children) {
+      return Tree{folly::dynamic::object("flexDirection", "row")("width", 200)("height", 60)("collapsable", false), std::move(children)};
+    };
+    const Tree tree{
+        folly::dynamic::object("flexDirection", "column")("width", 300)("height", 400)("collapsable", false),
+        {box({leaf(30), leaf(40), leaf(50)}), box({leaf(60), leaf(70)})}};
+    MountedViews mounted;
+    LoomRenderer::NativeOperations operations;
+    operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+    operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+    operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+    LoomRenderer renderer(1, operations);
+    renderer.setPointScaleFactor(oracleScale());
+    renderer.setConstraints(300, 400, 300, 400);
+    renderer.createNode(1, "Root", folly::dynamic::object());
+    Tag next = 2;
+    MountedTree root = createMounted(renderer, tree, next);
+    renderer.completeRoot(1, {root.tag});
+    FabricMirror mirror(builder, root);
+    mirror.layout();
+
+    // Moves the second child of one box to the end of the other: the box that loses it comes before or after the one
+    // that gains it in the tree, which is the order Loom syncs them in.
+    auto& source = root.children[forward ? 0 : 1];
+    auto& destination = root.children[forward ? 1 : 0];
+    const MountedTree moved = source.children[1];
+    source.children.erase(source.children.begin() + 1);
+    destination.children.push_back(moved);
+    renderer.setChildren(source.tag, tagsOf(source));
+    renderer.setChildren(destination.tag, tagsOf(destination));
+    mirror.setChildren(destination);
+    mirror.setChildren(source);
+
+    gYogaEvents.clear();
+    renderer.completeRoot(1, {root.tag});
+    auto loomEvents = gYogaEvents;
+    if (!loomEvents.empty()) loomEvents.pop_back();
+    gYogaEvents.clear();
+    const auto expected = mirror.layout();
+    const auto fabricEvents = gYogaEvents;
+    EXPECT_LE(yogaWork(loomEvents), yogaWork(fabricEvents))
+        << (forward ? "forward" : "backward") << "\nloom   " << describeYogaEvents(loomEvents) << "\nfabric " << describeYogaEvents(fabricEvents);
+    std::vector<MountedTree*> nodes;
+    listNodes(root, nodes);
+    for (size_t index = 1; index < nodes.size(); ++index) {
+      const auto got = mounted.absolute(nodes[index]->tag);
+      EXPECT_TRUE(near(got.x, expected[index].x) && near(got.y, expected[index].y) && near(got.width, expected[index].width) && near(got.height, expected[index].height))
+          << "tag " << nodes[index]->tag;
+    }
+  }
+}
+
+// A long child list changed in one place does the work Fabric does, and moves a whole subtree between parents.
+TEST(LoomLayoutOracleTest, LongListsAndMovedSubtreesDoNoMoreWorkThanFabric) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  recordYogaEvents();
+  const auto leaf = [](double width) { return Tree{folly::dynamic::object("width", width)("height", 20)("collapsable", false), {}}; };
+  std::vector<Tree> rows;
+  for (int i = 0; i < 1000; ++i) rows.push_back(leaf(10 + i % 50));
+  const Tree tree{
+      folly::dynamic::object("flexDirection", "column")("width", 300)("height", 400)("collapsable", false),
+      {Tree{folly::dynamic::object("flexDirection", "column")("collapsable", false), rows},
+       Tree{folly::dynamic::object("flexDirection", "row")("height", 40)("collapsable", false), {leaf(30), Tree{folly::dynamic::object("flexDirection", "row")("collapsable", false), {leaf(5), leaf(6)}}}}}};
+  MountedViews mounted;
+  LoomRenderer::NativeOperations operations;
+  operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+  operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+  operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+  LoomRenderer renderer(1, operations);
+  renderer.setPointScaleFactor(oracleScale());
+  renderer.setConstraints(300, 400, 300, 400);
+  renderer.createNode(1, "Root", folly::dynamic::object());
+  Tag next = 2;
+  MountedTree root = createMounted(renderer, tree, next);
+  renderer.completeRoot(1, {root.tag});
+  FabricMirror mirror(builder, root);
+  mirror.layout();
+
+  const auto commit = [&](const char* what, std::vector<MountedTree*> changed) {
+    for (auto* parent : changed) {
+      renderer.setChildren(parent->tag, tagsOf(*parent));
+      mirror.setChildren(*parent);
+    }
+    gYogaEvents.clear();
+    renderer.completeRoot(1, {root.tag});
+    auto loomEvents = gYogaEvents;
+    if (!loomEvents.empty()) loomEvents.pop_back();
+    gYogaEvents.clear();
+    const auto expected = mirror.layout();
+    const auto fabricEvents = gYogaEvents;
+    EXPECT_LE(yogaWork(loomEvents), yogaWork(fabricEvents)) << what;
+    std::vector<MountedTree*> nodes;
+    listNodes(root, nodes);
+    for (size_t index = 1; index < nodes.size(); ++index) {
+      const auto got = mounted.absolute(nodes[index]->tag);
+      if (!(near(got.x, expected[index].x) && near(got.y, expected[index].y) && near(got.width, expected[index].width) && near(got.height, expected[index].height))) {
+        ADD_FAILURE() << what << ": tag " << nodes[index]->tag;
+        break;
+      }
+    }
+  };
+
+  auto& list = root.children[0];
+  list.children.insert(list.children.begin() + 500, createMounted(renderer, leaf(77), next));
+  commit("insert in the middle of 1000", {&list});
+  list.children.erase(list.children.begin() + 10);
+  commit("remove from 1000", {&list});
+  std::swap(list.children[3], list.children[900]);
+  commit("swap two of 1000", {&list});
+
+  // The nested row moves out of its parent and into the list's head.
+  auto& bar = root.children[1];
+  const MountedTree nested = bar.children[1];
+  bar.children.pop_back();
+  list.children.insert(list.children.begin(), nested);
+  commit("move a subtree", {&list, &bar});
+}
+
 // A direction change that leaves a frame where it was changes the layout metrics, not the frame: no event.
 TEST(LoomLayoutOracleTest, ADirectionChangeThatKeepsTheFrameSendsNoLayoutEvent) {
   std::map<Tag, int> events;

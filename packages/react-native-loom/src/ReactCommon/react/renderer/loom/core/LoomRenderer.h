@@ -1518,6 +1518,8 @@ class LoomRenderer final {
      * above it and is 64-bit to keep wraparound out of the argument.
      */
     uint32_t visitedStamp{0};
+    /** The `syncYogaChildren` pass that last listed this node among its owner's children. */
+    uint32_t yogaSyncStamp{0};
     uint32_t overflowStamp{0};
     /** Reached by the post-layout walk in the commit with this stamp. */
     uint32_t layoutVisitStamp{0};
@@ -2232,6 +2234,11 @@ class LoomRenderer final {
    * then be cleared again. Zero means "no commit yet".
    */
   uint32_t commitStamp_{0};
+  uint32_t yogaSyncEpoch_{0};
+  /** Nodes a `syncYogaChildren` pass took out of a child list this commit; those no parent adopted are reset before layout. */
+  std::vector<Tag> departedYogaChildren_;
+  static void resetDetachedYogaNode(yoga::Node* detached);
+  void resetDepartedYogaChildren();
   /**
    * `deferHiddenViews`: deferred nodes keyed by the nearest hidden node that keeps them
    * hidden (`nearestHider`; the node itself when it is hidden). Showing a node only looks at
