@@ -71,7 +71,17 @@ class ComponentDescriptorRegistry {
    */
   void add(const ComponentDescriptorProvider &componentDescriptorProvider) const;
 
+  /*
+   * The descriptor of an added provider, built on its first lookup (a registry knows every provider
+   * of the app, most of which a launch never renders). Null when no provider has that handle or name.
+   * Takes the lock itself.
+   */
+  const ComponentDescriptor *materialize(ComponentHandle componentHandle) const;
+  const ComponentDescriptor *materialize(const std::string &componentName) const;
+
   mutable RegistryMutex mutex_;
+  mutable std::unordered_map<ComponentHandle, ComponentDescriptorProvider> _pendingByHandle;
+  mutable std::unordered_map<std::string, ComponentHandle> _pendingByName;
   mutable std::unordered_map<ComponentHandle, SharedComponentDescriptor> _registryByHandle;
   mutable std::unordered_map<std::string, SharedComponentDescriptor> _registryByName;
   ComponentDescriptor::Shared _fallbackComponentDescriptor;

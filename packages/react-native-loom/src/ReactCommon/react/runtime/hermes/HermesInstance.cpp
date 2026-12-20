@@ -8,6 +8,7 @@
 #include "HermesInstance.h"
 
 #include <algorithm>
+#include <atomic>
 #include <condition_variable>
 #include <map>
 #include <mutex>
@@ -295,6 +296,9 @@ class HermesJSRuntime : public JSRuntime {
 
 namespace {
 
+// The app's `initialHermesHeapSize`, in MB; 0 keeps Hermes' default.
+std::atomic<uint32_t> initialHeapSizeMB{0};
+
 std::unique_ptr<HermesRuntime> makeRuntime(
     const std::shared_ptr<::hermes::vm::CrashManager>& crashManager,
     bool allocInOldGenBeforeTTI,
@@ -303,6 +307,9 @@ std::unique_ptr<HermesRuntime> makeRuntime(
                       // Default to 3GB
                       .withMaxHeapSize(3072 << 20)
                       .withName("RNBridgeless");
+  if (const uint32_t initialMB = initialHeapSizeMB.load(std::memory_order_relaxed)) {
+    gcConfig.withInitHeapSize(static_cast<::hermes::vm::gcheapsize_t>(initialMB) << 20);
+  }
 
   if (allocInOldGenBeforeTTI) {
     // For the next two arguments: avoid GC before TTI
@@ -348,6 +355,11 @@ Prewarmed& prewarmed() {
 }
 
 } // namespace
+
+void LoomSetHermesInitialHeapSizeMB(uint32_t megabytes) {
+  // At most the 3 GB maximum heap set in makeRuntime.
+  initialHeapSizeMB.store(std::min<uint32_t>(megabytes, 3072), std::memory_order_relaxed);
+}
 
 void LoomPrewarmHermesRuntime() {
   auto& state = prewarmed();

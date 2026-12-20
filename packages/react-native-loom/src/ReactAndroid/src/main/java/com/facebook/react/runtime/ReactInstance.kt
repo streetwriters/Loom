@@ -58,6 +58,7 @@ import com.facebook.react.internal.featureflags.ReactNativeFeatureFlags
 import com.facebook.react.internal.turbomodule.core.TurboModuleManager
 import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.modules.core.JavaTimerManager
+import com.facebook.react.runtime.hermes.HermesInstance
 import com.facebook.react.modules.core.ReactChoreographer
 import com.facebook.react.turbomodule.core.CallInvokerHolderImpl
 import com.facebook.react.turbomodule.core.NativeMethodCallInvokerHolderImpl
@@ -135,6 +136,9 @@ internal class ReactInstance(
     // destroy() already skips quitSynchronous() for any queue whose Looper is the main Looper, so
     // tearing either configuration down does not try to quit the main Looper.
     LoomJavaScriptThread.initialize(context)
+    if (delegate.jsRuntimeFactory is HermesInstance) {
+      HermesInstance.loadInitialHeapSize(context)
+    }
     val spec =
         if (LoomJavaScriptThread.isOnUIThread()) {
           ReactQueueConfigurationSpec(

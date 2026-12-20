@@ -701,6 +701,9 @@ bool LoomRenderer::metricsAlong(
   // Fabric applies each chain node's transform around its centre, so a node with a non-finite frame makes the whole
   // result non-finite even under an identity transform.
   bool nonFinite = false;
+  // The plain translation along the chain, kept apart from the matrix: a matrix product turns `0 * infinity` into NaN.
+  float translateX = 0;
+  float translateY = 0;
 
   // Every ancestor's live scroll offset, read together. Each separate read of
   // live view state makes a JavaScript thread wait for the UI thread, and
@@ -746,6 +749,8 @@ bool LoomRenderer::metricsAlong(
             std::isfinite(current.height))) {
         nonFinite = true;
       }
+      translateX += current.left;
+      translateY += current.top;
       DirectTransform local{1, 0, 0, 1, current.left, current.top};
       if (includeTransform && hasUnsupportedTransform(*current.props)) {
         if (operations_.reportUnsupportedTransform) {
@@ -787,6 +792,8 @@ bool LoomRenderer::metricsAlong(
           ? DirectScrollOffset{liveScrolls[nextScroll].first, liveScrolls[nextScroll].second}
           : liveScrollOffsetOf(operations_, surfaceId_, parent.tag, *parent.props);
       nextScroll += 1;
+      translateX -= scroll.x;
+      translateY -= scroll.y;
       accumulated = multiplyTransform(DirectTransform{1, 0, 0, 1, -scroll.x, -scroll.y}, accumulated);
     }
     current = parent;
@@ -799,9 +806,8 @@ bool LoomRenderer::metricsAlong(
   }
   if (!includeTransform) {
     // Only translations were accumulated: the size is the node's own, whatever it is.
-    const auto origin = accumulated.apply(0, 0);
-    out.x = origin.first;
-    out.y = origin.second;
+    out.x = translateX;
+    out.y = translateY;
     out.width = self.width;
     out.height = self.height;
     return true;

@@ -237,12 +237,27 @@ void AnimationBackend::applyMutations(AnimationMutations mutations) {
 }
 
 void AnimationBackend::onAnimationFrame(AnimationTimestamp timestamp) {
-  std::vector<CallbackWithId> callbacksCopy;
-
+  // One scratch vector per thread keeps its capacity across frames; a nested frame copies its own.
+  thread_local std::vector<CallbackWithId> scratch;
+  thread_local bool inFrame = false;
+  std::vector<CallbackWithId> nested;
+  const bool reuse = !inFrame;
+  auto& callbacksCopy = reuse ? scratch : nested;
   {
     std::lock_guard lock(mutex_);
-    callbacksCopy = callbacks;
+    callbacksCopy.assign(callbacks.begin(), callbacks.end());
   }
+  inFrame = true;
+  struct FrameEnd {
+    std::vector<CallbackWithId>& callbacks;
+    bool reuse;
+    ~FrameEnd() {
+      callbacks.clear();
+      if (reuse) {
+        inFrame = false;
+      }
+    }
+  } frameEnd{callbacksCopy, reuse};
 
 #if LOOM_RENDERER
   // The common case, one producer: straight to the lane (applyMutations), with no per-frame maps.
