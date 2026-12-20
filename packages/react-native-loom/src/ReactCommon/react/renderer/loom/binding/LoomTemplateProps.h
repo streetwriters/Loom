@@ -3,6 +3,7 @@
 #pragma once
 
 #include <stdexcept>
+#include <string>
 
 #include <react/renderer/loom/binding/LoomCommitFormat.h>
 
@@ -17,6 +18,16 @@ namespace facebook::react::loom_commit {
  * `readPropsBlock(op)`. A template parameter keeps the reader's hot path free of indirection.
  */
 template <class Source>
+size_t readEntryCount(Source& source, const char* what) {
+  source.need(1);
+  const auto count = source.nextInteger();
+  if (count < 0) {
+    throw std::runtime_error(std::string("loomCommit: an instance's ") + what + " has no count");
+  }
+  return static_cast<size_t>(count);
+}
+
+template <class Source>
 void readTemplateElementProps(
     Source& source,
     const TemplateNode& node,
@@ -30,22 +41,15 @@ void readTemplateElementProps(
   op.propsBegin = static_cast<uint32_t>(entries.size());
   entries.insert(entries.end(), node.props.begin(), node.props.end());
   if ((node.flags & TemplateDynamicProps) != 0) {
-    source.need(1);
-    source.readEntries(static_cast<size_t>(source.nextInteger()), entries);
+    source.readEntries(readEntryCount(source, "dynamic entries"), entries);
   }
   if (rootExtras) {
-    source.need(1);
-    source.readEntries(static_cast<size_t>(source.nextInteger()), entries);
+    source.readEntries(readEntryCount(source, "cloned props"), entries);
   }
   op.propsCount = static_cast<uint32_t>(entries.size() - op.propsBegin);
   op.styleBegin = static_cast<uint32_t>(entries.size());
   if ((node.flags & TemplateStyleDynamic) != 0) {
-    source.need(1);
-    const auto styleCount = source.nextInteger();
-    if (styleCount < 0) {
-      throw std::runtime_error("loomCommit: an instance's style section has no count");
-    }
-    source.readEntries(static_cast<size_t>(styleCount), entries);
+    source.readEntries(readEntryCount(source, "style section"), entries);
   } else {
     entries.insert(entries.end(), node.style.begin(), node.style.end());
   }

@@ -118,5 +118,17 @@ TEST(LoomTemplateProps, AFullPropsRootReadsItsBlockAndNoExtras) {
   EXPECT_TRUE(entries.empty());
 }
 
+TEST(LoomTemplateProps, ANegativeCountThrowsInsteadOfReading) {
+  TemplateNode node;
+  node.flags = TemplateDynamicProps;
+  WordSource source{{-1}};
+  std::vector<Entry> entries;
+  Op op;
+  EXPECT_THROW(readTemplateElementProps(source, node, false, entries, op), std::runtime_error);
+  TemplateNode plain;
+  WordSource extras{{-3}};
+  EXPECT_THROW(readTemplateElementProps(extras, plain, true, entries, op), std::runtime_error);
+}
+
 } // namespace
 } // namespace facebook::react::loom_commit
