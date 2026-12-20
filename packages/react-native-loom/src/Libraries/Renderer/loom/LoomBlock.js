@@ -718,8 +718,18 @@ function beforeTagOf(slot) {
   return 0;
 }
 
+function unlistChild(slot, child) {
+  const at = slot.children.indexOf(child);
+  if (at >= 0) {
+    slot.children.splice(at, 1);
+  }
+}
+
 /** A host child appears in a placed slot: it goes before whatever follows the slot in the block. */
 function slotAppend(slot, child, placeChild) {
+  if (child.placed) {
+    unlistChild(slot, child); // a move: the child is already listed
+  }
   slot.children.push(child);
   if (!slot.placed) {
     return; // placed with the block
@@ -740,6 +750,9 @@ function slotAppend(slot, child, placeChild) {
 }
 
 function slotInsert(slot, child, beforeChild, placeChild) {
+  if (child.placed) {
+    unlistChild(slot, child);
+  }
   const index = slot.children.indexOf(beforeChild);
   slot.children.splice(index < 0 ? slot.children.length : index, 0, child);
   if (!slot.placed) {
