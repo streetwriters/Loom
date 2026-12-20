@@ -46,6 +46,18 @@ set(LOOM_PROFILE OFF CACHE BOOL "")
 # Counters and a mode reset that only tests see (LoomJavaScriptThread.h).
 add_compile_definitions(LOOM_TEST_HOOKS=1)
 
+# Sanitizers and fuzzing (scripts/fuzz-cpp.sh): LOOM_SANITIZE is a -fsanitize list, LOOM_FUZZ adds the libFuzzer targets.
+set(LOOM_SANITIZE "" CACHE STRING "-fsanitize list, e.g. address,undefined or thread")
+option(LOOM_FUZZ "Build the libFuzzer targets" OFF)
+if(LOOM_SANITIZE)
+  # Homebrew LLVM's libc++ no longer pulls <cstdlib> in transitively; some React Native headers rely on it.
+  add_compile_options(-fsanitize=${LOOM_SANITIZE} -fno-omit-frame-pointer -g "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdlib>")
+  add_link_options(-fsanitize=${LOOM_SANITIZE})
+  if(LOOM_FUZZ)
+    add_compile_options(-fsanitize=fuzzer-no-link)
+  endif()
+endif()
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # The core's static libraries reference each other in both directions; lld resolves them in any order, as
   # Apple's linker does. 16-byte atomics (the feature flags accessor) come from libatomic.
@@ -220,4 +232,11 @@ if(EXISTS "${REACT_COMMON_DIR}/react/renderer/loom/list/LoomListCore.cpp")
   target_include_directories(loom-list-tests PRIVATE "${REACT_COMMON_DIR}")
   target_link_libraries(loom-list-tests PRIVATE GTest::gtest_main)
   add_test(NAME loom-list-tests COMMAND loom-list-tests)
+endif()
+
+if(LOOM_FUZZ)
+  add_executable(loom-layout-fuzz tests/LoomLayoutFuzz.cpp)
+  target_compile_reactnative_options(loom-layout-fuzz PRIVATE)
+  target_link_libraries(loom-layout-fuzz PRIVATE loom-core)
+  target_link_options(loom-layout-fuzz PRIVATE -fsanitize=fuzzer)
 endif()
