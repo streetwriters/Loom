@@ -40,9 +40,41 @@
 
 #include "LoomOracleCommon.h"
 
+#include <yoga/event/event.h>
+
 namespace facebook::react {
 
 using namespace oracle;
+
+// Yoga's per-node layout events of the layout in progress: kLayout and kMeasure are work, the cached kinds are not.
+static std::vector<std::pair<int, int>> gYogaEvents;
+static void recordYogaEvents() {
+  static bool subscribed = false;
+  if (subscribed) return;
+  subscribed = true;
+  facebook::yoga::Event::subscribe([](YGNodeConstRef node, facebook::yoga::Event::Type type, facebook::yoga::Event::Data data) {
+    if (type == facebook::yoga::Event::NodeLayout) {
+      gYogaEvents.emplace_back(
+          static_cast<int>(data.get<facebook::yoga::Event::NodeLayout>().layoutType), static_cast<int>(YGNodeGetChildCount(node)));
+    }
+  });
+}
+
+static int yogaWork(const std::vector<std::pair<int, int>>& events) {
+  return static_cast<int>(std::count_if(events.begin(), events.end(), [](const auto& e) { return e.first == 0 || e.first == 1; }));
+}
+
+static std::string describeYogaEvents(const std::vector<std::pair<int, int>>& events) {
+  std::string out;
+  for (const auto& e : events) out += std::to_string(e.first) + ":" + std::to_string(e.second) + " ";
+  return out;
+}
+
+// The density the tests lay out at: LOOM_ORACLE_SCALE, 1 by default.
+static float oracleScale() {
+  static const float scale = std::getenv("LOOM_ORACLE_SCALE") != nullptr ? static_cast<float>(std::atof(std::getenv("LOOM_ORACLE_SCALE"))) : 1.0f;
+  return scale;
+}
 
 
 TEST(LoomLayoutOracleTest, RandomViewTreesLayOutAsFabricDoes) {
@@ -55,7 +87,7 @@ TEST(LoomLayoutOracleTest, RandomViewTreesLayOutAsFabricDoes) {
 
     auto fabricRoot = buildFabric(builder, tree);
     LayoutContext context;
-    context.pointScaleFactor = 1;
+    context.pointScaleFactor = oracleScale();
     fabricRoot->layoutTree(context, LayoutConstraints{{0, 0}, {300, 400}, LayoutDirection::LeftToRight});
     std::vector<Frame> expected;
     collectFabric(*fabricRoot, 0, 0, expected);
@@ -65,6 +97,7 @@ TEST(LoomLayoutOracleTest, RandomViewTreesLayOutAsFabricDoes) {
     operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
     operations.unregisterEventTarget = [](SurfaceId, Tag) {};
     LoomRenderer renderer(1, operations);
+    renderer.setPointScaleFactor(oracleScale());
     renderer.setConstraints(300, 400, 300, 400);
     renderer.createNode(1, "Root", folly::dynamic::object());
     Tag next = 2;
@@ -232,7 +265,7 @@ class FabricMirror {
 
   std::vector<Frame> layout() {
     LayoutContext context;
-    context.pointScaleFactor = 1;
+    context.pointScaleFactor = oracleScale();
     std::static_pointer_cast<ViewShadowNode>(root_)->layoutTree(
         context, LayoutConstraints{{0, 0}, {300, 400}, LayoutDirection::LeftToRight});
     std::vector<Frame> frames;
@@ -294,6 +327,7 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
     operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
     operations.unregisterEventTarget = [](SurfaceId, Tag) {};
     LoomRenderer renderer(1, operations);
+    renderer.setPointScaleFactor(oracleScale());
     renderer.setConstraints(300, 400, 300, 400);
     renderer.createNode(1, "Root", folly::dynamic::object());
     Tag next = 2;
@@ -301,13 +335,19 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
     MountedTree root = createMounted(renderer, generator.make(0), next);
     renderer.completeRoot(1, {root.tag});
     FabricMirror mirror(builder, root);
+    recordYogaEvents();
+    gYogaEvents.clear();
+    mirror.layout();
 
+    std::string editLog;
     for (int step = 0; step < 6 && failures < 3; ++step) {
       for (int edit = 0, edits = 1 + static_cast<int>(pick(3)); edit < edits; ++edit) {
         std::vector<MountedTree*> nodes;
         listNodes(root, nodes);
         auto& target = *nodes[pick(nodes.size())];
-        switch (pick(4)) {
+        const auto choice = pick(4);
+        editLog += "[" + std::to_string(choice) + " on " + std::to_string(target.tag) + "] ";
+        switch (choice) {
           case 0:
             if (&target != &root) {
               const double width = static_cast<double>(10 + pick(110));
@@ -341,9 +381,14 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
             }
         }
       }
+      gYogaEvents.clear();
       renderer.completeRoot(1, {root.tag});
-
+      auto loomEvents = gYogaEvents;
+      // Loom lays out from its surface node, which Fabric's tree has no counterpart of: the last event is its own.
+      if (!loomEvents.empty()) loomEvents.pop_back();
+      gYogaEvents.clear();
       const std::vector<Frame> expected = mirror.layout();
+      const auto fabricEvents = gYogaEvents;
       std::vector<MountedTree*> nodes;
       listNodes(root, nodes);
 
@@ -359,11 +404,18 @@ TEST(LoomLayoutOracleTest, EditedTreesMountAsFabricLaysThemOut) {
         }
         const auto got = mounted.absolute(nodes[index]->tag);
         const auto& want = expected[index];
-        if (!(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
+        // The tree's root is sized by its surface: Fabric leaves its own size unrounded after a layout Yoga served from its
+        // cache, and never reads it.
+        const bool sizeMatters = index != 0;
+        if (!(near(got.x, want.x) && near(got.y, want.y) && (!sizeMatters || (near(got.width, want.width) && near(got.height, want.height))))) {
           problem = "tag " + std::to_string(nodes[index]->tag) + " Fabric (" + std::to_string(want.x) + "," + std::to_string(want.y) +
               " " + std::to_string(want.width) + "x" + std::to_string(want.height) + ") mounted (" + std::to_string(got.x) + "," +
               std::to_string(got.y) + " " + std::to_string(got.width) + "x" + std::to_string(got.height) + ")";
         }
+      }
+      if (problem.empty() && yogaWork(loomEvents) > yogaWork(fabricEvents)) {
+        problem = "Loom did " + std::to_string(yogaWork(loomEvents)) + " layout/measure passes, Fabric " + std::to_string(yogaWork(fabricEvents)) +
+            "\nedits " + editLog + "\nloom   " + describeYogaEvents(loomEvents) + "\nfabric " + describeYogaEvents(fabricEvents);
       }
       if (!problem.empty()) {
         ++failures;
@@ -426,7 +478,7 @@ FabricMount fabricMount(const ComponentBuilder& builder, const Tree& tree, bool 
   auto root = builder.build(Element<ViewShadowNode>().tag(1).surfaceId(1).props([rootProps] { return rootProps; }));
   root->appendChild(top);
   LayoutContext context;
-  context.pointScaleFactor = 1;
+  context.pointScaleFactor = oracleScale();
   root->layoutTree(
       context,
       LayoutConstraints{{0, 0}, {300, 400}, rtl ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight});
@@ -464,6 +516,7 @@ TEST(LoomLayoutOracleTest, FlattenedTreesMountWithFabricsParentage) {
     operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
     operations.unregisterEventTarget = [](SurfaceId, Tag) {};
     LoomRenderer renderer(1, operations);
+    renderer.setPointScaleFactor(oracleScale());
     renderer.setConstraints(300, 400, 300, 400);
     renderer.createNode(1, "Root", folly::dynamic::object());
     Tag next = 2;
@@ -579,7 +632,7 @@ TEST(LoomLayoutOracleTest, DirectionsResolveAsFabricResolvesThem) {
 
       auto fabricRoot = buildFabric(builder, tree);
       LayoutContext context;
-      context.pointScaleFactor = 1;
+      context.pointScaleFactor = oracleScale();
       fabricRoot->layoutTree(
           context,
           LayoutConstraints{{0, 0}, {300, 400}, rtl ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight});
@@ -591,6 +644,7 @@ TEST(LoomLayoutOracleTest, DirectionsResolveAsFabricResolvesThem) {
       operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
       operations.unregisterEventTarget = [](SurfaceId, Tag) {};
       LoomRenderer renderer(1, operations);
+      renderer.setPointScaleFactor(oracleScale());
       renderer.setConstraints(300, 400, 300, 400, rtl);
       renderer.createNode(1, "Root", folly::dynamic::object());
       Tag next = 2;
@@ -626,7 +680,7 @@ static void expectMatchesFabric(const Tree& wrap, float width = 300, float heigh
   const ComponentBuilder builder{registry};
   auto fabricRoot = buildFabric(builder, wrap);
   LayoutContext context;
-  context.pointScaleFactor = 1;
+  context.pointScaleFactor = oracleScale();
   fabricRoot->layoutTree(context, LayoutConstraints{{0, 0}, {width, height}, LayoutDirection::LeftToRight});
   std::vector<Frame> expected;
   collectFabric(*fabricRoot, 0, 0, expected);
@@ -637,6 +691,7 @@ static void expectMatchesFabric(const Tree& wrap, float width = 300, float heigh
   operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
   operations.unregisterEventTarget = [](SurfaceId, Tag) {};
   LoomRenderer renderer(1, operations);
+  renderer.setPointScaleFactor(oracleScale());
   renderer.setConstraints(width, height, width, height);
   renderer.createNode(1, "Root", folly::dynamic::object());
   Tag next = 2;
@@ -722,6 +777,20 @@ TEST(LoomLayoutOracleTest, TransformsMeasureAsFabricMeasuresThem) {
 }
 
 namespace {
+bool sameFrame(const std::array<float, 4>& a, const std::array<float, 4>& b) {
+  for (size_t i = 0; i < 4; ++i) {
+    if (std::abs(a[i] - b[i]) > 0.001f) return false;
+  }
+  return true;
+}
+
+/** Each node's frame in its parent, from the absolute frames in pre-order. */
+void relativeFrames(const MountedTree& tree, const std::vector<Frame>& absolute, size_t& index, float parentX, float parentY, std::map<Tag, std::array<float, 4>>& out) {
+  const auto& frame = absolute[index++];
+  out[tree.tag] = {frame.x - parentX, frame.y - parentY, frame.width, frame.height};
+  for (const auto& child : tree.children) relativeFrames(child, absolute, index, frame.x, frame.y, out);
+}
+
 Tree withOnLayout(Tree tree) {
   tree.props["onLayout"] = true;
   for (auto& child : tree.children) child = withOnLayout(std::move(child));
@@ -754,69 +823,33 @@ TEST(LoomLayoutOracleTest, LayoutEventsFollowTheFramesFabricWouldDispatch) {
       ++events[tag];
     };
     LoomRenderer renderer(1, operations);
+    renderer.setPointScaleFactor(oracleScale());
     renderer.setConstraints(300, 400, 300, 400);
     renderer.createNode(1, "Root", folly::dynamic::object());
     Tag next = 2;
     Generator generator(seed);
     MountedTree root = createMounted(renderer, withOnLayout(generator.make(0)), next);
+    FabricMirror mirror(builder, root);
     std::map<Tag, std::array<float, 4>> last;
-    for (int step = 0; step < 6 && failures < 3; ++step) {
-      if (step > 0) {
-        for (int edit = 0, edits = 1 + static_cast<int>(pick(3)); edit < edits; ++edit) {
-          std::vector<MountedTree*> nodes;
-          listNodes(root, nodes);
-          auto& target = *nodes[pick(nodes.size())];
-          switch (pick(4)) {
-            case 0:
-              if (&target != &root) {
-                const double width = static_cast<double>(10 + pick(110));
-                target.props["width"] = width;
-                renderer.cloneNodeWithNewProps(target.tag, folly::dynamic::object("width", width));
-              }
-              break;
-            case 1:
-              if (!target.children.empty()) {
-                target.children.erase(target.children.begin() + pick(target.children.size()));
-                renderer.setChildren(target.tag, tagsOf(target));
-              }
-              break;
-            case 2:
-              if (target.children.size() < 4) {
-                Generator child(seed * 31 + step * 7 + edit);
-                target.children.insert(
-                    target.children.begin() + pick(target.children.size() + 1),
-                    createMounted(renderer, withOnLayout(child.make(2)), next));
-                renderer.setChildren(target.tag, tagsOf(target));
-              }
-              break;
-            default:
-              if (target.children.size() > 1) {
-                std::shuffle(target.children.begin(), target.children.end(), random);
-                renderer.setChildren(target.tag, tagsOf(target));
-              }
-          }
-        }
-      }
+    // Every edit is committed on its own: each commit leaves a different set of subtrees to layout's caches.
+    const auto commitAndCheck = [&](int step) {
       events.clear();
       renderer.completeRoot(1, {root.tag});
+      const auto absolute = mirror.layout();
       std::map<Tag, std::array<float, 4>> relative;
-      std::vector<MountedTree*> listed;
-      listNodes(root, listed);
-      for (const auto* node : listed) {
-        LoomRenderer::Metrics own;
-        ASSERT_TRUE(renderer.metricsRelativeTo(node->tag, renderer.parentOf(node->tag), own, false, false));
-        relative[node->tag] = {own.x, own.y, own.width, own.height};
-      }
+      size_t index = 0;
+      relativeFrames(root, absolute, index, 0, 0, relative);
       std::string problem;
       for (const auto& [tag, frame] : relative) {
+        if (tag == root.tag) continue;
         const auto before = last.find(tag);
-        const bool expectEvent = before == last.end() || before->second != frame;
+        const bool expectEvent = before == last.end() || !sameFrame(before->second, frame);
         const int got = events.count(tag) != 0 ? events[tag] : 0;
         if (got != (expectEvent ? 1 : 0)) {
           problem = "tag " + std::to_string(tag) + ": " + std::to_string(got) + " layout events, Fabric would send " + (expectEvent ? "1" : "none");
           break;
         }
-        if (expectEvent && delivered[tag] != frame) {
+        if (expectEvent && !sameFrame(delivered[tag], frame)) {
           problem = "tag " + std::to_string(tag) + " event frame (" + std::to_string(delivered[tag][0]) + "," + std::to_string(delivered[tag][1]) + " " + std::to_string(delivered[tag][2]) + "x" + std::to_string(delivered[tag][3]) + ") Fabric (" + std::to_string(frame[0]) + "," + std::to_string(frame[1]) + " " + std::to_string(frame[2]) + "x" + std::to_string(frame[3]) + ")";
           break;
         }
@@ -826,6 +859,46 @@ TEST(LoomLayoutOracleTest, LayoutEventsFollowTheFramesFabricWouldDispatch) {
         ++failures;
         ADD_FAILURE() << "seed " << seed << " step " << step << ": " << problem << "\n" << jsonOf(plain(root));
       }
+    };
+    commitAndCheck(0);
+    for (int step = 1; step <= 12 && failures < 3; ++step) {
+      std::vector<MountedTree*> nodes;
+      listNodes(root, nodes);
+      auto& target = *nodes[pick(nodes.size())];
+      switch (pick(4)) {
+        case 0:
+          if (&target != &root) {
+            const double width = static_cast<double>(10 + pick(110));
+            target.props["width"] = width;
+            renderer.cloneNodeWithNewProps(target.tag, folly::dynamic::object("width", width));
+            mirror.setProps(target.tag, target.props);
+          }
+          break;
+        case 1:
+          if (!target.children.empty()) {
+            target.children.erase(target.children.begin() + pick(target.children.size()));
+            renderer.setChildren(target.tag, tagsOf(target));
+            mirror.setChildren(target);
+          }
+          break;
+        case 2:
+          if (target.children.size() < 4) {
+            Generator child(seed * 31 + step * 7);
+            target.children.insert(
+                target.children.begin() + pick(target.children.size() + 1),
+                createMounted(renderer, withOnLayout(child.make(2)), next));
+            renderer.setChildren(target.tag, tagsOf(target));
+            mirror.setChildren(target);
+          }
+          break;
+        default:
+          if (target.children.size() > 1) {
+            std::shuffle(target.children.begin(), target.children.end(), random);
+            renderer.setChildren(target.tag, tagsOf(target));
+            mirror.setChildren(target);
+          }
+      }
+      commitAndCheck(step);
     }
   }
 }
@@ -841,6 +914,7 @@ TEST(LoomLayoutOracleTest, ADirectionChangeThatKeepsTheFrameSendsNoLayoutEvent) 
     if (name == "topLayout") ++events[tag];
   };
   LoomRenderer renderer(1, operations);
+  renderer.setPointScaleFactor(oracleScale());
   renderer.setConstraints(300, 400, 300, 400);
   renderer.createNode(1, "Root", folly::dynamic::object());
   renderer.createNode(2, "RCTView", folly::dynamic::object("width", 300)("height", 50)("onLayout", true)("collapsable", false));

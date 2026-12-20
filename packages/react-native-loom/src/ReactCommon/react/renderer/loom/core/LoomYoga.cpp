@@ -241,15 +241,18 @@ void LoomRenderer::syncYogaChildren(Node& node) {
   if (matches && expected == attached) {
     return;
   }
-  YGNodeRemoveAllChildren(node.yogaNode);
+  // The children that stay keep their layout caches, as in a cloned Fabric shadow tree: only the ones that leave lose
+  // theirs.
+  std::vector<YGNodeRef> children;
+  children.reserve(node.children.size());
   for (const Tag childTag : node.children) {
     auto* child = find(childTag);
     if (child == nullptr || child->virtualNode || child->yogaNode == nullptr) {
       continue;
     }
-    YGNodeInsertChild(
-        node.yogaNode, child->yogaNode, YGNodeGetChildCount(node.yogaNode));
+    children.push_back(child->yogaNode);
   }
+  YGNodeSetChildren(node.yogaNode, children.data(), children.size());
 }
 
 void LoomRenderer::calculateAttachmentLayout(
