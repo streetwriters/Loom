@@ -1108,6 +1108,21 @@ TEST(LoomLayoutOracleTest, TransformsMeasureAsFabricMeasuresThem) {
   expectMatchesFabric(root);
 }
 
+// A length given as a string is a CSS number or a percentage, as Fabric reads it; any other string is no length.
+TEST(LoomLayoutOracleTest, StringLengthsResolveAsFabricResolvesThem) {
+  Tree root;
+  root.props = folly::dynamic::object("width", 300)("height", 400)("collapsable", false);
+  Tree row;
+  row.props = folly::dynamic::object("flexDirection", "row")("gap", "10")("padding", "4")("collapsable", false);
+  for (const char* width : {"50", "20%", "30px", "1e1", "+7.5", " 12 "}) {
+    Tree child;
+    child.props = folly::dynamic::object("width", width)("height", "25")("margin", "3")("collapsable", false);
+    row.children.push_back(child);
+  }
+  root.children = {row};
+  expectMatchesFabric(root);
+}
+
 // Fabric's relative layout metrics move a descendant by every ancestor's content origin, which for a ScrollView is its
 // content offset carried through its own transform (an inverted list), plus nested scrolled ScrollViews.
 TEST(LoomLayoutOracleTest, ScrolledScrollViewsMeasureAsFabricMeasuresThem) {

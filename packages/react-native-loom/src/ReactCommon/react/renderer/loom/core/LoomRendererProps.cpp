@@ -14,6 +14,9 @@
 #include <react/renderer/core/PropsParserContext.h>
 #include <react/renderer/core/RawProps.h>
 #include <react/renderer/core/RawPropsParser.h>
+#include <react/renderer/css/CSSNumber.h>
+#include <react/renderer/css/CSSPercentage.h>
+#include <react/renderer/css/CSSValueParser.h>
 #include <react/utils/ContextContainer.h>
 #include <yoga/enums/YogaEnums.h>
 
@@ -61,14 +64,15 @@ LengthValue parseLength(const LoomValue& value) {
       result.ok = true;
       return result;
     }
-    if (!string.empty() && string.back() == '%') {
-      char* end = nullptr;
-      const auto parsed = std::strtof(string.c_str(), &end);
-      if (end != string.c_str()) {
-        result.value = parsed;
-        result.percent = true;
-        result.ok = true;
-      }
+    // A string is a CSS number (points) or a percentage, as Fabric reads it.
+    const auto parsed = parseCSSProperty<CSSNumber, CSSPercentage>(string);
+    if (std::holds_alternative<CSSPercentage>(parsed)) {
+      result.value = std::get<CSSPercentage>(parsed).value;
+      result.percent = true;
+      result.ok = true;
+    } else if (std::holds_alternative<CSSNumber>(parsed)) {
+      result.value = std::get<CSSNumber>(parsed).value;
+      result.ok = true;
     }
   }
   return result;
