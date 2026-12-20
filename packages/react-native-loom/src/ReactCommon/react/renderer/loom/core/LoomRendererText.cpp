@@ -417,6 +417,7 @@ bool LoomRenderer::measureAttachments(
   }
   auto& text = *paragraph.text;
   auto& attached = *text.attachments;
+  ++text.attachmentMeasureStamp;
   const float scale = pointScaleFactor_ > 0 ? pointScaleFactor_ : 1.0f;
   // Fabric's rounding: bias by 0.01 so a size that landed a hair below the pixel grid still fills its line, then
   // round up to the nearest pixel.

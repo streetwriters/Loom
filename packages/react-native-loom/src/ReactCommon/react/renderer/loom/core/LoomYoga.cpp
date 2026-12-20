@@ -391,8 +391,17 @@ void LoomRenderer::layoutAttachments() {
       const auto size = Size{
           std::max(0.0f, YGNodeLayoutGetWidth(paragraph->yogaNode) - edge(YGEdgeLeft) - edge(YGEdgeRight)),
           std::max(0.0f, YGNodeLayoutGetHeight(paragraph->yogaNode) - edge(YGEdgeTop) - edge(YGEdgeBottom))};
-      measureAttachments(*paragraph, size);
-      measureTextNode(*paragraph, size, size);
+      // The same content size, content and measurement as the last pass: the measurement below would repeat it.
+      auto& laidOut = *paragraph->text;
+      if (laidOut.attachmentLaidOutStamp != laidOut.attachmentMeasureStamp ||
+          laidOut.attachmentLaidOutGeneration != laidOut.measurementContentGeneration ||
+          !(laidOut.attachmentLaidOutSize == size)) {
+        measureAttachments(*paragraph, size);
+        measureTextNode(*paragraph, size, size);
+        laidOut.attachmentLaidOutStamp = laidOut.attachmentMeasureStamp;
+        laidOut.attachmentLaidOutGeneration = laidOut.measurementContentGeneration;
+        laidOut.attachmentLaidOutSize = size;
+      }
     }
     const auto& text = *paragraph->text;
     const auto frames = text.latestAttachments();

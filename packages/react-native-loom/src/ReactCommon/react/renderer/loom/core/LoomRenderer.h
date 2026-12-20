@@ -1325,6 +1325,14 @@ class LoomRenderer final {
       uint64_t measurementContentGeneration{1};
       uint64_t measuredContentGeneration{0};
       /**
+       * Bumped each time the attachments are measured; `layoutAttachments` skips a paragraph whose final content size,
+       * content generation and measurement stamp are the ones it last laid out at.
+       */
+      uint64_t attachmentMeasureStamp{0};
+      uint64_t attachmentLaidOutStamp{0};
+      uint64_t attachmentLaidOutGeneration{0};
+      Size attachmentLaidOutSize{-1, -1};
+      /**
        * Text attributes with the inherited chain already applied. Interned:
        * identically styled paragraphs share one object. Never null.
        */
