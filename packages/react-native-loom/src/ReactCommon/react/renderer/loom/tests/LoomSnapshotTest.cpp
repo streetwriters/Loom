@@ -377,6 +377,9 @@ TEST(LoomSnapshotTest, AShellRegionIsExportedAsPlaceholdersAndStoresNothingInsid
   EXPECT_EQ(snapshot.nodes[0].shellId, "messages");
   EXPECT_FALSE(snapshot.nodes[0].placeholder);
   ASSERT_EQ(snapshot.nodes[0].children.size(), 1u); // the layer: removed with one edit
+  const auto& hiddenLayer = snapshot.nodes[1];
+  EXPECT_TRUE(hiddenLayer.props["accessibilityElementsHidden"].asBool());
+  EXPECT_EQ(hiddenLayer.props["importantForAccessibility"].asString(), "no-hide-descendants");
   std::unordered_set<Tag> seen;
   for (const auto& node : snapshot.nodes) {
     EXPECT_TRUE(seen.insert(node.tag).second) << "duplicate tag " << node.tag;
