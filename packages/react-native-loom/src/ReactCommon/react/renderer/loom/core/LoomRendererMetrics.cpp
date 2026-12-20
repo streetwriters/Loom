@@ -21,7 +21,8 @@ bool LoomBinding::parentMetrics(
 bool LoomBinding::windowMetrics(
     Tag tag,
     LoomRenderer::Metrics& out,
-    bool includeTransform) {
+    bool includeTransform,
+    bool includeViewportOffset) {
   auto liveRenderer = rendererOwning(tag);
   if (liveRenderer == nullptr ||
       !liveRenderer->metricsRelativeTo(tag, 0, out, includeTransform)) {
@@ -34,12 +35,13 @@ bool LoomBinding::windowMetrics(
   if (const auto liveLocation = liveRenderer->viewLocationInSurface(tag)) {
     out.x = liveLocation->first;
     out.y = liveLocation->second;
-    return true;
   }
-  // The surface itself sits at the window offset the host last reported.
-  const auto constraints = constraintsFor(liveRenderer->surfaceId());
-  out.x += constraints.viewportOffsetX;
-  out.y += constraints.viewportOffsetY;
+  // The surface itself sits at the window offset the host last reported; `measure` leaves it out, as Fabric's does.
+  if (includeViewportOffset) {
+    const auto constraints = constraintsFor(liveRenderer->surfaceId());
+    out.x += constraints.viewportOffsetX;
+    out.y += constraints.viewportOffsetY;
+  }
   return true;
 }
 

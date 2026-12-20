@@ -1351,7 +1351,8 @@ class LoomBinding final : public UIManagerBinding {
   bool windowMetrics(
       Tag tag,
       LoomRenderer::Metrics& out,
-      bool includeTransform = true);
+      bool includeTransform = true,
+      bool includeViewportOffset = true);
 
   /**
    * Guards the bookkeeping below when JavaScript runs off the UI thread, where

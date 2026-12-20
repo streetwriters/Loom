@@ -198,7 +198,7 @@ jsi::Value LoomBinding::getDirectDOM(
               result.values[3] = metrics.height;
             } else {
               LoomRenderer::Metrics pageMetrics;
-              const bool hasPage = windowMetrics(tag, pageMetrics);
+              const bool hasPage = windowMetrics(tag, pageMetrics, true, method == "measureInWindow");
               if (method == "measureInWindow") {
                 result.values[0] = hasPage ? pageMetrics.x : 0;
                 result.values[1] = hasPage ? pageMetrics.y : 0;
@@ -559,7 +559,7 @@ jsi::Value LoomBinding::getDirectDOM(
                          hasPageMetrics ? pageMetrics.height : 0});
     } else {
       auto callback = arguments[1].asObject(rt).asFunction(rt);
-      const bool hasPageMetrics = owner != nullptr && windowMetrics(ref->tag, pageMetrics);
+      const bool hasPageMetrics = owner != nullptr && windowMetrics(ref->tag, pageMetrics, true, false);
       // `measure()` reports its origin relative to the parent, exactly like the
       // shadow-tree path; `measureLayout` keeps the caller's relative target and
       // `measureInWindow` reports window coordinates.
