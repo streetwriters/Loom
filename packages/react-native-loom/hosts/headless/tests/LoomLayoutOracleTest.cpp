@@ -263,6 +263,8 @@ class FabricMirror {
     root_ = family == &root_->getFamily() ? clone(*root_) : root_->cloneTree(*family, clone);
   }
 
+  std::shared_ptr<const ShadowNode> root() const { return root_; }
+
   std::vector<Frame> layout() {
     LayoutContext context;
     context.pointScaleFactor = oracleScale();
@@ -599,6 +601,248 @@ TEST(LoomLayoutOracleTest, FlattenedTreesMountWithFabricsParentage) {
     }
   }
 }
+
+namespace {
+
+/** The native view tree a host holds after applying Fabric's mutations in order. */
+struct FabricNative {
+  std::map<Tag, Tag> parent;
+  std::map<Tag, std::vector<Tag>> children;
+  std::map<Tag, Frame> local;
+  std::map<int, int> counts;
+
+  void drop(Tag tag) {
+    for (const Tag child : children[tag]) {
+      drop(child);
+    }
+    children.erase(tag);
+    parent.erase(tag);
+    local.erase(tag);
+  }
+
+  void apply(const ShadowViewMutationList& mutations) {
+    for (const auto& mutation : mutations) {
+      ++counts[mutation.type];
+      const auto frameOf = [](const ShadowView& view) {
+        const auto& frame = view.layoutMetrics.frame;
+        return Frame{frame.origin.x, frame.origin.y, frame.size.width, frame.size.height};
+      };
+      switch (mutation.type) {
+        case ShadowViewMutation::Create:
+          local[mutation.newChildShadowView.tag] = frameOf(mutation.newChildShadowView);
+          break;
+        case ShadowViewMutation::Delete:
+          drop(mutation.oldChildShadowView.tag);
+          break;
+        case ShadowViewMutation::Insert: {
+          auto& list = children[mutation.parentTag];
+          list.insert(list.begin() + std::min<size_t>(mutation.index, list.size()), mutation.newChildShadowView.tag);
+          parent[mutation.newChildShadowView.tag] = mutation.parentTag;
+          local[mutation.newChildShadowView.tag] = frameOf(mutation.newChildShadowView);
+          break;
+        }
+        case ShadowViewMutation::Remove: {
+          auto& list = children[mutation.parentTag];
+          list.erase(std::remove(list.begin(), list.end(), mutation.oldChildShadowView.tag), list.end());
+          parent.erase(mutation.oldChildShadowView.tag);
+          break;
+        }
+        default:
+          local[mutation.newChildShadowView.tag] = frameOf(mutation.newChildShadowView);
+      }
+    }
+    // The root view of the tree is the host's own.
+    local.erase(2);
+  }
+
+  Frame absolute(Tag tag) const {
+    Frame result;
+    for (Tag current = tag; local.count(current) != 0; current = parent.count(current) != 0 ? parent.at(current) : 0) {
+      result.x += local.at(current).x;
+      result.y += local.at(current).y;
+      if (current == tag) {
+        result.width = local.at(current).width;
+        result.height = local.at(current).height;
+      }
+      if (parent.count(current) == 0) break;
+    }
+    return result;
+  }
+};
+
+} // namespace
+
+// Prop edits that turn views into native views and back across commits: parentage, order, frames and the number of
+// mutations a host applies follow Fabric's `calculateShadowViewMutations` between consecutive trees.
+TEST(LoomLayoutOracleTest, FlatteningEditsMountAsFabricsMutations) {
+  const auto registry = fabricRegistry();
+  const ComponentBuilder builder{registry};
+  int failures = 0;
+  for (unsigned seed = 1; seed <= 150 && failures < 3; ++seed) {
+    std::mt19937 random(seed * 15485863u);
+    const auto pick = [&](size_t count) { return std::uniform_int_distribution<size_t>(0, count - 1)(random); };
+
+    MountedViews mounted;
+    std::map<int, int> loomCounts;
+    std::string loomOps;
+    LoomRenderer::NativeOperations operations;
+    operations.applyBatch = [&](SurfaceId, LoomMountBatch batch) {
+      for (const auto& operation : batch.operations) {
+        std::visit(
+            [&](const auto& op) {
+              using T = std::decay_t<decltype(op)>;
+              if constexpr (std::is_same_v<T, DirectCreateOperation>) ++loomCounts[ShadowViewMutation::Create];
+              if constexpr (std::is_same_v<T, DirectDeleteOperation>) ++loomCounts[ShadowViewMutation::Delete];
+              if constexpr (std::is_same_v<T, DirectInsertOperation>) { ++loomCounts[ShadowViewMutation::Insert]; loomOps += " I" + std::to_string(op.tag) + "@" + std::to_string(op.parentTag) + "[" + std::to_string(op.index) + "]"; }
+              if constexpr (std::is_same_v<T, DirectRemoveOperation>) { ++loomCounts[ShadowViewMutation::Remove]; loomOps += " R" + std::to_string(op.tag) + "@" + std::to_string(op.parentTag); }
+            },
+            operation);
+      }
+      mounted.apply(batch);
+    };
+    operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+    operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+    LoomRenderer renderer(1, operations);
+    renderer.setPointScaleFactor(oracleScale());
+    renderer.setConstraints(300, 400, 300, 400);
+    renderer.createNode(1, "Root", folly::dynamic::object());
+    Tag next = 2;
+    Generator generator(seed);
+    const Tree wrapper{folly::dynamic::object("collapsable", false), {withFlattening(generator.make(0), random)}};
+    MountedTree root = createMounted(renderer, wrapper, next);
+    renderer.completeRoot(1, {root.tag});
+    FabricMirror mirror(builder, root);
+    mirror.layout();
+
+    FabricNative native;
+    {
+      auto top = std::static_pointer_cast<const ViewShadowNode>(mirror.root());
+      auto empty = top->clone({.children = std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>()});
+      native.apply(calculateShadowViewMutations(*empty, *top));
+    }
+
+    std::string editLog;
+    for (int step = 0; step < 6 && failures < 3; ++step) {
+      const auto before = std::static_pointer_cast<const ViewShadowNode>(mirror.root());
+      for (int edit = 0, edits = 1 + static_cast<int>(pick(3)); edit < edits; ++edit) {
+        std::vector<MountedTree*> nodes;
+        listNodes(root, nodes);
+        auto& target = *nodes[1 + pick(nodes.size() - 1)];
+        const auto choice = pick(8);
+        editLog += "[" + std::to_string(choice) + " on " + std::to_string(target.tag) + "] ";
+        folly::dynamic change = folly::dynamic::object();
+        const auto toggle = [&](const char* key, const folly::dynamic& on) {
+          if (target.props.count(key) != 0) {
+            target.props.erase(key);
+            change[key] = nullptr;
+          } else {
+            target.props[key] = on;
+            change[key] = on;
+          }
+        };
+        switch (choice) {
+          case 0: toggle("backgroundColor", 4294901760.0); break;
+          case 1: toggle("opacity", 0.5); break;
+          case 2: toggle("zIndex", 1.0); break;
+          case 3: toggle("nativeID", "id"); break;
+          case 4: toggle("collapsable", false); break;
+          case 5:
+            toggle("borderWidth", 2.0);
+            break;
+          case 6: toggle("collapsableChildren", false); break;
+          default: toggle("backgroundColor", 4278255360.0);
+        }
+        renderer.cloneNodeWithNewProps(target.tag, change);
+        mirror.setProps(target.tag, target.props);
+      }
+      loomCounts.clear();
+      loomOps.clear();
+      renderer.completeRoot(1, {root.tag});
+      mirror.layout();
+      const auto after = std::static_pointer_cast<const ViewShadowNode>(mirror.root());
+      FabricNative previous = native;
+      const auto mutations = calculateShadowViewMutations(*before, *after);
+      native.counts.clear();
+      native.apply(mutations);
+
+      std::vector<MountedTree*> nodes;
+      listNodes(root, nodes);
+      std::string problem;
+      std::map<Tag, Frame> fresh;
+      size_t loomViews = 0;
+      for (const auto& entry : mounted.views) loomViews += entry.second.created && entry.first > 2 ? 1 : 0;
+      if (loomViews != native.local.size()) {
+        problem = "Loom holds " + std::to_string(loomViews) + " views, Fabric " + std::to_string(native.local.size());
+        for (const auto& entry : mounted.views) {
+          if (entry.second.created && entry.first > 2 && native.local.count(entry.first) == 0) problem += "; only Loom: " + std::to_string(entry.first);
+        }
+        for (const auto& entry : native.local) {
+          if (mounted.views.count(entry.first) == 0 || !mounted.views.at(entry.first).created) problem += "; only Fabric: " + std::to_string(entry.first);
+        }
+      }
+      for (const auto& [tag, parentTag] : native.parent) {
+        if (!problem.empty()) break;
+        const auto it = mounted.views.find(tag);
+        if (it == mounted.views.end() || !it->second.created) {
+          problem = "tag " + std::to_string(tag) + " is not mounted by Loom";
+        } else if (it->second.parent != parentTag) {
+          problem = "tag " + std::to_string(tag) + " is under " + std::to_string(it->second.parent) + ", Fabric mounts it under " + std::to_string(parentTag);
+        } else {
+          const Frame want = native.absolute(tag);
+          const Frame got = mounted.absolute(tag);
+          if (!(near(got.x, want.x) && near(got.y, want.y) && near(got.width, want.width) && near(got.height, want.height))) {
+            // Fabric's incrementally laid out tree can keep a frame a fresh layout of the same tree would change; Loom is
+            // held to the fresh one then.
+            if (fresh.empty()) {
+              FabricMirror rebuilt(builder, root);
+              const auto frames = rebuilt.layout();
+              std::vector<MountedTree*> all;
+              listNodes(root, all);
+              for (size_t i = 0; i < all.size(); ++i) fresh[all[i]->tag] = frames[i];
+            }
+            const Frame& truth = fresh.at(tag);
+            // Between two layouts of one tree, Yoga's pixel rounding can differ by one physical pixel.
+            const float slack = oracleScale() == 1.0f ? 0.0f : 1.0f / oracleScale() + 0.01f;
+            const auto close = [&](float a, float b) { return near(a, b) || std::fabs(a - b) <= slack; };
+            if (!(close(got.x, truth.x) && close(got.y, truth.y) && close(got.width, truth.width) && close(got.height, truth.height))) {
+              problem = "tag " + std::to_string(tag) + " frame differs from Fabric's: Fabric " + std::to_string(want.x) + "," + std::to_string(want.y) + " " +
+                  std::to_string(want.width) + "x" + std::to_string(want.height) + " fresh " + std::to_string(truth.x) + "," + std::to_string(truth.y) + " " +
+                  std::to_string(truth.width) + "x" + std::to_string(truth.height) + " Loom " + std::to_string(got.x) + "," + std::to_string(got.y) + " " +
+                  std::to_string(got.width) + "x" + std::to_string(got.height);
+            }
+          }
+        }
+      }
+      for (const auto& [parentTag, list] : native.children) {
+        if (!problem.empty()) break;
+        if (!list.empty() && mounted.views.at(parentTag).children != list) {
+          problem = "children of " + std::to_string(parentTag) + " are ordered differently";
+        }
+      }
+      if (problem.empty()) {
+        const auto count = [](const std::map<int, int>& counts, int type) { return counts.count(type) != 0 ? counts.at(type) : 0; };
+        const int fabricMoves = count(native.counts, ShadowViewMutation::Insert) + count(native.counts, ShadowViewMutation::Remove);
+        const int loomMoves = count(loomCounts, ShadowViewMutation::Insert) + count(loomCounts, ShadowViewMutation::Remove);
+        if (count(loomCounts, ShadowViewMutation::Create) != count(native.counts, ShadowViewMutation::Create) ||
+            count(loomCounts, ShadowViewMutation::Delete) != count(native.counts, ShadowViewMutation::Delete) || loomMoves > fabricMoves) {
+          problem = "mutations: Loom create " + std::to_string(count(loomCounts, ShadowViewMutation::Create)) + " delete " +
+              std::to_string(count(loomCounts, ShadowViewMutation::Delete)) + " insert+remove " + std::to_string(loomMoves) + ", Fabric create " +
+              std::to_string(count(native.counts, ShadowViewMutation::Create)) + " delete " + std::to_string(count(native.counts, ShadowViewMutation::Delete)) +
+              " insert+remove " + std::to_string(fabricMoves) + "\nLoom ops" + loomOps + "\nFabric:";
+          for (const auto& m : mutations) {
+            if (m.type == ShadowViewMutation::Insert) problem += " I" + std::to_string(m.newChildShadowView.tag) + "@" + std::to_string(m.parentTag) + "[" + std::to_string(m.index) + "]";
+            if (m.type == ShadowViewMutation::Remove) problem += " R" + std::to_string(m.oldChildShadowView.tag) + "@" + std::to_string(m.parentTag) + "[" + std::to_string(m.index) + "]";
+          }
+        }
+      }
+      if (!problem.empty()) {
+        ++failures;
+        ADD_FAILURE() << "seed " << seed << " step " << step << ": " << problem << "\nedits " << editLog << "\n" << jsonOf(plain(root));
+      }
+    }
+  }
+}
+
 
 namespace {
 

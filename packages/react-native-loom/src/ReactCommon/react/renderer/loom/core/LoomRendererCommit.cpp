@@ -854,13 +854,14 @@ void LoomRenderer::finishCommitAfterLayout() {
       for (size_t index = 0; index < mounted.size(); ++index) {
         oldIndices.emplace(mounted[index], index);
       }
-      // Retain an increasing subsequence of children already in the requested
-      // order. A single forward scan is sufficient: any child whose old index
-      // is not greater than the last retained index is moved. This is linear
-      // after the identity map and avoids a quadratic search/erase/insert
-      // simulation.
+      // Retain the longest increasing subsequence of the children already in
+      // this list, so the fewest children are removed and inserted again. A
+      // forward scan retains the common case (nothing moved, or one child
+      // moved to the end) in linear time; any other order falls back to the
+      // subsequence search.
       size_t lastStationaryIndex = 0;
       bool hasStationaryChild = false;
+      bool anyMoved = false;
       for (size_t index = 0; index < nextCount; ++index) {
         const auto old = oldIndices.find(next[index]);
         if (old == oldIndices.end()) {
@@ -868,9 +869,50 @@ void LoomRenderer::finishCommitAfterLayout() {
         }
         const auto oldIndex = old->second;
         if (!hasStationaryChild || oldIndex > lastStationaryIndex) {
-          stationaryChildren.insert(childPairKey(node->tag, next[index]));
           lastStationaryIndex = oldIndex;
           hasStationaryChild = true;
+        } else {
+          anyMoved = true;
+          break;
+        }
+      }
+      if (!anyMoved) {
+        for (size_t index = 0; index < nextCount; ++index) {
+          if (oldIndices.find(next[index]) != oldIndices.end()) {
+            stationaryChildren.insert(childPairKey(node->tag, next[index]));
+          }
+        }
+      } else {
+        std::vector<size_t> positions;
+        std::vector<size_t> oldOrder;
+        for (size_t index = 0; index < nextCount; ++index) {
+          const auto old = oldIndices.find(next[index]);
+          if (old != oldIndices.end()) {
+            positions.push_back(index);
+            oldOrder.push_back(old->second);
+          }
+        }
+        // Scanned from the end so that, between equally long choices, the children
+        // that come first in the new order stay.
+        std::vector<size_t> tails;
+        std::vector<size_t> following(oldOrder.size(), 0);
+        for (size_t at = oldOrder.size(); at-- > 0;) {
+          const auto slot = std::lower_bound(
+              tails.begin(), tails.end(), oldOrder[at],
+              [&](size_t tail, size_t value) { return oldOrder[tail] > value; });
+          const auto place = static_cast<size_t>(slot - tails.begin());
+          if (place > 0) {
+            following[at] = tails[place - 1];
+          }
+          if (slot == tails.end()) {
+            tails.push_back(at);
+          } else {
+            *slot = at;
+          }
+        }
+        for (size_t at = tails.empty() ? 0 : tails.back(), left = tails.size(); left > 0; --left) {
+          stationaryChildren.insert(childPairKey(node->tag, next[positions[at]]));
+          at = following[at];
         }
       }
     }
