@@ -873,9 +873,10 @@ TEST(LoomRendererTest, NativeVisibleViewPropPreventsFlattening) {
     } else if (const auto* insert =
                    std::get_if<DirectInsertOperation>(&operation);
                insert != nullptr && insert->tag == 3) {
-      childInsertedAtWrapper = insert->parentTag == 2;
+      childInsertedAtWrapper = insert->parentTag == 1;
     }
   }
+  // A view that forms no stacking context is mounted as a leaf; its child mounts beside it.
   EXPECT_TRUE(wrapperIsReal);
   EXPECT_TRUE(childInsertedAtWrapper);
 }
@@ -1236,7 +1237,7 @@ TEST(LoomRendererTest, DeferHiddenViewsInsertsContentAddedWhileHiddenWhenShown) 
   renderer.cloneNodeWithNewProps(2, sceneProps("flex"));
   renderer.completeRoot(1, {2, 4});
   EXPECT_TRUE(ops.insertedInto(1, 2)) << "scene was not inserted";
-  EXPECT_TRUE(ops.insertedInto(2, 3)) << "list was not inserted";
+  EXPECT_TRUE(ops.insertedInto(1, 3)) << "list was not inserted";
   for (const Tag row : rows) {
     EXPECT_TRUE(ops.createdTag(row)) << row << " was not created";
     EXPECT_TRUE(ops.insertedInto(3, row)) << row << " was not inserted";
@@ -5025,7 +5026,7 @@ TEST(LoomRendererTest, ViewThatStartsOrStopsFormingAStackingContextRenestsItsChi
       {{3, folly::dynamic::object("opacity", 1.0)}}));
 }
 
-TEST(LoomRendererTest, OrderKeyAppearingUnderANonStackingViewHoistsItsChildren) {
+TEST(LoomRendererTest, ChildrenOfANonStackingViewMountBesideItAndOrderByZIndex) {
   LoomMountBatch batch;
   LoomRenderer renderer(1, capturingOperations(batch));
   makeRoot(renderer, 200, 400);
@@ -5039,9 +5040,9 @@ TEST(LoomRendererTest, OrderKeyAppearingUnderANonStackingViewHoistsItsChildren) 
   renderer.setChildren(3, {4});
   renderer.setChildren(2, {3, 5});
   renderer.completeRoot(1, {2});
-  // Nothing to order: nesting draws and hit-tests the same, so the children stay nested.
-  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 2), (std::vector<Tag>{3, 5}));
-  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 3), (std::vector<Tag>{4}));
+  // The view forms no stacking context: its child mounts beside it, as in Fabric.
+  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 2), (std::vector<Tag>{3, 4, 5}));
+  EXPECT_TRUE(LoomRendererTestAccess::mounted(renderer, 3).empty());
 
   // A zIndex appears on the grandchild: now it must order against A's children.
   batch = {};
@@ -5050,9 +5051,6 @@ TEST(LoomRendererTest, OrderKeyAppearingUnderANonStackingViewHoistsItsChildren) 
   EXPECT_EQ(
       LoomRendererTestAccess::mounted(renderer, 2), (std::vector<Tag>{3, 5, 4}));
   EXPECT_TRUE(LoomRendererTestAccess::mounted(renderer, 3).empty());
-  const auto hoisted = lastFrame(batch, 4);
-  ASSERT_TRUE(hoisted.has_value());
-  EXPECT_EQ(hoisted->parent, 2);
 
   // A zIndex change re-sorts the host's list.
   renderer.cloneNodeWithNewProps(4, folly::dynamic::object("zIndex", -1.0));
@@ -5060,15 +5058,11 @@ TEST(LoomRendererTest, OrderKeyAppearingUnderANonStackingViewHoistsItsChildren) 
   EXPECT_EQ(
       LoomRendererTestAccess::mounted(renderer, 2), (std::vector<Tag>{4, 3, 5}));
 
-  // It goes away again: the child nests back into the view.
-  batch = {};
+  // It goes away again: the child keeps its place beside the view, in document order.
   renderer.cloneNodeWithNewProps(4, folly::dynamic::object("zIndex", nullptr));
   renderer.completeRoot(1, {2});
-  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 2), (std::vector<Tag>{3, 5}));
-  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 3), (std::vector<Tag>{4}));
-  const auto nested = lastFrame(batch, 4);
-  ASSERT_TRUE(nested.has_value());
-  EXPECT_EQ(nested->parent, 3);
+  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 2), (std::vector<Tag>{3, 4, 5}));
+  EXPECT_TRUE(LoomRendererTestAccess::mounted(renderer, 3).empty());
 
   // Android elevation orders siblings too, so it is an order key as well.
   renderer.cloneNodeWithNewProps(4, folly::dynamic::object("elevation", 4.0));
@@ -5079,9 +5073,8 @@ TEST(LoomRendererTest, OrderKeyAppearingUnderANonStackingViewHoistsItsChildren) 
   // Elevation folded by an animation frame takes a commit when it turns off.
   batch = {};
   renderer.applyAnimationFrame({{4, folly::dynamic::object("elevation", 0.0)}}, {});
-  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 2), (std::vector<Tag>{3, 5}));
-  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 3), (std::vector<Tag>{4}));
-  EXPECT_TRUE(hasStructure(structureOf(batch), 2, 3, 4));
+  EXPECT_EQ(LoomRendererTestAccess::mounted(renderer, 2), (std::vector<Tag>{3, 4, 5}));
+  EXPECT_TRUE(LoomRendererTestAccess::mounted(renderer, 3).empty());
 }
 
 // A host whose inserts carry a new view's first frame gets the hoisted children's frames in the

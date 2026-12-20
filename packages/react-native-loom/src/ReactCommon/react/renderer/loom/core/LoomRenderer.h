@@ -1550,9 +1550,7 @@ class LoomRenderer final {
      * children are mounted next to it in its host ancestor, right after it,
      * then ordered by zIndex with the host's other children
      * (sliceChildShadowNodeViewPairs). Decided by the parent's prepare
-     * (`hoistsChildrenUnder`), and only while `orderChain` is set: without an
-     * order key among the children that would be hoisted, nesting them draws
-     * and hit-tests exactly as hoisting them does.
+     * (`hoistsChildrenUnder`).
      */
     bool hoistsChildren : 1 {false};
     /**
