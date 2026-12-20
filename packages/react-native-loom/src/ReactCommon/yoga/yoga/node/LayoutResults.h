@@ -48,6 +48,10 @@ struct LayoutResults {
   std::array<float, 4> roundedOutputs = {};
   bool recomputed = false;
 
+  // Layout was written to this node or one below it since the pixel grid last rounded it. A live-tree rounding pass skips
+  // the children of a restored node that have none.
+  bool touched = false;
+
   // Left and top as layout set them, before pixel-grid rounding: a live tree rounds a node it did not visit from these.
   std::array<float, 2> rawPosition = {};
   uint32_t configVersion = 0;

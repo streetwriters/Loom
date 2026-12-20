@@ -2971,6 +2971,20 @@
       "file": "ReactCommon/react/renderer/loom/props/LoomEnums.h",
       "area": "renderer-core",
       "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/node/Node.cpp",
+      "area": "renderer-core",
+      "baseHash": "23519ca9a9461145463df7429d36ac9e7bea655a61e98ec55a054c2261e01291",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/node/Node.h",
+      "area": "renderer-core",
+      "baseHash": "4dc58e15abd091b8aa625c57c8ed8f5c496dfd0e65b12772257d8f9b3d2901ca",
+      "layer": "core"
     }
   ]
 }

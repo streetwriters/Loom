@@ -12,6 +12,8 @@
 
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 namespace facebook::yoga {
 
@@ -88,6 +90,39 @@ float roundValueToPixelGrid(
       value, pointScaleFactor, forceCeil, forceFloor));
 }
 
+#ifdef LOOM_YOGA_VERIFY_SKIP
+// The children a rounding pass skipped must already hold the layout it would give them.
+void verifyRestored(yoga::Node* const node, const double parentLeft, const double parentTop) {
+  const auto& layout = node->getLayout();
+  const auto same = [](double x, double y) { return x == y || (std::isnan(x) && std::isnan(y)); };
+  const bool fine = !layout.recomputed && same(layout.roundedOrigin[0], parentLeft) &&
+      same(layout.roundedOrigin[1], parentTop) && same(layout.roundedInputs[0], layout.rawPosition[0]) &&
+      same(layout.roundedInputs[1], layout.rawPosition[1]) &&
+      same(layout.roundedInputs[2], layout.rawDimension(Dimension::Width)) &&
+      same(layout.roundedInputs[3], layout.rawDimension(Dimension::Height)) &&
+      same(layout.position(PhysicalEdge::Left), layout.roundedOutputs[0]) &&
+      same(layout.position(PhysicalEdge::Top), layout.roundedOutputs[1]) &&
+      same(layout.dimension(Dimension::Width), layout.roundedOutputs[2]) &&
+      same(layout.dimension(Dimension::Height), layout.roundedOutputs[3]);
+  if (!fine) {
+    std::fprintf(
+        stderr,
+        "pixel grid skipped a stale subtree: recomputed=%d origin=(%g,%g) want=(%g,%g) raw=(%g,%g %gx%g) pos=(%g,%g %gx%g) out=(%g,%g %gx%g)\n",
+        layout.recomputed, layout.roundedOrigin[0], layout.roundedOrigin[1], parentLeft, parentTop, layout.rawPosition[0],
+        layout.rawPosition[1], layout.rawDimension(Dimension::Width), layout.rawDimension(Dimension::Height),
+        layout.position(PhysicalEdge::Left), layout.position(PhysicalEdge::Top), layout.dimension(Dimension::Width),
+        layout.dimension(Dimension::Height), layout.roundedOutputs[0], layout.roundedOutputs[1], layout.roundedOutputs[2],
+        layout.roundedOutputs[3]);
+    std::abort();
+  }
+  for (yoga::Node* child : node->getChildren()) {
+    if (child->getOwner() == node) {
+      verifyRestored(child, parentLeft + layout.rawPosition[0], parentTop + layout.rawPosition[1]);
+    }
+  }
+}
+#endif
+
 bool roundLayoutResultsToPixelGrid(
     yoga::Node* const node,
     const double absoluteLeft,
@@ -117,11 +152,19 @@ bool roundLayoutResultsToPixelGrid(
       if (child->getOwner() != node) {
         continue;
       }
+      // Nothing was written to this child or below it since they were rounded: they already hold what rounding gives.
+      if (!child->getLayout().touched) {
+#ifdef LOOM_YOGA_VERIFY_SKIP
+        verifyRestored(child, absoluteLeft + layout.rawPosition[0], absoluteTop + layout.rawPosition[1]);
+#endif
+        continue;
+      }
       changed |= roundLayoutResultsToPixelGrid(
           child,
           absoluteLeft + layout.rawPosition[0],
           absoluteTop + layout.rawPosition[1]);
     }
+    layout.touched = false;
     if (changed) {
       node->setHasNewLayout(true);
     }
@@ -224,6 +267,7 @@ bool roundLayoutResultsToPixelGrid(
         layout.dimension(Dimension::Width),
         layout.dimension(Dimension::Height)};
     layout.recomputed = false;
+    layout.touched = false;
   }
   bool changed = watchRounded &&
       (roundedBefore[0] != layout.position(PhysicalEdge::Left) ||

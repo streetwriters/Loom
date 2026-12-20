@@ -133,7 +133,7 @@ endforeach()
 # Yoga builds `yogacore`; the React Native CMakeLists link it as `yoga`.
 add_subdirectory("${REACT_COMMON_DIR}/yoga" "ReactCommon/yoga")
 add_library(yoga ALIAS yogacore)
-target_compile_definitions(yogacore PRIVATE LOOM_YOGA_COUNTERS)
+target_compile_definitions(yogacore PRIVATE LOOM_YOGA_COUNTERS LOOM_YOGA_VERIFY_SKIP)
 
 # Most React Native libraries are OBJECT libraries that the Android build
 # merges into one shared library; do the same into one static library.
