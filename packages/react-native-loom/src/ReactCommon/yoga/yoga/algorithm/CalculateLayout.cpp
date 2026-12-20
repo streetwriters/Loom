@@ -2738,18 +2738,7 @@ bool calculateLayoutInternal(
     const float marginAxisColumn =
         node->style().computeMarginForAxis(FlexDirection::Column, ownerWidth);
 
-    // A node that lives across layout passes (Loom's config) is measured by the heuristics of canUseCachedMeasurement only
-    // against what was measured in this pass, as a node cloned for every pass always is. What an earlier pass measured is
-    // reused for the exact same request only, and the first request of a pass drops the rest.
-    const bool firstVisitOfPass = layout->generationCount != generationCount &&
-        node->getConfig()->liveTree();
     const auto usable = [&](const CachedMeasurement& entry) {
-      if (firstVisitOfPass) {
-        return entry.widthSizingMode == widthSizingMode && entry.heightSizingMode == heightSizingMode &&
-            yoga::inexactEquals(entry.availableWidth, availableWidth) &&
-            yoga::inexactEquals(entry.availableHeight, availableHeight) &&
-            isCachedForOwnerSize(node, entry, ownerWidth, ownerHeight);
-      }
       return canUseCachedMeasurement(
                  widthSizingMode,
                  availableWidth,
@@ -2777,15 +2766,6 @@ bool calculateLayoutInternal(
           cachedResults = &layout->cachedMeasurements[i];
           break;
         }
-      }
-    }
-    if (firstVisitOfPass) {
-      if (cachedResults != nullptr && cachedResults != &layout->cachedLayout) {
-        layout->cachedMeasurements[0] = *cachedResults;
-        layout->nextCachedMeasurementsIndex = 1;
-        cachedResults = &layout->cachedMeasurements[0];
-      } else {
-        layout->nextCachedMeasurementsIndex = 0;
       }
     }
   } else if (performLayout) {
