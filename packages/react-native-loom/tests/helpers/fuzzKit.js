@@ -43,7 +43,7 @@ function makeSource(random, read) {
   function textNode(nested = false) {
     const parts = [];
     for (let i = pick(3) + (chance(0.3) ? 0 : 1); i > 0; i--) parts.push(chance(0.5) ? `{${read.text(pick(4))}}` : ['a', 'b c', '1'][pick(3)]);
-    if (chance(0.15)) parts.push(textNode(true));
+    if (read.nestedText === true && chance(0.15)) parts.push(textNode(true));
     return `<Text ${props()}${textProps(nested)}>${parts.join('')}</Text>`;
   }
   function node(depth) {

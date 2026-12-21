@@ -38,7 +38,7 @@ const {setup} = require('../../../../../tests/helpers/eventsHarness');
 const [seedFrom, seedTo] = (process.env.LOOM_FUZZ_SEEDS ?? '1-40').split('-').map(Number);
 const STEPS = Number(process.env.LOOM_FUZZ_STEPS ?? 8);
 
-const READ = {text: i => `p.t${i}`, flag: i => `p.b${i}`, id: i => `p.a${i}`, opacity: 'p.o', list: 'p.list', clones: true};
+const READ = {text: i => `p.t${i}`, flag: i => `p.b${i}`, id: i => `p.a${i}`, opacity: 'p.o', list: 'p.list', clones: true, nestedText: true};
 
 
 const dumpDir = process.env.LOOM_FUZZ_DUMP;
