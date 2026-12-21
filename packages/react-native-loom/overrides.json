@@ -2998,6 +2998,13 @@
       "area": "startup",
       "layer": "ios",
       "baseHash": "228fdc0eebd4b5c25beb0c1e2a5dcd28c30f923af2dd6b92d259fa93358cf248"
+    },
+    {
+      "type": "patch",
+      "file": "React/CoreModules/RCTStatusBarManager.mm",
+      "area": "startup",
+      "layer": "ios",
+      "baseHash": "05d09918e990393e4c097d40415d971f77c4303f22b2c507195873087c074f9d"
     }
   ]
 }

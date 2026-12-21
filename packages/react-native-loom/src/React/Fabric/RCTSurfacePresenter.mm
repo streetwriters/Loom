@@ -2718,9 +2718,14 @@ static void RCTLoomNoteFirstMount()
     }
     return;
   }
-  if (update.kind != LoomTextStateKind::Text && update.kind != LoomTextStateKind::Paragraph &&
-      update.kind != LoomTextStateKind::SelectableParagraph) {
-    return;
+  switch (update.kind) {
+    case LoomTextStateKind::Text:
+    case LoomTextStateKind::Paragraph:
+    case LoomTextStateKind::SelectableParagraph:
+      break;
+    case LoomTextStateKind::TextInput:
+    case LoomTextStateKind::Other:
+      return;
   }
   const SurfaceId surfaceId = update.surfaceId;
   const Tag tag = update.tag;

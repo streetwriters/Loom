@@ -78,7 +78,7 @@ enum class LoomTextStateKind : uint8_t {
   Text,
   /** `Paragraph` / `Text`: a paragraph state built from the string. */
   Paragraph,
-  /** `RCTSelectableText` / `SelectableParagraph`: Android paragraph state only. */
+  /** `RCTSelectableText` / `SelectableParagraph`: a paragraph state, as `Paragraph`. */
   SelectableParagraph,
   /** `TextInput`: also reads `mostRecentEventCount`. */
   TextInput,
