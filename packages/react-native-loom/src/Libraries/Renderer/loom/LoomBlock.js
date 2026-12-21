@@ -12,9 +12,10 @@
  */
 'use strict';
 
-const {OP_TEXT, OP_ADOPT, sideIndex, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, endOp, switchRoot} = require('./LoomBuffer');
+const {OP_TEXT, OP_ADOPT, sideIndex, checkProps, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, endOp, switchRoot} = require('./LoomBuffer');
 const {notePlaced, registerHostBind, inBoundUpdates} = require('./LoomListHost');
 const {allocateTags, getType, Instance} = require('./LoomTypes');
+const LoomApi = require('./LoomApi');
 const Snapshot = require('./LoomSnapshot');
 const Bind = require('./LoomBind');
 const {isSignal, isSignalsUsed} = require('./LoomSignals');
@@ -574,7 +575,20 @@ function createBlockInstance(desc, values, props, container, fiber) {
   instance.texts = null; // the raw text instances that carry a signal binding, by node index
   instance.table = null; // the TextTable that binds the block's other signal texts (LoomBind.js)
   instance.tags = null; // a hydrated block: the replayed tag of each node (a mounted block's are contiguous)
+  if (LoomApi.withCallbacks.props || LoomApi.withCallbacks.styles) {
+    checkBlockProps(desc, values);
+  }
   return instance;
+}
+
+/** A library's prop callbacks run for a block's element nodes at its creation, in the render phase (`checkProps`). */
+function checkBlockProps(desc, values) {
+  for (let i = 0; i < desc.nodes.length; i++) {
+    const node = desc.nodes[i];
+    if (node.kind !== TEXT && !node.hostMaps) {
+      checkProps(node.type, resolveFoldedNodeProps(node, values));
+    }
+  }
 }
 
 /** The native tag of node `index`: contiguous from the root for a mounted block, the replayed ones for a hydrated block. */

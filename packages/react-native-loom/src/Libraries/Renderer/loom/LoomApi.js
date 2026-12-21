@@ -18,6 +18,9 @@ const GROUPS = {
 };
 
 const props = new Map();
+/** The configs with a callback a library gave (`process`, `diff`, `expand`), and whether any prop or style key has one. */
+const callbacks = new WeakSet();
+const withCallbacks = {props: false, styles: false};
 const styleKeys = Object.create(null);
 const listeners = new Set();
 let version = 0;
@@ -52,6 +55,7 @@ function configOf(name, options) {
     config.cache = cache !== false;
     config.above = precedence === 'above';
   }
+  callbacks.add(config);
   return config;
 }
 
@@ -109,6 +113,7 @@ function defineProp(name, options) {
   }
   const entry = {name, targets, config: configOf(name, options)};
   props.set(name, entry);
+  withCallbacks.props = withCallbacks.props || callbacks.has(entry.config);
   version++;
   listeners.forEach(listener => listener('prop', entry));
 }
@@ -129,6 +134,7 @@ function defineStyle(name, options) {
     );
   }
   styleKeys[name] = configOf(name, options);
+  withCallbacks.styles = withCallbacks.styles || callbacks.has(styleKeys[name]);
   version++;
   listeners.forEach(listener => listener('style', {name, config: styleKeys[name]}));
 }
@@ -191,5 +197,7 @@ module.exports = {
   env,
   styleKeys,
   isEmpty: () => props.size === 0 && version === 0,
+  callbacks,
+  withCallbacks,
   GROUPS,
 };

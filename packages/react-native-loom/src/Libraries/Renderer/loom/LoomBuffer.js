@@ -952,6 +952,72 @@ function writeProps(type, props) {
   return total;
 }
 
+/**
+ * Runs the callbacks a library gave a prop or style key (`expand`, `process`) for the props of an element being created, in
+ * the render phase: under Fabric they run there, and React hands a throw to the nearest error boundary of the element. Each
+ * result is the one `writeProps` computes again when the commit places the view (`expand` is cached by value).
+ */
+function checkProps(type, props) {
+  if (LoomApi.withCallbacks.props) {
+    for (const key in props) {
+      if (key === 'children' || key === 'style') {
+        continue;
+      }
+      const value = unwrapSignal(props[key]);
+      if (value == null || typeof value === 'function') {
+        continue;
+      }
+      let keyId = type.attrs[key];
+      if (keyId === undefined) {
+        keyId = resolveKey(type, key);
+      }
+      if (keyId === NESTED) {
+        const set = type.nested[key];
+        if (set.expand !== undefined) {
+          expandValue(set, value);
+        }
+      } else if (keyId > 0 && type.process[key] !== undefined && LoomApi.callbacks.has(type.valid[key])) {
+        processValue(type.process[key], value);
+      }
+    }
+  }
+  if (LoomApi.withCallbacks.styles && type.styled !== false) {
+    checkStyle(props.style);
+  }
+}
+
+function checkStyle(style) {
+  if (style == null || typeof style !== 'object') {
+    return;
+  }
+  if (Array.isArray(style)) {
+    for (let i = 0; i < style.length; i++) {
+      checkStyle(style[i]);
+    }
+    return;
+  }
+  const id = style[STYLE_ID_KEY];
+  if (id !== undefined) {
+    checkStyle(getRegisteredStyle(id));
+    return;
+  }
+  for (const key in style) {
+    let keyId = styleTable.attrs[key];
+    if (keyId === undefined) {
+      keyId = resolveStyleKey(key);
+    }
+    const value = unwrapSignal(style[key]);
+    if (value == null) {
+      continue;
+    }
+    if (keyId === STYLE_EXPAND) {
+      expandValue(styleTable.expand[key], value);
+    } else if (keyId > 0 && styleTable.process[key] !== undefined && LoomApi.callbacks.has(LoomApi.styleKeys[key])) {
+      processValue(styleTable.process[key], value);
+    }
+  }
+}
+
 /** A nested set's value as one object (an array of objects merges like a style). */
 function flattenNested(value) {
   value = unwrapSignal(value);
@@ -1545,6 +1611,7 @@ module.exports = {
   sideIndex,
   writeStyle,
   styleOf,
+  checkProps,
   writeProps: profile !== null ? timed(writeProps) : writeProps,
   writeUpdate: profile !== null ? timed(writeUpdate) : writeUpdate,
   writeOp,

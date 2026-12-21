@@ -25,6 +25,7 @@ const {
   sideIndex,
   hidesWithDisplayNone,
   writeProps,
+  checkProps,
   endOp,
   writeUpdate,
   writeOp,
@@ -177,6 +178,7 @@ function createInstance(type, props, container, hostContext, fiber) {
     }
     PropCheck.checkUnsupported(props, instance.type, fiber);
   }
+  checkProps(instance.type, props);
   instance.currentProps = resolveProps(instance, props);
   if (props.loomCell != null || props.loomBind != null || props.loomProps != null) {
     markTextOwner(instance, props);
