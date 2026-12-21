@@ -119,4 +119,10 @@ function registerHostBind(tag, textTag, props, type) {
   return hasText(bind);
 }
 
-module.exports = {setListFlusher, setSyncFlush, flushSync, setBoundUpdates, inBoundUpdates, flushLists, hostBindOf, registerHostBind};
+/** True when a host view's bindings include a text binding: the view owns its text node. Registers nothing. */
+function hostOwnsText(props) {
+  const bind = hostBindOf(props);
+  return bind !== null && hasText(bind);
+}
+
+module.exports = {hostOwnsText, setListFlusher, setSyncFlush, flushSync, setBoundUpdates, inBoundUpdates, flushLists, hostBindOf, registerHostBind};

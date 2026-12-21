@@ -25,6 +25,7 @@ const {
   sideIndex,
   hidesWithDisplayNone,
   writeProps,
+  endOp,
   writeUpdate,
   writeOp,
   writeCreate,
@@ -50,7 +51,7 @@ const {
 const Snapshot = require('./LoomSnapshot');
 const ViewTransition = require('./LoomViewTransition');
 const {timingOfClass} = ViewTransition;
-const {registerHostBind, flushLists, inBoundUpdates, setBoundUpdates} = require('./LoomListHost');
+const {hostOwnsText, registerHostBind, flushLists, inBoundUpdates, setBoundUpdates} = require('./LoomListHost');
 
 // Development only (LoomDevtools.js); production bundles drop the require.
 const Devtools = __DEV__ ? require('./LoomDevtools') : null;
@@ -103,13 +104,24 @@ function bindToCell(instance, props) {
   }
 }
 
+/**
+ * At creation, in the render phase, only what React's own child handling needs: whether the view owns its text node.
+ * The cell learns the view at `place` (`bindToCell`), once the commit creates it: a render React throws away registers nothing.
+ */
+function markTextOwner(instance, props) {
+  instance.bindProps = props;
+  if ((props.loomBind != null || props.loomProps != null) && hostOwnsText(props)) {
+    instance.loomTextOwned = true;
+  }
+}
+
 function createText(props, container, hostContext, fiber) {
   if (!hostContext.isInAParentText) {
     const instance = new Instance(allocateTags(2), getType('RCTText'), props, fiber, container);
     instance.hostType = 'LoomText';
     instance.currentProps = resolveProps(instance, props);
     if (props.loomBind != null) {
-      bindToCell(instance, props);
+      markTextOwner(instance, props);
     }
     return instance;
   }
@@ -123,7 +135,7 @@ function createText(props, container, hostContext, fiber) {
   instance.hostType = 'LoomText';
   instance.currentProps = resolveProps(instance, virtualProps);
   if (props.loomBind != null) {
-    bindToCell(instance, props);
+    markTextOwner(instance, props);
   }
   return instance;
 }
@@ -167,7 +179,7 @@ function createInstance(type, props, container, hostContext, fiber) {
   }
   instance.currentProps = resolveProps(instance, props);
   if (props.loomCell != null || props.loomBind != null || props.loomProps != null) {
-    bindToCell(instance, props);
+    markTextOwner(instance, props);
   }
   return instance;
 }
@@ -206,6 +218,9 @@ function place(node, parentTag) {
     return;
   }
   const tag = node.nativeTag;
+  if (node.bindProps !== undefined) {
+    bindToCell(node, node.bindProps);
+  }
   if (node.type === undefined) {
     writeCreateText(tag, sideIndex(node.text), parentTag);
     if (node.hidden) {
@@ -249,6 +264,7 @@ function place(node, parentTag) {
   }
   writeCreate(tag, node.type.id, sideIndex(node.internalInstanceHandle), parentTag, inlineText);
   node.propCount = writeProps(node.type, node.currentProps);
+  endOp();
   if (node.currentProps.loomListController !== undefined) {
     // A LoomList host: its settings and first data go out with its CREATE, in the same commit.
     node.list = node.currentProps.loomListController;
