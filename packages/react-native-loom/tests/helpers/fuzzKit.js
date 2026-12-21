@@ -31,10 +31,20 @@ function makeSource(random, read) {
     if (read.clones === true && chance(0.1)) parts.push(`style={{display: 'contents'}}`);
     return parts.join(' ');
   }
-  function textNode() {
+  // Props only a mapped Text handles: a dynamic one sends the Text's whole props with every instance.
+  function textProps(nested) {
+    const parts = [];
+    if (chance(0.25)) parts.push(`nativeID={${dynamicProp()}}`);
+    if (chance(0.2)) parts.push(`numberOfLines={${1 + pick(3)}}`);
+    if (chance(0.15)) parts.push(`numberOfLines={1 + (${read.id(pick(4))}).length}`);
+    if (chance(0.15)) parts.push(`style={{color: ${['"red"', '"blue"'][pick(2)]}, fontSize: ${10 + pick(8)}}}`);
+    return parts.length === 0 ? '' : ' ' + parts.join(' ');
+  }
+  function textNode(nested = false) {
     const parts = [];
     for (let i = pick(3) + (chance(0.3) ? 0 : 1); i > 0; i--) parts.push(chance(0.5) ? `{${read.text(pick(4))}}` : ['a', 'b c', '1'][pick(3)]);
-    return `<Text ${props()}>${parts.join('')}</Text>`;
+    if (chance(0.15)) parts.push(textNode(true));
+    return `<Text ${props()}${textProps(nested)}>${parts.join('')}</Text>`;
   }
   function node(depth) {
     if (depth >= 3 || chance(0.25)) return textNode();
@@ -66,21 +76,40 @@ function makeSource(random, read) {
     if (read.clones === true && chance(0.4)) return clone(depth);
     return `<Box id="c${++counter}">${node(depth)}</Box>`;
   }
+  // Sometimes several roots, some conditional: the surface's children grow and shrink at the end (an append to the container).
+  function root() {
+    if (!chance(0.4)) return node(0);
+    const parts = [node(0)];
+    for (let i = 1 + pick(3); i > 0; i--) parts.push(chance(0.7) ? `{${read.flag(pick(4))} && ${node(0)}}` : node(0));
+    return `<>${parts.join('')}</>`;
+  }
   return `import {View, Text} from 'react-native';
 export function Box({id, children}) { return <View testID={id}>{children}</View>; }
 export function Clone({extra, children}) { const {kids, ...props} = extra; const React = require('react'); return kids ? React.cloneElement(children, props, React.createElement(require('react-native').View, {testID: 'extra'})) : React.cloneElement(children, props); }
-export default function App(props) { const p = props.p; return ${node(0)}; }`;
+export default function App(props) { const p = props.p; return ${root()}; }`;
 }
+
+const rotated = (size, shift) => Array.from({length: size}, (_, i) => (i + shift) % size);
 
 function makeInputs(random, steps) {
   const pick = n => Math.floor(random() * n);
   const words = ['', 'x', 'yz', 'a b', '7'];
+  // Some seeds only grow and shrink the list at its tail, so React appends and removes at the end.
+  const mode = random();
+  const tail = mode < 0.3;
+  const rotate = mode >= 0.3 && mode < 0.55;
+  const size = 2 + pick(5);
+  let step = 0;
   const one = () => ({
     t0: words[pick(5)], t1: words[pick(5)], t2: words[pick(5)], t3: words[pick(5)],
     b0: random() < 0.5, b1: random() < 0.5, b2: random() < 0.5, b3: random() < 0.5,
     a0: 'a' + pick(3), a1: 'a' + pick(3), a2: 'a' + pick(3), a3: 'a' + pick(3),
     o: pick(5) / 4,
-    list: Array.from({length: pick(4)}, () => pick(6)).filter((v, i, all) => all.indexOf(v) === i).sort(() => random() - 0.5),
+    list: rotate
+      ? rotated(size, step++)
+      : tail
+      ? Array.from({length: pick(7)}, (_, i) => i)
+      : Array.from({length: pick(4)}, () => pick(6)).filter((v, i, all) => all.indexOf(v) === i).sort(() => random() - 0.5),
   });
   return Array.from({length: steps + 1}, one);
 }

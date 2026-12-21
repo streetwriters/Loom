@@ -58,7 +58,7 @@ function run(seed, templates, totals) {
   }});
   const {React, act} = h;
   const Registry = require('react-native/Libraries/Renderer/shims/ReactNativeViewConfigRegistry');
-  const attributes = {style: true, testID: true, nativeID: true, accessible: true, accessibilityLabel: true, importantForAccessibility: true};
+  const attributes = {style: require('react-native/Libraries/Components/View/ReactNativeStyleAttributes').default, testID: true, nativeID: true, accessible: true, accessibilityLabel: true, importantForAccessibility: true};
   Object.assign(Registry.get('RCTView').validAttributes, attributes);
   Registry.register('RCTText', () => ({uiViewClassName: 'RCTText', validAttributes: attributes}));
   Registry.register('RCTVirtualText', () => ({uiViewClassName: 'RCTVirtualText', validAttributes: attributes}));

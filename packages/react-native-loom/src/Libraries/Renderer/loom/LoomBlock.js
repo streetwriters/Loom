@@ -1525,6 +1525,10 @@ function placeTemplate(block, placeHole, parentTag) {
   if (id === 0) {
     return false;
   }
+  // A style cloned onto the root replaces its own (a prop entry cannot: the style section is the root's, and the template's).
+  if (block.extras !== null && block.extras !== undefined && block.extras.style !== undefined) {
+    return false;
+  }
   const values = block.values;
   const textSlots = desc.textSlots;
   let signalTexts = null; // text slot -> the raw text instance that shows a signal there
