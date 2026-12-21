@@ -12,7 +12,7 @@
  */
 'use strict';
 
-const {OP_TEXT, OP_ADOPT, sideIndex, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, writePropEntries, INSTANTIATE_ROOT_EXTRAS, switchRoot} = require('./LoomBuffer');
+const {OP_TEXT, OP_ADOPT, sideIndex, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, switchRoot} = require('./LoomBuffer');
 const {registerHostBind, inBoundUpdates} = require('./LoomListHost');
 const {allocateTags, getType, Instance} = require('./LoomTypes');
 const Snapshot = require('./LoomSnapshot');
@@ -179,7 +179,7 @@ function build(desc) {
       }
     }
     if (__DEV__ && node.dynamic.length === 0 && !node.hostMaps) {
-      Object.freeze(node.staticProps); // shared by every instance of the block (`resolveNodeProps`)
+      Object.freeze(node.staticProps); // shared by every instance of the block (`resolveFoldedNodeProps`)
     }
     const children = child[2] || [];
     for (let i = 0; i < children.length; i++) {
@@ -401,7 +401,7 @@ function refreshHosted(block, index) {
     return;
   }
   const before = index === 0 ? block.currentProps : block.props[index];
-  const after = node.hostMaps ? resolveNodeProps(node, block.values, block) : before;
+  const after = node.hostMaps ? resolveFoldedNodeProps(node, block.values, block) : before;
   if (!node.hostMaps) {
     runHost(block, node, block.values);
   }
@@ -511,68 +511,6 @@ function detachBlock(block) {
   }
 }
 
-function resolveNodeProps(node, values, block) {
-  const props = resolveFoldedNodeProps(node, values, block);
-  return block !== undefined && node.index === 0 ? withExtras(props, block.extras) : props;
-}
-
-/**
- * Props a library cloned onto the block element (a touchable's `accessible` and responder handlers) are the root
- * view's, as they are for the View element the block replaced. The one place they join the root's own.
- */
-function withExtras(props, extras) {
-  return extras === null || extras === undefined ? props : {...props, ...extras};
-}
-
-/**
- * A clone gave the block element children other than its holes (`cloneElement(view, props, ...children)`): the View it
- * replaced would have taken them in place of all of its own, which a block, keeping its static children in the
- * descriptor, cannot. Such an element renders as the plain host view of its root for its lifetime.
- */
-function isUnfolded(props, desc) {
-  const children = props.children === undefined ? null : props.children;
-  return children !== props.h && props.h !== undefined && !desc.nodes[0].isText;
-}
-
-/** The root node's own props and the cloned ones: what the plain host view of an unfolded block element takes. */
-function unfoldedProps(desc, props) {
-  const root = desc.nodes[0];
-  const merged = {...withExtras(resolveFoldedNodeProps(root, props.v), extrasOf(props))};
-  merged.children = props.children;
-  return merged;
-}
-
-/** The props a block element carries besides its own (`desc`, `v`, `h`, `children`), or null. */
-function extrasOf(props) {
-  let extras = null;
-  for (const key in props) {
-    if (key !== 'desc' && key !== 'v' && key !== 'h' && key !== 'children') {
-      (extras || (extras = {}))[key] = props[key];
-    }
-  }
-  return extras;
-}
-
-function sameExtras(a, b) {
-  if (a === b) {
-    return true;
-  }
-  if (a === null || b === null || a === undefined || b === undefined) {
-    return false;
-  }
-  let count = 0;
-  for (const key in a) {
-    if (a[key] !== b[key]) {
-      return false;
-    }
-    count++;
-  }
-  for (const key in b) {
-    count--;
-  }
-  return count === 0;
-}
-
 function resolveFoldedNodeProps(node, values, block) {
   if (node.hostMaps && block !== undefined) {
     // The host function maps the props: its result also holds the node's ref and subscription (`attachNodeRef`).
@@ -623,7 +561,6 @@ function createBlockInstance(desc, values, props, container, fiber) {
   const instance = new Instance(allocateTags(desc.nodes.length), desc.nodes[0].type, props, fiber, container);
   instance.block = desc;
   instance.values = values;
-  instance.extras = extrasOf(props);
   instance.holes = [];
   instance.propCounts = [];
   instance.props = []; // the committed props of every element node, by index: what the next update compares against
@@ -691,7 +628,7 @@ function placeNode(block, index, placeHole, parentTag, capturing) {
   // A text node whose only child is its text carries it in its own CREATE (the text node, the next one in
   // preorder, has the tag + 2 that native gives an inline raw text).
   const inline = node.inline;
-  let props = resolveNodeProps(node, block.values, block);
+  let props = resolveFoldedNodeProps(node, block.values, block);
   // Every element node gets an instance handle shaped like the parts of a fiber the event and public-instance
   // code reads: the Instance as `stateNode`, the parent node's handle (or the block's own fiber) as `return`.
   // Native reports an event only for a node that has a handle, and a touch lands on the innermost node, so a
@@ -1132,7 +1069,6 @@ function hydrateBlock(instance, desc, props, handle, digestProps) {
   instance.internalInstanceHandle = handle;
   instance.block = desc;
   instance.values = values;
-  instance.extras = extrasOf(props);
   instance.holes = [];
   instance.propCounts = [];
   instance.props = [];
@@ -1186,7 +1122,7 @@ function hydrateBlock(instance, desc, props, handle, digestProps) {
       instance.instances[index] = owner;
       nodeHandle = owner;
     }
-    let nodeProps = resolveNodeProps(node, values, instance);
+    let nodeProps = resolveFoldedNodeProps(node, values, instance);
     if (node.bound && bindingUsed()) {
       nodeProps = Bind.resolveProps(owner, nodeProps);
     }
@@ -1525,10 +1461,6 @@ function placeTemplate(block, placeHole, parentTag) {
   if (id === 0) {
     return false;
   }
-  // A style cloned onto the root replaces its own (a prop entry cannot: the style section is the root's, and the template's).
-  if (block.extras !== null && block.extras !== undefined && block.extras.style !== undefined) {
-    return false;
-  }
   const values = block.values;
   const textSlots = desc.textSlots;
   let signalTexts = null; // text slot -> the raw text instance that shows a signal there
@@ -1569,9 +1501,7 @@ function placeTemplate(block, placeHole, parentTag) {
       }
     }
   }
-  // Props a library cloned onto the root ride in its own create, after its dynamic entries (a full-props root has them in its block).
-  const rootExtras = block.extras !== null && block.extras !== undefined && (plans[0].flags & T_FULL_PROPS) === 0;
-  writeInstantiate(rootExtras ? id | INSTANTIATE_ROOT_EXTRAS : id, block.nativeTag, parentTag, sideIndex(block.internalInstanceHandle));
+  writeInstantiate(id, block.nativeTag, parentTag, sideIndex(block.internalInstanceHandle));
   for (let i = 0; i < nodes.length; i++) {
     const plan = plans[i];
     if (plan.kind === T_SKIP) {
@@ -1589,7 +1519,7 @@ function placeTemplate(block, placeHole, parentTag) {
     // Every other node's are resolved when an update first needs them (`updateBlock`).
     let props = null;
     if (i === 0 || (flags & T_OWN_HANDLE) !== 0) {
-      props = resolveNodeProps(node, values, block);
+      props = resolveFoldedNodeProps(node, values, block);
       const count = countKeys(props);
       block.props[i] = props;
       block.propCounts[i] = count;
@@ -1607,16 +1537,13 @@ function placeTemplate(block, placeHole, parentTag) {
     }
     if ((flags & T_FULL_PROPS) !== 0) {
       if (props === null) {
-        props = resolveNodeProps(node, values, block);
+        props = resolveFoldedNodeProps(node, values, block);
         block.props[i] = props;
       }
       block.propCounts[i] = writeProps(node.type, props);
     } else {
       if ((flags & T_DYNAMIC_PROPS) !== 0) {
         writeDynamicEntries(node.type, node.dynamic, values);
-      }
-      if (i === 0 && rootExtras) {
-        writePropEntries(node.type, block.extras);
       }
       if ((flags & T_STYLE_DYNAMIC) !== 0) {
         const style = values[plan.styleSlot];
@@ -1686,11 +1613,6 @@ function updateBlock(block, oldProps, newProps) {
     registerBinds(block, newValues, oldValues);
   }
   let changedNodes = null;
-  const extras = extrasOf(newProps);
-  if (!sameExtras(block.extras, extras)) {
-    block.extras = extras;
-    changedNodes = [0];
-  }
   for (let s = 0; s < newValues.length; s++) {
     if (oldValues[s] === newValues[s]) {
       continue;
@@ -1757,14 +1679,14 @@ function updateBlock(block, oldProps, newProps) {
       let before = index === 0 ? block.currentProps : block.props[index];
       if (before === undefined) {
         // Placed through a template: the props it was created with, resolved now from the slot values it had.
-        before = resolveNodeProps(node, oldValues);
+        before = resolveFoldedNodeProps(node, oldValues);
         block.propCounts[index] = countKeys(before);
       }
       let pseudo = owner !== undefined && owner !== null ? owner : block.pseudo[index];
       if (pseudo === undefined) {
         pseudo = block.pseudo[index] = {nativeTag: tagOf(block, index), type: node.type, propCount: block.propCounts[index]};
       }
-      let after = resolveNodeProps(node, newValues, block);
+      let after = resolveFoldedNodeProps(node, newValues, block);
       if (node.bound && bindingUsed()) {
         let bindOwner = owner;
         if (bindOwner === undefined && holdsSignal(after, 0)) {
@@ -1797,6 +1719,5 @@ function updateBlock(block, oldProps, newProps) {
 }
 
 module.exports = {
-  build, isUnfolded, unfoldedProps,
   nextHoleOf,
   matchBlock, hydrateBlock, commitHydratedBlock, isBlockType, isSlotValue, textSlot, setTextMapper, variantFor, setPublicInstanceGetter, detachBlock, defineBlock, slot, signalSlot, hole, createBlockInstance, placeBlock, updateBlock, flushHostLinks, createSlotInstance, slotAppend, slotInsert, slotRemove, blockAppendHole, blockInsertHole, blockRemoveHole};

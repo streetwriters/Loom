@@ -60,7 +60,7 @@ const nodePath = require('path');
 // file -> {mtime, names}: what a module exports as native components (`nativeExports`).
 const nativeExportCache = new Map();
 
-module.exports = function foldFeature(api) {
+module.exports = function foldFeature(api, settings = {}) {
   const t = api.types;
   const development = api.env() !== 'production';
   const noAnimated = require('./noAnimated')(t);
@@ -758,6 +758,186 @@ module.exports = function foldFeature(api) {
     return (parent.isConditionalExpression() && path.parentKey !== 'test') || (parent.isLogicalExpression() && path.parentKey === 'right');
   }
 
+  const ARRAY_METHODS = new Set(['map', 'flatMap', 'filter']);
+  const CONSUMERS = require('./consumers');
+
+  /** The entry of `consumers.js` for a JSX element that is a React Native component listed there, else null. */
+  function consumerOf(element) {
+    const name = element.node.openingElement.name;
+    let imported = null;
+    if (t.isJSXIdentifier(name)) {
+      imported = importedFrom(element, name.name, 'react-native');
+    } else if (t.isJSXMemberExpression(name) && t.isJSXIdentifier(name.object) && importedFrom(element, name.object.name, 'react-native') === 'Animated') {
+      imported = `Animated.${name.property.name}`;
+    }
+    return imported !== null && Object.prototype.hasOwnProperty.call(CONSUMERS, imported) ? CONSUMERS[imported] : null;
+  }
+
+  /** Whether a React Native consumer takes this element's children or this prop without cloning what it is given. */
+  function takes(element, prop) {
+    const consumer = consumerOf(element);
+    if (consumer === null || (prop !== null && !consumer.props.includes(prop))) {
+      return false;
+    }
+    const unless = consumer.unless || [];
+    return element.node.openingElement.attributes.every(
+      attribute => t.isJSXAttribute(attribute) && !(t.isJSXIdentifier(attribute.name) && unless.includes(attribute.name.name)),
+    );
+  }
+
+  function takesChildren(element, state) {
+    return isHost(classify(element, state)) || takes(element, null);
+  }
+
+  function takesProp(attribute) {
+    return t.isJSXIdentifier(attribute.node.name) && takes(attribute.parentPath.parentPath, attribute.node.name.name);
+  }
+
+  /**
+   * Whether the value of the expression at `path` provably goes only to a host element, to a React Native component
+   * that renders it, or to React (what a component returns). Anything else (an app or library component, a call, an
+   * object, a variable with another use) can read its props or clone it, so the element there stays the real host
+   * element, as in React Native, and its own children fold on their own.
+   */
+  function consumed(path, state, seen = new Set()) {
+    let at = path;
+    for (;;) {
+      const parent = at.parentPath;
+      if (parent === null) {
+        return false;
+      }
+      if (parent.isJSXElement()) {
+        // A child of a host element is its own fold, whatever becomes of the element around it.
+        return takesChildren(parent, state);
+      }
+      if (parent.isJSXAttribute()) {
+        return takesProp(parent);
+      }
+      if (parent.isJSXExpressionContainer() && parent.parentPath.isJSXAttribute()) {
+        return takesProp(parent.parentPath);
+      }
+      if (
+        parent.isJSXFragment() ||
+        parent.isJSXExpressionContainer() ||
+        parent.isParenthesizedExpression() ||
+        parent.isArrayExpression() ||
+        parent.isTSAsExpression() ||
+        parent.isTSNonNullExpression() ||
+        (parent.isConditionalExpression() && at.parentKey !== 'test') ||
+        (parent.isLogicalExpression() && at.parentKey === 'right')
+      ) {
+        at = parent;
+        continue;
+      }
+      if (parent.isCallExpression() && isRuntimeCall(parent, state, 'proven')) {
+        at = parent;
+        continue;
+      }
+      if (parent.isCallExpression() && at.listKey === 'arguments' && isRuntimeCall(parent, state, 'block')) {
+        return true; // a hole or value of a block: the block's own element goes where the tree's root went
+      }
+      if (parent.isVariableDeclarator() && at.parentKey === 'init' && t.isIdentifier(parent.node.id)) {
+        return usesConsumed(parent.scope.getBinding(parent.node.id.name), state, seen, false);
+      }
+      let fn = null;
+      if (parent.isReturnStatement()) {
+        fn = parent.getFunctionParent();
+      } else if (parent.isArrowFunctionExpression() && at.parentKey === 'body') {
+        fn = parent;
+      }
+      if (fn === null) {
+        return false;
+      }
+      if (componentOf(fn) !== null || onlyRendered(fn)) {
+        return true;
+      }
+      return functionConsumed(fn, state, seen);
+    }
+  }
+
+  /**
+   * A capitalized function of any scope whose every use is a JSX element name (`<Tree />`): only React calls it, and
+   * what it returns goes straight to React.
+   */
+  function onlyRendered(fn) {
+    let name = null;
+    let scope = null;
+    if (fn.isFunctionDeclaration() && fn.node.id != null) {
+      name = fn.node.id.name;
+      scope = fn.parentPath.scope;
+    } else if (fn.parentPath.isVariableDeclarator() && t.isIdentifier(fn.parent.id) && fn.parentKey === 'init') {
+      name = fn.parent.id.name;
+      scope = fn.parentPath.scope;
+    }
+    if (name === null || !/^[A-Z]/.test(name)) {
+      return false;
+    }
+    const binding = scope.getBinding(name);
+    return (
+      binding !== undefined &&
+      binding.constantViolations.length === 0 &&
+      binding.referencePaths.length > 0 &&
+      binding.referencePaths.every(ref => ref.isJSXIdentifier() && ref.parentPath.isJSXOpeningElement() && ref.key === 'name')
+    );
+  }
+
+  function isRuntimeCall(call, state, name) {
+    const callee = call.node.callee;
+    return (
+      t.isMemberExpression(callee) &&
+      t.isIdentifier(callee.object) &&
+      callee.object.name === state.loomFold.rt &&
+      t.isIdentifier(callee.property) &&
+      callee.property.name === name
+    );
+  }
+
+  function isListCall(call, fnPath) {
+    return (
+      call.isCallExpression() &&
+      call.node.arguments[0] === fnPath.node &&
+      t.isMemberExpression(call.node.callee) &&
+      t.isIdentifier(call.node.callee.property) &&
+      ARRAY_METHODS.has(call.node.callee.property.name)
+    );
+  }
+
+  /** Where the value a function returns goes: a render prop of a consumer, a list callback, or its named uses. */
+  function functionConsumed(fn, state, seen) {
+    const owner = fn.parentPath;
+    if (owner.isJSXExpressionContainer() && owner.parentPath.isJSXAttribute()) {
+      return takesProp(owner.parentPath);
+    }
+    if (isListCall(owner, fn)) {
+      return consumed(owner, state, seen);
+    }
+    let binding = null;
+    if (fn.isFunctionDeclaration() && fn.node.id != null) {
+      binding = fn.parentPath.scope.getBinding(fn.node.id.name);
+    } else if (owner.isVariableDeclarator() && t.isIdentifier(owner.node.id)) {
+      binding = owner.scope.getBinding(owner.node.id.name);
+    }
+    return usesConsumed(binding, state, seen, true);
+  }
+
+  /** Whether every use of a binding (an element's variable, or a function that returns one) is consumed. */
+  function usesConsumed(binding, state, seen, isFunction) {
+    if (binding === undefined || binding === null || binding.constantViolations.length !== 0 || binding.referencePaths.length === 0 || seen.has(binding)) {
+      return false;
+    }
+    seen.add(binding);
+    return binding.referencePaths.every(ref => {
+      const use = ref.parentPath;
+      if (isFunction && use.isCallExpression() && use.node.callee === ref.node) {
+        return consumed(use, state, seen);
+      }
+      if (isFunction && isListCall(use, ref)) {
+        return consumed(use, state, seen);
+      }
+      return consumed(ref, state, seen);
+    });
+  }
+
   function place(path, state) {
     const loc = path.node.loc;
     const file = (state.file.opts.filename || 'unknown').split('/').slice(-2).join('/');
@@ -835,6 +1015,10 @@ module.exports = function foldFeature(api) {
         return;
       }
       const fold = state.loomFold;
+      if (!consumed(path, state)) {
+        markProven(path, fold);
+        return;
+      }
       const single = !hasInnerNode(path, state);
       const returned = isComponentReturn(path) || isBranch(path);
       if (single && !returned) {

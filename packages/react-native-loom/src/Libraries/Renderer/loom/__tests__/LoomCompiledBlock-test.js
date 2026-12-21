@@ -73,7 +73,7 @@ function evaluate(code, h) {
 const SOURCE = `
 import {View, Text} from 'react-native';
 export function Part({id}) { return <View name={id} />; }
-export const tree = (n, extra) => (
+export const Tree = ({n, extra}) => (
   <View style={{flex: 1}}>
     <View opacity={n} />
     <View><Part id="a" />{extra ? <Part id="b" /> : null}</View>
@@ -103,26 +103,26 @@ function make(fold) {
 describe('a compiled block', () => {
   it('is one host instance for the Views it absorbs, with no slot wrapper for a hole under a View', () => {
     const folded = make(true);
-    folded.mount(folded.exports.tree(1, false));
+    folded.mount(folded.exports.Tree({n: 1, extra: false}));
     const created = createdLog;
     expect(created.filter(type => type.startsWith('LoomBlock')).length).toBe(2); // the tree, and Part's one-element block
     expect(created).not.toContain('LoomSlot');
     const plain = make(false);
-    plain.mount(plain.exports.tree(1, false));
+    plain.mount(plain.exports.Tree({n: 1, extra: false}));
     expect(created.length).toBeLessThan(createdLog.length);
   });
 
   it('writes the same views as the plain tree', () => {
     const folded = make(true);
-    folded.mount(folded.exports.tree(1, true));
+    folded.mount(folded.exports.Tree({n: 1, extra: true}));
     const plain = make(false);
-    plain.mount(plain.exports.tree(1, true));
+    plain.mount(plain.exports.Tree({n: 1, extra: true}));
     expect(folded.Buffer.writeCreate.mock.calls.length).toBe(plain.Buffer.writeCreate.mock.calls.length);
   });
 
   it('updates only the dynamic value that changed, and adds and removes a hole in place', () => {
     const h = make(true);
-    const {tree} = h.exports;
+    const tree = (n, extra) => h.exports.Tree({n, extra});
     h.mount(tree(1, false));
     h.Buffer.writeUpdate.mockClear();
     h.Buffer.writeCreate.mockClear();
@@ -145,7 +145,7 @@ describe('a compiled block', () => {
     const h = make(true);
     const runtime = require('../LoomJsxRuntime');
     jest.spyOn(runtime, 'isFolding').mockReturnValue(false);
-    const element = h.exports.tree(1, false);
+    const element = h.exports.Tree({n: 1, extra: false});
     expect(element.type).toBe('RCTView');
     expect(element.props.children.length).toBe(3);
   });
@@ -155,14 +155,14 @@ describe('a compiled block with Text', () => {
   const TEXT_SOURCE = `
 import {View, Text} from 'react-native';
 export const Part = ({id}) => <Text>{id}</Text>;
-export const screen = (n, extra, ref) => (
+export const Screen = ({n, extra, ref}) => (
   <View>
     <Text style={{color: 'red'}} numberOfLines={2}>Hello {n}!</Text>
     <Text ref={ref}>outer <Text>inner {n}</Text><Part id="c" />{extra}</Text>
   </View>
 );
-export const rootText = n => <Text>a<Text>{n}</Text></Text>;
-export const inText = n => <View><Text>x<View><Text>{n}</Text></View></Text></View>;
+export const RootText = ({n}) => <Text>a<Text>{n}</Text></Text>;
+export const InText = ({n}) => <View><Text>x<View><Text>{n}</Text></View></Text></View>;
 `;
   function makeText(fold) {
     createdLog = [];
@@ -178,9 +178,9 @@ export const inText = n => <View><Text>x<View><Text>{n}</Text></View></Text></Vi
 
   it('folds Text into the block: texts are nodes of it, nested Text is virtual, the hole under a Text keeps the text context', () => {
     const folded = makeText(true);
-    folded.mount(folded.exports.screen(1, null, null));
+    folded.mount(folded.exports.Screen({n: 1, extra: null, ref: null}));
     const plain = makeText(false);
-    plain.mount(plain.exports.screen(1, null, null));
+    plain.mount(plain.exports.Screen({n: 1, extra: null, ref: null}));
     const hostCreated = createdLog.filter(type => !type.startsWith('LoomBlock'));
     expect(folded.Buffer.writeCreate.mock.calls.length).toBe(plain.Buffer.writeCreate.mock.calls.length);
     expect(hostCreated.length).toBeGreaterThan(0);
@@ -188,12 +188,12 @@ export const inText = n => <View><Text>x<View><Text>{n}</Text></View></Text></Vi
 
   it('writes a changed text slot as one text op and nothing else', () => {
     const h = makeText(true);
-    h.mount(h.exports.screen(1, null, null));
+    h.mount(h.exports.Screen({n: 1, extra: null, ref: null}));
     h.Buffer.writeUpdate.mockClear();
     h.Buffer.writeOp.mockClear();
-    h.update(h.exports.screen(1, null, null));
+    h.update(h.exports.Screen({n: 1, extra: null, ref: null}));
     expect(h.Buffer.writeOp).not.toHaveBeenCalled();
-    h.update(h.exports.screen(2, null, null));
+    h.update(h.exports.Screen({n: 2, extra: null, ref: null}));
     expect(h.Buffer.writeUpdate).not.toHaveBeenCalled();
     expect(h.Buffer.writeOp.mock.calls.filter(call => call[0] === 8).length).toBe(2); // 'Hello {n}' and 'inner {n}'
   });
@@ -201,7 +201,7 @@ export const inText = n => <View><Text>x<View><Text>{n}</Text></View></Text></Vi
   it('attaches a ref of a folded Text', () => {
     const h = makeText(true);
     const ref = jest.fn();
-    h.mount(h.exports.screen(1, null, ref));
+    h.mount(h.exports.Screen({n: 1, extra: null, ref: ref}));
     expect(ref).toHaveBeenCalledTimes(1);
     expect(ref.mock.calls[0][0]).not.toBeNull();
   });
@@ -209,22 +209,22 @@ export const inText = n => <View><Text>x<View><Text>{n}</Text></View></Text></Vi
   it('renders a text slot that holds an element unfolded, and folds again for a string', () => {
     const h = makeText(true);
     const element = h.real.jsx('RCTView', {});
-    const folded = h.exports.rootText(1);
+    const folded = h.exports.RootText({n: 1});
     expect(folded.type.startsWith('LoomBlock')).toBe(true);
-    const unfolded = h.exports.rootText(element);
+    const unfolded = h.exports.RootText({n: element});
     expect(unfolded.type).toBe('LoomText');
     expect(unfolded.props.children[1].props.children).toBe(element);
-    expect(h.exports.rootText(null).type.startsWith('LoomBlock')).toBe(true);
+    expect(h.exports.RootText({n: null}).type.startsWith('LoomBlock')).toBe(true);
   });
 
   it('a Text root inside a Text is a virtual text', () => {
     const h = makeText(true);
-    h.mount(h.exports.rootText(1));
+    h.mount(h.exports.RootText({n: 1}));
     h.Buffer.writeCreate.mockClear();
-    h.update(h.exports.rootText(2));
+    h.update(h.exports.RootText({n: 2}));
     expect(h.Buffer.writeCreate).not.toHaveBeenCalled();
     const nested = makeText(true);
-    const outer = nested.real.jsx('LoomText', {children: nested.exports.rootText(1)});
+    const outer = nested.real.jsx('LoomText', {children: nested.exports.RootText({n: 1})});
     nested.mount(outer);
     const virtual = require('../LoomTypes').getType('RCTVirtualText');
     const ids = nested.Buffer.writeCreate.mock.calls.map(call => call[1]);
@@ -233,7 +233,7 @@ export const inText = n => <View><Text>x<View><Text>{n}</Text></View></Text></Vi
 
   it('a View inside a Text is a hole of the block, with the text host context', () => {
     const h = makeText(true);
-    h.mount(h.exports.inText(1));
+    h.mount(h.exports.InText({n: 1}));
     expect(createdLog.filter(type => type === 'LoomTextSlot').length).toBe(1);
   });
 });

@@ -11,8 +11,7 @@ namespace facebook::react::loom_commit {
 
 /**
  * The props of one template element in an instance (LoomCommitFormat.h `TemplateFlag`): the whole block, or the
- * static entries, then what the instance adds (its dynamic entries and, for the root of an instance flagged
- * `kInstantiateRootExtras`, the props a library cloned onto it), then the style section.
+ * static entries, then what the instance adds (its dynamic entries), then the style section.
  *
  * `Source` supplies the instance's words: `need(n)`, `nextInteger()`, `readEntries(count, into)` and
  * `readPropsBlock(op)`. A template parameter keeps the reader's hot path free of indirection.
@@ -31,7 +30,6 @@ template <class Source>
 void readTemplateElementProps(
     Source& source,
     const TemplateNode& node,
-    bool rootExtras,
     std::vector<Entry>& entries,
     Op& op) {
   if ((node.flags & TemplateFullProps) != 0) {
@@ -42,9 +40,6 @@ void readTemplateElementProps(
   entries.insert(entries.end(), node.props.begin(), node.props.end());
   if ((node.flags & TemplateDynamicProps) != 0) {
     source.readEntries(readEntryCount(source, "dynamic entries"), entries);
-  }
-  if (rootExtras) {
-    source.readEntries(readEntryCount(source, "cloned props"), entries);
   }
   op.propsCount = static_cast<uint32_t>(entries.size() - op.propsBegin);
   op.styleBegin = static_cast<uint32_t>(entries.size());

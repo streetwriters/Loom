@@ -235,3 +235,67 @@ test('a host element left unfolded is marked proven only when its props cannot h
   assert.ok(!proven('<View {...q} />'));
   assert.ok(!proven('<View style={s[p]} />')); // any style, `odd` included
 });
+
+const RN = "import {View, Text, ScrollView, FlatList, Pressable, TouchableHighlight} from 'react-native';\nimport {Button, cloneElement} from './lib';\n";
+const folds = source => /_loom\.block\(/.test(compile(RN + source));
+
+test('an element handed to an app or library component is not folded: it stays the real host element', () => {
+  assert.equal(folds('export function A() { return <Button icon={<View><View /></View>} />; }'), false);
+  assert.equal(folds('export function A() { return <Button><View><View /></View></Button>; }'), false);
+  assert.equal(folds('export function A() { const icon = <View><View /></View>; return <Button icon={icon} />; }'), false);
+  assert.equal(folds('export function A() { return cloneElement(<View><View /></View>, {}); }'), false);
+  assert.equal(folds('export function A() { const header = {a: <View><View /></View>}; return <Button x={header} />; }'), false);
+  assert.equal(folds('export function A() { const icon = <View><View /></View>; return <ScrollView>{icon}{icon}</ScrollView>; }'), true);
+  assert.equal(folds('export function A() { const icon = <View><View /></View>; log(icon); return <ScrollView>{icon}</ScrollView>; }'), false);
+});
+
+test('a named render function counts like an inline one', () => {
+  const row = '<View><View /></View>';
+  assert.equal(folds(`export function A() { return <Button renderItem={() => ${row}} />; }`), false);
+  assert.equal(folds(`function renderRow() { return ${row}; } export function A() { return <Button renderItem={renderRow} />; }`), false);
+  assert.equal(folds(`const renderRow = () => ${row}; export function A() { return <Button renderItem={renderRow} />; }`), false);
+  assert.equal(folds(`export function A() { return <FlatList renderItem={() => ${row}} />; }`), true);
+  assert.equal(folds(`function renderRow() { return ${row}; } export function A() { return <FlatList renderItem={renderRow} />; }`), true);
+  assert.equal(folds(`function renderRow() { return ${row}; } export function A() { return <FlatList renderItem={renderRow} />; } log(renderRow());`), false);
+});
+
+test('React Native components that only render what they are given take folded elements; cloning ones do not', () => {
+  const row = '<View><View /></View>';
+  assert.equal(folds(`export function A() { return <ScrollView>${row}</ScrollView>; }`), true);
+  assert.equal(folds(`export function A() { return <ScrollView stickyHeaderIndices={[0]}>${row}</ScrollView>; }`), false);
+  assert.equal(folds(`export function A() { return <Pressable>${row}</Pressable>; }`), true);
+  assert.equal(folds(`export function A() { return <FlatList ListHeaderComponent={${row}} />; }`), true);
+  assert.equal(folds(`export function A() { return <FlatList stickyHeaderIndices={[0]} ListHeaderComponent={${row}} />; }`), false);
+  assert.equal(folds(`export function A() { return <TouchableHighlight>${row}</TouchableHighlight>; }`), false);
+  assert.equal(folds(`export function A(p) { return <ScrollView {...p}>${row}</ScrollView>; }`), false);
+  assert.equal(folds(`export function A(p) { return <View>{p.list.map(i => ${row})}</View>; }`), true);
+  assert.equal(folds(`export function A(p) { return <Button>{p.list.map(i => ${row})}</Button>; }`), false);
+});
+
+test('every entry of the allowlist is verified against its React Native source', () => {
+  const fs = require('node:fs');
+  const consumers = require('../babel/consumers');
+  const rn = path.dirname(require.resolve('react-native/package.json'));
+  for (const [name, entry] of Object.entries(consumers)) {
+    for (const relative of [].concat(entry.file)) {
+    const overlay = path.join(__dirname, '../src', relative);
+    const file = fs.existsSync(overlay) ? overlay : path.join(rn, relative);
+    assert.ok(fs.existsSync(file), `${name}: ${relative} not found`);
+    const source = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    for (const construct of ['cloneElement', 'Children.only', 'Children.count', 'Children.map', 'Children.forEach', 'Children.toArray', 'isValidElement', 'children.type', 'props.children.']) {
+      if ((entry.allow || []).includes(construct)) {
+        continue;
+      }
+      assert.ok(!source.includes(construct), `${name} (${relative}) uses ${construct}: it reads or clones what it is given`);
+    }
+    }
+  }
+});
+
+test('a nested capitalized function folds only when every use of it is a JSX element name', () => {
+  const tree = '<View><View /></View>';
+  assert.equal(folds(`export function A() { function Tree() { return ${tree}; } return <ScrollView><Tree /><Tree /></ScrollView>; }`), true);
+  assert.equal(folds(`export function A() { const Tree = () => ${tree}; return <ScrollView><Tree /></ScrollView>; }`), true);
+  assert.equal(folds(`export function A() { function Tree() { return ${tree}; } log(Tree()); return <ScrollView><Tree /></ScrollView>; }`), false);
+  assert.equal(folds(`export function A() { const Tree = () => ${tree}; return <Button render={Tree} />; }`), false);
+});

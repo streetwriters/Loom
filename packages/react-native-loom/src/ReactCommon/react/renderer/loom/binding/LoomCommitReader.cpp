@@ -448,15 +448,12 @@ void unhideOp(Reader& r) {
  * `[16, templateId, baseTag, parentTag, rootHandle, ...]`: one instance of a template, expanded here into the
  * `Create` / `CreateText` ops of its nodes (node `i` has the tag `baseTag + 2 * i`, linked to its parent; the root is
  * linked to `parentTag` unless it is 0). Then, per node in preorder, only what the instance sends: an element's own
- * handle, its props (the whole block, or entries added to the static ones, the root's cloned ones when the id carries
- * `kInstantiateRootExtras`, and the style section), its inline text;
+ * handle, its props (the whole block, or entries added to the static ones, and the style section), its inline text;
  * a raw text's text. The static rest comes from the template.
  */
 void instantiateOp(Reader& r) {
   r.need(4);
-  const auto idWord = static_cast<uint32_t>(r.next());
-  const bool rootExtras = (idWord & kInstantiateRootExtras) != 0;
-  const auto id = static_cast<size_t>(idWord & ~kInstantiateRootExtras);
+  const auto id = static_cast<size_t>(r.nextInteger());
   const auto base = static_cast<Tag>(r.nextInteger());
   const auto parentTag = static_cast<Tag>(r.nextInteger());
   const double rootHandle = r.next();
@@ -497,7 +494,7 @@ void instantiateOp(Reader& r) {
     if (!fiber.isNull() && !fiber.isUndefined()) {
       op.handle = std::make_shared<InstanceHandle>(r.runtime, fiber, tag);
     }
-    readTemplateElementProps(r, node, i == 0 && rootExtras, entries, op);
+    readTemplateElementProps(r, node, entries, op);
     if ((node.flags & TemplateInline) != 0) {
       op.inlineText = true;
       if ((node.flags & TemplateDynamicText) != 0) {

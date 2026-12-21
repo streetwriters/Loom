@@ -80,6 +80,8 @@ function build(flagOn) {
 const isBlock = element => typeof element.type === 'string' && element.type.startsWith('LoomBlock');
 /** The holes of a block element: its React children (none when it has no hole). */
 const holesOf = element => element.props.children;
+/** The element a component returns, made through its type so the component is only ever used as `<Tree />`. */
+const render = element => element.type(element.props);
 
 // Bound writes in the JS lane reach the commit buffer once per flush (a scheduler task after two microtasks).
 // Some suites here fake the timers: their scheduler task runs when the fake clock does.
@@ -103,12 +105,11 @@ describe('a folded block', () => {
   afterEach(() => jest.useRealTimers());
 
   it('is one fiber: a View with a Text and a View inside makes one block element', async () => {
-    const element = (
-      <View>
+    const ElementC1 = () => (<View>
         <Text>hi</Text>
         <View opacity={1} />
-      </View>
-    );
+      </View>);
+    const element = render(<ElementC1 />);
     expect(isBlock(element)).toBe(true);
     expect(element.props.desc.spec[2].length).toBe(2);
   });
@@ -144,7 +145,7 @@ describe('a folded block', () => {
   it('any element is a node: a native component is a host node of the block, another component an element at its place', async () => {
     const Registry = require('react-native/Libraries/Renderer/shims/ReactNativeViewConfigRegistry');
     Registry.register('LoomBadge', () => ({uiViewClassName: 'LoomBadge', validAttributes: {count: true}}));
-    const tree = label => (
+    const Tree = ({label}) => (
       <View>
         <Badge count={1}>
           <View />
@@ -152,27 +153,28 @@ describe('a folded block', () => {
         <Child label={label} />
       </View>
     );
-    const element = tree('a');
+    const element = render(<Tree label="a" />);
     expect(isBlock(element)).toBe(true);
     expect(holesOf(element)[0].type).toBe(Child);
-    h.mount(element);
+    h.mount(<Tree label="a" />);
     // The block's three nodes, then what the component rendered, inside the block's root.
     const calls = h.Buffer.writeCreate.mock.calls;
     expect(calls.map(call => call[1])).toEqual(['RCTView', 'LoomBadge', 'RCTView', 'RCTView']);
     expect(calls[2][3]).toBe(calls[1][0]);
     expect(calls[3][3]).toBe(calls[0][0]);
     h.clear();
-    h.update(tree('b'));
+    h.update(<Tree label="b" />);
     expect(h.Buffer.writeCreate).not.toHaveBeenCalled(); // the component is the same fiber, updated
     expect(h.Buffer.writeUpdate).toHaveBeenCalled();
   });
 
   it('writes every inner node once on mount, each linked to its parent', async () => {
-    h.mount(
-      <View>
+    const T1 = () => (<View>
         <Text>hi</Text>
         <View opacity={1} />
-      </View>,
+      </View>);
+    h.mount(
+      <T1 />,
     );
     const creates = h.Buffer.writeCreate.mock.calls;
     expect(creates.length).toBe(3);
@@ -185,55 +187,40 @@ describe('a folded block', () => {
   });
 
   it('writes only the text of a changed text slot', async () => {
-    const tree = text => (
+    const TreeC = ({text}) => (
       <View>
         <Text>{text}</Text>
         <View opacity={1} />
       </View>
     );
-    h.mount(tree('a'));
+    h.mount(<TreeC text={'a'} />);
     const base = h.Buffer.writeCreate.mock.calls[0][0];
     h.clear();
-    h.update(tree('b'));
+    h.update(<TreeC text={'b'} />);
     expect(h.ops(OP_TEXT)).toEqual([[OP_TEXT, base + 4, 'b']]);
     expect(h.Buffer.writeCreate).not.toHaveBeenCalled();
     expect(h.Buffer.writeUpdate).not.toHaveBeenCalled();
   });
 
   it('writes only the changed props of a prop slot, and nothing when nothing changed', async () => {
-    const tree = opacity => (
+    const TreeC = ({opacity}) => (
       <View>
         <View opacity={opacity} />
         <View opacity={0.5} />
       </View>
     );
-    h.mount(tree(1));
+    h.mount(<TreeC opacity={1} />);
     const target = h.Buffer.writeCreate.mock.calls[1][0];
     h.clear();
-    h.update(tree(1));
+    h.update(<TreeC opacity={1} />);
     expect(h.Buffer.writeUpdate).not.toHaveBeenCalled();
     expect(h.Buffer.writeOp).not.toHaveBeenCalled();
-    h.update(tree(0.25));
+    h.update(<TreeC opacity={0.25} />);
     expect(h.Buffer.writeUpdate).toHaveBeenCalledTimes(1);
     const [node, before, after] = h.Buffer.writeUpdate.mock.calls[0];
     expect(node.nativeTag).toBe(target);
     expect(before.opacity).toBe(1);
     expect(after.opacity).toBe(0.25);
-  });
-
-  it("gives the root the props a library cloned onto the block element", async () => {
-    const React = require('react');
-    const tree = (
-      <View>
-        <View opacity={0.5} />
-      </View>
-    );
-    h.mount(React.cloneElement(tree, {accessible: true}));
-    expect(h.Buffer.writeProps.mock.calls[0][1].accessible).toBe(true);
-    h.clear();
-    h.update(React.cloneElement(tree, {accessible: false}));
-    expect(h.Buffer.writeUpdate).toHaveBeenCalledTimes(1);
-    expect(h.Buffer.writeUpdate.mock.calls[0][2].accessible).toBe(false);
   });
 
   it('renders the plain view of its root when a clone gives it children, on every update', async () => {
@@ -243,7 +230,8 @@ describe('a folded block', () => {
         <View testID="static" />
       </View>
     );
-    const extra = <View testID="extra" />;
+    const ExtraC2 = () => (<View testID="extra" />);
+    const extra = render(<ExtraC2 />);
     h.mount(React.cloneElement(tree(1), {accessible: true}, extra));
     const created = h.Buffer.writeCreate.mock.calls.map(call => call[0]);
     expect(created).toHaveLength(2); // the root and the cloned child: the static child is not made
@@ -254,19 +242,21 @@ describe('a folded block', () => {
   });
 
   it('replaces the block when the tree is another one', async () => {
+    const T2 = () => (<View>
+        <View />
+        <View />
+      </View>);
     h.mount(
-      <View>
-        <View />
-        <View />
-      </View>,
+      <T2 />,
     );
     h.clear();
+    const T3 = () => (<View>
+        <View />
+        <View />
+        <View />
+      </View>);
     h.update(
-      <View>
-        <View />
-        <View />
-        <View />
-      </View>,
+      <T3 />,
     );
     expect(h.Buffer.writeCreate).toHaveBeenCalledTimes(4);
     expect(h.ops(OP_REMOVE).length).toBe(1);
@@ -276,7 +266,7 @@ describe('a folded block', () => {
     function List({order}) {
       return order.map(name => <View key={name} name={name} />);
     }
-    const tree = order => (
+    const TreeC = ({order}) => (
       <View>
         <View />
         <View>
@@ -284,14 +274,14 @@ describe('a folded block', () => {
         </View>
       </View>
     );
-    h.mount(tree(['a', 'b', 'c']));
+    h.mount(<TreeC order={['a', 'b', 'c']} />);
     const created = h.Buffer.writeCreate.mock.calls.length;
     expect(created).toBe(3 + 3); // root, static child, the child holding the list, three list items
     const parent = h.Buffer.writeCreate.mock.calls[2][0];
     const items = h.Buffer.writeCreate.mock.calls.slice(3).map(call => call[0]);
     expect(h.Buffer.writeCreate.mock.calls.slice(3).every(call => call[3] === parent)).toBe(true);
     h.clear();
-    h.update(tree(['c', 'a', 'b']));
+    h.update(<TreeC order={['c', 'a', 'b']} />);
     expect(h.Buffer.writeCreate).not.toHaveBeenCalled();
     const moves = h.ops(OP_INSERT).concat(h.ops(OP_APPEND));
     expect(moves.length).toBeGreaterThan(0);
@@ -302,7 +292,7 @@ describe('a folded block', () => {
     function Maybe({show}) {
       return show ? <View name="x" /> : null;
     }
-    const tree = show => (
+    const TreeC = ({show}) => (
       <View>
         <View />
         <View>
@@ -310,15 +300,15 @@ describe('a folded block', () => {
         </View>
       </View>
     );
-    h.mount(tree(false));
+    h.mount(<TreeC show={false} />);
     const parent = h.Buffer.writeCreate.mock.calls[2][0];
     h.clear();
-    h.update(tree(true));
+    h.update(<TreeC show={true} />);
     expect(h.Buffer.writeCreate).toHaveBeenCalledTimes(1);
     expect(h.Buffer.writeCreate.mock.calls[0][3]).toBe(parent);
     const child = h.Buffer.writeCreate.mock.calls[0][0];
     h.clear();
-    h.update(tree(false));
+    h.update(<TreeC show={false} />);
     expect(h.ops(OP_REMOVE)).toEqual([[OP_REMOVE, parent, child]]);
   });
 
@@ -326,7 +316,7 @@ describe('a folded block', () => {
     function Maybe({show}) {
       return show ? <View name="x" /> : null;
     }
-    const tree = show => (
+    const TreeC = ({show}) => (
       <View>
         <View>
           <Maybe show={show} />
@@ -335,21 +325,22 @@ describe('a folded block', () => {
         <View />
       </View>
     );
-    h.mount(tree(false));
+    h.mount(<TreeC show={false} />);
     const after = h.Buffer.writeCreate.mock.calls[2][0];
     const parent = h.Buffer.writeCreate.mock.calls[1][0];
     h.clear();
-    h.update(tree(true));
+    h.update(<TreeC show={true} />);
     const child = h.Buffer.writeCreate.mock.calls[0][0];
     expect(h.ops(OP_INSERT)).toEqual([[OP_INSERT, parent, child, after]]);
   });
 
   it('unmounts: the block leaves the surface root once', async () => {
+    const T4 = () => (<View>
+        <View />
+        <View />
+      </View>);
     h.mount(
-      <View>
-        <View />
-        <View />
-      </View>,
+      <T4 />,
     );
     const root = h.Buffer.writeCreate.mock.calls[0][0];
     h.clear();
@@ -373,15 +364,14 @@ describe('holes that come after the block exists (host config)', () => {
   }
   function createBlock(initialHoles) {
     // A View holding a View with two holes, and a View with another hole: three holes in two parents.
-    const element = (
-      <View>
+    const ElementC3 = () => (<View>
         <View>
           {null}
           {null}
         </View>
         <View>{null}</View>
-      </View>
-    );
+      </View>);
+    const element = render(<ElementC3 />);
     blockFiber.type = element.type;
     block = config.createInstance(element.type, element.props, container, context, {});
     blockFiber.stateNode = block;
@@ -458,12 +448,11 @@ describe('signals and folding: the block owns the bindings', () => {
 
   it('folds an element with a signal prop with its siblings, and the binding updates that node with no render', async () => {
     const fade = signals.signal(1);
-    const element = (
-      <View>
+    const ElementC4 = () => (<View>
         <View style={{opacity: fade}} />
         <View name="plain" />
-      </View>
-    );
+      </View>);
+    const element = render(<ElementC4 />);
     expect(isBlock(element)).toBe(true);
     expect(holesOf(element)).toBeUndefined(); // nothing is left unfolded
     h.mount(element);
@@ -479,12 +468,11 @@ describe('signals and folding: the block owns the bindings', () => {
   it('binds a signal in a style layer, a nested transform and a direct prop', async () => {
     const scale = signals.signal(1);
     const direct = signals.signal(1);
-    const layered = (
-      <View>
+    const LayeredC5 = () => (<View>
         <View style={[{width: 1}, {transform: [{scale}]}]} />
         <View opacity={direct} />
-      </View>
-    );
+      </View>);
+    const layered = render(<LayeredC5 />);
     expect(isBlock(layered)).toBe(true);
     expect(holesOf(layered)).toBeUndefined();
     h.mount(layered);
@@ -499,11 +487,12 @@ describe('signals and folding: the block owns the bindings', () => {
 
   it('binds a bound root node too', async () => {
     const fade = signals.signal(1);
+    const T5 = () => (<View opacity={fade}>
+        <View />
+        <View />
+      </View>);
     h.mount(
-      <View opacity={fade}>
-        <View />
-        <View />
-      </View>,
+      <T5 />,
     );
     const rootTag = h.Buffer.writeCreate.mock.calls[0][0];
     h.clear();
@@ -515,12 +504,11 @@ describe('signals and folding: the block owns the bindings', () => {
 
   it('shows a signal text child and updates its raw text with one text op', async () => {
     const count = signals.signal(3);
-    const element = (
-      <View>
+    const ElementC6 = () => (<View>
         <Text>{count}</Text>
         <View />
-      </View>
-    );
+      </View>);
+    const element = render(<ElementC6 />);
     expect(isBlock(element)).toBe(true);
     expect(holesOf(element)).toBeUndefined();
     h.mount(element);
@@ -535,11 +523,12 @@ describe('signals and folding: the block owns the bindings', () => {
 
   it('shows a signal text among strings in a Text', async () => {
     const name = signals.signal('Ada');
-    h.mount(
-      <View>
+    const T6 = () => (<View>
         <Text>Hello {name}!</Text>
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T6 />,
     );
     const created = h.Buffer.writeCreateText.mock.calls.map(call => call[1]);
     expect(created).toEqual(['Hello ', 'Ada', '!']);
@@ -551,15 +540,15 @@ describe('signals and folding: the block owns the bindings', () => {
 
   it('binds a text slot that starts as a string and later holds a signal, and unbinds it again', async () => {
     const name = signals.signal('Ada');
-    const tree = value => (
+    const TreeC = ({value}) => (
       <View>
         <Text>Hi {value}</Text>
         <View />
       </View>
     );
-    h.mount(tree('x'));
+    h.mount(<TreeC value={'x'} />);
     h.clear();
-    h.update(tree(name));
+    h.update(<TreeC value={name} />);
     expect(h.ops(OP_TEXT).map(call => call[2])).toEqual(['Ada']);
     expect(signals.observerCount(name)).toBe(1);
     h.clear();
@@ -567,7 +556,7 @@ describe('signals and folding: the block owns the bindings', () => {
     await flushBound(); // JS-lane writes apply once per flush
     expect(h.ops(OP_TEXT).map(call => call[2])).toEqual(['Grace']);
     h.clear();
-    h.update(tree('y'));
+    h.update(<TreeC value={'y'} />);
     expect(signals.observerCount(name)).toBe(0);
     expect(h.ops(OP_TEXT).map(call => call[2])).toEqual(['y']);
     expect(h.Buffer.writeCreate).not.toHaveBeenCalled(); // the same block throughout
@@ -578,11 +567,12 @@ describe('signals and folding: the block owns the bindings', () => {
     h.ui.loomSignalBind = jest.fn();
     h.ui.loomSignalUnbind = jest.fn();
     const count = signals.signal(3, {native: true});
-    h.mount(
-      <View>
+    const T7 = () => (<View>
         <Text>{count}</Text>
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T7 />,
     );
     const textTag = h.Buffer.writeCreate.mock.calls[1][0] + 2;
     expect(h.ui.loomSignalBind).toHaveBeenCalledWith(expect.anything(), textTag, 'text', count.signalId);
@@ -595,11 +585,12 @@ describe('signals and folding: the block owns the bindings', () => {
     const fade = signals.signal(1);
     const ref = h.React.createRef();
     const press = jest.fn();
-    h.mount(
-      <View>
+    const T8 = () => (<View>
         <View ref={ref} onTouchStart={press} opacity={fade} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T8 />,
     );
     expect(ref.current).not.toBeNull();
     h.touch('topTouchStart', ref);
@@ -614,19 +605,19 @@ describe('signals and folding: the block owns the bindings', () => {
   it('keeps the committed props of a bound node current for libraries and for the next render', async () => {
     const fade = signals.signal(1);
     const ref = h.React.createRef();
-    const tree = name => (
+    const TreeC = ({name}) => (
       <View>
         <View ref={ref} opacity={fade} name={name} />
         <View />
       </View>
     );
-    h.mount(tree('a'));
+    h.mount(<TreeC name={'a'} />);
     fade.value = 0.5;
     await flushBound(); // JS-lane writes apply once per flush
     const handle = require('react-native/react-private-interface').getInternalInstanceHandleFromPublicInstance(ref.current);
     expect(handle.stateNode.currentProps.opacity).toBe(0.5);
     h.clear();
-    h.update(tree('b'));
+    h.update(<TreeC name={'b'} />);
     expect(h.Buffer.writeUpdate).toHaveBeenCalledTimes(1); // only the name changed: the bound value is not written again
     expect(lastUpdate()[2]).toMatchObject({opacity: 0.5, name: 'b'});
   });
@@ -637,11 +628,12 @@ describe('signals and folding: the block owns the bindings', () => {
     it('subscribes on mount and disposes on unmount', async () => {
       const fade = signals.signal(1);
       const name = signals.signal('a');
-      h.mount(
-        <View>
+      const T9 = () => (<View>
           <View opacity={fade} />
           <Text>{name}</Text>
-        </View>,
+        </View>);
+    h.mount(
+        <T9 />,
       );
       expect(count()(fade)).toBe(1);
       expect(count()(name)).toBe(1);
@@ -660,15 +652,15 @@ describe('signals and folding: the block owns the bindings', () => {
     it('re-points a prop binding when the slot gets a different signal, and writes the new value once', async () => {
       const first = signals.signal(1);
       const second = signals.signal(0.5);
-      const tree = signal => (
+      const TreeC = ({signal}) => (
         <View>
           <View opacity={signal} />
           <View />
         </View>
       );
-      h.mount(tree(first));
+      h.mount(<TreeC signal={first} />);
       h.clear();
-      h.update(tree(second));
+      h.update(<TreeC signal={second} />);
       expect(count()(first)).toBe(0);
       expect(count()(second)).toBe(1);
       expect(h.Buffer.writeUpdate).toHaveBeenCalledTimes(1);
@@ -684,44 +676,44 @@ describe('signals and folding: the block owns the bindings', () => {
 
     it('does not rebind or write when a render passes the same signal', async () => {
       const fade = signals.signal(1);
-      const tree = name => (
+      const TreeC = ({name}) => (
         <View>
           <View opacity={fade} name={name} />
           <View />
         </View>
       );
-      h.mount(tree('a'));
-      h.update(tree('a'));
-      h.update(tree('b'));
+      h.mount(<TreeC name={'a'} />);
+      h.update(<TreeC name={'a'} />);
+      h.update(<TreeC name={'b'} />);
       expect(count()(fade)).toBe(1);
     });
 
     it('drops the binding when a prop stops being a signal', async () => {
       const fade = signals.signal(1);
-      const tree = value => (
+      const TreeC = ({value}) => (
         <View>
           <View opacity={value} />
           <View />
         </View>
       );
-      h.mount(tree(fade));
+      h.mount(<TreeC value={fade} />);
       expect(count()(fade)).toBe(1);
-      h.update(tree(0.3));
+      h.update(<TreeC value={0.3} />);
       expect(count()(fade)).toBe(0);
     });
 
     it('re-points a text binding and disposes the old one', async () => {
       const first = signals.signal('a');
       const second = signals.signal('b');
-      const tree = signal => (
+      const TreeC = ({signal}) => (
         <View>
           <Text>x{signal}</Text>
           <View />
         </View>
       );
-      h.mount(tree(first));
+      h.mount(<TreeC signal={first} />);
       h.clear();
-      h.update(tree(second));
+      h.update(<TreeC signal={second} />);
       expect(count()(first)).toBe(0);
       expect(count()(second)).toBe(1);
       expect(h.ops(OP_TEXT).map(call => call[2])).toEqual(['b']);
@@ -737,22 +729,28 @@ describe('signals and folding: the block owns the bindings', () => {
     it('keeps the binding while an Activity hides and shows the block, and drops it on unmount', async () => {
       const {React} = h;
       const fade = signals.signal(1);
-      const tree = mode => (
-        <React.Activity mode={mode}>
+      // The block is what a component returns: an element handed to Activity directly stays a plain view.
+      function Faded() {
+        return (
           <View>
             <View opacity={fade} />
             <View />
           </View>
+        );
+      }
+      const TreeC = ({mode}) => (
+        <React.Activity mode={mode}>
+          <Faded />
         </React.Activity>
       );
-      h.mount(tree('visible'));
-      h.update(tree('hidden'));
+      h.mount(<TreeC mode={'visible'} />);
+      h.update(<TreeC mode={'hidden'} />);
       expect(count()(fade)).toBe(1);
       h.clear();
       fade.value = 0.4; // held while hidden: nothing is drawn, so nothing is written
       await flushBound(); // JS-lane writes apply once per flush
       expect(lastUpdate()).toBe(undefined);
-      h.update(tree('visible'));
+      h.update(<TreeC mode={'visible'} />);
       expect(lastUpdate()[2].opacity).toBe(0.4); // written once, as the block shows again
       expect(count()(fade)).toBe(1);
       fade.value = 0.3;
@@ -772,20 +770,22 @@ describe('signals and folding: the block owns the bindings', () => {
           </View>
         );
       }
-      h.mount(
-        <View>
+      const T10 = () => (<View>
           <View />
           <View>
             <Panel />
           </View>
-        </View>,
+        </View>);
+    h.mount(
+        <T10 />,
       );
       expect(count()(fade)).toBe(1);
-      h.update(
-        <View>
+      const T11 = () => (<View>
           <View />
           <View />
-        </View>,
+        </View>);
+    h.update(
+        <T11 />,
       );
       expect(count()(fade)).toBe(0);
     });
@@ -802,27 +802,26 @@ describe('what a block does with children it cannot own', () => {
 
   it('makes an array child one keyed hole, and keyed items reorder inside it', async () => {
     const item = key => <View key={key} name={key} />;
-    const tree = keys => (
+    const Tree = ({keys}) => (
       <View>
         <View />
         <View>{keys.map(item)}</View>
       </View>
     );
-    const first = tree(['a', 'b', 'c']);
+    const first = render(<Tree keys={['a', 'b', 'c']} />);
     expect(isBlock(first)).toBe(true);
     expect(holesOf(first).length).toBe(1);
-    h.mount(first);
+    h.mount(<Tree keys={['a', 'b', 'c']} />);
     expect(h.Buffer.writeCreate.mock.calls.length).toBe(3 + 3); // the block's three nodes plus the three items
     h.clear();
-    h.update(tree(['c', 'a', 'b', 'd']));
+    h.update(<Tree keys={['c', 'a', 'b', 'd']} />);
     expect(h.Buffer.writeCreate).toHaveBeenCalledTimes(1); // only `d` is new: the others moved, none remounted
-    expect(first.type).toBe(tree(['a']).type); // the block does not depend on the list length
+    expect(first.type).toBe(render(<Tree keys={['a']} />).type); // the block does not depend on the list length
   });
 
   it('keeps a fragment as one hole', async () => {
     const {React} = h;
-    const element = (
-      <View>
+    const ElementC7 = () => (<View>
         <View />
         <>
           <View name="a" />
@@ -831,8 +830,8 @@ describe('what a block does with children it cannot own', () => {
         <React.Fragment key="k">
           <View />
         </React.Fragment>
-      </View>
-    );
+      </View>);
+    const element = render(<ElementC7 />);
     expect(isBlock(element)).toBe(true);
     expect(holesOf(element).length).toBe(2);
     h.mount(element);
@@ -844,14 +843,13 @@ describe('what a block does with children it cannot own', () => {
     function Label() {
       return 'inner'; // a string rendered by a component inside a Text
     }
-    const element = (
-      <View>
+    const ElementC8 = () => (<View>
         <Text>
           a <Label />
         </Text>
         <View />
-      </View>
-    );
+      </View>);
+    const element = render(<ElementC8 />);
     expect(isBlock(element)).toBe(true);
     expect(holesOf(element).length).toBe(1);
     expect(holesOf(element)[0].type).toBe('LoomTextSlot');
@@ -864,26 +862,24 @@ describe('what a block does with children it cannot own', () => {
   it('makes a lazy component a hole', async () => {
     const {React} = h;
     const Lazy = React.lazy(() => new Promise(() => {}));
-    const element = (
-      <View>
+    const ElementC9 = () => (<View>
         <View />
         <View>
           <Lazy />
         </View>
-      </View>
-    );
+      </View>);
+    const element = render(<ElementC9 />);
     expect(isBlock(element)).toBe(true);
     expect(holesOf(element).length).toBe(1);
     h.mount(element);
   });
 
   it('leaves a View with a string directly inside it unfolded, as a hole of the block around it', async () => {
-    const element = (
-      <View>
+    const ElementC10 = () => (<View>
         <View>oops</View>
         <View />
-      </View>
-    );
+      </View>);
+    const element = render(<ElementC10 />);
     expect(isBlock(element)).toBe(true);
     expect(holesOf(element).length).toBe(1);
   });
@@ -900,11 +896,12 @@ describe('refs on folded nodes', () => {
   it('attaches a ref object and a callback on mount and detaches them on unmount', async () => {
     const object = h.React.createRef();
     const callback = jest.fn();
-    h.mount(
-      <View>
+    const T12 = () => (<View>
         <View ref={object} />
         <View ref={callback} />
-      </View>,
+      </View>);
+    h.mount(
+      <T12 />,
     );
     expect(object.current).not.toBeNull();
     expect(callback).toHaveBeenCalledTimes(1);
@@ -917,15 +914,15 @@ describe('refs on folded nodes', () => {
   it('detaches the old ref and attaches the new one when the ref changes', async () => {
     const first = h.React.createRef();
     const second = h.React.createRef();
-    const tree = ref => (
+    const TreeC = ({ref}) => (
       <View>
         <View ref={ref} />
         <View />
       </View>
     );
-    h.mount(tree(first));
+    h.mount(<TreeC ref={first} />);
     const node = first.current;
-    h.update(tree(second));
+    h.update(<TreeC ref={second} />);
     expect(first.current).toBeNull();
     expect(second.current).toBe(node);
   });
@@ -933,11 +930,12 @@ describe('refs on folded nodes', () => {
   it("runs a callback ref's cleanup instead of calling it with null", async () => {
     const cleanup = jest.fn();
     const callback = jest.fn(() => cleanup);
-    h.mount(
-      <View>
+    const T13 = () => (<View>
         <View ref={callback} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T13 />,
     );
     h.update(null);
     expect(cleanup).toHaveBeenCalledTimes(1);
@@ -946,11 +944,12 @@ describe('refs on folded nodes', () => {
 
   it('gives the root node of a block its ref too', async () => {
     const root = h.React.createRef();
+    const T14 = () => (<View ref={root}>
+        <View />
+        <View />
+      </View>);
     h.mount(
-      <View ref={root}>
-        <View />
-        <View />
-      </View>,
+      <T14 />,
     );
     expect(root.current).not.toBeNull();
   });
@@ -968,11 +967,12 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
     const log = [];
     const inner = h.React.createRef();
     const mark = name => () => log.push(name);
-    h.mount(
-      <View onTouchStartCapture={mark('outer capture')} onTouchStart={mark('outer bubble')}>
+    const T15 = () => (<View onTouchStartCapture={mark('outer capture')} onTouchStart={mark('outer bubble')}>
         <View ref={inner} onTouchStartCapture={mark('inner capture')} onTouchStart={mark('inner bubble')} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T15 />,
     );
     h.touch('topTouchStart', inner);
     expect(log).toEqual(['outer capture', 'inner capture', 'inner bubble', 'outer bubble']);
@@ -981,11 +981,12 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
   it('reaches a handler on an ancestor when the touch lands on a node without one', async () => {
     const log = [];
     const plain = h.React.createRef();
-    h.mount(
-      <View onTouchStart={() => log.push('outer')}>
+    const T16 = () => (<View onTouchStart={() => log.push('outer')}>
         <View ref={plain} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T16 />,
     );
     h.touch('topTouchStart', plain);
     expect(log).toEqual(['outer']);
@@ -997,13 +998,14 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
     function Wrapper({children}) {
       return <View onTouchStart={() => log.push('above')}>{children}</View>;
     }
-    h.mount(
-      <Wrapper>
+    const T17 = () => (<Wrapper>
         <View onTouchStart={() => log.push('block')}>
           <View ref={inner} />
           <View />
         </View>
-      </Wrapper>,
+      </Wrapper>);
+    h.mount(
+      <T17 />,
     );
     h.touch('topTouchStart', inner);
     expect(log).toEqual(['block', 'above']);
@@ -1012,8 +1014,7 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
   it('stops bubbling at stopPropagation', async () => {
     const log = [];
     const inner = h.React.createRef();
-    h.mount(
-      <View onTouchStart={() => log.push('outer')}>
+    const T18 = () => (<View onTouchStart={() => log.push('outer')}>
         <View
           ref={inner}
           onTouchStart={event => {
@@ -1022,7 +1023,9 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
           }}
         />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T18 />,
     );
     h.touch('topTouchStart', inner);
     expect(log).toEqual(['inner']);
@@ -1032,11 +1035,12 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
     const inner = h.React.createRef();
     const onLayout = jest.fn();
     const outerLayout = jest.fn();
-    h.mount(
-      <View onLayout={outerLayout}>
+    const T19 = () => (<View onLayout={outerLayout}>
         <View ref={inner} onLayout={onLayout} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T19 />,
     );
     const handle = require('react-native/react-private-interface').getInternalInstanceHandleFromPublicInstance(inner.current);
     h.act(() => {
@@ -1049,8 +1053,7 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
   it('negotiates the responder: the deepest start-should-set node is granted and released', async () => {
     const log = [];
     const inner = h.React.createRef();
-    h.mount(
-      <View onStartShouldSetResponder={() => (log.push('outer should set'), false)}>
+    const T20 = () => (<View onStartShouldSetResponder={() => (log.push('outer should set'), false)}>
         <View
           ref={inner}
           onStartShouldSetResponder={() => (log.push('inner should set'), true)}
@@ -1058,7 +1061,9 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
           onResponderRelease={() => log.push('release')}
         />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T20 />,
     );
     h.touch('topTouchStart', inner);
     expect(log).toEqual(['inner should set', 'grant']);
@@ -1069,11 +1074,12 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
   it('lets an outer node steal the responder with a capture should-set', async () => {
     const log = [];
     const inner = h.React.createRef();
-    h.mount(
-      <View onStartShouldSetResponderCapture={() => (log.push('outer capture'), true)} onResponderGrant={() => log.push('outer grant')}>
+    const T21 = () => (<View onStartShouldSetResponderCapture={() => (log.push('outer capture'), true)} onResponderGrant={() => log.push('outer grant')}>
         <View ref={inner} onStartShouldSetResponder={() => true} onResponderGrant={() => log.push('inner grant')} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T21 />,
     );
     h.touch('topTouchStart', inner);
     expect(log).toEqual(['outer capture', 'outer grant']);
@@ -1082,14 +1088,14 @@ describe.each([['on', true], ['off', false]])('events on folded nodes with enabl
   it('reads the committed handlers after an update', async () => {
     const log = [];
     const inner = h.React.createRef();
-    const tree = name => (
+    const TreeC = ({name}) => (
       <View>
         <View ref={inner} onTouchStart={() => log.push(name)} />
         <View />
       </View>
     );
-    h.mount(tree('first'));
-    h.update(tree('second'));
+    h.mount(<TreeC name={'first'} />);
+    h.update(<TreeC name={'second'} />);
     h.touch('topTouchStart', inner);
     expect(log).toEqual(['second']);
   });
@@ -1105,7 +1111,7 @@ describe('Suspense and Activity inside a block', () => {
 
   it('hides and shows the host nodes of a hole that sits in an Activity', async () => {
     const {React} = h;
-    const tree = mode => (
+    const TreeC = ({mode}) => (
       <View>
         <View />
         <View>
@@ -1115,20 +1121,20 @@ describe('Suspense and Activity inside a block', () => {
         </View>
       </View>
     );
-    h.mount(tree('visible'));
+    h.mount(<TreeC mode={'visible'} />);
     const held = h.Buffer.writeCreate.mock.calls[3][0];
     h.clear();
-    h.update(tree('hidden'));
+    h.update(<TreeC mode={'hidden'} />);
     expect(new Set(h.ops(OP_HIDE).map(call => call[1]))).toEqual(new Set([held]));
     h.clear();
-    h.update(tree('visible'));
+    h.update(<TreeC mode={'visible'} />);
     expect(new Set(h.ops(OP_UNHIDE).map(call => call[1]))).toEqual(new Set([held]));
     expect(h.Buffer.writeCreate).not.toHaveBeenCalled();
   });
 
   it('hides a whole block that an Activity holds by hiding its root', async () => {
     const {React} = h;
-    const tree = mode => (
+    const TreeC = ({mode}) => (
       <React.Activity mode={mode}>
         <View>
           <View />
@@ -1136,12 +1142,12 @@ describe('Suspense and Activity inside a block', () => {
         </View>
       </React.Activity>
     );
-    h.mount(tree('visible'));
+    h.mount(<TreeC mode={'visible'} />);
     const root = h.Buffer.writeCreate.mock.calls[0][0];
     h.clear();
-    h.update(tree('hidden'));
+    h.update(<TreeC mode={'hidden'} />);
     expect(new Set(h.ops(OP_HIDE).map(call => call[1]))).toEqual(new Set([root]));
-    h.update(tree('visible'));
+    h.update(<TreeC mode={'visible'} />);
     expect(new Set(h.ops(OP_UNHIDE).map(call => call[1]))).toEqual(new Set([root]));
   });
 
@@ -1158,7 +1164,7 @@ describe('Suspense and Activity inside a block', () => {
       }
       return <View name="ready" />;
     }
-    const tree = () => (
+    const TreeC = () => (
       <View>
         <View />
         <View>
@@ -1174,7 +1180,7 @@ describe('Suspense and Activity inside a block', () => {
         </View>
       </View>
     );
-    h.mount(tree());
+    h.mount(<TreeC />);
     expect(h.Buffer.writeCreate.mock.calls.length).toBeGreaterThanOrEqual(5);
     ready = true;
     h.clear();
@@ -1197,11 +1203,12 @@ describe('the handle libraries read', () => {
 
   it('gives an inner node a public instance with its native tag, and the same one every time', async () => {
     const ref = h.React.createRef();
-    h.mount(
-      <View>
+    const T22 = () => (<View>
         <View ref={ref} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T22 />,
     );
     const tag = h.Buffer.writeCreate.mock.calls[1][0];
     expect(PrivateInterface.getNativeTagFromPublicInstance(ref.current)).toBe(tag);
@@ -1213,11 +1220,12 @@ describe('the handle libraries read', () => {
   it('is shaped like a host-component fiber for the code that walks it', async () => {
     const ref = h.React.createRef();
     const root = h.React.createRef();
-    h.mount(
-      <View ref={root}>
+    const T23 = () => (<View ref={root}>
         <View ref={ref} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T23 />,
     );
     const handle = PrivateInterface.getInternalInstanceHandleFromPublicInstance(ref.current);
     const rootHandle = PrivateInterface.getInternalInstanceHandleFromPublicInstance(root.current);
@@ -1230,22 +1238,24 @@ describe('the handle libraries read', () => {
   it('answers findNodeHandle for a folded node', async () => {
     const Renderer = require('../LoomRenderer');
     const ref = h.React.createRef();
-    h.mount(
-      <View>
+    const T24 = () => (<View>
         <View ref={ref} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T24 />,
     );
     expect(Renderer.findNodeHandle(ref.current)).toBe(h.Buffer.writeCreate.mock.calls[1][0]);
   });
 
   it('gives the node object (`canonical.node`) the UI manager measures', async () => {
     const ref = h.React.createRef();
-    h.mount(
-      <View>
+    const T25 = () => (<View>
         <View ref={ref} />
         <View />
-      </View>,
+      </View>);
+    h.mount(
+      <T25 />,
     );
     const handle = PrivateInterface.getInternalInstanceHandleFromPublicInstance(ref.current);
     const node = PrivateInterface.getNodeFromPublicInstance(ref.current);
@@ -1256,14 +1266,14 @@ describe('the handle libraries read', () => {
 
   it('reads the committed props of an inner node after an update', async () => {
     const ref = h.React.createRef();
-    const tree = opacity => (
+    const TreeC = ({opacity}) => (
       <View>
         <View ref={ref} opacity={opacity} />
         <View />
       </View>
     );
-    h.mount(tree(1));
-    h.update(tree(0.5));
+    h.mount(<TreeC opacity={1} />);
+    h.update(<TreeC opacity={0.5} />);
     const handle = PrivateInterface.getInternalInstanceHandleFromPublicInstance(ref.current);
     expect(handle.stateNode.currentProps.opacity).toBe(0.5);
   });

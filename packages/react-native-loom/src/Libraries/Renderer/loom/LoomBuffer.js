@@ -34,8 +34,6 @@ const OP_ADOPT = 14;
 // Templates (LoomCommitFormat.h): the static part of a folded tree, defined once and expanded natively per instance.
 const OP_DEFINE_TEMPLATE = 15;
 const OP_INSTANTIATE = 16;
-/** Set in an `INSTANTIATE`'s template id: the instance sends entries for its root after the dynamic ones. */
-const INSTANTIATE_ROOT_EXTRAS = 1 << 30;
 // LoomList (LoomCommitFormat.h): the list's settings, its data splices, its native-row records and its commands.
 // Loom's signals (LoomSignals.js), read here without importing it: a signal the tree left in a value is written as
 // its current value (an item-scoped signal of a LoomList cell, which native binds itself).
@@ -1515,7 +1513,6 @@ module.exports = {
   defineTemplate,
   writeInstantiate,
   writePropEntries,
-  INSTANTIATE_ROOT_EXTRAS,
   defineChannel,
   writeChannel,
   queueFlush,

@@ -19,7 +19,6 @@ const T_STYLE_DYNAMIC = 4;
 const T_DYNAMIC_PROPS = 8;
 const T_OWN_HANDLE = 16;
 const T_DYNAMIC_TEXT = 32;
-const ROOT_EXTRAS = 1 << 30;
 
 function createReader() {
   const keys = [''];
@@ -212,16 +211,13 @@ function createReader() {
   }
 
   function instantiate(c) {
-    const idWord = c.next();
-    const extras = (idWord & ROOT_EXTRAS) !== 0;
-    const id = idWord & ~ROOT_EXTRAS;
+    const id = c.next();
     const base = c.next();
     const parentTag = c.next();
     c.next(); // the root's handle
     const list = templates[id];
     if (id === 0 || list == null) throw new Error('an instance of a template that is not defined');
     count('instantiate');
-    if (extras) count('rootExtras');
     for (let i = 0; i < list.length; i++) {
       const t = list[i];
       const tag = base + 2 * i;
@@ -246,7 +242,6 @@ function createReader() {
           props.push(...c.entries(c.next()));
           count('dynamicProps');
         }
-        if (extras && i === 0) props.push(...c.entries(c.next()));
         applyEntries(n.props, props);
         let style = t.style;
         if ((t.flags & T_STYLE_DYNAMIC) !== 0) {

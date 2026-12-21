@@ -63,9 +63,6 @@ enum Opcode : int {
   OpcodeCount = 19,
 };
 
-/** Set in an `Instantiate`'s template id: the root's cloned props follow its dynamic entries. */
-constexpr uint32_t kInstantiateRootExtras = 1u << 30;
-
 // Template node flags (LoomBuffer.js `defineTemplate`, LoomBlock.js `templateOf`).
 enum TemplateFlag : uint32_t {
   /** An element whose single raw-text child is carried in its own `Create` (the child is a skipped node). */

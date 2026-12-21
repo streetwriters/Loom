@@ -173,7 +173,8 @@ function HoleContent({kind}) {
 }
 
 /** A screen with Text, nested Text, a hole followed by a static node, and a list hole. */
-const screen = (text, n, items) => (
+function Screen({text, n, items}) {
+  return (
   <View style={{flex: 1}} nativeID="x">
     <Text style={{fontSize: 14}}>
       Title <Text style={{fontWeight: 'bold'}}>{text}</Text>
@@ -184,7 +185,9 @@ const screen = (text, n, items) => (
     </View>
     <View>{items.map(item => <View key={item} name={item} />)}</View>
   </View>
-);
+  );
+}
+const screen = (text, n, items) => Screen({text, n, items});
 
 /** A list row that folds, with a text of its own. */
 function Row({id}) {

@@ -52,7 +52,7 @@ TEST(LoomTemplateProps, StaticThenDynamicEntriesThenTheStaticStyle) {
   WordSource source{{1, slotOf(2), 20}};
   std::vector<Entry> entries;
   Op op;
-  readTemplateElementProps(source, node, false, entries, op);
+  readTemplateElementProps(source, node, entries, op);
   ASSERT_EQ(entries.size(), 3u);
   EXPECT_EQ(op.propsCount, 2u);
   EXPECT_EQ(entries[0].key, 1u);
@@ -63,56 +63,13 @@ TEST(LoomTemplateProps, StaticThenDynamicEntriesThenTheStaticStyle) {
   EXPECT_EQ(source.at, 3u);
 }
 
-TEST(LoomTemplateProps, RootExtrasFollowTheDynamicEntriesAndPrecedeTheStyleSection) {
-  TemplateNode node;
-  node.flags = TemplateDynamicProps | TemplateStyleDynamic;
-  node.props = {entryOf(1, 10)};
-  // dynamic: 1 entry (key 2); extras: 2 entries (keys 3, 4); style: 1 entry (key 5)
-  WordSource source{{1, slotOf(2), 20, 2, slotOf(3), 30, slotOf(4), 40, 1, slotOf(5), 50}};
-  std::vector<Entry> entries;
-  Op op;
-  readTemplateElementProps(source, node, true, entries, op);
-  ASSERT_EQ(entries.size(), 5u);
-  EXPECT_EQ(op.propsCount, 4u);
-  for (uint32_t i = 0; i < 5; i++) {
-    EXPECT_EQ(entries[i].key, i + 1);
-  }
-  EXPECT_EQ(op.styleBegin, 4u);
-  EXPECT_EQ(op.styleCount, 1);
-  EXPECT_EQ(source.at, source.words.size());
-}
-
-TEST(LoomTemplateProps, ExtrasWithoutDynamicEntriesFollowTheStaticOnes) {
-  TemplateNode node;
-  node.props = {entryOf(1, 10)};
-  WordSource source{{1, slotOf(3), 30}};
-  std::vector<Entry> entries;
-  Op op;
-  readTemplateElementProps(source, node, true, entries, op);
-  ASSERT_EQ(entries.size(), 2u);
-  EXPECT_EQ(entries[1].key, 3u);
-  EXPECT_EQ(op.propsCount, 2u);
-  EXPECT_EQ(op.styleCount, 0);
-}
-
-TEST(LoomTemplateProps, ThereAreNoExtrasWordsWhenTheInstanceIsNotFlagged) {
-  TemplateNode node;
-  node.flags = TemplateDynamicProps;
-  WordSource source{{1, slotOf(2), 20}};
-  std::vector<Entry> entries;
-  Op op;
-  readTemplateElementProps(source, node, false, entries, op);
-  EXPECT_EQ(source.at, source.words.size());
-  EXPECT_EQ(op.propsCount, 1u);
-}
-
-TEST(LoomTemplateProps, AFullPropsRootReadsItsBlockAndNoExtras) {
+TEST(LoomTemplateProps, AFullPropsRootReadsItsBlock) {
   TemplateNode node;
   node.flags = TemplateFullProps;
   WordSource source{{}};
   std::vector<Entry> entries;
   Op op;
-  readTemplateElementProps(source, node, false, entries, op);
+  readTemplateElementProps(source, node, entries, op);
   EXPECT_EQ(source.blocksRead, 1);
   EXPECT_EQ(source.at, 0u);
   EXPECT_TRUE(entries.empty());
@@ -124,10 +81,7 @@ TEST(LoomTemplateProps, ANegativeCountThrowsInsteadOfReading) {
   WordSource source{{-1}};
   std::vector<Entry> entries;
   Op op;
-  EXPECT_THROW(readTemplateElementProps(source, node, false, entries, op), std::runtime_error);
-  TemplateNode plain;
-  WordSource extras{{-3}};
-  EXPECT_THROW(readTemplateElementProps(extras, plain, true, entries, op), std::runtime_error);
+  EXPECT_THROW(readTemplateElementProps(source, node, entries, op), std::runtime_error);
 }
 
 } // namespace
