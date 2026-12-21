@@ -69,6 +69,10 @@ struct LoomBindingTestAccess {
     return binding.measureValues(method, tag, relativeTag, validRelative);
   }
 
+  static LoomBinding::NodeIdentity identityOf(LoomBinding& binding, Tag tag, SurfaceId containerSurface = 0) {
+    return binding.resolveNodeIdentity(tag, containerSurface);
+  }
+
   /** The platform's tag-only native-props entry, with the lane writing the view itself. */
   static void recordNativeProps(Tag tag, folly::dynamic props) {
     LoomBinding::recordNativePropsImpl(
@@ -352,6 +356,46 @@ TEST_F(LoomHeadlessBindingTest, MeasureAnswersFromTheComputedLayoutWithoutAMount
       }(),
       token->generation);
   EXPECT_EQ(Access::measure(*binding_, "measureInWindow", 3).values[0], 54 + 7);
+}
+
+// A view that is flattened has no native view published, and still has a node and a measurement, offset by the nearest
+// view that is mounted: Fabric measures it from the shadow tree, and a node handle for it is never null.
+TEST_F(LoomHeadlessBindingTest, AFlattenedNodeStillHasAnIdentityAndMeasuresFromItsMountedAncestor) {
+  using Access = LoomBindingTestAccess;
+  LoomBinding::setSurfaceConstraints(1, 200, 200, 200, 200, false, 7, 9);
+  const auto token = Access::tokenFor(*binding_, 1);
+  auto parent = Access::draft(
+      1, token->generation, 11, 2, "View",
+      folly::dynamic::object("width", 100.0)("height", 80.0)("marginLeft", 10.0)("marginTop", 20.0)(
+          "backgroundColor", "red")("collapsable", false));
+  auto flattened = Access::draft(
+      1, token->generation, 12, 3, "View", folly::dynamic::object("width", 60.0)("height", 40.0)("marginLeft", 5.0)("marginTop", 8.0));
+  auto leaf = Access::draft(
+      1, token->generation, 13, 4, "View",
+      folly::dynamic::object("width", 10.0)("height", 10.0)("backgroundColor", "blue")("collapsable", false));
+  leaf->children = std::make_shared<std::vector<std::shared_ptr<Access::Draft>>>();
+  flattened->children = std::make_shared<std::vector<std::shared_ptr<Access::Draft>>>(
+      std::vector<std::shared_ptr<Access::Draft>>{leaf});
+  parent->children = std::make_shared<std::vector<std::shared_ptr<Access::Draft>>>(
+      std::vector<std::shared_ptr<Access::Draft>>{flattened});
+  Access::publish(*binding_, 1, parent, token->generation);
+
+  EXPECT_NE(Access::identityOf(*binding_, 3).identity, 0u) << "a flattened node has no identity";
+  EXPECT_EQ(Access::identityOf(*binding_, 3).surface, 1);
+
+  if (loomJavaScriptOnUIThread()) {
+    GTEST_SKIP() << "with JavaScript on the main thread, measure waits for the mount";
+  }
+  const auto measure = Access::measure(*binding_, "measure", 3);
+  EXPECT_EQ(measure.values[0], 5);
+  EXPECT_EQ(measure.values[1], 8);
+  EXPECT_EQ(measure.values[2], 60);
+  EXPECT_EQ(measure.values[3], 40);
+  const auto inWindow = Access::measure(*binding_, "measureInWindow", 3);
+  EXPECT_EQ(inWindow.values[0], 10 + 5 + 7);
+  EXPECT_EQ(inWindow.values[1], 20 + 8 + 9);
+  EXPECT_EQ(inWindow.values[2], 60);
+  EXPECT_EQ(inWindow.values[3], 40);
 }
 
 // A library updating props from the main thread while a commit computes (another thread holds the

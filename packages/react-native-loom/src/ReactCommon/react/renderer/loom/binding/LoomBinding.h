@@ -874,6 +874,13 @@ class LoomBinding final : public UIManagerBinding {
       jsi::Runtime& runtime,
       const jsi::Value* arguments,
       size_t count);
+  struct NodeIdentity {
+    SurfaceId surface{0};
+    uint64_t identity{0};
+    std::shared_ptr<SurfaceToken> token;
+  };
+  /** Where `tag` lives and its identity (0 when no surface has it); see `makeLoomNodeRef`. */
+  NodeIdentity resolveNodeIdentity(Tag tag, SurfaceId containerSurface);
   /**
    * A node handle for `tag` from what the binding already knows (the identity a
    * `loomCommit` recorded, or the mounted one), without waiting for the worker.

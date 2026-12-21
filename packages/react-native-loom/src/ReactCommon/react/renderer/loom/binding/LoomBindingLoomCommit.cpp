@@ -381,53 +381,56 @@ void LoomBinding::loomCommit(
   }
 }
 
-std::shared_ptr<LoomBinding::NodeRef> LoomBinding::makeLoomNodeRef(
-    jsi::Runtime& rt,
-    Tag tag,
-    const std::string& componentName,
-    const jsi::Value& fiber,
-    SurfaceId containerSurface) {
-  SurfaceId surface = 0;
-  uint64_t identity = 0;
-  std::shared_ptr<SurfaceToken> token;
+LoomBinding::NodeIdentity LoomBinding::resolveNodeIdentity(Tag tag, SurfaceId containerSurface) {
+  NodeIdentity found;
   {
     std::lock_guard state(stateMutex_);
     // A replayed node is mounted with no identity until its adopting commit is applied; the identity
     // that commit registered when it was read (`submittedIdentities_`) is the one to use then.
     if (const auto mounted = mounted_.find(tag);
         mounted != mounted_.end() && mounted->second.identity != 0) {
-      surface = mounted->second.token->surfaceId;
-      identity = mounted->second.identity;
-      token = mounted->second.token;
+      found.surface = mounted->second.token->surfaceId;
+      found.identity = mounted->second.identity;
+      found.token = mounted->second.token;
     } else {
       for (const auto& [surfaceId, submitted] : submittedIdentities_) {
         if (const auto entry = submitted.find(tag); entry != submitted.end()) {
-          surface = surfaceId;
-          identity = entry->second;
+          found.surface = surfaceId;
+          found.identity = entry->second;
           break;
         }
       }
     }
   }
-  if (identity == 0) {
+  if (found.identity == 0) {
     // A node no native view was published for (a flattened one) still has its place in the renderer's tree.
     if (const auto owner = rendererOwning(tag); owner != nullptr && owner->identityOf(tag) != 0) {
-      surface = owner->surfaceId();
-      identity = owner->identityOf(tag);
-      token = tokenFor(surface);
+      found.surface = owner->surfaceId();
+      found.identity = owner->identityOf(tag);
+      found.token = tokenFor(found.surface);
     }
   }
-  if (identity == 0) {
-    if (containerSurface == 0) {
-      return nullptr;
-    }
+  if (found.identity == 0 && containerSurface != 0) {
     // A live surface's view gets its identity with the commit that creates it; a stopped one's never does.
-    token = tokenFor(containerSurface);
-    if (token->active) {
-      return nullptr;
+    auto token = tokenFor(containerSurface);
+    if (!token->active) {
+      found.surface = containerSurface;
+      found.identity = ++nextDraftIdentity_;
+      found.token = std::move(token);
     }
-    surface = containerSurface;
-    identity = ++nextDraftIdentity_;
+  }
+  return found;
+}
+
+std::shared_ptr<LoomBinding::NodeRef> LoomBinding::makeLoomNodeRef(
+    jsi::Runtime& rt,
+    Tag tag,
+    const std::string& componentName,
+    const jsi::Value& fiber,
+    SurfaceId containerSurface) {
+  auto [surface, identity, token] = resolveNodeIdentity(tag, containerSurface);
+  if (identity == 0) {
+    return nullptr;
   }
   if (token == nullptr) {
     token = tokenFor(surface);
