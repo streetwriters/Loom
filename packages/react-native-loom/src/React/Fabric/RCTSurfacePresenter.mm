@@ -1702,6 +1702,7 @@ static void RCTLoomNoteFirstMount()
     }
     if (!_directBatchCreates.empty()) {
       auto it = std::lower_bound(_directBatchCreates.begin(), _directBatchCreates.end(), tag, byTag);
+      // A batch's creates run before its inserts, so the view exists unless its dequeue failed.
       if (it != _directBatchCreates.end() && it->first == tag && it->second != kApplied &&
           [registry findComponentViewWithTag:tag] != nil) {
         const auto operationIndex = it->second;
