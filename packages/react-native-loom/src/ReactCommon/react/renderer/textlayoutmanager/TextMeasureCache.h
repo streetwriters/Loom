@@ -128,7 +128,8 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
              lhs.fontVariationSettings,
              lhs.allowFontScaling,
              lhs.dynamicTypeRamp,
-             lhs.alignment) ==
+             lhs.alignment,
+             lhs.layoutDirection) ==
       std::tie(
              rhs.fontFamily,
              rhs.fontWeight,
@@ -137,7 +138,8 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
              rhs.fontVariationSettings,
              rhs.allowFontScaling,
              rhs.dynamicTypeRamp,
-             rhs.alignment) &&
+             rhs.alignment,
+             rhs.layoutDirection) &&
       floatEquality(lhs.fontSize, rhs.fontSize) && floatEquality(lhs.fontSizeMultiplier, rhs.fontSizeMultiplier) &&
       floatEquality(lhs.letterSpacing, rhs.letterSpacing) && floatEquality(lhs.lineHeight, rhs.lineHeight) &&
       floatEquality(lhs.lineSpacing, rhs.lineSpacing) &&
@@ -192,7 +194,8 @@ inline size_t textAttributesHashLayoutWise(const TextAttributes &textAttributes)
       textAttributes.fontVariationSettings,
       textAttributes.allowFontScaling,
       textAttributes.dynamicTypeRamp,
-      textAttributes.alignment);
+      textAttributes.alignment,
+      textAttributes.layoutDirection);
   return seed;
 }
 
