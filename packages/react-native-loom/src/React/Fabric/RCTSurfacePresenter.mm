@@ -1673,28 +1673,6 @@ static void RCTLoomNoteFirstMount()
   };
   size_t applyingPhase = 0;
   bool replayedTreeMounted = false;
-  // Children a batch removes and inserts again under the same parent (a restack).
-  std::unordered_set<uint64_t> removedPairs;
-  std::unordered_set<uint64_t> movedPairs;
-  const auto pairKey = [](Tag parentTag, Tag tag) { return (static_cast<uint64_t>(parentTag) << 32) | static_cast<uint32_t>(tag); };
-  if (!batch.phaseOperationIndexes[LoomMountBatch::Removes].empty()) {
-    for (const auto operationIndex : batch.phaseOperationIndexes[LoomMountBatch::Removes]) {
-      const auto &operation = batch.operations.at(operationIndex);
-      if (const auto *remove = std::get_if<DirectRemoveOperation>(&operation)) {
-        removedPairs.insert(pairKey(remove->parentTag, remove->tag));
-      }
-    }
-    if (!removedPairs.empty()) {
-      for (const auto operationIndex : batch.phaseOperationIndexes[LoomMountBatch::Inserts]) {
-        const auto &operation = batch.operations.at(operationIndex);
-        if (const auto *insert = std::get_if<DirectInsertOperation>(&operation)) {
-          if (removedPairs.count(pairKey(insert->parentTag, insert->tag)) != 0) {
-            movedPairs.insert(pairKey(insert->parentTag, insert->tag));
-          }
-        }
-      }
-    }
-  }
   const CGFloat screenScale = RCTScreenScale();
   const size_t createOpsCount = batch.phaseOperationIndexes[LoomMountBatch::CreateAndProps].size();
   if (createOpsCount > 16) {
@@ -1702,25 +1680,6 @@ static void RCTLoomNoteFirstMount()
     _directSurfaceByTag.reserve(_directSurfaceByTag.size() + createOpsCount);
     _directLayoutMetrics.reserve(_directLayoutMetrics.size() + createOpsCount);
   }
-  std::unordered_set<Tag> unplaced;
-  auto movedInPlace = [&](Tag parentTag, Tag tag) {
-    if (movedPairs.count(pairKey(parentTag, tag)) == 0) {
-      return false;
-    }
-    auto *parent = [registry findComponentViewWithTag:parentTag];
-    // A parent that mounts its children as RCTViewComponentView does keeps them in its own subviews, in order.
-    if (![parent isKindOfClass:[RCTViewComponentView class]]) {
-      return false;
-    }
-    for (SEL selector : {@selector(mountChildComponentView:index:), @selector(unmountChildComponentView:index:)}) {
-      if (class_getMethodImplementation([parent class], selector) !=
-          class_getMethodImplementation([RCTViewComponentView class], selector)) {
-        return false;
-      }
-    }
-    const auto viewProps = std::static_pointer_cast<const ViewProps>([parent props]);
-    return viewProps != nullptr && !viewProps->removeClippedSubviews;
-  };
   auto applyOperation = [&](size_t operationIndex) {
     std::visit(
         [&](const auto &operation) {
@@ -1877,12 +1836,7 @@ static void RCTLoomNoteFirstMount()
             auto *parent = [registry findComponentViewWithTag:operation.parentTag];
             auto *child = [registry findComponentViewWithTag:operation.tag];
             if (parent && child) {
-              if (movedInPlace(operation.parentTag, operation.tag) && child.superview == parent) {
-                // Detaching a view cancels the touches and gestures it owns: it moves where it is.
-                unplaced.insert(operation.tag);
-              } else {
-                [parent unmountChildComponentView:child index:static_cast<NSInteger>(operation.index)];
-              }
+              [parent unmountChildComponentView:child index:static_cast<NSInteger>(operation.index)];
             }
           } else if constexpr (std::is_same_v<Operation, DirectInsertOperation>) {
             if (operation.tag >= 1000000000) {
@@ -1893,42 +1847,10 @@ static void RCTLoomNoteFirstMount()
             auto *parent = [registry findComponentViewWithTag:operation.parentTag];
             auto *child = [registry findComponentViewWithTag:operation.tag];
             if (parent && child) {
-              auto position = static_cast<NSInteger>(operation.index);
-              if (unplaced.count(operation.tag) != 0) {
-                // Views still waiting to move are not part of the order being built.
-                NSInteger counted = 0;
-                NSInteger physical = 0;
-                for (UIView *sibling in parent.subviews) {
-                  if (counted == position) {
-                    break;
-                  }
-                  if (sibling != child && unplaced.count(static_cast<Tag>(sibling.tag)) == 0) {
-                    ++counted;
-                  }
-                  ++physical;
-                }
-                [parent insertSubview:child atIndex:physical];
-                unplaced.erase(operation.tag);
-              } else {
-                if (!unplaced.empty()) {
-                  NSInteger counted = 0;
-                  NSInteger physical = 0;
-                  for (UIView *sibling in parent.subviews) {
-                    if (counted == position) {
-                      break;
-                    }
-                    if (unplaced.count(static_cast<Tag>(sibling.tag)) == 0) {
-                      ++counted;
-                    }
-                    ++physical;
-                  }
-                  position = physical;
-                }
-                // As Fabric: a view is finalized before it has a parent, so what it reads from its surroundings there (a
-                // web view's automatic insets) is not read halfway through the commit.
-                [self directFinalizeView:child];
-                [parent mountChildComponentView:child index:position];
-              }
+              // As Fabric: a view is finalized before it has a parent, so what it reads from its surroundings there (a
+              // web view's automatic insets) is not read halfway through the commit.
+              [self directFinalizeView:child];
+              [parent mountChildComponentView:child index:static_cast<NSInteger>(operation.index)];
             } else {
               if (!loom_diagnostics::reportViewProblem(
                       parent ? operation.tag : operation.parentTag,
