@@ -1502,4 +1502,22 @@ TEST(LoomLayoutOracleTest, AResetPropBehavesLikeOneNeverSet) {
   }
 }
 
+// A structured prop (filter, box shadow, background image) that arrives in an animation frame is normalized once.
+TEST(LoomLayoutOracleTest, AnAnimationFrameCarryingAFilterMergesOnce) {
+  LoomRenderer::NativeOperations operations;
+  operations.applyBatch = [](SurfaceId, LoomMountBatch) {};
+  operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+  operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+  LoomRenderer renderer(1, operations);
+  renderer.setPointScaleFactor(oracleScale());
+  renderer.setConstraints(300, 400, 300, 400);
+  renderer.createNode(1, "Root", folly::dynamic::object());
+  renderer.createNode(2, "RCTView", folly::dynamic::object("width", 100)("height", 100)("collapsable", false));
+  renderer.setChildren(2, {});
+  renderer.completeRoot(1, {2});
+  const folly::dynamic filter = folly::dynamic::object("filter", folly::dynamic::array(folly::dynamic::object("blur", 4)));
+  renderer.applyAnimationFrame({{2, LoomProps::fromDynamic(filter)}}, {});
+  renderer.completeRoot(1, {2});
+}
+
 } // namespace facebook::react

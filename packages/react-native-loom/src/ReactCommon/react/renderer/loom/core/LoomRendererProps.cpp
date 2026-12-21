@@ -842,14 +842,13 @@ std::optional<LoomProps> LoomRenderer::resolvedPlatformColors(Tag tag, const Loo
   return resolved;
 }
 
-void LoomRenderer::mergePropsNow(Node& node, const LoomProps& patch) {
-  if (patch.empty()) {
+void LoomRenderer::mergePropsNow(Node& node, const LoomProps& incoming) {
+  if (incoming.empty()) {
     return;
   }
-  if (const auto resolved = resolvedPlatformColors(node.tag, patch)) {
-    mergePropsNow(node, *resolved);
-    return;
-  }
+  // Normalized once: a structured prop stays structured after it, so merging the result again would never end.
+  const auto resolved = resolvedPlatformColors(node.tag, incoming);
+  const LoomProps& patch = resolved ? *resolved : incoming;
   // The delta is a second copy of every changed key; only
   // components that ship diffs ever read it.
   LoomProps* delta = node.collectPropsDelta ? &propsDeltas_[node.tag] : nullptr;
