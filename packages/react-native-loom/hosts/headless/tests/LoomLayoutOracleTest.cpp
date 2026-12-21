@@ -1516,8 +1516,16 @@ TEST(LoomLayoutOracleTest, AnAnimationFrameCarryingAFilterMergesOnce) {
   renderer.setChildren(2, {});
   renderer.completeRoot(1, {2});
   const folly::dynamic filter = folly::dynamic::object("filter", folly::dynamic::array(folly::dynamic::object("blur", 4)));
+  renderer.createNode(3, "RCTView", folly::dynamic::object("width", 100)("height", 100)("collapsable", false)("filter", filter["filter"]));
+  renderer.setChildren(3, {});
+  renderer.completeRoot(1, {2, 3});
   renderer.applyAnimationFrame({{2, LoomProps::fromDynamic(filter)}}, {});
-  renderer.completeRoot(1, {2});
+  renderer.completeRoot(1, {2, 3});
+  const auto* animated = renderer.propsOf(2)->get(LoomKey::Filter);
+  const auto* created = renderer.propsOf(3)->get(LoomKey::Filter);
+  ASSERT_NE(animated, nullptr);
+  ASSERT_NE(created, nullptr);
+  EXPECT_EQ(animated->toDynamic(), created->toDynamic());
 }
 
 } // namespace facebook::react
