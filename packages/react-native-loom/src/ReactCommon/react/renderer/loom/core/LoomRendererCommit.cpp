@@ -82,6 +82,11 @@ void LoomRenderer::prepare(
   }
   node.lastInsideText = insideText;
   node.lastParentViewTag = parentView.tag;
+  node.scrollContentAtOrigin = false;
+  if (LoomPlatformTraits::current().rtlScrollContentAtOrigin && node.parent != 0) {
+    const auto* scroll = find(node.parent);
+    node.scrollContentAtOrigin = scroll != nullptr && isScrollViewName(scroll->componentName);
+  }
   node.inheritedStrictLayout = strictLayout;
   // A LayoutConformance node sets the errata of itself and its subtree
   // (YogaLayoutableShadowNode::resolveErrata); strict is its default mode.
@@ -1096,9 +1101,9 @@ void LoomRenderer::finishCommitAfterLayout() {
             child->displayNone) {
           continue;
         }
+        // Upstream's ScrollViewShadowNode: the scroll view's own direction decides, not the child's.
         auto childLeft = YGNodeLayoutGetLeft(child->yogaNode);
-        if (childLeft != 0 && LoomPlatformTraits::current().rtlScrollContentAtOrigin &&
-            YGNodeLayoutGetDirection(child->yogaNode) == YGDirectionRTL) {
+        if (childLeft != 0 && child->scrollContentAtOrigin && YGNodeLayoutGetDirection(node->yogaNode) == YGDirectionRTL) {
           childLeft = 0;
         }
         const Rect childBounds{

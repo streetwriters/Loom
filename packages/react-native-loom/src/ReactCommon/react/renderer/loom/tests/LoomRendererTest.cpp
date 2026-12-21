@@ -7378,6 +7378,14 @@ TEST(LoomRendererTest, RtlScrollContentIsAtTheOriginWhereTheHostScrollsToItsEnd)
   renderer.completeRoot(1, {2});
   EXPECT_FLOAT_EQ(contentX, 0);
   EXPECT_FLOAT_EQ(bounds.size.width, 106);
+
+  // The scroll view's direction decides, not the content's own.
+  contentX = -1;
+  renderer.cloneNodeWithNewProps(
+      3, folly::dynamic::object("width", 106.0)("height", 80.0)("direction", "ltr")("collapsable", false));
+  renderer.completeRoot(1, {2});
+  EXPECT_FLOAT_EQ(contentX, 0);
+  EXPECT_FLOAT_EQ(bounds.origin.x, 0);
 }
 }
 

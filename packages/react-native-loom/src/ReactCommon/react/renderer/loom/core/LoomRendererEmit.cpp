@@ -370,13 +370,14 @@ void LoomRenderer::emitLayout(
       : kLayoutDirectionLTR;
   // Fabric's AndroidHorizontalScrollContentViewShadowNode: Yoga extends right-to-left content off to the left; the
   // scroll view scrolls to its end instead.
-  if (direction == kLayoutDirectionRTL &&
-      ((node.horizontalScrollContent && left < 0) ||
-       (left != 0 && LoomPlatformTraits::current().rtlScrollContentAtOrigin && node.parent != 0 && [&] {
-         const auto* scroll = find(node.parent);
-         return scroll != nullptr && isScrollViewName(scroll->componentName);
-       }()))) {
+  if (direction == kLayoutDirectionRTL && node.horizontalScrollContent && left < 0) {
     left = 0;
+  } else if (left != 0 && node.scrollContentAtOrigin) {
+    const auto* scroll = find(node.parent);
+    if (scroll != nullptr && scroll->yogaNode != nullptr &&
+        YGNodeLayoutGetDirection(scroll->yogaNode) == YGDirectionRTL) {
+      left = 0;
+    }
   }
 
   float flattenedOffsetX = parent.offsetX;
