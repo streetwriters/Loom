@@ -1035,6 +1035,8 @@ struct DirectInsets {
   std::unordered_map<ComponentHandle, ComponentDescriptor::Unique> _directReplayDescriptors;
   std::unordered_map<Tag, InstanceHandle::Shared> _directInstanceHandles;
   std::unordered_map<Tag, std::string> _directComponentNames;
+  // The tags whose component is an Image: its props and state go through `_directImageProps`.
+  std::unordered_set<Tag> _directImageTags;
   // Props last applied to a view whose own descriptor parsed them; such a view may not implement `props`.
   std::unordered_map<Tag, Props::Shared> _directParsedProps;
   // As Fabric: a created view gets its props, event emitter, state and first frame at its insert.
@@ -1693,8 +1695,11 @@ static void RCTLoomNoteFirstMount()
   static constexpr size_t kApplied = SIZE_MAX;
   const auto byTag = [](const std::pair<Tag, size_t> &entry, Tag tag) { return entry.first < tag; };
   bool applyingInitial = false;
-  std::function<void(const DirectMountOperation &)> applyMountOperation;
-  auto applyPendingInitial = [&](Tag tag) {
+  auto applyPendingInitial = [&](auto &applyMount, Tag tag) {
+    if (_directBatchCreates.empty() && _directPendingInitial.empty() && _directPendingFrames.empty() &&
+        _directBatchFrames.empty()) {
+      return;
+    }
     if (!_directBatchCreates.empty()) {
       auto it = std::lower_bound(_directBatchCreates.begin(), _directBatchCreates.end(), tag, byTag);
       if (it != _directBatchCreates.end() && it->first == tag && it->second != kApplied &&
@@ -1702,7 +1707,7 @@ static void RCTLoomNoteFirstMount()
         const auto operationIndex = it->second;
         it->second = kApplied;
         applyingInitial = true;
-        applyMountOperation(batch.operations[operationIndex]);
+        applyMount(applyMount, batch.operations[operationIndex]);
         applyingInitial = false;
       }
     }
@@ -1712,7 +1717,7 @@ static void RCTLoomNoteFirstMount()
         DirectMountOperation create{std::move(initial->second)};
         _directPendingInitial.erase(initial);
         applyingInitial = true;
-        applyMountOperation(create);
+        applyMount(applyMount, create);
         applyingInitial = false;
       }
     }
@@ -1722,7 +1727,7 @@ static void RCTLoomNoteFirstMount()
         auto operations = std::move(frames->second);
         _directPendingFrames.erase(frames);
         for (const auto &operation : operations) {
-          applyMountOperation(operation);
+          applyMount(applyMount, operation);
         }
       }
     }
@@ -1733,19 +1738,23 @@ static void RCTLoomNoteFirstMount()
         if (it->second != kApplied) {
           const auto operationIndex = it->second;
           it->second = kApplied;
-          applyMountOperation(batch.operations[operationIndex]);
+          applyMount(applyMount, batch.operations[operationIndex]);
         }
       }
     }
   };
-  auto applyOperation = [&](size_t operationIndex) { applyMountOperation(batch.operations.at(operationIndex)); };
-  applyMountOperation = [&](const DirectMountOperation &mountOperation) {
+  auto applyMountOperation = [&](auto &applyMount, const DirectMountOperation &mountOperation) -> void {
     std::visit(
         [&](const auto &operation) {
           using Operation = std::decay_t<decltype(operation)>;
           if constexpr (std::is_same_v<Operation, DirectCreateOperation>) {
             if (!applyingInitial) {
             auto unifiedName = componentNameByReactViewName(operation.componentName);
+            if (unifiedName == "Image") {
+              _directImageTags.insert(operation.tag);
+            } else {
+              _directImageTags.erase(operation.tag);
+            }
             _directComponentNames.insert_or_assign(operation.tag, std::move(unifiedName));
             _directSurfaceByTag[operation.tag] = surfaceId;
             // A create may re-use a tag: React switches a View between flattened and
@@ -1786,7 +1795,7 @@ static void RCTLoomNoteFirstMount()
             }
             const auto &componentDescriptor = descriptors->at(operation.componentName);
             const auto &viewDescriptor = [registry componentViewDescriptorWithTag:operation.tag];
-            if (_directComponentNames[operation.tag] == "Image") {
+            if (_directImageTags.count(operation.tag) != 0) {
               _directImageProps[operation.tag] = operation.props.toDynamic();
               _directImageStates.erase(operation.tag);
             }
@@ -1841,7 +1850,7 @@ static void RCTLoomNoteFirstMount()
               _directPendingStates.erase(pendingState);
             }
           } else if constexpr (std::is_same_v<Operation, DirectUpdatePropsOperation>) {
-            applyPendingInitial(operation.tag);
+            applyPendingInitial(applyMount, operation.tag);
             auto *view = [registry findComponentViewWithTag:operation.tag];
             if (!view) {
               if (!loom_diagnostics::reportViewProblem(
@@ -1893,7 +1902,7 @@ static void RCTLoomNoteFirstMount()
             }
             [view updateProps:newProps oldProps:oldProps];
             [self directDeferFinalize:view mask:RNComponentViewUpdateMaskProps];
-            if (_directComponentNames[operation.tag] == "Image") {
+            if (_directImageTags.count(operation.tag) != 0) {
               _directImageProps[operation.tag] = operation.props.toDynamic();
               updateImageState(operation.tag, _directImageProps[operation.tag]);
             }
@@ -1909,7 +1918,7 @@ static void RCTLoomNoteFirstMount()
               // Creating one is not enough, a sliced replay creates first.
               replayedTreeMounted = true;
             }
-            applyPendingInitial(operation.tag);
+            applyPendingInitial(applyMount, operation.tag);
             auto *parent = [registry findComponentViewWithTag:operation.parentTag];
             auto *child = [registry findComponentViewWithTag:operation.tag];
             if (parent && child) {
@@ -1997,6 +2006,7 @@ static void RCTLoomNoteFirstMount()
             }
             if (_directViewlessTags.erase(operation.tag) != 0) {
               _directComponentNames.erase(operation.tag);
+              _directImageTags.erase(operation.tag);
               _directParsedProps.erase(operation.tag);
               _directSurfaceByTag.erase(operation.tag);
               if (_directEventManager) {
@@ -2025,6 +2035,7 @@ static void RCTLoomNoteFirstMount()
               _directEventFamilies.erase(operation.tag);
               _directInstanceHandles.erase(operation.tag);
               _directComponentNames.erase(operation.tag);
+              _directImageTags.erase(operation.tag);
               _directParsedProps.erase(operation.tag);
               _directSurfaceByTag.erase(operation.tag);
               if (_directEventManager) {
@@ -2052,6 +2063,7 @@ static void RCTLoomNoteFirstMount()
             _directEventFamilies.erase(operation.tag);
             _directInstanceHandles.erase(operation.tag);
             _directComponentNames.erase(operation.tag);
+              _directImageTags.erase(operation.tag);
               _directParsedProps.erase(operation.tag);
             // This branch used to leave `_directSurfaceByTag` behind, so the map
             // grew with every tag the surface ever created and `unregisterSurface`
@@ -2071,6 +2083,9 @@ static void RCTLoomNoteFirstMount()
           }
         },
         mountOperation);
+  };
+  auto applyOperation = [&](size_t operationIndex) {
+    applyMountOperation(applyMountOperation, batch.operations.at(operationIndex));
   };
 
   // The padding and layout of a view that is still waiting for its insert reach it there; the others keep their
@@ -3027,6 +3042,7 @@ static void RCTLoomNoteFirstMount()
     self->_directTextStates.erase(tag);
     self->_directCompatStates.erase(tag);
     self->_directComponentNames.erase(tag);
+    self->_directImageTags.erase(tag);
     self->_directParsedProps.erase(tag);
     self->_directLayoutMetrics.erase(tag);
     self->_directInsets.erase(tag);
