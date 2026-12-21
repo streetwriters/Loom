@@ -1334,16 +1334,15 @@ static bool LoomMeasureLayoutIsDrawable(
                   CGSize attachmentSize = attachment.bounds.size;
                   CGRect glyphRect = [layoutManager boundingRectForGlyphRange:range inTextContainer:textContainer];
 
-                  // Sit the attachment on the baseline TextKit laid its line out with. That baseline already
-                  // includes the offset that centers glyphs within a custom `lineHeight`, which the line
-                  // bottom plus the font's descender does not.
-                  NSUInteger glyphIndex = attachmentGlyphRange.location;
-                  CGRect lineFragmentRect = [layoutManager lineFragmentRectForGlyphAtIndex:glyphIndex
-                                                                            effectiveRange:NULL];
-                  CGFloat baseline = lineFragmentRect.origin.y + [layoutManager locationForGlyphAtIndex:glyphIndex].y;
-
-                  CGRect frame = {
-                      .origin = {glyphRect.origin.x, baseline - attachmentSize.height}, .size = attachmentSize};
+                  CGRect frame;
+                  UIFont *font = [[textStorage attributedSubstringFromRange:range] attribute:NSFontAttributeName
+                                                                                     atIndex:0
+                                                                              effectiveRange:nil];
+                  frame = {
+                      .origin =
+                          {glyphRect.origin.x,
+                           glyphRect.origin.y + glyphRect.size.height - attachmentSize.height + font.descender},
+                      .size = attachmentSize};
 
                   auto rect = facebook::react::Rect{
                       .origin = facebook::react::Point{.x = frame.origin.x, .y = frame.origin.y},
@@ -1357,4 +1356,3 @@ static bool LoomMeasureLayoutIsDrawable(
 }
 
 @end
-
