@@ -402,6 +402,13 @@ function refreshHosted(block, index) {
   if (node === undefined || node.host === null || owner === undefined) {
     return;
   }
+  if (block.props[index] === undefined) {
+    // Not placed yet (its host ran at creation and asked for a refresh): the commit runs the host again.
+    if (block.hosts !== null) {
+      block.hosts[index] = undefined;
+    }
+    return;
+  }
   const before = index === 0 ? block.currentProps : block.props[index];
   const after = node.hostMaps ? resolveFoldedNodeProps(node, block.values, block) : before;
   if (!node.hostMaps) {
