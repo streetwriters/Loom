@@ -51,7 +51,7 @@ const {
 const Snapshot = require('./LoomSnapshot');
 const ViewTransition = require('./LoomViewTransition');
 const {timingOfClass} = ViewTransition;
-const {hostOwnsText, registerHostBind, flushLists, inBoundUpdates, setBoundUpdates} = require('./LoomListHost');
+const {notePlaced, hostOwnsText, registerHostBind, flushLists, inBoundUpdates, setBoundUpdates} = require('./LoomListHost');
 
 // Development only (LoomDevtools.js); production bundles drop the require.
 const Devtools = __DEV__ ? require('./LoomDevtools') : null;
@@ -220,6 +220,9 @@ function place(node, parentTag) {
   const tag = node.nativeTag;
   if (node.bindProps !== undefined) {
     bindToCell(node, node.bindProps);
+    if (__DEV__) {
+      notePlaced(tag);
+    }
   }
   if (node.type === undefined) {
     writeCreateText(tag, sideIndex(node.text), parentTag);

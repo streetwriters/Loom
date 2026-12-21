@@ -125,4 +125,22 @@ function hostOwnsText(props) {
   return bind !== null && hasText(bind);
 }
 
-module.exports = {hostOwnsText, setListFlusher, setSyncFlush, flushSync, setBoundUpdates, inBoundUpdates, flushLists, hostBindOf, registerHostBind};
+// Dev only: the tags a commit created for a cell's views, so a cell flushed with a tag no commit created is reported.
+const placedTags = __DEV__ ? new Set() : null;
+function notePlaced(tag) {
+  if (placedTags !== null) {
+    placedTags.add(tag);
+  }
+}
+function checkPlaced(cell) {
+  if (placedTags === null) {
+    return;
+  }
+  for (const tag of cell.nodes.keys()) {
+    if (!placedTags.has(tag)) {
+      console.warn('Loom: a LoomList cell references tag ' + tag + ' that no commit created.');
+    }
+  }
+}
+
+module.exports = {notePlaced, checkPlaced, hostOwnsText, setListFlusher, setSyncFlush, flushSync, setBoundUpdates, inBoundUpdates, flushLists, hostBindOf, registerHostBind};

@@ -13,7 +13,7 @@
 'use strict';
 
 const {OP_TEXT, OP_ADOPT, sideIndex, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, endOp, switchRoot} = require('./LoomBuffer');
-const {registerHostBind, inBoundUpdates} = require('./LoomListHost');
+const {notePlaced, registerHostBind, inBoundUpdates} = require('./LoomListHost');
 const {allocateTags, getType, Instance} = require('./LoomTypes');
 const Snapshot = require('./LoomSnapshot');
 const Bind = require('./LoomBind');
@@ -223,6 +223,9 @@ function registerBinds(block, values, previous) {
       continue;
     }
     const props = node.bindSlot >= 0 ? {loomBind: value} : {loomProps: value};
+    if (__DEV__) {
+      notePlaced(tagOf(block, node.index));
+    }
     registerHostBind(tagOf(block, node.index), textTagOf(block, node), props, node.type);
   }
 }

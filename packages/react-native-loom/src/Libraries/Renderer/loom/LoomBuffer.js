@@ -868,11 +868,8 @@ function writeDynamicEntries(type, dynamic, values) {
  */
 function defineTemplate(nodes) {
   const id = ++templateCount;
-  if (openAt !== -1) {
-    dropOpen();
-  }
+  beginOp();
   const start = len;
-  openAt = start;
   put(OP_DEFINE_TEMPLATE);
   put(id);
   put(nodes.length);
@@ -900,7 +897,7 @@ function defineTemplate(nodes) {
   defs.set(buf.subarray(start, len), defsLen);
   defsLen += words;
   len = start;
-  openAt = -1;
+  endOp();
   return id;
 }
 
@@ -1189,12 +1186,9 @@ function writeUpdate(instance, oldProps, newProps) {
     instance.propCount = total;
     return;
   }
-  if (openAt !== -1) {
-    dropOpen();
-  }
+  beginOp();
   const type = instance.type;
   const start = len;
-  openAt = start;
   put(OP_UPDATE);
   put(instance.nativeTag);
   const countSlot = len;
@@ -1259,19 +1253,19 @@ function writeUpdate(instance, oldProps, newProps) {
     } else if (delta === 2) {
       if (written === 0) {
         len = start;
-        openAt = -1;
+        endOp();
         return false;
       }
       put(-1);
     }
   } else if (written === 0) {
     len = start;
-    openAt = -1;
+    endOp();
     return false;
   } else {
     put(-1);
   }
-  openAt = -1;
+  endOp();
   return true;
 }
 
