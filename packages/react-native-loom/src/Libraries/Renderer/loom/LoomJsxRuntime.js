@@ -126,7 +126,71 @@ function load() {
   hostTextProps = TextModule.loomHostTextProps;
 }
 
+/**
+ * Elements of a block's type made outside the block (a clone with new children, a copy of its props): the plain view of
+ * the block's root when the children are not its holes (LoomBlock `plainViewOf`).
+ */
+function cloneGuard(Block) {
+  const React = require('react');
+  const {cloneElement, createElement} = React;
+  const plain = (type, props, key) => {
+    const view = Block.plainViewOf(props);
+    if (view === null) {
+      return null;
+    }
+    return createElement(view.type, key == null ? view.props : {...view.props, key});
+  };
+  React.cloneElement = function (element, config, ...children) {
+    if (element != null && typeof element.type === 'string' && Block.isBlockType(element.type) && (children.length !== 0 || (config != null && config.children !== undefined))) {
+      const props = {...element.props};
+      let key = element.key;
+      if (config != null) {
+        for (const name in config) {
+          if (name === 'key') {
+            key = '' + config[name];
+          } else {
+            props[name] = config[name];
+          }
+        }
+      }
+      if (children.length !== 0) {
+        props.children = children.length === 1 ? children[0] : children;
+      }
+      const made = plain(element.type, props, key);
+      if (made !== null) {
+        return made;
+      }
+    }
+    return cloneElement.apply(this, arguments);
+  };
+  React.createElement = function (type, config, ...children) {
+    if (typeof type === 'string' && config != null && config.desc !== undefined && Block.isBlockType(type) && (children.length !== 0 || config.children !== config.h)) {
+      const props = {...config};
+      if (children.length !== 0) {
+        props.children = children.length === 1 ? children[0] : children;
+      }
+      const made = plain(type, props, config.key);
+      if (made !== null) {
+        return made;
+      }
+    }
+    return createElement.apply(this, arguments);
+  };
+}
+
+let guarded = false;
+
 function build(create, type, props, key) {
+  if (guarded === false && isEnabled()) {
+    guarded = true;
+    cloneGuard(require('./LoomBlock'));
+  }
+  if (typeof type === 'string' && props != null && props.desc !== undefined && guarded && require('./LoomBlock').isBlockType(type)) {
+    const view = require('./LoomBlock').plainViewOf(props);
+    if (view !== null) {
+      return create(view.type, view.props, key);
+    }
+  }
   if (__DEV__ && typeof type === 'string' && props != null && isSignalsUsed() === true) {
     checkNativeStoreProps(type, props);
   }

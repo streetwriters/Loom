@@ -525,21 +525,32 @@ function withExtras(props, extras) {
 }
 
 /**
- * A clone gave the block element children other than its holes (`cloneElement(view, props, ...children)`): the View it
- * replaced would have taken them in place of all of its own, which a block, keeping its static children in the
- * descriptor, cannot. Such an element renders as the plain host view of its root for its lifetime.
+ * An element made with a block element's type and other children than its holes (`cloneElement(view, props, ...children)`,
+ * or a copy of its props with new children): the View it replaced would have taken them in place of all of its own,
+ * which a block, keeping its static children in the descriptor, cannot. Such an element is the plain host view of the
+ * block's root, in whichever direction it changes, so React replaces the fiber when an element turns into the other.
+ * Returns `{type, props}` of that view, or null when the props are the block's own.
  */
-function isUnfolded(props, desc) {
+function plainViewOf(props) {
+  const desc = props.desc;
   const children = props.children === undefined ? null : props.children;
-  return children !== props.h && props.h !== undefined && !desc.nodes[0].isText;
-}
-
-/** The root node's own props and the cloned ones: what the plain host view of an unfolded block element takes. */
-function unfoldedProps(desc, props) {
+  if (desc === undefined || children === (props.h === undefined ? null : props.h)) {
+    return null;
+  }
+  if (desc.nodes === null) {
+    build(desc);
+  }
   const root = desc.nodes[0];
-  const merged = {...withExtras(resolveFoldedNodeProps(root, props.v), extrasOf(props))};
-  merged.children = props.children;
-  return merged;
+  if (root.isText) {
+    return null;
+  }
+  const merged = {...resolveFoldedNodeProps(root, props.v)};
+  for (const key in props) {
+    if (key !== 'desc' && key !== 'v' && key !== 'h') {
+      merged[key] = props[key];
+    }
+  }
+  return {type: root.hostType, props: merged};
 }
 
 /** The props a block element carries besides its own (`desc`, `v`, `h`, `children`), or null. */
@@ -1793,6 +1804,6 @@ function updateBlock(block, oldProps, newProps) {
 }
 
 module.exports = {
-  build, isUnfolded, unfoldedProps,
+  build, plainViewOf,
   nextHoleOf,
   matchBlock, hydrateBlock, commitHydratedBlock, isBlockType, isSlotValue, textSlot, setTextMapper, variantFor, setPublicInstanceGetter, detachBlock, defineBlock, slot, signalSlot, hole, createBlockInstance, placeBlock, updateBlock, flushHostLinks, createSlotInstance, slotAppend, slotInsert, slotRemove, blockAppendHole, blockInsertHole, blockRemoveHole};
