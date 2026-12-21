@@ -12,7 +12,7 @@
  */
 'use strict';
 
-const {OP_TEXT, OP_ADOPT, sideIndex, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, switchRoot} = require('./LoomBuffer');
+const {OP_TEXT, OP_ADOPT, sideIndex, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, endOp, switchRoot} = require('./LoomBuffer');
 const {registerHostBind, inBoundUpdates} = require('./LoomListHost');
 const {allocateTags, getType, Instance} = require('./LoomTypes');
 const Snapshot = require('./LoomSnapshot');
@@ -652,6 +652,7 @@ function placeNode(block, index, placeHole, parentTag, capturing) {
   const inlineText = inline ? startText(block, children[0]) : undefined;
   writeCreate(tag, node.type.id, sideIndex(handle), parentTag, inline ? sideIndex(inlineText) : -1);
   block.propCounts[index] = writeProps(node.type, props);
+  endOp();
   if (capturing) {
     // Capture records what an unfolded render would have: the same host type, native type and props, and the
     // inline text as a node of its own, so a replay of this screen hydrates an unfolded render with the same hits.
@@ -1554,6 +1555,7 @@ function placeTemplate(block, placeHole, parentTag) {
       writeWord(sideIndex(slotText(signalTexts, values, node.children[0].textSlot)));
     }
   }
+  endOp();
   // A hole is its node's last child: its children are appended after the template's nodes, in order.
   const holeNodes = desc.holeNodes;
   for (let h = 0; h < holeNodes.length; h++) {

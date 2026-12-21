@@ -23,6 +23,7 @@ jest.mock('../LoomBuffer', () => ({
   writeUpdate: jest.fn(),
   writeOp: jest.fn(),
   writeCreate: jest.fn(),
+  endOp: jest.fn(),
   writeCreateText: jest.fn(),
   sameProps: () => true,
   hasOps: () => false, switchRoot: () => {}, currentRoot: () => 0,

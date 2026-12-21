@@ -40,6 +40,7 @@ describe('LoomBuffer templates', () => {
     Buffer.writeInstantiate(id, 10, 3, Buffer.sideIndex(handle));
     Buffer.writeDynamicEntries(type, ['opacity', 0, 'style', 1], [0.5, {width: 1}]);
     Buffer.writeWord(Buffer.sideIndex('hi'));
+    Buffer.endOp();
     Buffer.commit(1);
 
     const {defs, ops, side} = commits[0];

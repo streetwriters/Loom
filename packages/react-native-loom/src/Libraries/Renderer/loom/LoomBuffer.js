@@ -136,6 +136,19 @@ function dropOpen() {
   openAt = -1;
 }
 
+/** An op starts at `len`; whatever an earlier throw left open is dropped first. */
+function beginOp() {
+  if (openAt !== -1) {
+    dropOpen();
+  }
+  openAt = len;
+}
+
+/** The op is complete. `writeProps` and the other inner writers never end it: only the op's owner does. */
+function endOp() {
+  openAt = -1;
+}
+
 function reserve(words) {
   if (len + words > cap) {
     buf = grow(buf, len + words);
@@ -893,9 +906,7 @@ function defineTemplate(nodes) {
 
 /** The head of an `INSTANTIATE`; the instance's own words follow (LoomBlock.js `placeTemplate`). */
 function writeInstantiate(templateId, baseTag, parentTag, rootHandle) {
-  if (openAt !== -1) {
-    dropOpen();
-  }
+  beginOp();
   if (len + 5 > cap) {
     reserve(5);
   }
@@ -912,7 +923,6 @@ function writeProps(type, props) {
   put(0);
   if (props == null) {
     put(0);
-    openAt = -1;
     return 0;
   }
   const attrs = type.attrs;
@@ -942,7 +952,6 @@ function writeProps(type, props) {
   }
   buf[countSlot] = written;
   writeStyle(styleOf(type, props), type);
-  openAt = -1;
   return total;
 }
 
@@ -1289,13 +1298,10 @@ function writeOp(op, a, b, c) {
  * follows, the single raw-text child of a text view, which native creates with the tag `tag + 2`.
  */
 function writeCreate(tag, typeId, handle, parent, text) {
-  if (openAt !== -1) {
-    dropOpen();
-  }
+  beginOp();
   if (len + 6 > cap) {
     reserve(6);
   }
-  openAt = len;
   buf[len++] = OP_CREATE;
   buf[len++] = tag;
   buf[len++] = typeId * 4 + (parent !== 0 ? 1 : 0) + (text !== -1 ? 2 : 0);
@@ -1556,6 +1562,7 @@ module.exports = {
   writeDynamicEntries,
   defineTemplate,
   writeInstantiate,
+  endOp,
   writePropEntries,
   defineChannel,
   writeChannel,

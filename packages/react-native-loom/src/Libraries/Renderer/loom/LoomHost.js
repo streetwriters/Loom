@@ -21,6 +21,7 @@ const {
   PROTOCOL_VERSION,
   sideIndex,
   writeProps,
+  endOp,
   writeUpdate,
   writeOp,
   writeCreate,
@@ -58,6 +59,7 @@ function createNode(name, props) {
   const node = new HostNode(tag, type, props, undefined);
   writeCreate(tag, type.id, sideIndex(node), 0, -1);
   node.propCount = writeProps(type, props);
+  endOp();
   return node;
 }
 
