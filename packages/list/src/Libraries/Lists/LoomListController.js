@@ -1339,9 +1339,7 @@ class LoomListController {
       if (cell.rootTag === 0) {
         continue; // not mounted yet
       }
-      if (__DEV__) {
-        ListHost.checkPlaced(cell);
-      }
+      ListHost.checkPlaced(cell);
       let bindings = [];
       if (!cell.values) {
         try {

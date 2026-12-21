@@ -223,9 +223,7 @@ function registerBinds(block, values, previous) {
       continue;
     }
     const props = node.bindSlot >= 0 ? {loomBind: value} : {loomProps: value};
-    if (__DEV__) {
-      notePlaced(tagOf(block, node.index));
-    }
+    notePlaced(tagOf(block, node.index));
     registerHostBind(tagOf(block, node.index), textTagOf(block, node), props, node.type);
   }
 }

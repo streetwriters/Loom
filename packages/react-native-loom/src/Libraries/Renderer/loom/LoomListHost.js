@@ -125,11 +125,18 @@ function hostOwnsText(props) {
   return bind !== null && hasText(bind);
 }
 
-// Dev only: the tags a commit created for a cell's views, so a cell flushed with a tag no commit created is reported.
-const placedTags = __DEV__ ? new Set() : null;
+// The tags a commit created for a cell's views, so a cell flushed with a tag no commit created (or one already deleted) is
+// reported. On in dev and when an app sets `global.__LOOM_CHECKS__`; otherwise `placedTags` is null and each call is one compare.
+const placedTags = __DEV__ || global.__LOOM_CHECKS__ === true ? new Set() : null;
+let unplaced = 0;
 function notePlaced(tag) {
   if (placedTags !== null) {
     placedTags.add(tag);
+  }
+}
+function forgetPlaced(tag) {
+  if (placedTags !== null) {
+    placedTags.delete(tag);
   }
 }
 function checkPlaced(cell) {
@@ -138,9 +145,11 @@ function checkPlaced(cell) {
   }
   for (const tag of cell.nodes.keys()) {
     if (!placedTags.has(tag)) {
+      unplaced += 1;
+      global.__LOOM_UNPLACED__ = unplaced;
       console.warn('Loom: a LoomList cell references tag ' + tag + ' that no commit created.');
     }
   }
 }
 
-module.exports = {notePlaced, checkPlaced, hostOwnsText, setListFlusher, setSyncFlush, flushSync, setBoundUpdates, inBoundUpdates, flushLists, hostBindOf, registerHostBind};
+module.exports = {notePlaced, forgetPlaced, checkPlaced, hostOwnsText, setListFlusher, setSyncFlush, flushSync, setBoundUpdates, inBoundUpdates, flushLists, hostBindOf, registerHostBind};
