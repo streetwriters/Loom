@@ -21,6 +21,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import com.facebook.proguard.annotations.DoNotStripAny
 import com.facebook.react.fabric.mounting.MountingManager
@@ -244,6 +245,17 @@ internal object LoomPlatform {
       surfaceViews.removeAll { it.get() == null || it.get() === view }
       surfaceViews.add(WeakReference(view))
     }
+    // The keyboard's progress, as AndroidX delivers it on API 21+ (an ancestor callback that stops the dispatch cuts it off).
+    ViewCompat.setWindowInsetsAnimationCallback(
+        view,
+        object : WindowInsetsAnimationCompat.Callback(WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+          override fun onProgress(insets: WindowInsetsCompat, runningAnimations: MutableList<WindowInsetsAnimationCompat>): WindowInsetsCompat {
+            if (installed) {
+              sendInsets(view, insets, true)
+            }
+            return insets
+          }
+        })
     if (installed) {
       reportSurface(view)
     }
@@ -251,6 +263,7 @@ internal object LoomPlatform {
 
   @JvmStatic
   fun surfaceDetached(view: View) {
+    ViewCompat.setWindowInsetsAnimationCallback(view, null)
     synchronized(surfaceViews) { surfaceViews.removeAll { it.get() == null || it.get() === view } }
   }
 
@@ -264,14 +277,6 @@ internal object LoomPlatform {
   fun surfaceInsets(view: View, insets: WindowInsets) {
     if (installed) {
       sendInsets(view, ViewCompat.getRootWindowInsets(view) ?: WindowInsetsCompat.toWindowInsetsCompat(insets, view), false)
-    }
-  }
-
-  /** An insets animation (the keyboard) moved; API 30+. */
-  @JvmStatic
-  fun surfaceInsetsAnimating(view: View, insets: WindowInsets) {
-    if (installed) {
-      sendInsets(view, WindowInsetsCompat.toWindowInsetsCompat(insets, view), true)
     }
   }
 
