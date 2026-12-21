@@ -821,6 +821,25 @@ TEST(LoomLayoutOracleTest, TransformsMeasureAsFabricMeasuresThem) {
   expectMatchesFabric(root);
 }
 
+// A percentage translation is a fraction of the view's own size, around the centre or an explicit origin.
+TEST(LoomLayoutOracleTest, PercentageTranslationsMeasureAsFabricMeasuresThem) {
+  const auto shift = folly::dynamic::array(folly::dynamic::object("translateX", "50%"), folly::dynamic::object("translateY", "-25%"));
+  const auto turn = folly::dynamic::array(folly::dynamic::object("rotate", "20deg"), folly::dynamic::object("translateX", "30%"));
+  Tree root;
+  root.props = folly::dynamic::object("width", 300)("height", 400)("padding", 10)("collapsable", false);
+  Tree child;
+  child.props = folly::dynamic::object("width", 20)("height", 20)("left", 4)("top", 3)("collapsable", false);
+  Tree centred;
+  centred.props = folly::dynamic::object("width", 80)("height", 60)("margin", 12)("collapsable", false)("transform", shift);
+  centred.children = {child};
+  Tree withOrigin;
+  withOrigin.props = folly::dynamic::object("width", 120)("height", 50)("marginLeft", 30)("collapsable", false)("transform", turn)(
+      "transformOrigin", folly::dynamic::array("25%", "100%", 0));
+  withOrigin.children = {child};
+  root.children = {centred, withOrigin};
+  expectMatchesFabric(root);
+}
+
 // A length given as a string is a CSS number or a percentage, as Fabric reads it; any other string is no length.
 TEST(LoomLayoutOracleTest, StringLengthsResolveAsFabricResolvesThem) {
   Tree root;

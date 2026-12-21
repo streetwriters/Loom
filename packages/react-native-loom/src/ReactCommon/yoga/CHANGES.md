@@ -1,6 +1,6 @@
 # Yoga changes
 
-Every change Loom makes to the Yoga that ships with react-native. A change is gated on `liveTree`, a flag on Loom's `YGConfig`, so any other Yoga user in the process keeps upstream behaviour. Keep this table in step with every Yoga change.
+Every change Loom makes to the Yoga that ships with react-native. Behaviour changes are gated on `liveTree`, a flag on Loom's `YGConfig`, so any other Yoga user in the process keeps upstream behaviour. The stores that record state (`recomputed`, `touched`, `markLayoutTouched`) are ungated, and their readers are `liveTree` only; their rows say so. Keep this table in step with every Yoga change.
 
 | File | What changed | Why | Gated on | Test |
 | --- | --- | --- | --- | --- |

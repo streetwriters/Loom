@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+#include <optional>
 #include "LoomRenderer.h"
 #include "LoomRendererInternals.h"
 #include <react/renderer/core/LayoutableShadowNode.h>
@@ -209,7 +210,7 @@ transformStep(const LoomTransform& transform, const LoomTransform::Operation& op
   return next;
 }
 
-DirectTransform transformOf(const LoomProps& props, float width = 0, float height = 0) {
+DirectTransform transformOf(const LoomProps& props, float width, float height) {
   const auto* transformProp = props.get(LoomKey::Transform);
   if (transformProp == nullptr) {
     return {};
@@ -365,37 +366,38 @@ float transformOriginPart(
   }
 }
 
-DirectTransform
-transformAroundOrigin(const LoomProps& props, float width, float height) {
-  const auto transform = transformOf(props);
+/** The point of an explicit `transformOrigin`, or none when the prop is absent. */
+std::optional<std::pair<float, float>> explicitOriginOf(const LoomProps& props, float width, float height) {
+  const auto* origin = props.get(LoomKey::TransformOrigin);
+  if (origin == nullptr || !origin->isArray() || origin->array()->items.empty()) {
+    return std::nullopt;
+  }
+  const auto& items = origin->array()->items;
+  return std::pair{
+      transformOriginPart(items[0], width, true), items.size() > 1 ? transformOriginPart(items[1], height, false) : height * 0.5f};
+}
+
+DirectTransform aroundPoint(const DirectTransform& transform, float x, float y) {
+  return multiplyTransform(
+      DirectTransform{1, 0, 0, 1, x, y}, multiplyTransform(transform, DirectTransform{1, 0, 0, 1, -x, -y}));
+}
+
+DirectTransform transformAroundOrigin(const LoomProps& props, float width, float height) {
+  const auto transform = transformOf(props, width, height);
   if (transform.a == 1 && transform.b == 0 && transform.c == 0 && transform.d == 1 && transform.tx == 0 &&
       transform.ty == 0) {
     return transform;
   }
   // Without `transformOrigin` a transform is applied around the view's centre, as Fabric does.
-  const auto* origin = props.get(LoomKey::TransformOrigin);
-  const bool explicitOrigin = origin != nullptr && origin->isArray() && !origin->array()->items.empty();
-  const auto x = explicitOrigin ? transformOriginPart(origin->array()->items[0], width, true) : width * 0.5f;
-  const auto y = !explicitOrigin ? height * 0.5f
-      : origin->array()->items.size() > 1 ? transformOriginPart(origin->array()->items[1], height, false)
-                                          : height * 0.5f;
-  const auto toOrigin = DirectTransform{1, 0, 0, 1, x, y};
-  const auto fromOrigin = DirectTransform{1, 0, 0, 1, -x, -y};
-  return multiplyTransform(toOrigin, multiplyTransform(transform, fromOrigin));
+  const auto origin = explicitOriginOf(props, width, height).value_or(std::pair{width * 0.5f, height * 0.5f});
+  return aroundPoint(transform, origin.first, origin.second);
 }
 
 /** Fabric's own transform matrix of a node: its operations, around an explicit `transformOrigin` only. */
 DirectTransform matrixOf(const LoomProps& props, float width, float height) {
   const auto transform = transformOf(props, width, height);
-  const auto* origin = props.get(LoomKey::TransformOrigin);
-  if (origin == nullptr || !origin->isArray() || origin->array()->items.empty()) {
-    return transform;
-  }
-  const auto x = transformOriginPart(origin->array()->items[0], width, true);
-  const auto y = origin->array()->items.size() > 1 ? transformOriginPart(origin->array()->items[1], height, false)
-                                                   : height * 0.5f;
-  return multiplyTransform(
-      DirectTransform{1, 0, 0, 1, x, y}, multiplyTransform(transform, DirectTransform{1, 0, 0, 1, -x, -y}));
+  const auto origin = explicitOriginOf(props, width, height);
+  return origin ? aroundPoint(transform, origin->first, origin->second) : transform;
 }
 
 float hitSlopValue(const LoomProps& props, const char* key) {
