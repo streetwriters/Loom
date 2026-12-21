@@ -7421,3 +7421,52 @@ TEST(LoomRendererTest, AFlexChildWhoseBorderChangesResizesItsParent) {
   EXPECT_FLOAT_EQ(parentHeight, 131);
 }
 }
+
+namespace facebook::react {
+TEST(LoomRendererTest, ScrollContentAtTheOriginFollowsTheNodeBetweenParents) {
+  struct Scoped {
+    Scoped() : saved(LoomPlatformTraits::current()) {
+      auto traits = saved;
+      traits.rtlScrollContentAtOrigin = true;
+      LoomPlatformTraits::install(std::move(traits));
+    }
+    ~Scoped() {
+      LoomPlatformTraits::install(saved);
+    }
+    LoomPlatformTraits saved;
+  } scoped;
+  float contentX = -1;
+  auto operations = testOperations();
+  operations.applyBatch = [&contentX](SurfaceId, LoomMountBatch batch) {
+    for (const auto& operation : batch.operations) {
+      if (const auto* layout = std::get_if<DirectLayoutOperation>(&operation); layout != nullptr && layout->tag == 3) {
+        contentX = layout->x;
+      }
+    }
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer, 320, 200);
+  auto scrollProps = sizedProps(320);
+  scrollProps["direction"] = "rtl";
+  renderer.createNode(2, "RCTScrollView", scrollProps);
+  auto plainProps = sizedProps(320);
+  plainProps["direction"] = "rtl";
+  plainProps["collapsable"] = false;
+  renderer.createNode(5, "RCTView", plainProps);
+  renderer.createNode(3, "RCTView", folly::dynamic::object("width", 106.0)("height", 80.0)("collapsable", false));
+  renderer.setChildren(5, {3});
+  renderer.setChildren(2, {});
+  renderer.completeRoot(1, {2, 5});
+  EXPECT_FLOAT_EQ(contentX, 214);
+
+  renderer.setChildren(5, {});
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2, 5});
+  EXPECT_FLOAT_EQ(contentX, 0);
+
+  renderer.setChildren(2, {});
+  renderer.setChildren(5, {3});
+  renderer.completeRoot(1, {2, 5});
+  EXPECT_FLOAT_EQ(contentX, 214);
+}
+}
