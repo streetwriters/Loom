@@ -32,6 +32,7 @@ using namespace facebook::react;
 #endif
   NSDictionary *_currentInterfaceDimensions;
   BOOL _isFullscreen;
+  BOOL _activationSeen;
   std::atomic<BOOL> _invalidated;
 
   __weak UIWindow *_applicationWindow;
@@ -90,6 +91,7 @@ RCT_EXPORT_MODULE()
                                              object:[_moduleRegistry moduleForName:"AccessibilityManager"]];
 
   _currentInterfaceDimensions = [self _exportedDimensions];
+  _activationSeen = RCTIsAppActive();
 
   [[NSNotificationCenter defaultCenter] addObserver:self
                                            selector:@selector(interfaceOrientationDidChange)
@@ -273,6 +275,21 @@ static NSDictionary *RCTExportedDimensions(CGFloat fontScale)
 - (void)interfaceOrientationDidChange
 {
   [self invalidateCachedConstants];
+
+  // A module created before the app became active (JavaScript starts at launch) gets the first activation here; the
+  // module of a default launch is created after it. That activation only takes the baseline, unless the dimensions
+  // JavaScript was given differ from the current ones.
+  if (!_activationSeen) {
+    _activationSeen = YES;
+    if ([_constants[@"Dimensions"] isEqual:_currentInterfaceDimensions]) {
+#if TARGET_OS_IOS && !TARGET_OS_MACCATALYST
+      UIWindow *window = RCTKeyWindow();
+      _currentInterfaceOrientation = window.windowScene.interfaceOrientation;
+      _isFullscreen = window ? CGRectEqualToRect(window.frame, window.screen.bounds) : YES;
+#endif
+      return;
+    }
+  }
 
 #if TARGET_OS_IOS && !TARGET_OS_MACCATALYST
   UIWindow *window = RCTKeyWindow();
