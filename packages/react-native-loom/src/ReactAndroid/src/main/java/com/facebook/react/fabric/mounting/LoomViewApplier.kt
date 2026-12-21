@@ -528,13 +528,15 @@ internal class LoomViewApplier(
       operation: PendingImperative,
   ) {
     when (operation) {
-      is PendingImperative.Command ->
-          mountingManager.receiveCommand(
-              surfaceId,
-              operation.reactTag,
-              operation.commandName,
-              operation.args,
-          )
+      is PendingImperative.Command -> {
+        // A legacy view manager's command arrives as its number in a string ("1"), as Fabric's interop receives it.
+        val commandId = operation.commandName.toIntOrNull()
+        if (commandId != null) {
+          mountingManager.receiveCommand(surfaceId, operation.reactTag, commandId, operation.args)
+        } else {
+          mountingManager.receiveCommand(surfaceId, operation.reactTag, operation.commandName, operation.args)
+        }
+      }
       is PendingImperative.Accessibility -> {
         val eventType =
             when (operation.eventType) {
