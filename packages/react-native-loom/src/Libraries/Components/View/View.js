@@ -17,6 +17,17 @@ import * as React from 'react';
 import {use} from 'react';
 import {jsx} from 'react/jsx-runtime';
 
+// Loom: bundled with React Native's own JS renderer, a signal in a prop is read as its value (LoomFabricSignals).
+const FABRIC_JS = require('../../Renderer/loom/LoomJsRendererChoice').loom !== true;
+const useSignalValues = FABRIC_JS ? require('../../Loom/LoomFabricSignals').useSignalValues : null;
+
+const warnOnRepeatedSafeAreaInsetsChanges: (
+  onSafeAreaInsetsChange: (event: SafeAreaInsetsChangeEvent) => unknown,
+) => (event: SafeAreaInsetsChangeEvent) => unknown = __DEV__
+  ? require('../../../src/private/components/view/warnOnRepeatedSafeAreaInsetsChanges')
+      .default
+  : onSafeAreaInsetsChange => onSafeAreaInsetsChange;
+
 export type ViewInstance = HostInstance;
 
 /**
@@ -61,6 +72,9 @@ function View_withRef(
   ref?: React.RefSetter<ViewInstance>,
 ): React.Node {
   const hasTextAncestor = use(TextAncestorContext);
+  if (useSignalValues !== null) {
+    props = useSignalValues(props);
+  }
 
   // Loom: most Views pass none of the props this component rewrites, and no
   // ref. Their props are then already exactly the native component's props, so

@@ -3005,6 +3005,12 @@
       "area": "modules",
       "layer": "ios",
       "baseHash": "584dbd74e2734f3e3127c011669a4120248c603c2c95e32b50884fe654bba5ef"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Loom/LoomFabricSignals.js",
+      "area": "js-renderer",
+      "layer": "core"
     }
   ]
 }
