@@ -229,6 +229,13 @@ struct LoomPlatformTraits {
   bool paragraphHoistsAttachments{false};
 
   /**
+   * A scroll view's content in right-to-left is laid out at the scroll view's origin: Yoga places it off to the left,
+   * and the host scrolls to its end (as ScrollViewShadowNode::updateScrollContentOffsetIfNeeded). The content bounds
+   * keep the extent Yoga computed.
+   */
+  bool rtlScrollContentAtOrigin{false};
+
+  /**
    * `LoomHost::getScrollOffset` and `getViewLocationInSurface` are safe to call
    * from any thread (the host keeps that state under its own lock). A
    * JavaScript-thread read, such as Pressability measuring the pressed view,

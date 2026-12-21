@@ -1096,10 +1096,13 @@ void LoomRenderer::finishCommitAfterLayout() {
             child->displayNone) {
           continue;
         }
+        auto childLeft = YGNodeLayoutGetLeft(child->yogaNode);
+        if (childLeft != 0 && LoomPlatformTraits::current().rtlScrollContentAtOrigin &&
+            YGNodeLayoutGetDirection(child->yogaNode) == YGDirectionRTL) {
+          childLeft = 0;
+        }
         const Rect childBounds{
-            .origin =
-                {YGNodeLayoutGetLeft(child->yogaNode),
-                 YGNodeLayoutGetTop(child->yogaNode)},
+            .origin = {childLeft, YGNodeLayoutGetTop(child->yogaNode)},
             .size = {
                 YGNodeLayoutGetWidth(child->yogaNode),
                 YGNodeLayoutGetHeight(child->yogaNode)}};

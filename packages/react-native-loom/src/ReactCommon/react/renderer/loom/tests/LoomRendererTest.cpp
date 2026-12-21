@@ -7336,3 +7336,80 @@ TEST(LoomRendererTest, SingleLineTextInputMeasuresWithUnboundedWidth) {
 }
 
 } // namespace facebook::react
+
+namespace facebook::react {
+TEST(LoomRendererTest, RtlScrollContentIsAtTheOriginWhereTheHostScrollsToItsEnd) {
+  struct Scoped {
+    Scoped() : saved(LoomPlatformTraits::current()) {
+      auto traits = saved;
+      traits.rtlScrollContentAtOrigin = true;
+      LoomPlatformTraits::install(std::move(traits));
+    }
+    ~Scoped() {
+      LoomPlatformTraits::install(saved);
+    }
+    LoomPlatformTraits saved;
+  } scoped;
+  Rect bounds{};
+  float contentX = -1;
+  auto operations = testOperations();
+  operations.updateScrollContentBounds = [&bounds](SurfaceId, Tag, const LoomProps&, const Rect& b) { bounds = b; };
+  operations.applyBatch = [&contentX](SurfaceId, LoomMountBatch batch) {
+    for (const auto& operation : batch.operations) {
+      if (const auto* layout = std::get_if<DirectLayoutOperation>(&operation); layout != nullptr && layout->tag == 3) {
+        contentX = layout->x;
+      }
+    }
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer, 320, 200);
+  auto props = sizedProps(320);
+  props["direction"] = "rtl";
+  renderer.createNode(2, "RCTScrollView", props);
+  renderer.createNode(3, "RCTView", folly::dynamic::object("width", 1272.0)("height", 80.0)("collapsable", false));
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2});
+  EXPECT_FLOAT_EQ(contentX, 0);
+  EXPECT_FLOAT_EQ(bounds.origin.x, 0);
+  EXPECT_FLOAT_EQ(bounds.size.width, 1272);
+
+  // Content narrower than the scroll view is placed on the right by Yoga, and starts at the origin all the same.
+  renderer.cloneNodeWithNewProps(3, folly::dynamic::object("width", 106.0)("height", 80.0)("collapsable", false));
+  renderer.completeRoot(1, {2});
+  EXPECT_FLOAT_EQ(contentX, 0);
+  EXPECT_FLOAT_EQ(bounds.size.width, 106);
+}
+}
+
+namespace facebook::react {
+// Fabric keeps a flex child's computed basis when only its border or padding changes, so the parent keeps the old height
+// (127); a layout of the same tree from scratch, which Loom matches, gives 131.
+TEST(LoomRendererTest, AFlexChildWhoseBorderChangesResizesItsParent) {
+  float parentHeight = -1;
+  auto operations = testOperations();
+  operations.applyBatch = [&parentHeight](SurfaceId, LoomMountBatch batch) {
+    for (const auto& operation : batch.operations) {
+      if (const auto* layout = std::get_if<DirectLayoutOperation>(&operation); layout != nullptr && layout->tag == 2) {
+        parentHeight = layout->height;
+      }
+    }
+  };
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer, 200, 400);
+  const auto flexChild = [](double border) {
+    return folly::dynamic::object("flex", 1.0)("marginTop", 13.0)("flexDirection", "row")("borderWidth", border)(
+        "collapsable", false);
+  };
+  renderer.createNode(
+      2, "RCTView",
+      folly::dynamic::object("width", 77.0)("borderWidth", 4.0)("flexDirection", "column-reverse")("collapsable", false));
+  renderer.createNode(3, "RCTView", flexChild(0));
+  renderer.createNode(4, "RCTView", folly::dynamic::object("height", 100.0)("margin", 3.0)("collapsable", false));
+  renderer.setChildren(2, {3, 4});
+  renderer.completeRoot(1, {2});
+  EXPECT_FLOAT_EQ(parentHeight, 127);
+  renderer.cloneNodeWithNewProps(3, flexChild(2));
+  renderer.completeRoot(1, {2});
+  EXPECT_FLOAT_EQ(parentHeight, 131);
+}
+}
