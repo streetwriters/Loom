@@ -1,0 +1,408 @@
+{
+  "items": {
+    "export:index:LoomDevOverlayProps": [
+      "LoomTools/devtools-overlay-bottom"
+    ],
+    "export:index:LoomDevOverlay": [
+      "LoomTools/devtools-overlay"
+    ],
+    "export:index:LoomDevtoolsEvent": [
+      "LoomTools/devtools-events"
+    ],
+    "export:index:LoomDevtoolsApi": [
+      "LoomTools/devtools-events",
+      "LoomTools/devtools-list-signals"
+    ],
+    "export:index:LoomDevtools": [
+      "LoomTools/devtools-events"
+    ],
+    "export:index:LoomHostTarget": [
+      "LoomLibraries/prop-on-view",
+      "LoomLibraries/prop-on-list"
+    ],
+    "export:index:LoomEnv": [
+      "LoomLibraries/prop-expand-env"
+    ],
+    "export:index:LoomPropOptions": [
+      "LoomLibraries/prop-expand-style",
+      "LoomLibraries/prop-diff"
+    ],
+    "export:index:LoomStyleOptions": [
+      "LoomLibraries/style-expand"
+    ],
+    "export:index:defineProp": [
+      "LoomLibraries/prop-expand-style",
+      "LoomLibraries/prop-process"
+    ],
+    "export:index:defineStyle": [
+      "LoomLibraries/style-expand"
+    ],
+    "export:index:defineChannel": [
+      "LoomLibraries/channel-send"
+    ],
+    "export:index:LoomHostProps": [
+      "LoomLibraries/prop-expand-props"
+    ],
+    "export:index:LoomViewProps": [
+      "LoomLibraries/prop-expand-style"
+    ],
+    "export:index:LoomImageProps": [
+      "LoomLibraries/prop-image-target"
+    ],
+    "export:index:LoomStyle": [
+      "LoomLibraries/style-expand"
+    ],
+    "export:index:LoomViewStyle": [
+      "LoomLibraries/style-expand"
+    ],
+    "export:index:LoomTextStyle": [
+      "LoomLibraries/prop-text-target"
+    ],
+    "export:index:LoomImageStyle": [
+      "LoomLibraries/prop-image-target"
+    ],
+    "export:index:LoomLongFrame": [
+      "LoomTools/perf-long-frames"
+    ],
+    "export:index:LoomPerformance": [
+      "LoomTools/perf-start-stop",
+      "LoomTools/perf-profiling-session"
+    ],
+    "export:index:LoomPerformanceHotspot": [
+      "LoomTools/perf-profiling-session"
+    ],
+    "export:index:LoomPerformanceReport": [
+      "LoomTools/perf-profiling-session"
+    ],
+    "export:index:LoomMemoryCounters": [
+      "LoomTools/perf-memory-counters"
+    ],
+    "export:internals:LoomSignals": [
+      "LoomTools/internals-entry",
+      "LoomTools/internals-signal-table"
+    ],
+    "export:internals:LoomBuffer": [
+      "LoomTools/internals-entry",
+      "LoomTools/internals-signal-table"
+    ],
+    "prop:ViewProps.paint": [
+      "LoomPaint/shape-rect"
+    ],
+    "prop:ViewProps.warp": [
+      "LoomPaint/warp-ripple"
+    ],
+    "prop:TextProps.paint": [
+      "LoomPaint/paint-on-text"
+    ],
+    "prop:TextProps.warp": [
+      "LoomPaint/warp-on-image-and-text"
+    ],
+    "prop:ScrollViewProps.paint": [
+      "LoomPaint/paint-on-scrollview"
+    ],
+    "prop:ScrollViewProps.warp": [
+      "LoomPaint/warp-in-scroll"
+    ],
+    "prop:TextInputProps.paint": [
+      "LoomPaint/paint-on-textinput"
+    ],
+    "prop:TextInputProps.warp": [
+      "LoomPaint/warp-ripple"
+    ],
+    "doc:reference/tools.md#LoomPerformance: the reporter": [
+      "LoomTools/perf-reporter",
+      "LoomTools/perf-reporter-ui"
+    ],
+    "doc:reference/tools.md#enableReporter": [
+      "LoomTools/perf-reporter"
+    ],
+    "doc:reference/tools.md#markReady": [
+      "LoomTools/perf-marks"
+    ],
+    "doc:reference/tools.md#mark": [
+      "LoomTools/perf-marks"
+    ],
+    "doc:reference/tools.md#LoomPerformance: profiling": [
+      "LoomTools/perf-profiling-session",
+      "LoomTools/perf-profiling-defaults"
+    ],
+    "doc:reference/tools.md#startProfiling": [
+      "LoomTools/perf-profiling-session"
+    ],
+    "doc:reference/tools.md#isProfiling": [
+      "LoomTools/perf-profiling-session"
+    ],
+    "doc:reference/tools.md#report": [
+      "LoomTools/perf-profiling-session"
+    ],
+    "doc:reference/tools.md#LoomPerformance: frames and counters": [
+      "LoomTools/perf-long-frames",
+      "LoomTools/perf-memory-counters"
+    ],
+    "doc:reference/tools.md#start": [
+      "LoomTools/perf-start-stop"
+    ],
+    "doc:reference/tools.md#stop": [
+      "LoomTools/perf-start-stop"
+    ],
+    "doc:reference/tools.md#isRunning": [
+      "LoomTools/perf-start-stop"
+    ],
+    "doc:reference/tools.md#takeLongFrames": [
+      "LoomTools/perf-long-frames"
+    ],
+    "doc:reference/tools.md#launchTimings": [
+      "LoomTools/perf-launch-timings"
+    ],
+    "doc:reference/tools.md#memoryCounters": [
+      "LoomTools/perf-memory-counters"
+    ],
+    "doc:reference/tools.md#Devtools": [
+      "LoomTools/devtools-events",
+      "LoomTools/devtools-overlay"
+    ],
+    "doc:reference/tools.md#LoomDevOverlay": [
+      "LoomTools/devtools-overlay"
+    ],
+    "doc:reference/tools.md#LoomDevtools": [
+      "LoomTools/devtools-events",
+      "LoomTools/devtools-list-signals"
+    ],
+    "doc:reference/tools.md#react-native-loom/internals": [
+      "LoomTools/internals-entry"
+    ],
+    "doc:reference/tools.md#Types": [
+      "LoomTools/perf-profiling-session"
+    ],
+    "doc:docs/libraries/custom-sources.md#A source per view": [
+      "LoomMotion/source-custom"
+    ],
+    "doc:docs/libraries/custom-sources.md#Props of any library": [
+      "LoomMotion/source-custom"
+    ],
+    "doc:docs/libraries/extending.md#In JavaScript": [
+      "LoomLibraries/prop-expand-style",
+      "LoomLibraries/style-expand"
+    ],
+    "doc:docs/libraries/extending.md#What the options do": [
+      "LoomLibraries/prop-process",
+      "LoomLibraries/prop-diff",
+      "LoomLibraries/prop-precedence-above"
+    ],
+    "doc:docs/libraries/extending.md#Natively": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/extending.md#Types": [
+      "script:types"
+    ],
+    "doc:docs/libraries/extending.md#Without Loom": [
+      "LoomLibraries/contract-supported"
+    ],
+    "doc:docs/libraries/how-loom-works.md#Nodes are kept, not cloned": [
+      "LoomLibraries/contract-measure-callback",
+      "LoomLibraries/contract-set-native-props",
+      "LoomLibraries/contract-find-node",
+      "script:hosts"
+    ],
+    "doc:docs/libraries/how-loom-works.md#The four concepts": [
+      "LoomLibraries/contract-measure-callback",
+      "LoomLibraries/contract-set-native-props",
+      "LoomLibraries/contract-find-node",
+      "script:hosts"
+    ],
+    "doc:docs/libraries/how-loom-works.md#Reads are explicit about time": [
+      "LoomLibraries/contract-measure-callback",
+      "LoomLibraries/contract-set-native-props",
+      "LoomLibraries/contract-find-node",
+      "script:hosts"
+    ],
+    "doc:docs/libraries/how-loom-works.md#Fabric's contracts still work": [
+      "LoomLibraries/contract-measure-callback",
+      "LoomLibraries/contract-set-native-props",
+      "LoomLibraries/contract-find-node",
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#Defining a library": [
+      "LoomLibraries/prop-expand-style"
+    ],
+    "doc:docs/libraries/loom-api.md#Props": [
+      "LoomLibraries/prop-expand-style"
+    ],
+    "doc:docs/libraries/loom-api.md#expand": [
+      "LoomLibraries/prop-expand-style",
+      "LoomLibraries/prop-expand-props",
+      "LoomLibraries/prop-expand-env",
+      "LoomLibraries/prop-expand-reset"
+    ],
+    "doc:docs/libraries/loom-api.md#precedence": [
+      "LoomLibraries/prop-precedence-below",
+      "LoomLibraries/prop-precedence-above",
+      "LoomLibraries/style-precedence-above"
+    ],
+    "doc:docs/libraries/loom-api.md#layout": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#repaintOnly": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#needsNativeView": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#onChange": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#valueType": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#selectsLayout": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#on": [
+      "LoomLibraries/prop-on-view",
+      "LoomLibraries/prop-on-list"
+    ],
+    "doc:docs/libraries/loom-api.md#takesOver": [
+      "LoomLibraries/prop-takes-over",
+      "LoomLibraries/style-takes-over"
+    ],
+    "doc:docs/libraries/loom-api.md#Channels": [
+      "LoomLibraries/channel-send",
+      "LoomLibraries/channel-tag-only"
+    ],
+    "doc:docs/libraries/loom-api.md#Calls and events": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#The commit pipeline": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#MessagesDelivered": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#BeforeLayout": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#LayoutDone": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#NodesDeleted": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#SurfaceStarted and SurfaceStopped": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#The node tree": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#Components and layout": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#Mounting": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#Frames, signals and native values": [
+      "script:hosts"
+    ],
+    "doc:docs/libraries/loom-api.md#Without Loom": [
+      "LoomLibraries/contract-supported"
+    ],
+    "doc:docs/libraries/nodes.md#Writing a prop: which call": [
+      "LoomLibraries/prop-expand-style",
+      "script:hosts"
+    ],
+    "doc:docs/libraries/setup.md#Detect Loom": [
+      "LoomLibraries/contract-supported"
+    ],
+    "doc:docs/libraries/setup.md#Build setup": [
+      "script:setup-config",
+      "script:hosts"
+    ],
+    "doc:docs/libraries/setup.md#The #if LOOM_RENDERER split": [
+      "script:setup-config",
+      "script:hosts"
+    ],
+    "doc:docs/libraries/testing.md#Testing": [
+      "script:build-tools",
+      "script:cli"
+    ],
+    "doc:docs/libraries/testing.md#Versioning": [
+      "script:build-tools",
+      "script:cli"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#Why your trees render unfolded": [
+      "LoomLibraries/host-unfolded-same"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#Add loomHost": [
+      "LoomLibraries/host-props"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#What Loom does with it": [
+      "LoomLibraries/host-props"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#props": [
+      "LoomLibraries/host-props"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#ref": [
+      "LoomLibraries/host-ref"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#subscribe(notify)": [
+      "LoomLibraries/host-props"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#undefined": [
+      "LoomLibraries/host-undefined"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#What env gives you": [
+      "LoomLibraries/host-env-read"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#env.ref": [
+      "LoomLibraries/host-ref"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#env.read(Context)": [
+      "LoomLibraries/host-env-read"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#env.state and env.invalidate()": [
+      "LoomLibraries/host-state-invalidate"
+    ],
+    "doc:docs/libraries/wrapping-view-text.md#Good to know": [
+      "LoomLibraries/host-text",
+      "LoomLibraries/host-unfolded-same"
+    ],
+    "doc:docs/tools/jank-reporter.md#Settings": [
+      "LoomTools/jank-budget",
+      "LoomTools/jank-off",
+      "LoomTools/jank-block-80"
+    ],
+    "doc:docs/tools/jank-reporter.md#In release builds": [
+      "LoomTools/jank-block-250",
+      "LoomTools/jank-view-apply"
+    ],
+    "doc:docs/tools/performance-reporter.md#Time to interactive": [
+      "LoomTools/perf-marks"
+    ],
+    "doc:docs/tools/performance-reporter.md#Without the UI": [
+      "LoomTools/perf-profiling-session"
+    ],
+    "doc:docs/tools/performance-reporter.md#Cost": [
+      "LoomTools/perf-memory-counters"
+    ]
+  },
+  "ignore": {
+    "doc:docs/compatibility/libraries.md#Verified libraries": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/compatibility/libraries.md#UI kits": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/compatibility/libraries.md#Adapters are temporary": "prose heading with no behaviour of its own",
+    "doc:docs/compatibility/libraries.md#Unistyles": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/compatibility/libraries.md#Uniwind": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/compatibility/libraries.md#NativeWind": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/compatibility/libraries.md#Tamagui": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/compatibility/libraries.md#Emotion and other JSX import sources": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/compatibility/libraries.md#New React Native releases and library releases": "prose heading with no behaviour of its own",
+    "doc:docs/compatibility/libraries.md#Patching React Native": "prose heading with no behaviour of its own",
+    "doc:docs/libraries/index.md#Find your case": "prose heading with no behaviour of its own",
+    "doc:docs/libraries/index.md#The example library": "prose heading with no behaviour of its own",
+    "doc:docs/libraries/index.md#The API is still settling": "prose heading with no behaviour of its own",
+    "doc:docs/libraries/style-libraries.md#Unistyles": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/libraries/style-libraries.md#Uniwind": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/libraries/style-libraries.md#NativeWind": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/libraries/style-libraries.md#Tamagui": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/libraries/wrapping-view-text.md#Libraries Loom adapts today": "third-party library is not installed in RNTester; covered by the Projects app e2e suites",
+    "doc:docs/state/first-signal.md#Next": "prose heading with no behaviour of its own"
+  }
+}

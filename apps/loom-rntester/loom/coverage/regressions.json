@@ -1,0 +1,209 @@
+{
+  "items": {
+    "doc:docs/compatibility/extras.md#createViewTransitionInstance": [
+      "LoomRegressions/extras-view-transition-flag"
+    ],
+    "doc:docs/compatibility/extras.md#startViewTransition": [
+      "LoomRegressions/extras-view-transition-flag"
+    ],
+    "doc:docs/compatibility/extras.md#startViewTransitionReadyFinished": [
+      "LoomRegressions/extras-view-transition-flag"
+    ],
+    "doc:docs/compatibility/extras.md#suspendOnActiveViewTransition": [
+      "LoomRegressions/extras-view-transition-flag"
+    ],
+    "doc:docs/compatibility/fabric-bugs.md#Space-around with no in-flow children": [
+      "LoomRegressions/bug-space-around-absolute",
+      "LoomRegressions/bug-space-around-empty"
+    ],
+    "doc:docs/compatibility/fabric-bugs.md#Baseline alignment in a measure pass": [
+      "LoomRegressions/bug-baseline-measure",
+      "LoomRegressions/bug-baseline-after-resize"
+    ],
+    "doc:docs/compatibility/fabric-bugs.md#Cached measurement with a margin": [
+      "LoomRegressions/bug-cached-measure-margin"
+    ],
+    "doc:docs/compatibility/fabric-bugs.md#Stale flex basis after a padding or border change": [
+      "LoomRegressions/bug-stale-flex-basis"
+    ],
+    "doc:docs/compatibility/fabric-bugs.md#A PlatformColor that resolves to nothing": [
+      "LoomRegressions/bug-platform-color-unresolved"
+    ],
+    "doc:docs/compatibility/fabric-bugs.md#An update sent from a view's first mount at a cold launch": [
+      "LoomRegressions/bug-first-mount-event"
+    ],
+    "doc:docs/compatibility/parity.md#Behaviour that follows Fabric": [
+      "LoomRegressions/parity-native-state",
+      "LoomRegressions/parity-hidden-views"
+    ],
+    "doc:docs/compatibility/parity.md#Mount order": [
+      "LoomRegressions/parity-mount-order"
+    ],
+    "doc:docs/compatibility/parity.md#Transforms": [
+      "LoomRegressions/parity-transform-rejected",
+      "LoomRegressions/parity-transform-unknown",
+      "LoomRegressions/parity-transform-matrix9",
+      "LoomRegressions/parity-transform-origin"
+    ],
+    "doc:docs/compatibility/parity.md#Colours and lengths": [
+      "LoomRegressions/parity-bad-values",
+      "LoomRegressions/parity-lengths",
+      "LoomRegressions/parity-platform-color-shadow"
+    ],
+    "doc:docs/rendering/async-text.md#iOS": [
+      "LoomRegressions/async-text-paragraphs"
+    ],
+    "doc:docs/rendering/async-text.md#What draws where": [
+      "LoomRegressions/async-text-image-and-text"
+    ],
+    "doc:docs/rendering/async-text.md#Cost": [
+      "LoomRegressions/async-text-first-draw"
+    ],
+    "doc:docs/rendering/async-text.md#Switching it off": [
+      "LoomRegressions/async-text-resize"
+    ],
+    "doc:docs/rendering/async-text.md#Android": [
+      "LoomRegressions/async-text-paragraphs"
+    ],
+    "doc:docs/rendering/differences.md#Known limits": [
+      "LoomRegressions/limit-hidden-text",
+      "LoomRegressions/limit-style-frozen",
+      "LoomRegressions/limit-event-listeners"
+    ],
+    "doc:docs/rendering/js-renderer.md#Where the time goes in a React Native update": [
+      "LoomRenderer/fewer-fibers",
+      "LoomRenderer/which-renderer-runs"
+    ],
+    "doc:docs/rendering/js-renderer.md#What the Loom JS renderer does instead": [
+      "LoomRenderer/fewer-fibers",
+      "LoomRenderer/which-renderer-runs"
+    ],
+    "doc:docs/rendering/js-renderer.md#What it also enables": [
+      "LoomRenderer/fewer-fibers",
+      "LoomRenderer/which-renderer-runs"
+    ],
+    "doc:docs/rendering/js-renderer.md#What you give up": [
+      "LoomRenderer/fewer-fibers",
+      "LoomRenderer/which-renderer-runs"
+    ],
+    "doc:docs/rendering/line-spacing.md#lineSpacing": [
+      "LoomRegressions/line-spacing-nested",
+      "LoomRegressions/line-spacing-line-height-keeps"
+    ],
+    "doc:docs/rendering/nested-text.md#borderRadius": [
+      "LoomRegressions/nested-border-radius",
+      "LoomRegressions/nested-corner-radius"
+    ],
+    "doc:docs/rendering/nested-text.md#borderWidth": [
+      "LoomRegressions/nested-border-width",
+      "LoomRegressions/nested-border-sides"
+    ],
+    "doc:docs/rendering/nested-text.md#paddingHorizontal": [
+      "LoomRegressions/nested-padding-horizontal",
+      "LoomRegressions/nested-padding-sides"
+    ],
+    "doc:docs/rendering/setup.md#The setting": [
+      "LoomRenderer/which-renderer-runs",
+      "LoomSettingsModule/info-renderer-values"
+    ],
+    "doc:docs/rendering/setup.md#Checking which one runs": [
+      "LoomRenderer/which-renderer-runs",
+      "LoomSettingsModule/info-renderer-values"
+    ],
+    "doc:docs/rendering/setup.md#Requirements": [
+      "LoomRenderer/which-renderer-runs",
+      "LoomSettingsModule/info-renderer-values"
+    ],
+    "doc:docs/rendering/setup.md#Comparing the two renderers": [
+      "LoomRenderer/which-renderer-runs",
+      "LoomSettingsModule/info-renderer-values"
+    ],
+    "doc:docs/rendering/what-stays-the-same.md#Your app": [
+      "LoomRenderer/same-state-effects",
+      "LoomRenderer/same-context"
+    ],
+    "doc:docs/rendering/what-stays-the-same.md#Libraries": [
+      "LoomRenderer/same-refs",
+      "LoomRenderer/same-context"
+    ],
+    "doc:docs/rendering/what-stays-the-same.md#Fewer fibers": [
+      "LoomRenderer/fewer-fibers"
+    ],
+    "doc:docs/rendering/what-stays-the-same.md#Developer tools": [
+      "LoomRenderer/same-refs"
+    ],
+    "doc:docs/rendering/what-stays-the-same.md#Style mistakes": [
+      "LoomRenderer/style-mistake"
+    ],
+    "doc:docs/start/capabilities.md#Faster rendering": [
+      "LoomRenderer/fewer-fibers"
+    ],
+    "doc:docs/start/capabilities.md#State that updates views directly": [
+      "LoomRenderer/signal-vs-state"
+    ],
+    "doc:docs/start/capabilities.md#Lists": [
+      "LoomLists/data-basic"
+    ],
+    "doc:docs/start/capabilities.md#Animation without animation code": [
+      "LoomMotion/transition-opacity"
+    ],
+    "doc:docs/start/capabilities.md#Paint and warp": [
+      "LoomPaint/shape-rect"
+    ],
+    "doc:docs/start/capabilities.md#Layout and styling": [
+      "LoomLayout/when-max-width"
+    ],
+    "doc:docs/start/capabilities.md#Startup": [
+      "LoomStartup/capture-component"
+    ],
+    "doc:docs/start/capabilities.md#Your own props": [
+      "LoomLibraries/prop-expand-style"
+    ],
+    "doc:docs/start/capabilities.md#Performance tools": [
+      "LoomTools/perf-start-stop"
+    ],
+    "doc:docs/start/capabilities.md#Compatibility": [
+      "LoomRegressions/parity-hidden-views"
+    ],
+    "doc:docs/start/keeping-js-fast.md#In main-thread mode": [
+      "LoomRenderer/keep-fast-main-thread-mode"
+    ],
+    "doc:docs/start/keeping-js-fast.md#Make large updates non-urgent": [
+      "LoomRenderer/keep-fast-non-urgent"
+    ],
+    "doc:docs/start/keeping-js-fast.md#Move heavy JavaScript to a worker": [
+      "LoomRenderer/keep-fast-worker"
+    ],
+    "doc:docs/start/keeping-js-fast.md#Split long loops yourself": [
+      "LoomRenderer/keep-fast-split-loop"
+    ],
+    "doc:docs/start/keeping-js-fast.md#Keep list items cheap": [
+      "LoomRenderer/keep-fast-cheap-items"
+    ],
+    "doc:docs/start/keeping-js-fast.md#Animate without JavaScript per frame": [
+      "LoomRenderer/keep-fast-animate-no-js"
+    ],
+    "doc:docs/start/keeping-js-fast.md#Measure in release": [
+      "LoomRenderer/keep-fast-main-thread-mode"
+    ],
+    "doc:docs/start/keeping-js-fast.md#In background mode": [
+      "LoomRenderer/keep-fast-main-thread-mode"
+    ],
+    "doc:docs/start/what-is-loom.md#Where Loom sits": [
+      "LoomRenderer/which-renderer-runs",
+      "LoomRenderer/fewer-fibers"
+    ],
+    "doc:docs/start/what-is-loom.md#What Loom replaces and what it keeps": [
+      "LoomRenderer/which-renderer-runs",
+      "LoomRenderer/fewer-fibers"
+    ],
+    "doc:docs/start/what-is-loom.md#Where JavaScript runs": [
+      "LoomRenderer/which-renderer-runs",
+      "LoomRenderer/fewer-fibers"
+    ]
+  },
+  "ignore": {
+    "doc:docs/rendering/js-renderer.md#Next": "links to the next page",
+    "doc:docs/rendering/what-stays-the-same.md#Next": "links to the next page"
+  }
+}

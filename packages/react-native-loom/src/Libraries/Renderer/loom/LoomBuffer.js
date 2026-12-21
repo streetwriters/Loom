@@ -952,38 +952,73 @@ function writeProps(type, props) {
   return total;
 }
 
-/**
- * Runs the callbacks a library gave a prop or style key (`expand`, `process`) for the props of an element being created, in
- * the render phase: under Fabric they run there, and React hands a throw to the nearest error boundary of the element. Each
- * result is the one `writeProps` computes again when the commit places the view (`expand` is cached by value).
- */
-function checkProps(type, props) {
-  if (LoomApi.withCallbacks.props) {
-    for (const key in props) {
-      if (key === 'children' || key === 'style') {
-        continue;
-      }
-      const value = unwrapSignal(props[key]);
-      if (value == null || typeof value === 'function') {
-        continue;
-      }
-      let keyId = type.attrs[key];
-      if (keyId === undefined) {
-        keyId = resolveKey(type, key);
-      }
-      if (keyId === NESTED) {
-        const set = type.nested[key];
-        if (set.expand !== undefined) {
-          expandValue(set, value);
-        }
-      } else if (keyId > 0 && type.process[key] !== undefined && LoomApi.callbacks.has(type.valid[key])) {
-        processValue(type.process[key], value);
-      }
+/** The names of the props of `type` that have a library callback (`LoomApi.check`), refreshed when a library defines one. */
+function refreshCheckKeys(type) {
+  const keys = [];
+  const names = LoomApi.check.props;
+  for (let i = 0; i < names.length; i++) {
+    if (LoomApi.callbacks.has(type.valid[names[i]])) {
+      keys.push(names[i]);
     }
   }
-  if (LoomApi.withCallbacks.styles && type.styled !== false) {
+  type.checkKeys = keys;
+  type.checkVersion = LoomApi.check.version;
+  return keys;
+}
+
+/**
+ * Runs the callbacks a library gave a prop or style key (`expand`, `process`) for an element being created, in the
+ * render phase: under Fabric they run there, and React hands a throw to the nearest error boundary of the element. Only
+ * the props and style keys with such a callback are looked at; each result is the one `writeProps` computes again when the
+ * commit places the view (`expand` is cached by value).
+ */
+function checkProps(type, props) {
+  if (LoomApi.check.version === 0) {
+    return;
+  }
+  const keys = type.checkVersion === LoomApi.check.version ? type.checkKeys : refreshCheckKeys(type);
+  for (let i = 0; i < keys.length; i++) {
+    const value = props[keys[i]];
+    if (value != null) {
+      checkProp(type, keys[i], value);
+    }
+  }
+  if (type.styled !== false && props.style != null && LoomApi.check.styles.length > 0) {
     checkStyle(props.style);
   }
+}
+
+/** One prop with a library callback. */
+function checkProp(type, key, value) {
+  value = unwrapSignal(value);
+  if (value == null || typeof value === 'function') {
+    return;
+  }
+  let keyId = type.attrs[key];
+  if (keyId === undefined) {
+    keyId = resolveKey(type, key);
+  }
+  if (keyId === NESTED) {
+    const set = type.nested[key];
+    if (set.expand !== undefined) {
+      expandValue(set, value);
+    }
+  } else if (keyId > 0 && type.process[key] !== undefined) {
+    processValue(type.process[key], value);
+  }
+}
+
+let styleChecksVersion = -1;
+const styleChecks = []; // by registered style id: 1 no library key, 2 has one
+
+function hasCheckKey(style) {
+  const keys = LoomApi.check.styles;
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i] in style) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function checkStyle(style) {
@@ -998,21 +1033,39 @@ function checkStyle(style) {
   }
   const id = style[STYLE_ID_KEY];
   if (id !== undefined) {
-    checkStyle(getRegisteredStyle(id));
-    return;
+    if (styleChecksVersion !== LoomApi.check.version) {
+      styleChecks.length = 0;
+      styleChecksVersion = LoomApi.check.version;
+    }
+    let known = styleChecks[id];
+    if (known === undefined) {
+      const registered = getRegisteredStyle(id);
+      known = registered != null && typeof registered === 'object' && hasCheckKey(registered) ? 2 : 1;
+      styleChecks[id] = known;
+    }
+    if (known === 2) {
+      checkStyleKeys(getRegisteredStyle(id));
+    }
+  } else if (hasCheckKey(style)) {
+    checkStyleKeys(style);
   }
-  for (const key in style) {
+}
+
+function checkStyleKeys(style) {
+  const keys = LoomApi.check.styles;
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    const value = key in style ? unwrapSignal(style[key]) : null;
+    if (value == null) {
+      continue;
+    }
     let keyId = styleTable.attrs[key];
     if (keyId === undefined) {
       keyId = resolveStyleKey(key);
     }
-    const value = unwrapSignal(style[key]);
-    if (value == null) {
-      continue;
-    }
     if (keyId === STYLE_EXPAND) {
       expandValue(styleTable.expand[key], value);
-    } else if (keyId > 0 && styleTable.process[key] !== undefined && LoomApi.callbacks.has(LoomApi.styleKeys[key])) {
+    } else if (keyId > 0 && styleTable.process[key] !== undefined) {
       processValue(styleTable.process[key], value);
     }
   }
@@ -1612,6 +1665,9 @@ module.exports = {
   writeStyle,
   styleOf,
   checkProps,
+  checkProp,
+  checkStyle,
+  refreshCheckKeys,
   writeProps: profile !== null ? timed(writeProps) : writeProps,
   writeUpdate: profile !== null ? timed(writeUpdate) : writeUpdate,
   writeOp,

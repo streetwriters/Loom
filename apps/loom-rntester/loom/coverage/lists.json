@@ -1,0 +1,553 @@
+{
+  "items": {
+    "export:index:LoomListRenderInfo": [
+      "LoomLists/data-basic",
+      "LoomLists/render-info",
+      "LoomLists/sections-basic"
+    ],
+    "export:index:LoomListSection": [
+      "LoomLists/data-basic",
+      "LoomLists/render-info",
+      "LoomLists/sections-basic"
+    ],
+    "export:index:LoomListProps": [
+      "LoomLists/data-basic",
+      "LoomLists/render-info",
+      "LoomLists/sections-basic"
+    ],
+    "export:index:LoomListHandle": [
+      "LoomLists/scroll-methods"
+    ],
+    "export:index:LoomList": [
+      "LoomLists/data-basic",
+      "LoomLists/render-info",
+      "LoomLists/sections-basic"
+    ],
+    "export:@react-native-loom/list:LoomListBind.registerListAdapter": [
+      "LoomLists/library-hooks"
+    ],
+    "export:@react-native-loom/list:LoomListBind.registerProcessor": [
+      "LoomLists/library-hooks"
+    ],
+    "doc:reference/loomlist.md#Data": [
+      "LoomLists/data-basic"
+    ],
+    "doc:reference/loomlist.md#data": [
+      "LoomLists/data-basic",
+      "LoomLists/data-empty",
+      "LoomLists/data-single",
+      "LoomLists/data-large",
+      "LoomLists/data-tiny-rows",
+      "LoomLists/data-tall-rows",
+      "LoomLists/data-varied-heights",
+      "LoomLists/data-not-items"
+    ],
+    "doc:reference/loomlist.md#sections": [
+      "LoomLists/sections-basic",
+      "LoomLists/sections-empty-section",
+      "LoomLists/sections-single",
+      "LoomLists/sections-render-info",
+      "LoomLists/combo-sections-grid"
+    ],
+    "doc:reference/loomlist.md#keyExtractor": [
+      "LoomLists/key-extractor-index",
+      "LoomLists/data-not-items",
+      "LoomLists/data-basic"
+    ],
+    "doc:reference/loomlist.md#extraData": [
+      "LoomLists/extra-data",
+      "LoomLists/extra-data-missing"
+    ],
+    "doc:reference/loomlist.md#Rendering rows": [
+      "LoomLists/render-info",
+      "LoomLists/item-type"
+    ],
+    "doc:reference/loomlist.md#renderItem": [
+      "LoomLists/render-info",
+      "LoomLists/sections-render-info",
+      "LoomLists/data-basic"
+    ],
+    "doc:reference/loomlist.md#renderSectionHeader": [
+      "LoomLists/sections-basic",
+      "LoomLists/sections-sticky"
+    ],
+    "doc:reference/loomlist.md#renderSectionFooter": [
+      "LoomLists/sections-basic"
+    ],
+    "doc:reference/loomlist.md#getItemType": [
+      "LoomLists/item-type",
+      "LoomLists/item-type-number"
+    ],
+    "doc:reference/loomlist.md#ListHeaderComponent": [
+      "LoomLists/header-component",
+      "LoomLists/header-footer-empty",
+      "LoomLists/sticky-with-header"
+    ],
+    "doc:reference/loomlist.md#ListFooterComponent": [
+      "LoomLists/footer-component",
+      "LoomLists/header-footer-empty"
+    ],
+    "doc:reference/loomlist.md#ListEmptyComponent": [
+      "LoomLists/empty-component",
+      "LoomLists/data-empty",
+      "LoomLists/header-footer-empty"
+    ],
+    "doc:reference/loomlist.md#Layout": [
+      "LoomLists/columns-2",
+      "LoomLists/masonry",
+      "LoomLists/item-gap"
+    ],
+    "doc:reference/loomlist.md#horizontal": [
+      "LoomLists/horizontal",
+      "LoomLists/scroll-methods-horizontal",
+      "LoomLists/reorder-horizontal",
+      "LoomLists/rtl-horizontal"
+    ],
+    "doc:reference/loomlist.md#inverted": [
+      "LoomLists/inverted",
+      "LoomLists/scroll-methods-inverted",
+      "LoomLists/chat"
+    ],
+    "doc:reference/loomlist.md#numColumns": [
+      "LoomLists/columns-1",
+      "LoomLists/columns-2",
+      "LoomLists/columns-3",
+      "LoomLists/columns-5",
+      "LoomLists/columns-change"
+    ],
+    "doc:reference/loomlist.md#masonry": [
+      "LoomLists/masonry",
+      "LoomLists/masonry-three",
+      "LoomLists/reorder-masonry"
+    ],
+    "doc:reference/loomlist.md#getItemSpan": [
+      "LoomLists/item-span"
+    ],
+    "doc:reference/loomlist.md#itemGap": [
+      "LoomLists/item-gap",
+      "LoomLists/flatlist-separator"
+    ],
+    "doc:reference/loomlist.md#columnGap": [
+      "LoomLists/column-gap"
+    ],
+    "doc:reference/loomlist.md#estimatedItemSize": [
+      "LoomLists/estimated-size"
+    ],
+    "doc:reference/loomlist.md#contentContainerStyle": [
+      "LoomLists/content-container-style"
+    ],
+    "doc:reference/loomlist.md#alignItemsAtEnd": [
+      "LoomLists/align-at-end",
+      "LoomLists/align-at-end-long",
+      "LoomLists/chat"
+    ],
+    "doc:reference/loomlist.md#listId": [
+      "LoomLists/list-id",
+      "LoomLists/reorder-between-lists"
+    ],
+    "doc:reference/loomlist.md#getItemLayout": [
+      "LoomLists/item-layout"
+    ],
+    "doc:reference/loomlist.md#Sticky rows": [
+      "LoomLists/sticky-item",
+      "LoomLists/sticky-indices"
+    ],
+    "doc:reference/loomlist.md#isStickyItem": [
+      "LoomLists/sticky-item"
+    ],
+    "doc:reference/loomlist.md#stickyHeaderIndices": [
+      "LoomLists/sticky-indices",
+      "LoomLists/sticky-with-header"
+    ],
+    "doc:reference/loomlist.md#stickySectionHeaders": [
+      "LoomLists/sections-sticky"
+    ],
+    "doc:reference/loomlist.md#Scrolling": [
+      "LoomLists/scroll-methods",
+      "LoomLists/initial-index"
+    ],
+    "doc:reference/loomlist.md#initialScrollIndex": [
+      "LoomLists/initial-index"
+    ],
+    "doc:reference/loomlist.md#initialScrollKey": [
+      "LoomLists/initial-key"
+    ],
+    "doc:reference/loomlist.md#initialScrollOffset": [
+      "LoomLists/initial-offset"
+    ],
+    "doc:reference/loomlist.md#initialScrollAlign": [
+      "LoomLists/initial-index-align"
+    ],
+    "doc:reference/loomlist.md#maintainScrollAtEnd": [
+      "LoomLists/maintain-end",
+      "LoomLists/chat"
+    ],
+    "doc:reference/loomlist.md#maintainVisibleContentPosition": [
+      "LoomLists/maintain-visible"
+    ],
+    "doc:reference/loomlist.md#onStartReached": [
+      "LoomLists/start-reached"
+    ],
+    "doc:reference/loomlist.md#onStartReachedThreshold": [
+      "LoomLists/start-reached"
+    ],
+    "doc:reference/loomlist.md#onEndReached": [
+      "LoomLists/end-reached",
+      "LoomLists/chat"
+    ],
+    "doc:reference/loomlist.md#onEndReachedThreshold": [
+      "LoomLists/end-reached"
+    ],
+    "doc:reference/loomlist.md#refreshControl": [
+      "LoomLists/refresh-control"
+    ],
+    "doc:reference/loomlist.md#Visibility": [
+      "LoomLists/viewable"
+    ],
+    "doc:reference/loomlist.md#onViewableItemsChanged": [
+      "LoomLists/viewable"
+    ],
+    "doc:reference/loomlist.md#viewabilityConfig": [
+      "LoomLists/viewable-percent",
+      "LoomLists/viewable-area",
+      "LoomLists/viewable-min-time"
+    ],
+    "doc:reference/loomlist.md#onItemsShown": [
+      "LoomLists/items-shown"
+    ],
+    "doc:reference/loomlist.md#Reordering": [
+      "LoomLists/reorder-basic"
+    ],
+    "doc:reference/loomlist.md#reorderable": [
+      "LoomLists/reorder-basic"
+    ],
+    "doc:reference/loomlist.md#reorderScope": [
+      "LoomLists/reorder-section",
+      "LoomLists/reorder-sections-list"
+    ],
+    "doc:reference/loomlist.md#onReorder": [
+      "LoomLists/reorder-basic",
+      "LoomLists/reorder-between-lists"
+    ],
+    "doc:reference/loomlist.md#isItemDraggable": [
+      "LoomLists/reorder-draggable"
+    ],
+    "doc:reference/loomlist.md#isItemDroppable": [
+      "LoomLists/reorder-droppable"
+    ],
+    "doc:reference/loomlist.md#reorderGroup": [
+      "LoomLists/reorder-between-lists"
+    ],
+    "doc:reference/loomlist.md#onReorderOut": [
+      "LoomLists/reorder-between-lists"
+    ],
+    "doc:reference/loomlist.md#Library components": [
+      "LoomLists/library-hooks"
+    ],
+    "doc:reference/loomlist.md#registerListAdapter": [
+      "LoomLists/library-hooks"
+    ],
+    "doc:reference/loomlist.md#registerListProcessor": [
+      "LoomLists/library-hooks"
+    ],
+    "doc:reference/loomlist.md#Ref handle": [
+      "LoomLists/scroll-methods"
+    ],
+    "doc:reference/loomlist.md#scrollToIndex": [
+      "LoomLists/scroll-methods",
+      "LoomLists/scroll-methods-horizontal",
+      "LoomLists/scroll-methods-inverted"
+    ],
+    "doc:reference/loomlist.md#scrollToKey": [
+      "LoomLists/scroll-methods"
+    ],
+    "doc:reference/loomlist.md#scrollToOffset": [
+      "LoomLists/scroll-methods"
+    ],
+    "doc:reference/loomlist.md#scrollToEnd": [
+      "LoomLists/scroll-methods"
+    ],
+    "doc:reference/loomlist.md#scrollToStart": [
+      "LoomLists/scroll-methods"
+    ],
+    "doc:reference/loomlist.md#getAnchor": [
+      "LoomLists/scroll-methods"
+    ],
+    "doc:reference/loomlist.md#settleReorder": [
+      "LoomLists/reorder-settle"
+    ],
+    "doc:reference/loomlist.md#Types": [
+      "LoomLists/data-basic",
+      "LoomLists/sections-basic"
+    ],
+    "doc:docs/lists/accessibility.md#Screen readers": [
+      "LoomLists/a11y-roles"
+    ],
+    "doc:docs/lists/accessibility.md#Right-to-left": [
+      "LoomLists/rtl-vertical",
+      "LoomLists/rtl-horizontal",
+      "LoomLists/rtl-grid",
+      "LoomLists/rtl-reorder"
+    ],
+    "doc:docs/lists/basics.md#Install": [
+      "LoomLists/data-basic"
+    ],
+    "doc:docs/lists/basics.md#A first list": [
+      "LoomLists/data-basic"
+    ],
+    "doc:docs/lists/basics.md#What renderItem receives": [
+      "LoomLists/render-info",
+      "LoomLists/sections-render-info"
+    ],
+    "doc:docs/lists/basics.md#Row types": [
+      "LoomLists/item-type",
+      "LoomLists/item-type-number"
+    ],
+    "doc:docs/lists/basics.md#Size estimates": [
+      "LoomLists/estimated-size",
+      "LoomLists/list-id"
+    ],
+    "doc:docs/lists/basics.md#Header, footer and empty view": [
+      "LoomLists/header-component",
+      "LoomLists/footer-component",
+      "LoomLists/empty-component",
+      "LoomLists/header-footer-empty"
+    ],
+    "doc:docs/lists/basics.md#Padding and gaps": [
+      "LoomLists/content-container-style",
+      "LoomLists/item-gap",
+      "LoomLists/column-gap"
+    ],
+    "doc:docs/lists/basics.md#Data that isn't items": [
+      "LoomLists/extra-data",
+      "LoomLists/extra-data-missing",
+      "LoomLists/data-not-items"
+    ],
+    "doc:docs/lists/basics.md#Using a store": [
+      "LoomLists/data-store"
+    ],
+    "doc:docs/lists/from-flatlist.md#Change the import": [
+      "LoomLists/data-basic-flatlist",
+      "LoomLists/data-basic"
+    ],
+    "doc:docs/lists/from-flatlist.md#Props that map directly": [
+      "LoomLists/data-basic-flatlist",
+      "LoomLists/columns-2-flatlist",
+      "LoomLists/end-reached-flatlist",
+      "LoomLists/viewable-flatlist"
+    ],
+    "doc:docs/lists/from-flatlist.md#Scroll props": [
+      "LoomLists/flatlist-scroll-props",
+      "LoomLists/flatlist-scroll-props-flatlist"
+    ],
+    "doc:docs/lists/from-flatlist.md#Props to replace": [
+      "LoomLists/inverted-flatlist",
+      "LoomLists/sticky-indices-flatlist"
+    ],
+    "doc:docs/lists/from-flatlist.md#inverted": [
+      "LoomLists/inverted",
+      "LoomLists/inverted-flatlist"
+    ],
+    "doc:docs/lists/from-flatlist.md#getItemLayout": [
+      "LoomLists/item-layout"
+    ],
+    "doc:docs/lists/from-flatlist.md#stickyHeaderIndices": [
+      "LoomLists/sticky-indices",
+      "LoomLists/sticky-indices-flatlist"
+    ],
+    "doc:docs/lists/from-flatlist.md#maintainVisibleContentPosition": [
+      "LoomLists/maintain-visible"
+    ],
+    "doc:docs/lists/from-flatlist.md#viewabilityConfig": [
+      "LoomLists/viewable-percent",
+      "LoomLists/viewable-percent-flatlist"
+    ],
+    "doc:docs/lists/from-flatlist.md#ItemSeparatorComponent": [
+      "LoomLists/flatlist-separator",
+      "LoomLists/flatlist-separator-flatlist"
+    ],
+    "doc:docs/lists/from-flatlist.md#Check your rows": [
+      "LoomLists/row-unbindable",
+      "LoomLists/row-opaque-call"
+    ],
+    "doc:docs/lists/index.md#Why": [
+      "LoomLists/data-large",
+      "LoomLists/data-basic"
+    ],
+    "doc:docs/lists/index.md#When a row can't be bound": [
+      "LoomLists/row-unbindable",
+      "LoomLists/row-opaque-call"
+    ],
+    "doc:docs/lists/index.md#What it supports": [
+      "LoomLists/columns-2",
+      "LoomLists/reorder-basic",
+      "LoomLists/sticky-item"
+    ],
+    "doc:docs/lists/index.md#Requirements": [
+      "LoomLists/data-basic"
+    ],
+    "doc:docs/lists/index.md#The section": [
+      "LoomLists/data-basic"
+    ],
+    "doc:docs/lists/layouts.md#Horizontal lists": [
+      "LoomLists/horizontal"
+    ],
+    "doc:docs/lists/layouts.md#Grids": [
+      "LoomLists/columns-2",
+      "LoomLists/columns-3"
+    ],
+    "doc:docs/lists/layouts.md#Inverted lists": [
+      "LoomLists/inverted"
+    ],
+    "doc:docs/lists/layouts.md#Masonry": [
+      "LoomLists/masonry"
+    ],
+    "doc:docs/lists/layouts.md#Full-width items": [
+      "LoomLists/item-span"
+    ],
+    "doc:docs/lists/layouts.md#Sections": [
+      "LoomLists/sections-basic"
+    ],
+    "doc:docs/lists/layouts.md#Sticky items": [
+      "LoomLists/sticky-item",
+      "LoomLists/sticky-indices"
+    ],
+    "doc:docs/lists/layouts.md#Content at the end": [
+      "LoomLists/align-at-end",
+      "LoomLists/align-at-end-long"
+    ],
+    "doc:docs/lists/reorder.md#Turning it on": [
+      "LoomLists/reorder-basic"
+    ],
+    "doc:docs/lists/reorder.md#Confirming the move": [
+      "LoomLists/reorder-settle"
+    ],
+    "doc:docs/lists/reorder.md#Sections": [
+      "LoomLists/reorder-section",
+      "LoomLists/reorder-sections-list"
+    ],
+    "doc:docs/lists/reorder.md#Grids and masonry": [
+      "LoomLists/reorder-grid",
+      "LoomLists/reorder-masonry"
+    ],
+    "doc:docs/lists/reorder.md#Locking rows": [
+      "LoomLists/reorder-draggable",
+      "LoomLists/reorder-droppable"
+    ],
+    "doc:docs/lists/reorder.md#Between lists": [
+      "LoomLists/reorder-between-lists"
+    ],
+    "doc:docs/lists/rows.md#What binds natively": [
+      "LoomLists/row-state-item",
+      "LoomLists/row-taps",
+      "LoomLists/data-store"
+    ],
+    "doc:docs/lists/rows.md#What doesn't": [
+      "LoomLists/row-unbindable",
+      "LoomLists/row-opaque-call"
+    ],
+    "doc:docs/lists/rows.md#Finding the reason": [
+      "LoomLists/row-unbindable"
+    ],
+    "doc:docs/lists/rows.md#Missing fields": [
+      "LoomLists/missing-field-throws"
+    ],
+    "doc:docs/lists/rows.md#State per item": [
+      "LoomLists/row-state-item",
+      "LoomLists/row-state-cell"
+    ],
+    "doc:docs/lists/rows.md#Taps and other events": [
+      "LoomLists/row-taps"
+    ],
+    "doc:docs/lists/rows.md#Images": [
+      "LoomLists/row-images"
+    ],
+    "doc:docs/lists/rows.md#Animating inserts and removals": [
+      "LoomLists/row-animated-insert",
+      "LoomLists/row-animated-none"
+    ],
+    "doc:docs/lists/scrolling.md#Where the list starts": [
+      "LoomLists/initial-index",
+      "LoomLists/initial-key",
+      "LoomLists/initial-offset",
+      "LoomLists/initial-index-align"
+    ],
+    "doc:docs/lists/scrolling.md#Scrolling from code": [
+      "LoomLists/scroll-methods"
+    ],
+    "doc:docs/lists/scrolling.md#Chats": [
+      "LoomLists/chat",
+      "LoomLists/maintain-end"
+    ],
+    "doc:docs/lists/scrolling.md#Loading more": [
+      "LoomLists/start-reached",
+      "LoomLists/end-reached"
+    ],
+    "doc:docs/lists/scrolling.md#Which items are visible": [
+      "LoomLists/viewable",
+      "LoomLists/items-shown"
+    ],
+    "doc:docs/lists/scrolling.md#Pull to refresh": [
+      "LoomLists/refresh-control"
+    ]
+  },
+  "ignore": {
+    "export:@react-native-loom/list:LoomListBind.ItemScope": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.noteList": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.listsActive": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.signals": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.hb": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.lp": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.prog": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.dyn": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.choice": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.keep": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.ka": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.hv": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.getter": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.renderedOut": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.gb": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.glp": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.getterOut": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.siteNames": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.styleValue": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.siteProgram": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.flatten": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.isData": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.evaluateFor": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.programKey": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.mark": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.text": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.itemSignal": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.cellSignal": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.itemComputed": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.resolve": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.bindableOf": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.processorOf": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListBind.Unbindable": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListController.LoomListController": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListController.CellRecord": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListController.FLAG_FULL": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListController.FLAG_STICKY": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListController.FLAG_NO_DRAG": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListController.FLAG_NO_DROP": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListController.CMD_SETTLE_REORDER": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListController.INDEX_PATH": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListDiff.KeyInterner": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListDiff.diffData": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListDiff.extractKeys": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListSections.flattenSections": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListSections.addChrome": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListSections.isChrome": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListSections.HEADER_ROW": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListSections.FOOTER_ROW": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListSections.EMPTY_ROW": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListWire.writeListConfig": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListWire.writeListSplice": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListWire.writeListFields": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListWire.writeListTemplate": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListWire.writeListCell": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListWire.writeListSignal": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
+    "export:@react-native-loom/list:LoomListWire.writeListCommand": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry"
+  }
+}

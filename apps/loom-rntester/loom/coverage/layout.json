@@ -1,0 +1,177 @@
+{
+  "items": {
+    "prop:ViewStyle.when": [
+      "LoomLayout/when-max-width",
+      "LoomLayout/when-min-width",
+      "LoomLayout/when-range",
+      "LoomLayout/when-later-wins",
+      "LoomLayout/when-reset"
+    ],
+    "prop:TextStyle.when": [
+      "LoomLayout/when-text-image"
+    ],
+    "prop:ImageStyle.when": [
+      "LoomLayout/when-text-image"
+    ],
+    "prop:TextStyle.lineSpacing": [
+      "LoomLayout/line-spacing-0",
+      "LoomLayout/line-spacing-4",
+      "LoomLayout/line-spacing-12",
+      "LoomLayout/line-spacing-40",
+      "LoomLayout/line-spacing-wrapped",
+      "LoomLayout/line-spacing-scales"
+    ],
+    "prop:TextInputProps.textCase": [
+      "LoomLayout/text-case-upper",
+      "LoomLayout/text-case-lower",
+      "LoomLayout/filter-combined",
+      "LoomLayout/filter-invalid"
+    ],
+    "prop:TextInputProps.allowedCharacters": [
+      "LoomLayout/allowed-digits",
+      "LoomLayout/allowed-letters",
+      "LoomLayout/allowed-alphanumeric",
+      "LoomLayout/filter-combined",
+      "LoomLayout/filter-invalid"
+    ],
+    "export:index:LoomWhen": [
+      "LoomLayout/when-max-width",
+      "LoomLayout/when-color-scheme",
+      "LoomLayout/when-reduce-motion"
+    ],
+    "export:index:LoomLayout": [
+      "LoomLayout/use-layout",
+      "LoomLayout/use-layout-position"
+    ],
+    "export:index:useLayout": [
+      "LoomLayout/use-layout",
+      "LoomLayout/use-layout-zero",
+      "LoomLayout/use-layout-position"
+    ],
+    "export:index:measureText": [
+      "LoomLayout/measure-single",
+      "LoomLayout/measure-wrap",
+      "LoomLayout/measure-lines",
+      "LoomLayout/measure-bad-width",
+      "LoomLayout/measure-before-render"
+    ],
+    "export:index:MeasureTextOptions": [
+      "LoomLayout/measure-wrap",
+      "LoomLayout/measure-lines",
+      "LoomLayout/measure-zero-lines"
+    ],
+    "export:index:TextMeasurement": [
+      "LoomLayout/measure-lines",
+      "LoomLayout/measure-single"
+    ],
+    "export:index:LoomTextProps": [
+      "LoomLayout/text-case-upper"
+    ],
+    "export:index:LoomTextInputProps": [
+      "LoomLayout/allowed-digits"
+    ],
+    "doc:reference/layout.md#Styles by available space": [
+      "LoomLayout/when-max-width",
+      "LoomLayout/when-min-width",
+      "LoomLayout/when-first-frame"
+    ],
+    "doc:reference/layout.md#when": [
+      "LoomLayout/when-max-width",
+      "LoomLayout/when-later-wins",
+      "LoomLayout/when-mistakes",
+      "LoomLayout/when-transition"
+    ],
+    "doc:reference/layout.md#useLayout": [
+      "LoomLayout/use-layout"
+    ],
+    "doc:reference/layout.md#Text": [
+      "LoomLayout/measure-single",
+      "LoomLayout/line-spacing-4",
+      "LoomLayout/text-case-upper"
+    ],
+    "doc:reference/layout.md#measureText": [
+      "LoomLayout/measure-single",
+      "LoomLayout/measure-wrap",
+      "LoomLayout/measure-bad-text"
+    ],
+    "doc:reference/layout.md#textCase": [
+      "LoomLayout/text-case-upper",
+      "LoomLayout/text-case-lower"
+    ],
+    "doc:reference/layout.md#allowedCharacters": [
+      "LoomLayout/allowed-digits",
+      "LoomLayout/allowed-letters",
+      "LoomLayout/allowed-alphanumeric"
+    ],
+    "doc:docs/layout/available-space.md#useLayout": [
+      "LoomLayout/use-layout",
+      "LoomLayout/use-layout-zero"
+    ],
+    "doc:docs/layout/text-input.md#Following a signal": [
+      "LoomLayout/input-signal",
+      "LoomLayout/input-signal-multiline",
+      "LoomLayout/input-signal-switch",
+      "LoomLayout/input-other-props-render"
+    ],
+    "doc:docs/layout/text-input.md#Following a signal for the selection": [
+      "LoomLayout/input-selection"
+    ],
+    "doc:docs/layout/text-input.md#Filtering what's typed": [
+      "LoomLayout/filter-combined",
+      "LoomLayout/filter-uncontrolled",
+      "LoomLayout/filter-multiline",
+      "LoomLayout/filter-change"
+    ],
+    "doc:docs/layout/text-input.md#textCase": [
+      "LoomLayout/text-case-upper",
+      "LoomLayout/text-case-lower"
+    ],
+    "doc:docs/layout/text-input.md#allowedCharacters": [
+      "LoomLayout/allowed-digits",
+      "LoomLayout/allowed-letters",
+      "LoomLayout/allowed-alphanumeric",
+      "LoomLayout/filter-invalid"
+    ],
+    "doc:docs/layout/text-input.md#Types": [
+      "LoomLayout/text-case-upper",
+      "LoomLayout/allowed-digits"
+    ],
+    "doc:docs/layout/units-and-env.md#Values": [
+      "LoomLayout/unit-vw",
+      "LoomLayout/unit-vh",
+      "LoomLayout/unit-vmin",
+      "LoomLayout/unit-vmax",
+      "LoomLayout/unit-px",
+      "LoomLayout/unit-calc",
+      "LoomLayout/unit-calc-multiply",
+      "LoomLayout/unit-calc-spaces",
+      "LoomLayout/unit-min",
+      "LoomLayout/unit-max",
+      "LoomLayout/unit-clamp",
+      "LoomLayout/env-safe-area-top",
+      "LoomLayout/env-safe-area-left"
+    ],
+    "doc:docs/layout/units-and-env.md#Where it applies": [
+      "LoomLayout/unit-height",
+      "LoomLayout/unit-margin",
+      "LoomLayout/unit-padding",
+      "LoomLayout/unit-position",
+      "LoomLayout/unit-gap",
+      "LoomLayout/unit-flex-basis",
+      "LoomLayout/unit-min-max",
+      "LoomLayout/unit-clamp-percent",
+      "LoomLayout/unit-percent-min",
+      "LoomLayout/unit-calc-percent-refused",
+      "LoomLayout/unit-bad-unit",
+      "LoomLayout/unit-bad-clamp"
+    ],
+    "doc:docs/layout/units-and-env.md#With the keyboard": [
+      "LoomLayout/env-keyboard-inset",
+      "LoomLayout/env-keyboard-scroll-into-view"
+    ],
+    "doc:docs/layout/units-and-env.md#useEnv": [
+      "LoomLayout/use-env-safe-area-inset-top",
+      "LoomLayout/use-env-safe-area-inset-bottom"
+    ]
+  }
+}

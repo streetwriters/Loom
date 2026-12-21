@@ -1,0 +1,565 @@
+{
+  "items": {
+    "export:index:LoomSettings": [
+      "LoomSettingsModule/setting-all"
+    ],
+    "export:index:setKey": [
+      "LoomSettingsModule/store-set-key"
+    ],
+    "export:index:deleteKey": [
+      "LoomSettingsModule/store-set-key"
+    ],
+    "setting:asyncText": [
+      "LoomSettingsModule/setting-asyncText"
+    ],
+    "setting:asyncTextFirstDraw": [
+      "LoomSettingsModule/setting-asyncTextFirstDraw"
+    ],
+    "setting:asyncTextResize": [
+      "LoomSettingsModule/setting-asyncTextResize"
+    ],
+    "setting:earlyCreate": [
+      "LoomSettingsModule/setting-earlyCreate"
+    ],
+    "setting:parallelText": [
+      "LoomSettingsModule/setting-parallelText"
+    ],
+    "setting:jankReporter": [
+      "LoomSettingsModule/setting-jankReporter"
+    ],
+    "setting:jankBudgetMs": [
+      "LoomSettingsModule/setting-jankBudgetMs"
+    ],
+    "setting:profileWorker": [
+      "LoomSettingsModule/setting-profileWorker"
+    ],
+    "setting:asyncMeasure": [
+      "LoomSettingsModule/setting-asyncMeasure"
+    ],
+    "setting:deferHiddenViews": [
+      "LoomSettingsModule/setting-deferHiddenViews"
+    ],
+    "setting:computeAhead": [
+      "LoomSettingsModule/setting-computeAhead"
+    ],
+    "setting:inlineCommits": [
+      "LoomSettingsModule/setting-inlineCommits"
+    ],
+    "setting:presentFirst": [
+      "LoomSettingsModule/setting-presentFirst"
+    ],
+    "setting:propCheck": [
+      "LoomSettingsModule/setting-propCheck"
+    ],
+    "setting:transitions": [
+      "LoomSettingsModule/setting-transitions"
+    ],
+    "setting:textGlyphBounds": [
+      "LoomSettingsModule/setting-textGlyphBounds"
+    ],
+    "expo-option:renderer": [
+      "script:setup-config"
+    ],
+    "expo-option:js": [
+      "script:setup-config"
+    ],
+    "expo-option:jsRenderer": [
+      "script:setup-config"
+    ],
+    "expo-option:snapshot": [
+      "script:setup-config"
+    ],
+    "expo-option:snapshotTrace": [
+      "script:setup-config"
+    ],
+    "expo-option:snapshotIgnoreSystemScheme": [
+      "script:setup-config"
+    ],
+    "expo-option:snapshots": [
+      "script:setup-config"
+    ],
+    "expo-option:compileFromSource": [
+      "script:setup-config"
+    ],
+    "expo-option:releaseProfiling": [
+      "script:setup-config"
+    ],
+    "expo-option:initialHermesHeapSize": [
+      "script:setup-config"
+    ],
+    "doc:reference/build-tools.md#Babel plugin": [
+      "script:build-tools"
+    ],
+    "doc:reference/build-tools.md#listBind": [
+      "script:build-tools"
+    ],
+    "doc:reference/build-tools.md#paint": [
+      "script:build-tools"
+    ],
+    "doc:reference/build-tools.md#Metro": [
+      "script:build-tools"
+    ],
+    "doc:reference/build-tools.md#withLoom": [
+      "script:build-tools"
+    ],
+    "doc:reference/build-tools.md#loomJestModuleNameMapper": [
+      "script:build-tools"
+    ],
+    "doc:reference/build-tools.md#loomJestConfig": [
+      "script:build-tools"
+    ],
+    "doc:reference/build-tools.md#Prop types": [
+      "script:types"
+    ],
+    "doc:reference/build-tools.md#What they add": [
+      "script:types"
+    ],
+    "doc:reference/cli.md#App commands": [
+      "script:cli"
+    ],
+    "doc:reference/cli.md#loom setup": [
+      "script:cli"
+    ],
+    "doc:reference/cli.md#loom doctor": [
+      "script:cli"
+    ],
+    "doc:reference/cli.md#loom validate": [
+      "script:cli"
+    ],
+    "doc:reference/cli.md#loom materialize": [
+      "script:cli"
+    ],
+    "doc:reference/cli.md#loom snapshot pull": [
+      "script:cli"
+    ],
+    "doc:reference/cli.md#loom snapshot diff": [
+      "script:cli"
+    ],
+    "doc:reference/configuration.md#loom.releaseProfiling": [
+      "script:setup-config"
+    ],
+    "doc:reference/configuration.md#Prebuilt artifacts": [
+      "script:setup-config"
+    ],
+    "doc:reference/configuration.md#Android": [
+      "script:setup-config"
+    ],
+    "doc:reference/configuration.md#iOS": [
+      "script:setup-config"
+    ],
+    "doc:reference/configuration.md#Compile-time options": [
+      "script:setup-config"
+    ],
+    "doc:reference/configuration.md#Snapshot tuning": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:reference/configuration.md#debug.loom.prune_margin / env LOOM_PRUNE_MARGIN": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:reference/configuration.md#debug.loom.prune_min_rows / env LOOM_PRUNE_MIN_ROWS": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:reference/configuration.md#-LoomReplaySliceMs <ms>": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:reference/configuration.md#-LoomSnapshotLaunchKey <key> / LoomSnapshotLaunchKey": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:reference/configuration.md#Signals": [
+      "LoomSettingsModule/setting-all"
+    ],
+    "doc:reference/configuration.md#Desktop and headless hosts": [
+      "script:hosts"
+    ],
+    "doc:reference/expo-plugin.md#Build switches": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#renderer": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#Source builds of React Native": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#js": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#releaseProfiling": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#compileFromSource": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#Startup settings": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#jsRenderer": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#snapshot": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#snapshotTrace": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#snapshotIgnoreSystemScheme": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#initialHermesHeapSize": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#Bundled snapshots": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#snapshots": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#Features": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#enableReleaseTooling": [
+      "script:setup-config"
+    ],
+    "doc:reference/expo-plugin.md#Expo SDK": [
+      "script:setup-config"
+    ],
+    "doc:reference/rspack.md#withLoom": [
+      "script:build-tools"
+    ],
+    "doc:reference/rspack.md#lazyImports": [
+      "script:build-tools"
+    ],
+    "doc:reference/rspack.md#directImports": [
+      "script:build-tools"
+    ],
+    "doc:reference/rspack.md#jsRenderer": [
+      "script:build-tools"
+    ],
+    "doc:reference/rspack.md#babel": [
+      "script:build-tools"
+    ],
+    "doc:reference/settings.md#Build switches": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#loom.renderer": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#loom.js": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#loom.compileFromSource": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#Feature packages": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#@react-native-loom/list": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#@react-native-loom/paint": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#@react-native-loom/transitions": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#@react-native-loom/startup": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#enableReleaseTooling": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#Runtime settings": [
+      "LoomSettingsModule/setting-all",
+      "LoomSettingsModule/setting-invalid-writes"
+    ],
+    "doc:reference/settings.md#Reading the settings": [
+      "LoomSettingsModule/setting-all",
+      "LoomSettingsModule/setting-invalid-writes"
+    ],
+    "doc:reference/settings.md#Resolution order": [
+      "LoomSettingsModule/setting-all",
+      "LoomSettingsModule/setting-invalid-writes"
+    ],
+    "doc:reference/settings.md#asyncText": [
+      "LoomSettingsModule/setting-asyncText"
+    ],
+    "doc:reference/settings.md#asyncTextFirstDraw": [
+      "LoomSettingsModule/setting-asyncTextFirstDraw"
+    ],
+    "doc:reference/settings.md#asyncTextResize": [
+      "LoomSettingsModule/setting-asyncTextResize"
+    ],
+    "doc:reference/settings.md#earlyCreate": [
+      "LoomSettingsModule/setting-earlyCreate"
+    ],
+    "doc:reference/settings.md#deferHiddenViews": [
+      "LoomSettingsModule/setting-deferHiddenViews"
+    ],
+    "doc:reference/settings.md#computeAhead": [
+      "LoomSettingsModule/setting-computeAhead"
+    ],
+    "doc:reference/settings.md#presentFirst": [
+      "LoomSettingsModule/setting-presentFirst"
+    ],
+    "doc:reference/settings.md#jankReporter": [
+      "LoomSettingsModule/setting-jankReporter"
+    ],
+    "doc:reference/settings.md#jankBudgetMs": [
+      "LoomSettingsModule/setting-jankBudgetMs"
+    ],
+    "doc:reference/settings.md#profileWorker": [
+      "LoomSettingsModule/setting-profileWorker"
+    ],
+    "doc:reference/settings.md#propCheck": [
+      "LoomSettingsModule/setting-propCheck"
+    ],
+    "doc:reference/settings.md#transitions": [
+      "LoomSettingsModule/setting-transitions"
+    ],
+    "doc:reference/settings.md#textGlyphBounds": [
+      "LoomSettingsModule/setting-textGlyphBounds"
+    ],
+    "doc:reference/settings.md#Startup settings": [
+      "LoomSettingsModule/startup-settings-read"
+    ],
+    "doc:reference/settings.md#snapshot": [
+      "LoomSettingsModule/startup-setting-snapshot"
+    ],
+    "doc:reference/settings.md#snapshotTrace": [
+      "LoomSettingsModule/startup-setting-snapshotTrace"
+    ],
+    "doc:reference/settings.md#snapshotIgnoreSystemScheme": [
+      "LoomSettingsModule/startup-setting-snapshotIgnoreSystemScheme"
+    ],
+    "doc:reference/settings.md#initialHermesHeapSize": [
+      "script:setup-config"
+    ],
+    "doc:reference/settings.md#Build info": [
+      "LoomSettingsModule/info-renderer-values",
+      "LoomSettingsModule/info-read-only"
+    ],
+    "doc:reference/settings.md#renderer": [
+      "LoomSettingsModule/info-renderer"
+    ],
+    "doc:reference/settings.md#jsRenderer": [
+      "LoomSettingsModule/info-jsRenderer"
+    ],
+    "doc:reference/settings.md#jsOnMainThread": [
+      "LoomSettingsModule/info-jsOnMainThread"
+    ],
+    "doc:reference/settings.md#worker": [
+      "LoomSettingsModule/info-worker"
+    ],
+    "doc:reference/settings.md#version": [
+      "LoomSettingsModule/info-version"
+    ],
+    "doc:docs/start/getting-started.md#Requirements": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#New app": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Install": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Package managers": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Yarn": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Optional features": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Monorepos": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Continuous integration": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Check it": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Loom and React Native versions": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Turn Loom off or remove it": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Tests": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/getting-started.md#Next": [
+      "script:cli",
+      "script:setup-config"
+    ],
+    "doc:docs/start/manual-setup.md#Android settings script": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/manual-setup.md#Android Gradle plugin": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/manual-setup.md#iOS Podfile": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/manual-setup.md#Metro config": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/manual-setup.md#React Native CLI path": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/manual-setup.md#JS renderer": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/manual-setup.md#Babel plugin": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/manual-setup.md#TypeScript": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/manual-setup.md#iOS with dynamic frameworks": [
+      "script:setup-config",
+      "script:build-tools"
+    ],
+    "doc:docs/start/modes.md#The short version": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#Set the mode": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#Android": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#iOS": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#Expo": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#Switching modes": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#Background mode": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#Late frames or late content": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#A frame, and who waits for whom": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#A tap": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#Slow JavaScript: jank or stale content": [
+      "LoomSettingsModule/mode-slow-js"
+    ],
+    "doc:docs/start/modes.md#What Loom does on the main thread": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/modes.md#Which to pick": [
+      "LoomSettingsModule/mode-report",
+      "LoomSettingsModule/mode-tap-latency"
+    ],
+    "doc:docs/start/swift-package-manager.md#Set up": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#loom.js": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#loom.releaseProfiling": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#loom.compileFromSource": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#LOOM_SPM_FROM": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#loom.renderer": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#LOOM_MAVEN_REPOSITORY": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#Libraries": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#Reanimated": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#Expo": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#Not available with SPM": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/swift-package-manager.md#Re.Pack": [
+      "script:setup-config",
+      "script:cli"
+    ],
+    "doc:docs/start/upgrading.md#Steps": [
+      "script:cli"
+    ],
+    "doc:docs/start/upgrading.md#Over-the-air updates": [
+      "script:cli"
+    ],
+    "doc:docs/state/typescript.md#Reading values": [
+      "script:types"
+    ],
+    "doc:docs/state/typescript.md#The types": [
+      "script:types"
+    ],
+    "doc:docs/state/typescript.md#Mistakes it catches": [
+      "script:types"
+    ]
+  },
+  "scripts": [
+    "cli",
+    "build-tools",
+    "setup-config",
+    "types",
+    "hosts"
+  ]
+}

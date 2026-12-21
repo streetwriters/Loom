@@ -1,0 +1,385 @@
+{
+  "items": {
+    "export:index:LoomShellProps": [
+      "LoomStartup/shell-id",
+      "LoomStartup/shell-view-props"
+    ],
+    "export:index:LoomShell": [
+      "LoomStartup/shell-default",
+      "LoomStartup/shell-nested"
+    ],
+    "export:index:LoomSnapshotCaptureOptions": [
+      "LoomStartup/capture-sensitive",
+      "LoomStartup/capture-max-age"
+    ],
+    "export:index:LoomSnapshotStatus": [
+      "LoomStartup/api-status"
+    ],
+    "export:index:LoomSnapshotApi": [
+      "LoomStartup/api-status",
+      "LoomStartup/api-capture"
+    ],
+    "export:index:LoomSnapshotProps": [
+      "LoomStartup/capture-component",
+      "LoomStartup/capture-zero-delay"
+    ],
+    "export:index:LoomSnapshot": [
+      "LoomStartup/capture-component",
+      "LoomStartup/api-capture"
+    ],
+    "export:index:LoomSplashKeyframe": [
+      "LoomStartup/splash-keyframes",
+      "LoomStartup/splash-flat-and-transform"
+    ],
+    "export:index:LoomSplashKeyframes": [
+      "LoomStartup/splash-keyframes"
+    ],
+    "export:index:LoomSplashTarget": [
+      "LoomStartup/splash-duration-delay",
+      "LoomStartup/splash-default-duration"
+    ],
+    "export:index:LoomScreenSnapshotProps": [
+      "LoomStartup/screen-snapshot-sensitive"
+    ],
+    "export:index:LoomScreenSnapshot": [
+      "LoomStartup/screen-snapshot"
+    ],
+    "export:index:LoomScreenPrerenderProps": [
+      "LoomStartup/screen-prerender",
+      "LoomStartup/screen-prerender-paused"
+    ],
+    "export:index:LoomScreenPrerender": [
+      "LoomStartup/screen-prerender"
+    ],
+    "export:index:LoomSnapshotSplashProps": [
+      "LoomStartup/splash-hold",
+      "LoomStartup/splash-capture-delay",
+      "LoomStartup/splash-preset-fade"
+    ],
+    "export:index:LoomSnapshotSplashTargetProps": [
+      "LoomStartup/splash-target-props"
+    ],
+    "export:index:LoomSplashPresetOptions": [
+      "LoomStartup/splash-preset-options"
+    ],
+    "export:index:LoomSplashPreset": [
+      "LoomStartup/splash-preset-fade",
+      "LoomStartup/splash-preset-options"
+    ],
+    "export:index:LoomSnapshotSplash": [
+      "LoomStartup/splash-preset-fade",
+      "LoomStartup/splash-keyframes"
+    ],
+    "export:@react-native-loom/startup:LoomSnapshot.capture": [
+      "LoomStartup/api-capture"
+    ],
+    "export:@react-native-loom/startup:LoomSnapshot.disable": [
+      "LoomStartup/api-disable"
+    ],
+    "export:@react-native-loom/startup:LoomSnapshot.clearAll": [
+      "LoomStartup/api-clear-all"
+    ],
+    "export:@react-native-loom/startup:LoomSnapshot.setVariant": [
+      "LoomStartup/api-variant"
+    ],
+    "export:@react-native-loom/startup:LoomSnapshot.invalidate": [
+      "LoomStartup/api-clear-all"
+    ],
+    "export:@react-native-loom/startup:LoomSnapshot.status": [
+      "LoomStartup/api-status"
+    ],
+    "export:@react-native-loom/startup:LoomSnapshot.isHydrating": [
+      "LoomStartup/api-flags"
+    ],
+    "export:@react-native-loom/startup:LoomSnapshot.isReplayed": [
+      "LoomStartup/api-flags"
+    ],
+    "export:@react-native-loom/startup:LoomSplashPresets.fade": [
+      "LoomStartup/splash-preset-fade"
+    ],
+    "export:@react-native-loom/startup:LoomSplashPresets.zoom": [
+      "LoomStartup/splash-preset-zoom"
+    ],
+    "export:@react-native-loom/startup:LoomSplashPresets.reveal": [
+      "LoomStartup/splash-preset-reveal"
+    ],
+    "export:@react-native-loom/startup:LoomSplashPresets.slideUp": [
+      "LoomStartup/splash-preset-slideUp"
+    ],
+    "doc:reference/startup.md#Screens that open at once": [
+      "LoomStartup/screen-snapshot",
+      "LoomStartup/screen-prerender"
+    ],
+    "doc:reference/startup.md#LoomScreenSnapshot": [
+      "LoomStartup/screen-snapshot",
+      "LoomStartup/screen-snapshot-sensitive",
+      "LoomStartup/screen-snapshot-view-props"
+    ],
+    "doc:reference/startup.md#LoomScreenPrerender": [
+      "LoomStartup/screen-prerender",
+      "LoomStartup/screen-prerender-paused",
+      "LoomStartup/screen-prerender-skips-stored"
+    ],
+    "doc:reference/startup.md#First-screen snapshots": [
+      "LoomStartup/capture-component",
+      "LoomStartup/launch-report"
+    ],
+    "doc:reference/startup.md#LoomSnapshot": [
+      "LoomStartup/capture-component",
+      "LoomStartup/api-capture"
+    ],
+    "doc:reference/startup.md#LoomSnapshot.capture": [
+      "LoomStartup/api-capture"
+    ],
+    "doc:reference/startup.md#LoomSnapshot.disable": [
+      "LoomStartup/api-disable"
+    ],
+    "doc:reference/startup.md#LoomSnapshot.clearAll": [
+      "LoomStartup/api-clear-all"
+    ],
+    "doc:reference/startup.md#LoomSnapshot.invalidate": [
+      "LoomStartup/api-clear-all"
+    ],
+    "doc:reference/startup.md#LoomSnapshot.setVariant": [
+      "LoomStartup/api-variant"
+    ],
+    "doc:reference/startup.md#LoomSnapshot.status": [
+      "LoomStartup/api-status"
+    ],
+    "doc:reference/startup.md#LoomSnapshot.isHydrating": [
+      "LoomStartup/api-flags"
+    ],
+    "doc:reference/startup.md#LoomSnapshot.isReplayed": [
+      "LoomStartup/api-flags"
+    ],
+    "doc:reference/startup.md#LoomShell": [
+      "LoomStartup/shell-default",
+      "LoomStartup/shell-id",
+      "LoomStartup/shell-ready-false",
+      "LoomStartup/shell-color"
+    ],
+    "doc:reference/startup.md#Splash": [
+      "LoomStartup/splash-preset-fade",
+      "LoomStartup/splash-keyframes"
+    ],
+    "doc:reference/startup.md#LoomSnapshotSplash": [
+      "LoomStartup/splash-preset-fade",
+      "LoomStartup/splash-hold",
+      "LoomStartup/splash-capture-delay"
+    ],
+    "doc:reference/startup.md#LoomSnapshotSplash.Target": [
+      "LoomStartup/splash-nested-targets",
+      "LoomStartup/splash-target-props"
+    ],
+    "doc:reference/startup.md#LoomSnapshotSplash.presets": [
+      "LoomStartup/splash-preset-fade",
+      "LoomStartup/splash-preset-zoom",
+      "LoomStartup/splash-preset-reveal",
+      "LoomStartup/splash-preset-slideUp"
+    ],
+    "doc:reference/startup.md#LoomSplashTarget": [
+      "LoomStartup/splash-duration-delay",
+      "LoomStartup/splash-default-duration"
+    ],
+    "doc:reference/startup.md#Native snapshot API": [
+      "LoomStartup/api-status",
+      "LoomStartup/api-capture"
+    ],
+    "doc:reference/startup.md#Android": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:reference/startup.md#iOS": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:reference/startup.md#Types": [
+      "LoomStartup/api-status",
+      "LoomStartup/splash-keyframes"
+    ],
+    "doc:docs/startup/bundled.md#Ship one": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:docs/startup/bundled.md#How a file is chosen": [
+      "LoomStartup/api-status",
+      "LoomStartup/launch-report"
+    ],
+    "doc:docs/startup/bundled.md#After a bundled launch": [
+      "LoomStartup/launch-report",
+      "LoomStartup/splash-replayed-launch"
+    ],
+    "doc:docs/startup/bundled.md#Related": [
+      "LoomStartup/api-status"
+    ],
+    "doc:docs/startup/debugging.md#DevTools": [
+      "LoomStartup/api-status"
+    ],
+    "doc:docs/startup/debugging.md#Trace": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:docs/startup/debugging.md#Questions to ask": [
+      "LoomStartup/launch-report",
+      "LoomStartup/launch-misses"
+    ],
+    "doc:docs/startup/index.md#What the user sees": [
+      "LoomStartup/splash-replayed-launch",
+      "LoomStartup/launch-report"
+    ],
+    "doc:docs/startup/index.md#In code": [
+      "LoomStartup/capture-component",
+      "LoomStartup/shell-with-snapshot"
+    ],
+    "doc:docs/startup/index.md#How a launch works": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:docs/startup/index.md#The section": [
+      "LoomStartup/capture-component"
+    ],
+    "doc:docs/startup/index.md#What a snapshot covers": [
+      "LoomStartup/shell-with-snapshot",
+      "LoomStartup/capture-render-only-children"
+    ],
+    "doc:docs/startup/index.md#Related": [
+      "LoomStartup/api-status"
+    ],
+    "doc:docs/startup/loomshell.md#Props": [
+      "LoomStartup/shell-view-props"
+    ],
+    "doc:docs/startup/loomshell.md#id": [
+      "LoomStartup/shell-id"
+    ],
+    "doc:docs/startup/loomshell.md#ready": [
+      "LoomStartup/shell-ready-false"
+    ],
+    "doc:docs/startup/loomshell.md#color": [
+      "LoomStartup/shell-color"
+    ],
+    "doc:docs/startup/loomshell.md#Other props": [
+      "LoomStartup/shell-view-props"
+    ],
+    "doc:docs/startup/loomshell.md#Shell or plain snapshot": [
+      "LoomStartup/shell-with-snapshot",
+      "LoomStartup/capture-component"
+    ],
+    "doc:docs/startup/loomshell.md#Limits": [
+      "LoomStartup/shell-nested"
+    ],
+    "doc:docs/startup/misses.md#Misses": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:docs/startup/misses.md#Mismatches": [
+      "LoomStartup/launch-misses"
+    ],
+    "doc:docs/startup/misses.md#Keeping the first render stable": [
+      "LoomStartup/launch-stable-first-render",
+      "LoomStartup/launch-misses"
+    ],
+    "doc:docs/startup/privacy.md#Logout": [
+      "LoomStartup/api-clear-all"
+    ],
+    "doc:docs/startup/privacy.md#Sensitive screens": [
+      "LoomStartup/capture-sensitive",
+      "LoomStartup/screen-snapshot-sensitive"
+    ],
+    "doc:docs/startup/privacy.md#Variants": [
+      "LoomStartup/api-variant"
+    ],
+    "doc:docs/startup/privacy.md#Status": [
+      "LoomStartup/api-status"
+    ],
+    "doc:docs/startup/screens.md#Before the first visit": [
+      "LoomStartup/screen-prerender"
+    ],
+    "doc:docs/startup/screens.md#In a navigator": [
+      "LoomStartup/screen-snapshot"
+    ],
+    "doc:docs/startup/screens.md#Outside a navigator": [
+      "LoomStartup/screen-snapshot-view-props"
+    ],
+    "doc:docs/startup/setup.md#Install": [
+      "LoomStartup/capture-component"
+    ],
+    "doc:docs/startup/setup.md#Turn them on": [
+      "LoomStartup/api-status"
+    ],
+    "doc:docs/startup/setup.md#Capture the screen": [
+      "LoomStartup/capture-component",
+      "LoomStartup/capture-zero-delay"
+    ],
+    "doc:docs/startup/setup.md#maxAgeMs": [
+      "LoomStartup/capture-max-age"
+    ],
+    "doc:docs/startup/setup.md#sensitive": [
+      "LoomStartup/capture-sensitive"
+    ],
+    "doc:docs/startup/setup.md#When recording stops": [
+      "LoomStartup/capture-twice"
+    ],
+    "doc:docs/startup/setup.md#How many files": [
+      "LoomStartup/api-status",
+      "LoomStartup/capture-twice"
+    ],
+    "doc:docs/startup/setup.md#Name the launch": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:docs/startup/setup.md#Check it works": [
+      "LoomStartup/launch-report",
+      "LoomStartup/api-status"
+    ],
+    "doc:docs/startup/setup.md#Next": [
+      "LoomStartup/launch-report"
+    ],
+    "doc:docs/startup/splash.md#Android": [
+      "LoomStartup/splash-replayed-launch"
+    ],
+    "doc:docs/startup/splash.md#iOS": [
+      "LoomStartup/splash-replayed-launch"
+    ],
+    "doc:docs/startup/splash.md#An animated splash drawn in JavaScript": [
+      "LoomStartup/splash-keyframes",
+      "LoomStartup/splash-hold"
+    ],
+    "doc:docs/startup/splash.md#fade()": [
+      "LoomStartup/splash-preset-fade"
+    ],
+    "doc:docs/startup/splash.md#zoom()": [
+      "LoomStartup/splash-preset-zoom"
+    ],
+    "doc:docs/startup/splash.md#reveal()": [
+      "LoomStartup/splash-preset-reveal"
+    ],
+    "doc:docs/startup/splash.md#slideUp()": [
+      "LoomStartup/splash-preset-slideUp"
+    ],
+    "doc:docs/startup/splash.md#On a replayed launch": [
+      "LoomStartup/splash-replayed-launch"
+    ],
+    "doc:docs/startup/splash.md#Your own animation": [
+      "LoomStartup/splash-keyframes",
+      "LoomStartup/splash-flat-and-transform",
+      "LoomStartup/splash-easing",
+      "LoomStartup/splash-nested-targets"
+    ]
+  },
+  "ignore": {
+    "export:@react-native-loom/startup:LoomSnapshot.trace": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.tracing": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.arm": "used by the Babel-emitted snapshot boundary code and the native launch path; not part of the public API",
+    "export:@react-native-loom/startup:LoomSnapshot.record": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.refresh": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.captureSplash": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.boundaryClaimed": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.boundaryResolved": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.setRootFiberGetter": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.collectBoundaries": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.setReplayed": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.setHydrating": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.isCapturing": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.isSnapshotEnabled": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.digestProps": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.digestOf": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.validAttributesOf": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.flattenStyle": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshot.unsafeKeys": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshotSplash.LoomSnapshotSplash": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
+    "export:@react-native-loom/startup:LoomSnapshotSplash.sampleSplashAnimation": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash"
+  }
+}

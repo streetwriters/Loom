@@ -1,0 +1,578 @@
+{
+  "items": {
+    "export:index:LoomScrollViewProps": [
+      "LoomMotion/source-scroll-use"
+    ],
+    "export:index:registerViewTransitionClass": [
+      "LoomMotion/view-transition-class-slow",
+      "LoomMotion/view-transition-class-errors"
+    ],
+    "export:index:LoomNativeEasing": [
+      "LoomMotion/transition-easing-bezier",
+      "LoomMotion/operator-interpolate-easing"
+    ],
+    "export:index:LoomOperand": [
+      "LoomMotion/operator-add",
+      "LoomMotion/operator-chain",
+      "LoomMotion/operator-operand-signal"
+    ],
+    "export:index:LoomNativeValue": [
+      "LoomMotion/operator-add",
+      "LoomMotion/operator-chain",
+      "LoomMotion/operator-operand-signal"
+    ],
+    "export:index:LoomSourceHandler": [
+      "LoomMotion/source-combine-with"
+    ],
+    "export:index:LoomScrollSource": [
+      "LoomMotion/source-scroll-use"
+    ],
+    "export:index:LoomPanSource": [
+      "LoomMotion/source-pan-default",
+      "LoomMotion/source-pan-spring"
+    ],
+    "export:index:useScrollSource": [
+      "LoomMotion/source-scroll-use",
+      "LoomMotion/source-scroll-x"
+    ],
+    "export:index:LoomPanSourceOptions": [
+      "LoomMotion/source-pan-default",
+      "LoomMotion/source-pan-spring"
+    ],
+    "export:index:usePanSource": [
+      "LoomMotion/source-pan-default",
+      "LoomMotion/source-pan-snap"
+    ],
+    "export:index:LoomGestureSource": [
+      "LoomMotion/source-gesture-use",
+      "LoomMotion/source-gesture-stay"
+    ],
+    "export:index:LoomGestureSourceOptions": [
+      "LoomMotion/source-gesture-use",
+      "LoomMotion/source-gesture-stay"
+    ],
+    "export:index:useGestureSource": [
+      "LoomMotion/source-gesture-use",
+      "LoomMotion/source-gesture-stay"
+    ],
+    "export:index:LoomPointerSource": [
+      "LoomMotion/source-pointer-use"
+    ],
+    "export:index:usePointerSource": [
+      "LoomMotion/source-pointer-use"
+    ],
+    "export:index:createScrollSource": [
+      "LoomMotion/source-scroll-create"
+    ],
+    "export:index:createPanSource": [
+      "LoomMotion/source-pan-create"
+    ],
+    "export:index:createGestureSource": [
+      "LoomMotion/source-gesture-create"
+    ],
+    "export:index:createPointerSource": [
+      "LoomMotion/source-pointer-create"
+    ],
+    "export:index:LoomCustomSource": [
+      "LoomMotion/source-custom"
+    ],
+    "export:index:createSource": [
+      "LoomMotion/source-custom",
+      "LoomMotion/source-utilities"
+    ],
+    "export:index:useSource": [
+      "LoomMotion/source-custom"
+    ],
+    "export:index:isNativeValue": [
+      "LoomMotion/source-utilities"
+    ],
+    "export:index:LoomSpec": [
+      "LoomMotion/source-utilities"
+    ],
+    "export:index:toSpec": [
+      "LoomMotion/source-utilities"
+    ],
+    "export:index:LoomSettle": [
+      "LoomMotion/source-custom"
+    ],
+    "export:index:LoomSourceKind": [
+      "LoomMotion/source-custom"
+    ],
+    "export:index:LoomKindSource": [
+      "LoomMotion/source-custom"
+    ],
+    "export:index:defineSourceKind": [
+      "LoomMotion/source-custom"
+    ],
+    "export:index:asProp": [
+      "LoomMotion/source-utilities"
+    ],
+    "export:index:keyboard": [
+      "LoomMotion/keyboard-values"
+    ],
+    "export:index:useEnv": [
+      "LoomMotion/env-safe-area-inset-top",
+      "LoomMotion/env-safe-area-inset-right",
+      "LoomMotion/env-safe-area-inset-bottom",
+      "LoomMotion/env-safe-area-inset-left",
+      "LoomMotion/env-keyboard-inset-height"
+    ],
+    "export:index:LoomTransitionTiming": [
+      "LoomMotion/transition-opacity",
+      "LoomMotion/transition-array"
+    ],
+    "export:index:LoomTransition": [
+      "LoomMotion/transition-opacity",
+      "LoomMotion/transition-array"
+    ],
+    "export:index:LoomStateStyles": [
+      "LoomMotion/state-pressed",
+      "LoomMotion/state-focused"
+    ],
+    "export:index:LoomStateStyle": [
+      "LoomMotion/state-pressed",
+      "LoomMotion/state-focused"
+    ],
+    "prop:ViewStyle.transition": [
+      "LoomMotion/transition-opacity",
+      "LoomMotion/transition-backgroundColor",
+      "LoomMotion/transition-borderRadius",
+      "LoomMotion/transition-borderColor",
+      "LoomMotion/transition-transform",
+      "LoomMotion/transition-width",
+      "LoomMotion/transition-height",
+      "LoomMotion/transition-position"
+    ],
+    "prop:TextStyle.transition": [
+      "LoomMotion/transition-opacity",
+      "LoomMotion/transition-backgroundColor",
+      "LoomMotion/transition-borderRadius",
+      "LoomMotion/transition-borderColor",
+      "LoomMotion/transition-transform",
+      "LoomMotion/transition-width",
+      "LoomMotion/transition-height",
+      "LoomMotion/transition-position"
+    ],
+    "doc:reference/motion.md#transition style": [
+      "LoomMotion/transition-opacity",
+      "LoomMotion/transition-backgroundColor",
+      "LoomMotion/transition-borderRadius",
+      "LoomMotion/transition-borderColor",
+      "LoomMotion/transition-transform",
+      "LoomMotion/transition-width",
+      "LoomMotion/transition-height",
+      "LoomMotion/transition-position"
+    ],
+    "doc:reference/motion.md#transition": [
+      "LoomMotion/transition-opacity",
+      "LoomMotion/transition-backgroundColor",
+      "LoomMotion/transition-borderRadius",
+      "LoomMotion/transition-borderColor",
+      "LoomMotion/transition-transform",
+      "LoomMotion/transition-width",
+      "LoomMotion/transition-height",
+      "LoomMotion/transition-position"
+    ],
+    "doc:reference/motion.md#duration": [
+      "LoomMotion/transition-duration-150",
+      "LoomMotion/transition-duration-1000"
+    ],
+    "doc:reference/motion.md#delay": [
+      "LoomMotion/transition-delay-200",
+      "LoomMotion/transition-delay-1000"
+    ],
+    "doc:reference/motion.md#easing": [
+      "LoomMotion/transition-easing-linear",
+      "LoomMotion/transition-easing-bezier"
+    ],
+    "doc:reference/motion.md#properties": [
+      "LoomMotion/transition-properties-opacity",
+      "LoomMotion/transition-properties-layout"
+    ],
+    "doc:reference/motion.md#State styles": [
+      "LoomMotion/state-pressed",
+      "LoomMotion/state-reset"
+    ],
+    "doc:reference/motion.md#':pressed'": [
+      "LoomMotion/state-pressed"
+    ],
+    "doc:reference/motion.md#':focused'": [
+      "LoomMotion/state-focused"
+    ],
+    "doc:reference/motion.md#':focusWithin'": [
+      "LoomMotion/state-focused"
+    ],
+    "doc:reference/motion.md#':hovered'": [
+      "LoomMotion/state-hovered"
+    ],
+    "doc:reference/motion.md#':disabled'": [
+      "LoomMotion/state-disabled"
+    ],
+    "doc:reference/motion.md#':selected'": [
+      "LoomMotion/state-selected-checked"
+    ],
+    "doc:reference/motion.md#':checked'": [
+      "LoomMotion/state-selected-checked"
+    ],
+    "doc:reference/motion.md#':placeholderShown'": [
+      "LoomMotion/state-placeholder-shown"
+    ],
+    "doc:reference/motion.md#':stuck'": [
+      "LoomMotion/state-stuck"
+    ],
+    "doc:reference/motion.md#View transitions": [
+      "LoomMotion/view-transition-default",
+      "LoomMotion/view-transition-share",
+      "LoomMotion/view-transition-none"
+    ],
+    "doc:reference/motion.md#<ViewTransition>": [
+      "LoomMotion/view-transition-default",
+      "LoomMotion/view-transition-share",
+      "LoomMotion/view-transition-none"
+    ],
+    "doc:reference/motion.md#registerViewTransitionClass": [
+      "LoomMotion/view-transition-class-slow",
+      "LoomMotion/view-transition-class-errors"
+    ],
+    "doc:reference/motion.md#Types": [
+      "LoomMotion/transition-opacity",
+      "LoomMotion/state-pressed"
+    ],
+    "doc:reference/native-values.md#Sources": [
+      "LoomMotion/source-scroll-use",
+      "LoomMotion/source-pan-default",
+      "LoomMotion/source-gesture-use",
+      "LoomMotion/source-pointer-use",
+      "LoomMotion/source-custom"
+    ],
+    "doc:reference/native-values.md#useScrollSource": [
+      "LoomMotion/source-scroll-use",
+      "LoomMotion/source-scroll-x"
+    ],
+    "doc:reference/native-values.md#usePanSource": [
+      "LoomMotion/source-pan-default",
+      "LoomMotion/source-pan-snap"
+    ],
+    "doc:reference/native-values.md#useGestureSource": [
+      "LoomMotion/source-gesture-use",
+      "LoomMotion/source-gesture-stay"
+    ],
+    "doc:reference/native-values.md#usePointerSource": [
+      "LoomMotion/source-pointer-use"
+    ],
+    "doc:reference/native-values.md#createScrollSource": [
+      "LoomMotion/source-scroll-create"
+    ],
+    "doc:reference/native-values.md#createPanSource": [
+      "LoomMotion/source-pan-create"
+    ],
+    "doc:reference/native-values.md#createGestureSource": [
+      "LoomMotion/source-gesture-create"
+    ],
+    "doc:reference/native-values.md#createPointerSource": [
+      "LoomMotion/source-pointer-create"
+    ],
+    "doc:reference/native-values.md#createSource": [
+      "LoomMotion/source-custom",
+      "LoomMotion/source-utilities"
+    ],
+    "doc:reference/native-values.md#defineSourceKind": [
+      "LoomMotion/source-custom"
+    ],
+    "doc:reference/native-values.md#useSource": [
+      "LoomMotion/source-custom"
+    ],
+    "doc:reference/native-values.md#isNativeValue": [
+      "LoomMotion/source-utilities"
+    ],
+    "doc:reference/native-values.md#toSpec": [
+      "LoomMotion/source-utilities"
+    ],
+    "doc:reference/native-values.md#asProp": [
+      "LoomMotion/source-utilities"
+    ],
+    "doc:reference/native-values.md#keyboard": [
+      "LoomMotion/keyboard-values"
+    ],
+    "doc:reference/native-values.md#useEnv": [
+      "LoomMotion/env-safe-area-inset-top",
+      "LoomMotion/env-safe-area-inset-right",
+      "LoomMotion/env-safe-area-inset-bottom",
+      "LoomMotion/env-safe-area-inset-left",
+      "LoomMotion/env-keyboard-inset-height"
+    ],
+    "doc:reference/native-values.md#Handlers": [
+      "LoomMotion/source-combine-with"
+    ],
+    "doc:reference/native-values.md#with": [
+      "LoomMotion/source-combine-with"
+    ],
+    "doc:reference/native-values.md#LoomNativeValue": [
+      "LoomMotion/operator-add",
+      "LoomMotion/operator-chain"
+    ],
+    "doc:reference/native-values.md#interpolate": [
+      "LoomMotion/operator-interpolate"
+    ],
+    "doc:reference/native-values.md#add": [
+      "LoomMotion/operator-add"
+    ],
+    "doc:reference/native-values.md#subtract": [
+      "LoomMotion/operator-subtract"
+    ],
+    "doc:reference/native-values.md#multiply": [
+      "LoomMotion/operator-multiply"
+    ],
+    "doc:reference/native-values.md#divide": [
+      "LoomMotion/operator-divide"
+    ],
+    "doc:reference/native-values.md#mod": [
+      "LoomMotion/operator-mod"
+    ],
+    "doc:reference/native-values.md#lerp": [
+      "LoomMotion/operator-lerp"
+    ],
+    "doc:reference/native-values.md#loop": [
+      "LoomMotion/operator-loop"
+    ],
+    "doc:reference/native-values.md#progress": [
+      "LoomMotion/operator-progress"
+    ],
+    "doc:reference/native-values.md#fade": [
+      "LoomMotion/operator-fade"
+    ],
+    "doc:reference/native-values.md#min": [
+      "LoomMotion/operator-min"
+    ],
+    "doc:reference/native-values.md#max": [
+      "LoomMotion/operator-max"
+    ],
+    "doc:reference/native-values.md#clamp": [
+      "LoomMotion/operator-clamp-high"
+    ],
+    "doc:reference/native-values.md#isAbove": [
+      "LoomMotion/operator-is-above"
+    ],
+    "doc:reference/native-values.md#isBelow": [
+      "LoomMotion/operator-is-below"
+    ],
+    "doc:reference/native-values.md#isBetween": [
+      "LoomMotion/operator-is-between"
+    ],
+    "doc:reference/native-values.md#and": [
+      "LoomMotion/operator-and"
+    ],
+    "doc:reference/native-values.md#or": [
+      "LoomMotion/operator-or"
+    ],
+    "doc:reference/native-values.md#not": [
+      "LoomMotion/operator-not"
+    ],
+    "doc:reference/native-values.md#select": [
+      "LoomMotion/operator-select-number"
+    ],
+    "doc:reference/native-values.md#timing": [
+      "LoomMotion/smoothing-timing"
+    ],
+    "doc:reference/native-values.md#spring": [
+      "LoomMotion/smoothing-spring",
+      "LoomMotion/smoothing-spring-defaults"
+    ],
+    "doc:reference/native-values.md#get": [
+      "LoomMotion/read-and-listen"
+    ],
+    "doc:reference/native-values.md#addListener": [
+      "LoomMotion/read-and-listen",
+      "LoomMotion/condition-listener"
+    ],
+    "doc:docs/motion/animated.md#Values set from JavaScript": [
+      "LoomMotion/animated-opacity-native",
+      "LoomMotion/animated-opacity-js"
+    ],
+    "doc:docs/motion/animated.md#Any view": [
+      "LoomMotion/animated-any-view"
+    ],
+    "doc:docs/motion/animated.md#Reading where a value is": [
+      "LoomMotion/animated-opacity-native"
+    ],
+    "doc:docs/motion/animated.md#What runs in JavaScript": [
+      "LoomMotion/animated-width-js"
+    ],
+    "doc:docs/motion/gestures.md#usePanSource()": [
+      "LoomMotion/source-pan-default"
+    ],
+    "doc:docs/motion/gestures.md#useGestureSource()": [
+      "LoomMotion/source-gesture-use"
+    ],
+    "doc:docs/motion/gestures.md#usePointerSource()": [
+      "LoomMotion/source-pointer-use"
+    ],
+    "doc:docs/motion/gestures.md#On release": [
+      "LoomMotion/source-pan-snap",
+      "LoomMotion/source-pan-stay",
+      "LoomMotion/source-pan-spring"
+    ],
+    "doc:docs/motion/gestures.md#stiffness, damping, mass": [
+      "LoomMotion/source-pan-config",
+      "LoomMotion/native-in-gesture-physics"
+    ],
+    "doc:docs/motion/gestures.md#snapX, snapY": [
+      "LoomMotion/source-pan-snap-points"
+    ],
+    "doc:docs/motion/gestures.md#Combining gestures": [
+      "LoomMotion/source-combine-with"
+    ],
+    "doc:docs/motion/interaction-states.md#States": [
+      "LoomMotion/state-pressed",
+      "LoomMotion/state-reset"
+    ],
+    "doc:docs/motion/interaction-states.md#':pressed'": [
+      "LoomMotion/state-pressed"
+    ],
+    "doc:docs/motion/interaction-states.md#':focused'": [
+      "LoomMotion/state-focused"
+    ],
+    "doc:docs/motion/interaction-states.md#':focusWithin'": [
+      "LoomMotion/state-focused"
+    ],
+    "doc:docs/motion/interaction-states.md#':hovered'": [
+      "LoomMotion/state-hovered"
+    ],
+    "doc:docs/motion/interaction-states.md#Nested text": [
+      "LoomMotion/state-nested-text"
+    ],
+    "doc:docs/motion/interaction-states.md#':disabled'": [
+      "LoomMotion/state-disabled"
+    ],
+    "doc:docs/motion/interaction-states.md#':selected'": [
+      "LoomMotion/state-selected-checked"
+    ],
+    "doc:docs/motion/interaction-states.md#':checked'": [
+      "LoomMotion/state-selected-checked"
+    ],
+    "doc:docs/motion/interaction-states.md#':placeholderShown'": [
+      "LoomMotion/state-placeholder-shown"
+    ],
+    "doc:docs/motion/interaction-states.md#':stuck'": [
+      "LoomMotion/state-stuck"
+    ],
+    "doc:docs/motion/interaction-states.md#Device conditions": [
+      "LoomMotion/state-device-conditions"
+    ],
+    "doc:docs/motion/interaction-states.md#Animation": [
+      "LoomMotion/state-pressed-immediate",
+      "LoomMotion/state-pressed"
+    ],
+    "doc:docs/motion/layout-animation.md#update": [
+      "LoomMotion/layout-animation-custom"
+    ],
+    "doc:docs/motion/layout-animation.md#create": [
+      "LoomMotion/layout-animation-custom"
+    ],
+    "doc:docs/motion/layout-animation.md#delete": [
+      "LoomMotion/layout-animation-custom"
+    ],
+    "doc:docs/motion/layout-animation.md#Timing": [
+      "LoomMotion/layout-animation-ease-in-ease-out",
+      "LoomMotion/layout-animation-zero"
+    ],
+    "doc:docs/motion/layout-animation.md#onAnimationDidEnd": [
+      "LoomMotion/layout-animation-linear"
+    ],
+    "doc:docs/motion/layout-animation.md#Reduced motion": [
+      "LoomMotion/state-device-conditions"
+    ],
+    "doc:docs/motion/layout-animation.md#Notes": [
+      "LoomMotion/layout-animation-android-enable",
+      "LoomMotion/layout-animation-spring"
+    ],
+    "doc:docs/motion/native-values.md#Sources": [
+      "LoomMotion/source-scroll-use",
+      "LoomMotion/source-custom"
+    ],
+    "doc:docs/motion/native-values.md#useScrollSource()": [
+      "LoomMotion/source-scroll-use"
+    ],
+    "doc:docs/motion/native-values.md#keyboard": [
+      "LoomMotion/keyboard-values"
+    ],
+    "doc:docs/motion/native-values.md#Combining values": [
+      "LoomMotion/operator-chain",
+      "LoomMotion/operator-add"
+    ],
+    "doc:docs/motion/native-values.md#3D transforms": [
+      "LoomMotion/native-3d-transforms"
+    ],
+    "doc:docs/motion/native-values.md#What a value drives": [
+      "LoomMotion/native-drives-layout"
+    ],
+    "doc:docs/motion/native-values.md#Conditions": [
+      "LoomMotion/operator-and",
+      "LoomMotion/operator-or",
+      "LoomMotion/operator-select-number"
+    ],
+    "doc:docs/motion/native-values.md#Smoothing": [
+      "LoomMotion/smoothing-timing",
+      "LoomMotion/smoothing-spring"
+    ],
+    "doc:docs/motion/native-values.md#timing({duration, easing})": [
+      "LoomMotion/smoothing-timing"
+    ],
+    "doc:docs/motion/native-values.md#spring({stiffness, damping, mass})": [
+      "LoomMotion/smoothing-spring"
+    ],
+    "doc:docs/motion/native-values.md#Reading and listening": [
+      "LoomMotion/read-and-listen",
+      "LoomMotion/condition-listener"
+    ],
+    "doc:docs/motion/native-values.md#What this is for": [
+      "LoomMotion/source-scroll-use"
+    ],
+    "doc:docs/motion/reanimated.md#Worklets Bundle Mode is required": [
+      "LoomMotion/reanimated-animated-style"
+    ],
+    "doc:docs/motion/reanimated.md#Clean release builds": [
+      "LoomMotion/reanimated-animated-style"
+    ],
+    "doc:docs/motion/reanimated.md#Nothing to configure": [
+      "LoomMotion/reanimated-with-loom-signal"
+    ],
+    "doc:docs/motion/reanimated.md#Animated text": [
+      "LoomMotion/reanimated-animated-text"
+    ],
+    "doc:docs/motion/reanimated.md#Shared element transitions": [
+      "LoomMotion/reanimated-layout"
+    ],
+    "doc:docs/motion/style-transitions.md#Install": [
+      "LoomMotion/transition-opacity"
+    ],
+    "doc:docs/motion/style-transitions.md#Use it": [
+      "LoomMotion/transition-opacity",
+      "LoomMotion/transition-height-auto"
+    ],
+    "doc:docs/motion/style-transitions.md#Options": [
+      "LoomMotion/transition-array",
+      "LoomMotion/transition-properties-opacity"
+    ],
+    "doc:docs/motion/style-transitions.md#duration": [
+      "LoomMotion/transition-duration-150"
+    ],
+    "doc:docs/motion/style-transitions.md#delay": [
+      "LoomMotion/transition-delay-200"
+    ],
+    "doc:docs/motion/style-transitions.md#easing": [
+      "LoomMotion/transition-easing-bezier"
+    ],
+    "doc:docs/motion/style-transitions.md#properties": [
+      "LoomMotion/transition-properties-layout"
+    ],
+    "doc:docs/motion/style-transitions.md#How it behaves": [
+      "LoomMotion/transition-interrupt",
+      "LoomMotion/transition-remount",
+      "LoomMotion/transition-opacity-none"
+    ],
+    "doc:docs/motion/view-transitions.md#Timing with classes": [
+      "LoomMotion/view-transition-class-slow"
+    ]
+  }
+}

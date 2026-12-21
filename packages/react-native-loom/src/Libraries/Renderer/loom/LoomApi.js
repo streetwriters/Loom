@@ -20,7 +20,8 @@ const GROUPS = {
 const props = new Map();
 /** The configs with a callback a library gave (`process`, `diff`, `expand`), and whether any prop or style key has one. */
 const callbacks = new WeakSet();
-const withCallbacks = {props: false, styles: false};
+/** The names of the props and style keys with such a callback, and a version that changes when one is added (`LoomBuffer.checkProps`). */
+const check = {version: 0, props: [], styles: []};
 const styleKeys = Object.create(null);
 const listeners = new Set();
 let version = 0;
@@ -113,7 +114,12 @@ function defineProp(name, options) {
   }
   const entry = {name, targets, config: configOf(name, options)};
   props.set(name, entry);
-  withCallbacks.props = withCallbacks.props || callbacks.has(entry.config);
+  if (callbacks.has(entry.config)) {
+    if (!check.props.includes(name)) {
+      check.props.push(name);
+    }
+    check.version++;
+  }
   version++;
   listeners.forEach(listener => listener('prop', entry));
 }
@@ -134,7 +140,12 @@ function defineStyle(name, options) {
     );
   }
   styleKeys[name] = configOf(name, options);
-  withCallbacks.styles = withCallbacks.styles || callbacks.has(styleKeys[name]);
+  if (callbacks.has(styleKeys[name])) {
+    if (!check.styles.includes(name)) {
+      check.styles.push(name);
+    }
+    check.version++;
+  }
   version++;
   listeners.forEach(listener => listener('style', {name, config: styleKeys[name]}));
 }
@@ -198,6 +209,6 @@ module.exports = {
   styleKeys,
   isEmpty: () => props.size === 0 && version === 0,
   callbacks,
-  withCallbacks,
+  check,
   GROUPS,
 };

@@ -12,7 +12,7 @@
  */
 'use strict';
 
-const {OP_TEXT, OP_ADOPT, sideIndex, checkProps, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, endOp, switchRoot} = require('./LoomBuffer');
+const {OP_TEXT, OP_ADOPT, sideIndex, checkProps, checkProp, checkStyle, refreshCheckKeys, writeProps, writeUpdate, writeOp, writeCreate, writeCreateText, sameProps, writeWord, writeStyle, writeDynamicEntries, defineTemplate, writeInstantiate, endOp, switchRoot} = require('./LoomBuffer');
 const {notePlaced, registerHostBind, inBoundUpdates} = require('./LoomListHost');
 const {allocateTags, getType, Instance} = require('./LoomTypes');
 const LoomApi = require('./LoomApi');
@@ -513,10 +513,11 @@ function detachBlock(block) {
   }
 }
 
-function resolveFoldedNodeProps(node, values, block) {
+function resolveFoldedNodeProps(node, values, block, created) {
   if (node.hostMaps && block !== undefined) {
-    // The host function maps the props: its result also holds the node's ref and subscription (`attachNodeRef`).
-    const hosted = runHost(block, node, values);
+    // The host function maps the props: its result also holds the node's ref and subscription (`attachNodeRef`). A
+    // block's creation already ran it when a library has prop callbacks (`checkBlockProps`).
+    const hosted = created === true && block.hosts !== null && block.hosts[node.index] !== undefined ? block.hosts[node.index] : runHost(block, node, values);
     const props = hosted !== null && hosted.props != null ? hosted.props : rawNodeProps(node, values);
     if (!node.isText) {
       return props;
@@ -575,20 +576,59 @@ function createBlockInstance(desc, values, props, container, fiber) {
   instance.texts = null; // the raw text instances that carry a signal binding, by node index
   instance.table = null; // the TextTable that binds the block's other signal texts (LoomBind.js)
   instance.tags = null; // a hydrated block: the replayed tag of each node (a mounted block's are contiguous)
-  if (LoomApi.withCallbacks.props || LoomApi.withCallbacks.styles) {
-    checkBlockProps(desc, values);
+  if (LoomApi.check.version !== 0) {
+    checkBlockProps(instance, desc, values);
   }
   return instance;
 }
 
-/** A library's prop callbacks run for a block's element nodes at its creation, in the render phase (`checkProps`). */
-function checkBlockProps(desc, values) {
-  for (let i = 0; i < desc.nodes.length; i++) {
-    const node = desc.nodes[i];
-    if (node.kind !== TEXT && !node.hostMaps) {
-      checkProps(node.type, resolveFoldedNodeProps(node, values));
+/**
+ * A library's prop callbacks run for a block's element nodes when it is created, in the render phase (`checkProps`). Per
+ * node, the slots that feed a prop or style key with a callback are found once (`desc.checkVersion`); the static props are
+ * checked then. A node with a host function runs it here, and `place` reuses the result (`hostedFor`).
+ */
+function checkBlockProps(block, desc, values) {
+  if (desc.checkVersion !== LoomApi.check.version) {
+    refreshBlockChecks(desc);
+  }
+  const nodes = desc.nodes;
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    const slots = node.checkSlots;
+    if (slots !== null && slots !== undefined) {
+      for (let j = 0; j < slots.length; j += 2) {
+        if (slots[j] === 'style') {
+          checkStyle(values[slots[j + 1]]);
+        } else {
+          checkProp(node.type, slots[j], values[slots[j + 1]]);
+        }
+      }
+    } else if (node.hostMaps && node.kind === ELEMENT) {
+      const hosted = runHost(block, node, values);
+      checkProps(node.type, hosted !== null && hosted.props != null ? hosted.props : rawNodeProps(node, values));
     }
   }
+}
+
+function refreshBlockChecks(desc) {
+  const nodes = desc.nodes;
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (node.kind !== ELEMENT || node.hostMaps) {
+      continue;
+    }
+    const keys = node.type.checkVersion === LoomApi.check.version ? node.type.checkKeys : refreshCheckKeys(node.type);
+    const slots = [];
+    for (let j = 0; j < node.dynamic.length; j += 2) {
+      const name = node.dynamic[j];
+      if (name === 'style' ? LoomApi.check.styles.length > 0 && node.type.styled !== false : keys.includes(name)) {
+        slots.push(name, node.dynamic[j + 1]);
+      }
+    }
+    node.checkSlots = slots;
+    checkProps(node.type, node.staticProps);
+  }
+  desc.checkVersion = LoomApi.check.version;
 }
 
 /** The native tag of node `index`: contiguous from the root for a mounted block, the replayed ones for a hydrated block. */
@@ -643,7 +683,7 @@ function placeNode(block, index, placeHole, parentTag, capturing) {
   // A text node whose only child is its text carries it in its own CREATE (the text node, the next one in
   // preorder, has the tag + 2 that native gives an inline raw text).
   const inline = node.inline;
-  let props = resolveFoldedNodeProps(node, block.values, block);
+  let props = resolveFoldedNodeProps(node, block.values, block, true);
   // Every element node gets an instance handle shaped like the parts of a fiber the event and public-instance
   // code reads: the Instance as `stateNode`, the parent node's handle (or the block's own fiber) as `return`.
   // Native reports an event only for a node that has a handle, and a touch lands on the innermost node, so a

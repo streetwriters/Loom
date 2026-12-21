@@ -39,6 +39,7 @@ xcuserdata/
 
 # Test output
 coverage/
+!apps/loom-rntester/loom/coverage/
 reports/
 # Local scratch: docs, notes, logo explorations, benchmark output. Never committed.
 .local/

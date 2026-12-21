@@ -1,0 +1,24 @@
+{
+  "items": {
+    "doc:docs/compatibility/parity.md#Display contents": [
+      "LoomRenderer/display-modes"
+    ],
+    "doc:docs/compatibility/parity.md#Hidden views": [
+      "LoomRenderer/display-modes"
+    ],
+    "doc:docs/compatibility/parity.md#Layout events and measure": [
+      "LoomRenderer/measure",
+      "LoomRenderer/on-layout"
+    ],
+    "doc:docs/compatibility/parity.md#Pointer events": [
+      "LoomRenderer/pointer-events"
+    ],
+    "export:index:Loom": [
+      "LoomRenderer/renderer-info"
+    ],
+    "export:index:LoomBuildInfo": [
+      "LoomRenderer/renderer-info"
+    ]
+  },
+  "scripts": []
+}

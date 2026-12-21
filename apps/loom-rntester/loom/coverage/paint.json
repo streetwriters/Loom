@@ -1,0 +1,603 @@
+{
+  "items": {
+    "export:index:LoomPaintNumber": [
+      "LoomPaint/style-numbers-native"
+    ],
+    "export:index:LoomPaintColor": [
+      "LoomPaint/style-fill-color",
+      "LoomPaint/style-color-mix"
+    ],
+    "export:index:LoomColor": [
+      "LoomPaint/style-color-alpha",
+      "LoomPaint/style-color-mix"
+    ],
+    "export:index:LoomGradient": [
+      "LoomPaint/style-gradient-linear"
+    ],
+    "export:index:LoomPaintStop": [
+      "LoomPaint/style-gradient-linear-diagonal"
+    ],
+    "export:index:LoomPaintFill": [
+      "LoomPaint/style-fill-color",
+      "LoomPaint/style-gradient-linear"
+    ],
+    "export:index:LoomPaintPoint": [
+      "LoomPaint/style-gradient-linear"
+    ],
+    "export:index:LoomPaintPress": [
+      "LoomPaint/press-shape"
+    ],
+    "export:index:LoomPaintHandlers": [
+      "LoomPaint/press-shape"
+    ],
+    "export:index:LoomShapeStyle": [
+      "LoomPaint/style-fill-color",
+      "LoomPaint/style-stroke-widths",
+      "LoomPaint/style-shadow",
+      "LoomPaint/style-opacity"
+    ],
+    "export:index:LoomPaintItem": [
+      "LoomPaint/shape-rect"
+    ],
+    "export:index:LoomPaintBleed": [
+      "LoomPaint/bleed-one"
+    ],
+    "export:index:LoomPaintAbove": [
+      "LoomPaint/above-children"
+    ],
+    "export:index:LoomPaintList": [
+      "LoomPaint/paint-list-nesting"
+    ],
+    "export:index:LoomPaint": [
+      "LoomPaint/shape-rect"
+    ],
+    "export:index:LoomWarp": [
+      "LoomPaint/warp-ripple"
+    ],
+    "export:index:warp": [
+      "LoomPaint/warp-ripple",
+      "LoomPaint/warp-wave",
+      "LoomPaint/warp-pinch",
+      "LoomPaint/warp-curl"
+    ],
+    "export:index:paint": [
+      "LoomPaint/shape-rect",
+      "LoomPaint/paint-fps",
+      "LoomPaint/paint-list-nesting",
+      "LoomPaint/paint-single-item"
+    ],
+    "export:index:bleed": [
+      "LoomPaint/bleed-one",
+      "LoomPaint/bleed-four",
+      "LoomPaint/bleed-max"
+    ],
+    "export:index:above": [
+      "LoomPaint/above-children"
+    ],
+    "export:index:rect": [
+      "LoomPaint/shape-rect",
+      "LoomPaint/shape-rect-defaults",
+      "LoomPaint/shape-rect-stroke"
+    ],
+    "export:index:roundRect": [
+      "LoomPaint/shape-round-rect",
+      "LoomPaint/shape-round-rect-four",
+      "LoomPaint/shape-round-rect-capped"
+    ],
+    "export:index:text": [
+      "LoomPaint/shape-text",
+      "LoomPaint/shape-text-left",
+      "LoomPaint/shape-text-center",
+      "LoomPaint/shape-text-right",
+      "LoomPaint/shape-text-family",
+      "LoomPaint/shape-text-weight-100",
+      "LoomPaint/shape-text-weight-900",
+      "LoomPaint/shape-text-stroke"
+    ],
+    "export:index:oval": [
+      "LoomPaint/shape-oval"
+    ],
+    "export:index:circle": [
+      "LoomPaint/shape-circle",
+      "LoomPaint/shape-circle-zero"
+    ],
+    "export:index:line": [
+      "LoomPaint/shape-line",
+      "LoomPaint/shape-line-no-stroke"
+    ],
+    "export:index:arc": [
+      "LoomPaint/shape-arc",
+      "LoomPaint/shape-arc-pie",
+      "LoomPaint/shape-arc-full"
+    ],
+    "export:index:LoomPathSegment": [
+      "LoomPaint/shape-path-segments"
+    ],
+    "export:index:path": [
+      "LoomPaint/shape-path-string",
+      "LoomPaint/shape-path-segments",
+      "LoomPaint/shape-path-cubic",
+      "LoomPaint/shape-path-arcs",
+      "LoomPaint/shape-path-evenodd",
+      "LoomPaint/shape-path-nonzero"
+    ],
+    "export:index:LoomSvgPart": [
+      "LoomPaint/svg-part-rotate",
+      "LoomPaint/svg-part-trim"
+    ],
+    "export:index:svg": [
+      "LoomPaint/svg-basic",
+      "LoomPaint/svg-shapes",
+      "LoomPaint/svg-box"
+    ],
+    "export:index:group": [
+      "LoomPaint/group-translate",
+      "LoomPaint/group-rotate",
+      "LoomPaint/group-scale",
+      "LoomPaint/group-origin",
+      "LoomPaint/group-alpha",
+      "LoomPaint/group-clip-rect",
+      "LoomPaint/group-nested"
+    ],
+    "export:index:LoomPaintEntry": [
+      "LoomPaint/touch-entry-fields"
+    ],
+    "export:index:LoomPaintEntries": [
+      "LoomPaint/touch-taps"
+    ],
+    "export:index:each": [
+      "LoomPaint/touch-taps",
+      "LoomPaint/touch-trail"
+    ],
+    "export:index:linear": [
+      "LoomPaint/style-gradient-linear",
+      "LoomPaint/style-gradient-linear-diagonal"
+    ],
+    "export:index:radial": [
+      "LoomPaint/style-gradient-radial"
+    ],
+    "export:index:sweep": [
+      "LoomPaint/style-gradient-sweep",
+      "LoomPaint/style-gradient-sweep-start"
+    ],
+    "export:index:color": [
+      "LoomPaint/style-color-alpha",
+      "LoomPaint/style-color-mix"
+    ],
+    "export:index:clock": [
+      "LoomPaint/clock-values"
+    ],
+    "export:index:size": [
+      "LoomPaint/style-numbers-size"
+    ],
+    "export:index:LoomTouchSource": [
+      "LoomPaint/touch-follow"
+    ],
+    "export:index:useTouchSource": [
+      "LoomPaint/touch-follow",
+      "LoomPaint/touch-velocity"
+    ],
+    "export:index:createTouchSource": [
+      "LoomPaint/touch-create"
+    ],
+    "export:index:noise": [
+      "LoomPaint/noise"
+    ],
+    "export:index:LoomMotionSource": [
+      "LoomPaint/motion-source"
+    ],
+    "export:index:useMotionSource": [
+      "LoomPaint/motion-source"
+    ],
+    "export:index:LoomImage": [
+      "LoomPaint/paint-to-image"
+    ],
+    "export:index:toImage": [
+      "LoomPaint/paint-to-image"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.paint": [
+      "LoomPaint/shape-rect",
+      "LoomPaint/paint-fps",
+      "LoomPaint/paint-list-nesting",
+      "LoomPaint/paint-single-item"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.warp": [
+      "LoomPaint/warp-ripple",
+      "LoomPaint/warp-wave",
+      "LoomPaint/warp-pinch",
+      "LoomPaint/warp-curl"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.bleed": [
+      "LoomPaint/bleed-one",
+      "LoomPaint/bleed-four",
+      "LoomPaint/bleed-max"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.above": [
+      "LoomPaint/above-children"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.group": [
+      "LoomPaint/group-translate",
+      "LoomPaint/group-rotate",
+      "LoomPaint/group-scale",
+      "LoomPaint/group-origin",
+      "LoomPaint/group-alpha",
+      "LoomPaint/group-clip-rect",
+      "LoomPaint/group-nested"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.each": [
+      "LoomPaint/touch-taps",
+      "LoomPaint/touch-trail"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.rect": [
+      "LoomPaint/shape-rect",
+      "LoomPaint/shape-rect-defaults",
+      "LoomPaint/shape-rect-stroke"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.roundRect": [
+      "LoomPaint/shape-round-rect",
+      "LoomPaint/shape-round-rect-four",
+      "LoomPaint/shape-round-rect-capped"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.circle": [
+      "LoomPaint/shape-circle",
+      "LoomPaint/shape-circle-zero"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.oval": [
+      "LoomPaint/shape-oval"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.line": [
+      "LoomPaint/shape-line",
+      "LoomPaint/shape-line-no-stroke"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.arc": [
+      "LoomPaint/shape-arc",
+      "LoomPaint/shape-arc-pie",
+      "LoomPaint/shape-arc-full"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.path": [
+      "LoomPaint/shape-path-string",
+      "LoomPaint/shape-path-segments",
+      "LoomPaint/shape-path-cubic",
+      "LoomPaint/shape-path-arcs",
+      "LoomPaint/shape-path-evenodd",
+      "LoomPaint/shape-path-nonzero"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.text": [
+      "LoomPaint/shape-text",
+      "LoomPaint/shape-text-left",
+      "LoomPaint/shape-text-center",
+      "LoomPaint/shape-text-right",
+      "LoomPaint/shape-text-family",
+      "LoomPaint/shape-text-weight-100",
+      "LoomPaint/shape-text-weight-900",
+      "LoomPaint/shape-text-stroke"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.linear": [
+      "LoomPaint/style-gradient-linear",
+      "LoomPaint/style-gradient-linear-diagonal"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.radial": [
+      "LoomPaint/style-gradient-radial"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.sweep": [
+      "LoomPaint/style-gradient-sweep",
+      "LoomPaint/style-gradient-sweep-start"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.color": [
+      "LoomPaint/style-color-alpha",
+      "LoomPaint/style-color-mix"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.clock": [
+      "LoomPaint/clock-values"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.noise": [
+      "LoomPaint/noise"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.size": [
+      "LoomPaint/style-numbers-size"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.createTouchSource": [
+      "LoomPaint/touch-create"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.createMotionSource": [
+      "LoomPaint/motion-source"
+    ],
+    "export:@react-native-loom/paint:LoomPaint.toImage": [
+      "LoomPaint/paint-to-image"
+    ],
+    "export:@react-native-loom/paint:LoomPaintSvg.svg": [
+      "LoomPaint/svg-basic",
+      "LoomPaint/svg-shapes",
+      "LoomPaint/svg-box"
+    ],
+    "export:@react-native-loom/transitions:LoomViewTransition.registerViewTransitionClass": [
+      "LoomMotion/view-transition-class-slow"
+    ],
+    "doc:reference/motion.md#Paint and warp": [
+      "LoomPaint/shape-rect",
+      "LoomPaint/warp-ripple"
+    ],
+    "doc:reference/motion.md#paint": [
+      "LoomPaint/shape-rect",
+      "LoomPaint/paint-on-text"
+    ],
+    "doc:reference/motion.md#warp": [
+      "LoomPaint/warp-ripple",
+      "LoomPaint/warp-on-image-and-text"
+    ],
+    "doc:reference/motion.md#useTouchSource": [
+      "LoomPaint/touch-follow"
+    ],
+    "doc:reference/motion.md#createTouchSource": [
+      "LoomPaint/touch-create"
+    ],
+    "doc:reference/motion.md#useMotionSource": [
+      "LoomPaint/motion-source"
+    ],
+    "doc:reference/motion.md#clock": [
+      "LoomPaint/clock-values"
+    ],
+    "doc:reference/motion.md#size": [
+      "LoomPaint/style-numbers-size"
+    ],
+    "doc:reference/motion.md#noise": [
+      "LoomPaint/noise"
+    ],
+    "doc:reference/motion.md#toImage": [
+      "LoomPaint/paint-to-image"
+    ],
+    "doc:docs/motion/paint-3d.md#Tilt a card under your finger": [
+      "LoomPaint/tilt-pan"
+    ],
+    "doc:docs/motion/paint-3d.md#Tilt with scrolling": [
+      "LoomPaint/tilt-scroll"
+    ],
+    "doc:docs/motion/paint-3d.md#Flip or spin shapes inside a drawing": [
+      "LoomPaint/group-tilt",
+      "LoomPaint/group-flip",
+      "LoomPaint/group-spin"
+    ],
+    "doc:docs/motion/paint-3d.md#Peel a view back": [
+      "LoomPaint/warp-curl",
+      "LoomPaint/warp-curl-film"
+    ],
+    "doc:docs/motion/paint-3d.md#What you can and cannot do": [
+      "LoomPaint/tilt-perspective-values"
+    ],
+    "doc:docs/motion/paint-interaction.md#Native values": [
+      "LoomPaint/clock-values",
+      "LoomPaint/style-numbers-native"
+    ],
+    "doc:docs/motion/paint-interaction.md#Wobble: noise": [
+      "LoomPaint/noise"
+    ],
+    "doc:docs/motion/paint-interaction.md#Follow the finger: useTouchSource": [
+      "LoomPaint/touch-follow"
+    ],
+    "doc:docs/motion/paint-interaction.md#Ripples and trails: touch.taps and touch.trail": [
+      "LoomPaint/touch-taps",
+      "LoomPaint/touch-trail"
+    ],
+    "doc:docs/motion/paint-interaction.md#Press a shape": [
+      "LoomPaint/press-shape"
+    ],
+    "doc:docs/motion/paint-interaction.md#Tilt and shake: useMotionSource": [
+      "LoomPaint/motion-source"
+    ],
+    "doc:docs/motion/paint-interaction.md#With Reanimated and Gesture Handler": [
+      "LoomPaint/paint-with-pan",
+      "LoomPaint/paint-with-scroll"
+    ],
+    "doc:docs/motion/paint-more.md#Slow it down to save work: fps": [
+      "LoomPaint/paint-fps"
+    ],
+    "doc:docs/motion/paint-more.md#Built when your app is built": [
+      "LoomPaint/paint-size-change",
+      "LoomPaint/paint-shared"
+    ],
+    "doc:docs/motion/paint-more.md#Still shapes are free": [
+      "LoomPaint/paint-shared",
+      "LoomPaint/paint-offscreen"
+    ],
+    "doc:docs/motion/paint-more.md#Save a picture: toImage": [
+      "LoomPaint/paint-to-image"
+    ],
+    "doc:docs/motion/paint-more.md#Limits": [
+      "LoomPaint/shape-text",
+      "LoomPaint/paint-on-text"
+    ],
+    "doc:docs/motion/paint-shapes.md#rect, roundRect and oval": [
+      "LoomPaint/shape-rect",
+      "LoomPaint/shape-round-rect",
+      "LoomPaint/shape-oval"
+    ],
+    "doc:docs/motion/paint-shapes.md#circle": [
+      "LoomPaint/shape-circle"
+    ],
+    "doc:docs/motion/paint-shapes.md#line": [
+      "LoomPaint/shape-line"
+    ],
+    "doc:docs/motion/paint-shapes.md#arc": [
+      "LoomPaint/shape-arc",
+      "LoomPaint/shape-arc-pie"
+    ],
+    "doc:docs/motion/paint-shapes.md#path": [
+      "LoomPaint/shape-path-string",
+      "LoomPaint/shape-path-evenodd"
+    ],
+    "doc:docs/motion/paint-shapes.md#text": [
+      "LoomPaint/shape-text",
+      "LoomPaint/shape-text-family"
+    ],
+    "doc:docs/motion/paint-shapes.md#Draw a line on, bit by bit: trim": [
+      "LoomPaint/shape-path-trim",
+      "LoomPaint/shape-path-trim-moving"
+    ],
+    "doc:docs/motion/paint-shapes.md#Dashed lines: dash and dashOffset": [
+      "LoomPaint/shape-path-dash",
+      "LoomPaint/shape-path-dots",
+      "LoomPaint/shape-path-dash-offset"
+    ],
+    "doc:docs/motion/paint-style.md#fill": [
+      "LoomPaint/style-fill-color"
+    ],
+    "doc:docs/motion/paint-style.md#stroke": [
+      "LoomPaint/style-stroke-widths",
+      "LoomPaint/style-stroke-cap-round",
+      "LoomPaint/style-stroke-join-bevel"
+    ],
+    "doc:docs/motion/paint-style.md#shadow": [
+      "LoomPaint/style-shadow",
+      "LoomPaint/style-glow"
+    ],
+    "doc:docs/motion/paint-style.md#opacity and blend": [
+      "LoomPaint/style-opacity",
+      "LoomPaint/style-blend-plus",
+      "LoomPaint/style-blend-screen",
+      "LoomPaint/style-blend-multiply"
+    ],
+    "doc:docs/motion/paint-style.md#Gradients": [
+      "LoomPaint/style-gradient-linear",
+      "LoomPaint/style-stroke-gradient"
+    ],
+    "doc:docs/motion/paint-style.md#linear(from, to, stops)": [
+      "LoomPaint/style-gradient-linear"
+    ],
+    "doc:docs/motion/paint-style.md#radial(center, radius, stops)": [
+      "LoomPaint/style-gradient-radial"
+    ],
+    "doc:docs/motion/paint-style.md#sweep(center, stops, start)": [
+      "LoomPaint/style-gradient-sweep-start"
+    ],
+    "doc:docs/motion/paint-style.md#Color stops": [
+      "LoomPaint/style-gradient-linear-diagonal"
+    ],
+    "doc:docs/motion/paint-style.md#color(value).alpha(n)": [
+      "LoomPaint/style-color-alpha",
+      "LoomPaint/style-color-mix"
+    ],
+    "doc:docs/motion/paint-style.md#Groups": [
+      "LoomPaint/group-nested"
+    ],
+    "doc:docs/motion/paint-style.md#group(options, items)": [
+      "LoomPaint/group-translate",
+      "LoomPaint/group-clip-circle",
+      "LoomPaint/group-rotate"
+    ],
+    "doc:docs/motion/paint-style.md#Drawing past the edge, and in front": [
+      "LoomPaint/bleed-one",
+      "LoomPaint/above-children"
+    ],
+    "doc:docs/motion/paint-style.md#bleed(n)": [
+      "LoomPaint/bleed-one",
+      "LoomPaint/bleed-four"
+    ],
+    "doc:docs/motion/paint-style.md#above(items)": [
+      "LoomPaint/above-children"
+    ],
+    "doc:docs/motion/paint-svg.md#Moving a part: parts": [
+      "LoomPaint/svg-part-rotate",
+      "LoomPaint/svg-part-trim",
+      "LoomPaint/svg-bad-part",
+      "LoomPaint/svg-info"
+    ],
+    "doc:docs/motion/paint-svg.md#What is drawn": [
+      "LoomPaint/svg-shapes",
+      "LoomPaint/svg-not-drawn"
+    ],
+    "doc:docs/motion/paint.md#Install": [
+      "LoomPaint/shape-rect"
+    ],
+    "doc:docs/motion/paint.md#Your first drawing": [
+      "LoomPaint/shape-round-rect",
+      "LoomPaint/paint-size-change"
+    ],
+    "doc:docs/motion/paint.md#Add a gradient and a glow": [
+      "LoomPaint/style-glow",
+      "LoomPaint/style-gradient-linear"
+    ],
+    "doc:docs/motion/paint.md#Make it react to your finger": [
+      "LoomPaint/touch-follow"
+    ],
+    "doc:docs/motion/paint.md#How it works, in plain words": [
+      "LoomPaint/paint-shared",
+      "LoomPaint/paint-update"
+    ],
+    "doc:docs/motion/paint.md#Where you can use it": [
+      "LoomPaint/paint-on-text",
+      "LoomPaint/paint-on-scrollview",
+      "LoomPaint/paint-on-textinput"
+    ],
+    "doc:docs/motion/paint.md#Where to go next": [
+      "LoomPaint/shape-rect"
+    ],
+    "doc:docs/motion/warp.md#Where it works": [
+      "LoomPaint/warp-ripple",
+      "LoomPaint/warp-curl"
+    ],
+    "doc:docs/motion/warp.md#The effects": [
+      "LoomPaint/warp-ripple",
+      "LoomPaint/warp-wave",
+      "LoomPaint/warp-pinch",
+      "LoomPaint/warp-swirl",
+      "LoomPaint/warp-shift",
+      "LoomPaint/warp-pixelate",
+      "LoomPaint/warp-curl"
+    ],
+    "doc:docs/motion/warp.md#warp.ripple": [
+      "LoomPaint/warp-ripple",
+      "LoomPaint/warp-ripple-center",
+      "LoomPaint/warp-ripple-clock"
+    ],
+    "doc:docs/motion/warp.md#warp.wave": [
+      "LoomPaint/warp-wave",
+      "LoomPaint/warp-wave-angle"
+    ],
+    "doc:docs/motion/warp.md#warp.pinch": [
+      "LoomPaint/warp-pinch",
+      "LoomPaint/warp-pinch-squeeze"
+    ],
+    "doc:docs/motion/warp.md#warp.swirl": [
+      "LoomPaint/warp-swirl"
+    ],
+    "doc:docs/motion/warp.md#warp.shift": [
+      "LoomPaint/warp-shift"
+    ],
+    "doc:docs/motion/warp.md#warp.pixelate": [
+      "LoomPaint/warp-pixelate"
+    ],
+    "doc:docs/motion/warp.md#warp.curl": [
+      "LoomPaint/warp-curl",
+      "LoomPaint/warp-curl-defaults",
+      "LoomPaint/warp-curl-film"
+    ],
+    "doc:docs/motion/warp.md#Combine with paint": [
+      "LoomPaint/warp-with-paint"
+    ],
+    "doc:docs/motion/warp.md#3D": [
+      "LoomPaint/warp-curl"
+    ],
+    "doc:docs/motion/warp.md#Save work: fps": [
+      "LoomPaint/warp-fps"
+    ],
+    "doc:docs/motion/warp.md#Cost": [
+      "LoomPaint/warp-in-scroll"
+    ],
+    "doc:docs/motion/warp.md#What it does not do": [
+      "LoomPaint/warp-touch"
+    ]
+  },
+  "ignore": {
+    "export:@react-native-loom/paint:LoomPaint.ENCODING": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
+    "export:@react-native-loom/paint:LoomPaint.constant": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
+    "export:@react-native-loom/paint:LoomPaint.program": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
+    "export:@react-native-loom/paint:LoomPaint.parsePathData": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
+    "export:@react-native-loom/paint:LoomPaint.processColor": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
+    "export:@react-native-loom/paint:LoomPaintSvg.parseXml": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
+    "export:@react-native-loom/paint:LoomPaintSvg.transformOf": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
+    "export:@react-native-loom/transitions:LoomViewTransition.available": "called by the renderer around a commit; the public surface is ViewTransition and registerViewTransitionClass",
+    "export:@react-native-loom/transitions:LoomViewTransition.begin": "called by the renderer around a commit; the public surface is ViewTransition and registerViewTransitionClass",
+    "export:@react-native-loom/transitions:LoomViewTransition.end": "called by the renderer around a commit; the public surface is ViewTransition and registerViewTransitionClass",
+    "export:@react-native-loom/transitions:LoomViewTransition.timingOfClass": "called by the renderer around a commit; the public surface is ViewTransition and registerViewTransitionClass"
+  }
+}

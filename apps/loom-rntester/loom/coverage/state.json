@@ -1,0 +1,579 @@
+{
+  "items": {
+    "export:index:ReadonlySignal": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/signal-edge-zero",
+      "LoomState/signal-edge-negative",
+      "LoomState/signal-edge-negative-zero",
+      "LoomState/signal-edge-nan",
+      "LoomState/signal-edge-empty",
+      "LoomState/signal-edge-null",
+      "LoomState/signal-edge-undefined",
+      "LoomState/signal-edge-huge",
+      "LoomState/signal-edge-fraction",
+      "LoomState/signal-edge-object",
+      "LoomState/signal-edge-array",
+      "LoomState/signal-edge-boolean",
+      "LoomState/signal-edge-long-string"
+    ],
+    "export:index:Signal": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/signal-edge-zero",
+      "LoomState/signal-edge-negative",
+      "LoomState/signal-edge-negative-zero",
+      "LoomState/signal-edge-nan",
+      "LoomState/signal-edge-empty",
+      "LoomState/signal-edge-null",
+      "LoomState/signal-edge-undefined",
+      "LoomState/signal-edge-huge",
+      "LoomState/signal-edge-fraction",
+      "LoomState/signal-edge-object",
+      "LoomState/signal-edge-array",
+      "LoomState/signal-edge-boolean",
+      "LoomState/signal-edge-long-string"
+    ],
+    "export:index:Computed": [
+      "LoomState/computed-basic",
+      "LoomState/computed-chain"
+    ],
+    "export:index:SignalOptions": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/signal-edge-zero",
+      "LoomState/signal-edge-negative",
+      "LoomState/signal-edge-negative-zero",
+      "LoomState/signal-edge-nan",
+      "LoomState/signal-edge-empty",
+      "LoomState/signal-edge-null",
+      "LoomState/signal-edge-undefined",
+      "LoomState/signal-edge-huge",
+      "LoomState/signal-edge-fraction",
+      "LoomState/signal-edge-object",
+      "LoomState/signal-edge-array",
+      "LoomState/signal-edge-boolean",
+      "LoomState/signal-edge-long-string"
+    ],
+    "export:index:IS_SIGNAL": [
+      "LoomState/signal-markers"
+    ],
+    "export:index:signal": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/signal-edge-zero",
+      "LoomState/signal-edge-negative",
+      "LoomState/signal-edge-negative-zero",
+      "LoomState/signal-edge-nan",
+      "LoomState/signal-edge-empty",
+      "LoomState/signal-edge-null",
+      "LoomState/signal-edge-undefined",
+      "LoomState/signal-edge-huge",
+      "LoomState/signal-edge-fraction",
+      "LoomState/signal-edge-object",
+      "LoomState/signal-edge-array",
+      "LoomState/signal-edge-boolean",
+      "LoomState/signal-edge-long-string"
+    ],
+    "export:index:computed": [
+      "LoomState/computed-basic",
+      "LoomState/computed-chain"
+    ],
+    "export:index:effect": [
+      "LoomState/effect-dispose",
+      "LoomState/effect-cleanup"
+    ],
+    "export:index:batch": [
+      "LoomState/batch-untracked",
+      "LoomState/signal-rapid-batched"
+    ],
+    "export:index:untracked": [
+      "LoomState/batch-untracked"
+    ],
+    "export:index:isSignal": [
+      "LoomState/signal-markers"
+    ],
+    "export:index:isSignalsUsed": [
+      "LoomState/signal-markers"
+    ],
+    "export:index:useLoomSignal": [
+      "LoomState/signal-default",
+      "LoomState/signal-initializer"
+    ],
+    "export:index:useLoomState": [
+      "LoomState/state-keys"
+    ],
+    "export:index:useLoomComputed": [
+      "LoomState/computed-basic",
+      "LoomState/computed-closure"
+    ],
+    "export:index:useLoomEffect": [
+      "LoomState/effect-cleanup",
+      "LoomState/effect-layout-order"
+    ],
+    "export:index:useLoomLayoutEffect": [
+      "LoomState/effect-layout-order"
+    ],
+    "export:index:useLoomMount": [
+      "LoomState/mount-cleanup",
+      "LoomState/signal-remount"
+    ],
+    "export:index:Snapshot": [
+      "LoomState/store-snapshot"
+    ],
+    "export:index:StoreOptions": [
+      "LoomState/store-global"
+    ],
+    "export:index:createStore": [
+      "LoomState/store-global"
+    ],
+    "export:index:useLoomStore": [
+      "LoomState/store-basic",
+      "LoomState/store-keys"
+    ],
+    "export:index:isStore": [
+      "LoomState/store-snapshot"
+    ],
+    "export:index:snapshot": [
+      "LoomState/store-snapshot"
+    ],
+    "export:index:SignalProps": [
+      "LoomState/component-props",
+      "LoomState/component-runs-once"
+    ],
+    "export:index:loomComponent": [
+      "LoomState/component-props",
+      "LoomState/component-runs-once"
+    ],
+    "export:signals:signal": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/signal-edge-zero",
+      "LoomState/signal-edge-negative",
+      "LoomState/signal-edge-negative-zero",
+      "LoomState/signal-edge-nan",
+      "LoomState/signal-edge-empty",
+      "LoomState/signal-edge-null",
+      "LoomState/signal-edge-undefined",
+      "LoomState/signal-edge-huge",
+      "LoomState/signal-edge-fraction",
+      "LoomState/signal-edge-object",
+      "LoomState/signal-edge-array",
+      "LoomState/signal-edge-boolean",
+      "LoomState/signal-edge-long-string"
+    ],
+    "export:signals:computed": [
+      "LoomState/computed-basic",
+      "LoomState/computed-chain"
+    ],
+    "export:signals:effect": [
+      "LoomState/effect-dispose",
+      "LoomState/effect-cleanup"
+    ],
+    "export:signals:batch": [
+      "LoomState/batch-untracked",
+      "LoomState/signal-rapid-batched"
+    ],
+    "export:signals:untracked": [
+      "LoomState/batch-untracked"
+    ],
+    "export:signals:isSignal": [
+      "LoomState/signal-markers"
+    ],
+    "export:signals:Signal": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/signal-edge-zero",
+      "LoomState/signal-edge-negative",
+      "LoomState/signal-edge-negative-zero",
+      "LoomState/signal-edge-nan",
+      "LoomState/signal-edge-empty",
+      "LoomState/signal-edge-null",
+      "LoomState/signal-edge-undefined",
+      "LoomState/signal-edge-huge",
+      "LoomState/signal-edge-fraction",
+      "LoomState/signal-edge-object",
+      "LoomState/signal-edge-array",
+      "LoomState/signal-edge-boolean",
+      "LoomState/signal-edge-long-string"
+    ],
+    "export:signals:ReadonlySignal": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/signal-edge-zero",
+      "LoomState/signal-edge-negative",
+      "LoomState/signal-edge-negative-zero",
+      "LoomState/signal-edge-nan",
+      "LoomState/signal-edge-empty",
+      "LoomState/signal-edge-null",
+      "LoomState/signal-edge-undefined",
+      "LoomState/signal-edge-huge",
+      "LoomState/signal-edge-fraction",
+      "LoomState/signal-edge-object",
+      "LoomState/signal-edge-array",
+      "LoomState/signal-edge-boolean",
+      "LoomState/signal-edge-long-string"
+    ],
+    "export:signals:Computed": [
+      "LoomState/computed-basic",
+      "LoomState/computed-chain"
+    ],
+    "export:signals:SignalOptions": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/signal-edge-zero",
+      "LoomState/signal-edge-negative",
+      "LoomState/signal-edge-negative-zero",
+      "LoomState/signal-edge-nan",
+      "LoomState/signal-edge-empty",
+      "LoomState/signal-edge-null",
+      "LoomState/signal-edge-undefined",
+      "LoomState/signal-edge-huge",
+      "LoomState/signal-edge-fraction",
+      "LoomState/signal-edge-object",
+      "LoomState/signal-edge-array",
+      "LoomState/signal-edge-boolean",
+      "LoomState/signal-edge-long-string"
+    ],
+    "doc:reference/build-tools.md#reactive": [
+      "LoomState/compiler-surfaces"
+    ],
+    "doc:reference/build-tools.md#signals": [
+      "LoomState/compiler-surfaces"
+    ],
+    "doc:reference/build-tools.md#Native values, signals and Animated values in styles": [
+      "LoomState/compiler-surfaces"
+    ],
+    "doc:reference/state.md#Signals": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/native-opacity"
+    ],
+    "doc:reference/state.md#signal": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/native-opacity"
+    ],
+    "doc:reference/state.md#computed": [
+      "LoomState/computed-basic"
+    ],
+    "doc:reference/state.md#effect": [
+      "LoomState/effect-dispose"
+    ],
+    "doc:reference/state.md#batch": [
+      "LoomState/batch-untracked"
+    ],
+    "doc:reference/state.md#untracked": [
+      "LoomState/batch-untracked"
+    ],
+    "doc:reference/state.md#isSignal": [
+      "LoomState/signal-markers"
+    ],
+    "doc:reference/state.md#isSignalsUsed": [
+      "LoomState/signal-markers"
+    ],
+    "doc:reference/state.md#IS_SIGNAL": [
+      "LoomState/signal-markers"
+    ],
+    "doc:reference/state.md#Signal types": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/native-opacity"
+    ],
+    "doc:reference/state.md#Signal<T>": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/native-opacity"
+    ],
+    "doc:reference/state.md#ReadonlySignal<T>": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/native-opacity"
+    ],
+    "doc:reference/state.md#Computed<T>": [
+      "LoomState/computed-basic"
+    ],
+    "doc:reference/state.md#SignalOptions": [
+      "LoomState/signal-default",
+      "LoomState/signal-peek-subscribe",
+      "LoomState/native-opacity"
+    ],
+    "doc:reference/state.md#Hooks": [
+      "LoomState/signal-default"
+    ],
+    "doc:reference/state.md#useLoomSignal": [
+      "LoomState/signal-default",
+      "LoomState/signal-initializer"
+    ],
+    "doc:reference/state.md#useLoomState": [
+      "LoomState/state-keys"
+    ],
+    "doc:reference/state.md#useLoomComputed": [
+      "LoomState/computed-closure"
+    ],
+    "doc:reference/state.md#useLoomEffect": [
+      "LoomState/effect-cleanup"
+    ],
+    "doc:reference/state.md#useLoomLayoutEffect": [
+      "LoomState/effect-layout-order"
+    ],
+    "doc:reference/state.md#useLoomMount": [
+      "LoomState/mount-cleanup"
+    ],
+    "doc:reference/state.md#useLoomStore": [
+      "LoomState/store-basic"
+    ],
+    "doc:reference/state.md#Stores": [
+      "LoomState/store-basic"
+    ],
+    "doc:reference/state.md#createStore": [
+      "LoomState/store-global"
+    ],
+    "doc:reference/state.md#snapshot": [
+      "LoomState/store-snapshot"
+    ],
+    "doc:reference/state.md#isStore": [
+      "LoomState/store-snapshot"
+    ],
+    "doc:reference/state.md#StoreOptions": [
+      "LoomState/store-snapshot"
+    ],
+    "doc:reference/state.md#Snapshot<T>": [
+      "LoomState/store-snapshot"
+    ],
+    "doc:reference/state.md#Components": [
+      "LoomState/component-props"
+    ],
+    "doc:reference/state.md#loomComponent": [
+      "LoomState/component-props"
+    ],
+    "doc:reference/state.md#SignalProps<P>": [
+      "LoomState/component-props"
+    ],
+    "doc:docs/compatibility/parity.md#Native state": [
+      "LoomState/native-fallback"
+    ],
+    "doc:docs/state/compiler.md#Setting it up": [
+      "LoomState/compiler-surfaces"
+    ],
+    "doc:docs/state/compiler.md#How it finds Loom state": [
+      "LoomState/compiler-surfaces"
+    ],
+    "doc:docs/state/compiler.md#When it can't be sure": [
+      "LoomState/compiler-missed"
+    ],
+    "doc:docs/state/compiler.md#While Metro is running": [
+      "LoomState/compiler-surfaces"
+    ],
+    "doc:docs/state/compiler.md#Reads in a View or Text become bindings": [
+      "LoomState/compiler-surfaces",
+      "LoomState/reading-binding"
+    ],
+    "doc:docs/state/compiler.md#Reads in the render make the component track them": [
+      "LoomState/reading-tracked"
+    ],
+    "doc:docs/state/compiler.md#Reanimated": [
+      "LoomState/pattern-animation"
+    ],
+    "doc:docs/state/compiler.md#Inside a LoomList row": [
+      "LoomState/compiler-row"
+    ],
+    "doc:docs/state/compiler.md#Seeing what it did": [
+      "LoomState/compiler-surfaces"
+    ],
+    "doc:docs/state/compiler.md#When a read is missed": [
+      "LoomState/compiler-missed"
+    ],
+    "doc:docs/state/components.md#Passing values to children": [
+      "LoomState/component-passing-signals"
+    ],
+    "doc:docs/state/components.md#Several signals in one hook": [
+      "LoomState/state-keys"
+    ],
+    "doc:docs/state/components.md#Components whose body runs once": [
+      "LoomState/component-runs-once"
+    ],
+    "doc:docs/state/debugging.md#Where to look": [
+      "LoomState/reading-binding"
+    ],
+    "doc:docs/state/debugging.md#Signals": [
+      "LoomState/reading-tracked",
+      "LoomState/signal-as-primitive"
+    ],
+    "doc:docs/state/debugging.md#Renders": [
+      "LoomState/reading-tracked",
+      "LoomState/signal-as-primitive"
+    ],
+    "doc:docs/state/debugging.md#Compiler": [
+      "LoomState/reading-tracked",
+      "LoomState/signal-as-primitive"
+    ],
+    "doc:docs/state/debugging.md#Warnings": [
+      "LoomState/reading-tracked",
+      "LoomState/signal-as-primitive"
+    ],
+    "doc:docs/state/debugging.md#React DevTools": [
+      "LoomState/reading-binding"
+    ],
+    "doc:docs/state/derived.md#Computed values": [
+      "LoomState/computed-basic",
+      "LoomState/computed-diamond",
+      "LoomState/computed-conditional"
+    ],
+    "doc:docs/state/derived.md#Effects": [
+      "LoomState/effect-cleanup"
+    ],
+    "doc:docs/state/derived.md#Running once on mount": [
+      "LoomState/mount-cleanup"
+    ],
+    "doc:docs/state/derived.md#Listeners and callbacks": [
+      "LoomState/signal-peek-subscribe"
+    ],
+    "doc:docs/state/derived.md#Batching": [
+      "LoomState/batch-untracked"
+    ],
+    "doc:docs/state/derived.md#Reading without depending": [
+      "LoomState/batch-untracked"
+    ],
+    "doc:docs/state/first-signal.md#Make one": [
+      "LoomState/signal-default"
+    ],
+    "doc:docs/state/first-signal.md#What happens on a press": [
+      "LoomState/reading-binding"
+    ],
+    "doc:docs/state/first-signal.md#Use it in a condition": [
+      "LoomState/reading-tracked"
+    ],
+    "doc:docs/state/first-signal.md#Signals outside components": [
+      "LoomState/signal-outside"
+    ],
+    "doc:docs/state/first-signal.md#Peek": [
+      "LoomState/signal-peek-subscribe"
+    ],
+    "doc:docs/state/index.md#Why": [
+      "LoomState/signal-default"
+    ],
+    "doc:docs/state/index.md#The pieces": [
+      "LoomState/signal-default"
+    ],
+    "doc:docs/state/index.md#Requirements": [
+      "LoomState/signal-default"
+    ],
+    "doc:docs/state/index.md#The section": [
+      "LoomState/signal-default"
+    ],
+    "doc:docs/state/migrating.md#The starting point": [
+      "LoomState/migrate-plain",
+      "LoomState/migrate-loom"
+    ],
+    "doc:docs/state/migrating.md#Step 1: the coupon field": [
+      "LoomState/migrate-plain",
+      "LoomState/migrate-loom"
+    ],
+    "doc:docs/state/migrating.md#Step 2: the cart as a store": [
+      "LoomState/migrate-plain",
+      "LoomState/migrate-loom"
+    ],
+    "doc:docs/state/migrating.md#Step 3: the list": [
+      "LoomState/migrate-plain",
+      "LoomState/migrate-loom"
+    ],
+    "doc:docs/state/migrating.md#The result": [
+      "LoomState/migrate-plain",
+      "LoomState/migrate-loom"
+    ],
+    "doc:docs/state/native.md#Turn it on": [
+      "LoomState/native-opacity",
+      "LoomState/native-width",
+      "LoomState/native-color",
+      "LoomState/native-text",
+      "LoomState/native-background",
+      "LoomState/native-transform"
+    ],
+    "doc:docs/state/native.md#Without the option": [
+      "LoomState/native-opacity-js",
+      "LoomState/native-width-js",
+      "LoomState/native-color-js",
+      "LoomState/native-text-js",
+      "LoomState/native-background-js",
+      "LoomState/native-transform-js"
+    ],
+    "doc:docs/state/native.md#What cannot update natively": [
+      "LoomState/native-fallback",
+      "LoomState/native-body-read"
+    ],
+    "doc:docs/state/patterns.md#Global state": [
+      "LoomState/pattern-global"
+    ],
+    "doc:docs/state/patterns.md#State for one screen": [
+      "LoomState/pattern-screen"
+    ],
+    "doc:docs/state/patterns.md#Forms": [
+      "LoomState/pattern-form"
+    ],
+    "doc:docs/state/patterns.md#Lists": [
+      "LoomState/pattern-list"
+    ],
+    "doc:docs/state/patterns.md#Frequent updates": [
+      "LoomState/pattern-frequent"
+    ],
+    "doc:docs/state/patterns.md#Animations and gestures": [
+      "LoomState/pattern-animation"
+    ],
+    "doc:docs/state/patterns.md#Context": [
+      "LoomState/pattern-context"
+    ],
+    "doc:docs/state/patterns.md#Persisting state": [
+      "LoomState/pattern-persist"
+    ],
+    "doc:docs/state/patterns.md#Hidden screens": [
+      "LoomState/pattern-hidden"
+    ],
+    "doc:docs/state/patterns.md#Filtering what's typed": [
+      "LoomState/pattern-filtering",
+      "LoomState/input-follows-signal"
+    ],
+    "doc:docs/state/reading.md#In a view: a binding": [
+      "LoomState/reading-binding"
+    ],
+    "doc:docs/state/reading.md#In the component body: a tracked render": [
+      "LoomState/reading-tracked"
+    ],
+    "doc:docs/state/reading.md#In a computed value or an effect: a dependency": [
+      "LoomState/reading-dependency"
+    ],
+    "doc:docs/state/reading.md#In a handler: just a value": [
+      "LoomState/reading-handler"
+    ],
+    "doc:docs/state/reading.md#Choosing where to read": [
+      "LoomState/reading-choose"
+    ],
+    "doc:docs/state/reading.md#Reading without the plugin": [
+      "LoomState/compiler-missed"
+    ],
+    "doc:docs/state/stores.md#Create one": [
+      "LoomState/store-global"
+    ],
+    "doc:docs/state/stores.md#Read and write it like an object": [
+      "LoomState/store-basic"
+    ],
+    "doc:docs/state/stores.md#Adding and removing keys": [
+      "LoomState/store-keys"
+    ],
+    "doc:docs/state/stores.md#Lists": [
+      "LoomState/pattern-list"
+    ],
+    "doc:docs/state/stores.md#Passing store data to other components": [
+      "LoomState/store-snapshot"
+    ],
+    "doc:docs/state/stores.md#What a store holds": [
+      "LoomState/store-basic"
+    ],
+    "doc:docs/state/stores.md#Stores or signals?": [
+      "LoomState/store-basic"
+    ],
+    "doc:docs/state/stores.md#Debugging": [
+      "LoomState/store-basic"
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "items": {
+    "doc:docs/rendering/folding.md#Turn it on": [
+      "LoomFolding/static-tree"
+    ],
+    "doc:docs/rendering/folding.md#What it does to your code": [
+      "LoomFolding/dynamic-slots",
+      "LoomFolding/template-repeat",
+      "LoomFolding/template-root-extras"
+    ],
+    "doc:docs/rendering/folding.md#What folds": [
+      "LoomFolding/static-tree",
+      "LoomFolding/spread-props",
+      "LoomFolding/string-child",
+      "LoomFolding/key-below-root",
+      "LoomFolding/observed-element",
+      "LoomFolding/ref-on-folded",
+      "LoomFolding/container-allowlist",
+      "LoomFolding/capitalized-function"
+    ],
+    "doc:docs/rendering/folding.md#Pressable": [
+      "LoomFolding/pressable-row",
+      "LoomFolding/pressable-unfolded"
+    ],
+    "doc:reference/build-tools.md#fold": [
+      "LoomFolding/static-tree"
+    ],
+    "doc:docs/state/components.md#Folding": [
+      "LoomFolding/state-survives"
+    ],
+    "expo-option:jsFold": [
+      "LoomFolding/static-tree"
+    ],
+    "doc:reference/settings.md#jsFold": [
+      "LoomFolding/static-tree"
+    ],
+    "doc:reference/expo-plugin.md#jsFold": [
+      "LoomFolding/static-tree"
+    ]
+  }
+}
