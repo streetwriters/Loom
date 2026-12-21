@@ -388,7 +388,9 @@ public class FabricUIManager
     mLoomViewApplier =
         new LoomViewApplier(
             mMountingManager,
-            (surfaceId, message) -> loomDirectFailSurface(surfaceId, message));
+            (surfaceId, message) -> loomDirectFailSurface(surfaceId, message),
+            mListeners,
+            this);
     mMountItemDispatcher =
         new MountItemDispatcher(mMountingManager, new MountItemDispatchListener());
     mEventDispatcher = new FabricEventDispatcher(reactContext, new FabricEventEmitter(this));
@@ -534,31 +536,18 @@ public class FabricUIManager
     if (BuildConfig.LOOM_WORKER) {
       flushDirectPaintBatch();
     }
-    // The listeners (maintainVisibleContentPosition, and any library's) see the batch as they see Fabric's mount items.
-    for (UIManagerListener listener : mListeners) {
-      listener.willMountItems(this);
-    }
-    try {
-      mLoomViewApplier.applyBatch(
-          surfaceId,
-          instructions,
-          objects,
-          stateMapBuffer,
-          stateTags,
-          stateWrappers,
-          preparedTextTags,
-          preparedTextLayouts,
-          phaseOffsets,
-          requiresTagReplacement,
-          (com.facebook.react.fabric.mounting.LoomPropsTable) propsTable);
-    } finally {
-      for (UIManagerListener listener : mListeners) {
-        listener.didMountItems(this);
-      }
-      for (UIManagerListener listener : mListeners) {
-        listener.didDispatchMountItems(this);
-      }
-    }
+    mLoomViewApplier.applyBatch(
+        surfaceId,
+        instructions,
+        objects,
+        stateMapBuffer,
+        stateTags,
+        stateWrappers,
+        preparedTextTags,
+        preparedTextLayouts,
+        phaseOffsets,
+        requiresTagReplacement,
+        (com.facebook.react.fabric.mounting.LoomPropsTable) propsTable);
   }
 
   /**

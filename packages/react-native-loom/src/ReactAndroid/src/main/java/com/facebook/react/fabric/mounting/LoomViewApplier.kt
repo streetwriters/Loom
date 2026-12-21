@@ -27,6 +27,8 @@ import com.facebook.react.uimanager.PixelUtil
 import com.facebook.react.views.text.PreparedLayout
 import java.util.LinkedHashMap
 import java.util.concurrent.ConcurrentHashMap
+import com.facebook.react.bridge.UIManager
+import com.facebook.react.bridge.UIManagerListener
 import java.util.function.BiConsumer
 import kotlin.math.floor
 import kotlin.math.round
@@ -48,9 +50,13 @@ import kotlin.math.round
  * `FabricMountingManager::directApplyBatch`.
  */
 @UiThread
+@OptIn(UnstableReactNativeAPI::class)
 internal class LoomViewApplier(
     private val mountingManager: MountingManager,
     private val onFailure: BiConsumer<Int, String> = BiConsumer { _, _ -> },
+    /** Notified around every batch actually applied, immediate or drained, as Fabric notifies them around its mount items. */
+    private val listeners: List<UIManagerListener> = emptyList(),
+    private val uiManager: UIManager? = null,
 ) {
 
   internal class BatchProfile {
@@ -579,6 +585,8 @@ internal class LoomViewApplier(
     if (BuildConfig.DEBUG) com.facebook.react.fabric.LoomPlatform.nativeJankApplyBegin()
     // One invalidation walk per container for the whole batch (ReactViewGroup.onDescendantInvalidated).
     com.facebook.react.views.view.LoomInvalidationBatch.begin()
+    val notify = uiManager != null && listeners.isNotEmpty()
+    if (notify) for (listener in listeners) listener.willMountItems(uiManager!!)
     try {
       applyBatchNowInternal(
           surfaceId,
@@ -595,6 +603,10 @@ internal class LoomViewApplier(
           propsTable,
       )
     } finally {
+      if (notify) {
+        for (listener in listeners) listener.didMountItems(uiManager!!)
+        for (listener in listeners) listener.didDispatchMountItems(uiManager!!)
+      }
       com.facebook.react.views.view.LoomInvalidationBatch.end()
       if (BuildConfig.DEBUG) com.facebook.react.fabric.LoomPlatform.nativeJankApplyEnd()
     }
