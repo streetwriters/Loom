@@ -784,7 +784,7 @@ module.exports = function listBindFeature(api) {
       return (text || path.node.type).replace(/\s+/g, ' ').slice(0, 60);
     }
 
-    /** Member chains on item data become null-safe: every branch renders, also for items where a part is missing. */
+    /** Member chains on item data become null-safe, for a branch that renders although its condition is false. */
     function nullSafe(path) {
       const visit = inner => {
         if ((inner.isMemberExpression() || inner.isCallExpression()) && touches(inner)) {
@@ -824,6 +824,42 @@ module.exports = function listBindFeature(api) {
     function dynamicTest(cond, site) {
       const resolved = t.callExpression(runtime('dyn'), [t.cloneNode(lpId), hoist(cond), t.arrayExpression(site.vals.map(v => t.cloneNode(v, true))), t.arrayExpression(site.sigs.map(v => t.cloneNode(v, true)))]);
       return t.logicalExpression('&&', guard(site), resolved);
+    }
+
+    /**
+     * The reads of item data in a branch a cell renders although its condition is false are null-safe there. Outside a
+     * cell (`guard`) the source expression runs unchanged; with no `site` the whole subtree is a cell-only copy.
+     */
+    function safeBranch(branch, site) {
+      const hasJsx = expression => {
+        let found = expression.isJSXElement() || expression.isJSXFragment();
+        if (!found) {
+          expression.traverse({
+            'JSXElement|JSXFragment'(inner) {
+              found = true;
+              inner.stop();
+            },
+          });
+        }
+        return found;
+      };
+      branch.traverse({
+        JSXExpressionContainer(container) {
+          const expression = container.get('expression');
+          if (container.parentPath.isJSXAttribute() && /^loom/.test(container.parent.name.name)) {
+            return; // the bindings this plugin emitted
+          }
+          if (expression.isJSXEmptyExpression() || expression.node.loomSafe === true || expression.isFunction() || hasJsx(expression) || !touches(expression)) {
+            return;
+          }
+          const original = site === null ? null : t.cloneNode(expression.node, true);
+          nullSafe(expression);
+          if (site !== null) {
+            expression.replaceWith(t.conditionalExpression(guard(site), expression.node, original));
+          }
+          expression.node.loomSafe = true;
+        },
+      });
     }
 
     function runtime(name) {
@@ -882,7 +918,6 @@ module.exports = function listBindFeature(api) {
           const prog = program(expression, entry.site);
           entry.entries.push([name, prog]);
         }
-        nullSafe(expression);
         succeed(newProps(entry.site, before));
       } catch (error) {
         if (!(error instanceof Unbindable)) {
@@ -983,7 +1018,6 @@ module.exports = function listBindFeature(api) {
               throw new Unbindable('mixed with elements (a Text whose children read item data holds only text)');
             }
             parts.push(program(expression, entry.site));
-            nullSafe(expression);
             values.push(expression.node);
           } else {
             throw new Unbindable('mixed with elements (a Text whose children read item data holds only text)');
@@ -1043,7 +1077,6 @@ module.exports = function listBindFeature(api) {
           const cond = program(test, site);
           replacements.push({test, negate, element: inner, cond: negate ? ['!', cond] : cond});
         }
-        nullSafe(expression.isConditionalExpression() ? expression.get('test') : expression.get('left'));
         succeed(site.props);
         // Each branch: shown when its condition holds; in a cell where the condition follows the item, always rendered
         // (its visibility is bound).
@@ -1056,7 +1089,10 @@ module.exports = function listBindFeature(api) {
           const shown = t.logicalExpression('||', t.cloneNode(dynamic, true), replacement.negate ? t.unaryExpression('!', testNode) : testNode);
           out.push(t.jsxExpressionContainer(t.conditionalExpression(shown, replacement.element.node, t.nullLiteral())));
         }
-        rewrites.push(() => container.replaceWithMultiple(out.length === 0 ? [t.jsxExpressionContainer(t.nullLiteral())] : out));
+        rewrites.push(() => {
+          replacements.forEach(replacement => safeBranch(replacement.element, site));
+          container.replaceWithMultiple(out.length === 0 ? [t.jsxExpressionContainer(t.nullLiteral())] : out);
+        });
       } catch (error) {
         if (!(error instanceof Unbindable)) {
           throw error;
@@ -1345,7 +1381,6 @@ module.exports = function listBindFeature(api) {
           throw new Unbindable('children mixed with elements');
         }
         entry.entries.push(['children', program(children[0].get('expression'), entry.site)]);
-        nullSafe(children[0].get('expression'));
         succeed(newProps(entry.site, before));
       } catch (error) {
         if (!(error instanceof Unbindable)) {
@@ -1401,7 +1436,6 @@ module.exports = function listBindFeature(api) {
         return;
       }
       const label = tests.filter(test => touches(test)).map(test => '`' + code(test) + '`').join(', ');
-      tests.forEach(test => nullSafe(test));
       succeed(site.props);
       lateRewrites.push(() => {
         const check = t.callExpression(runtime('choice'), [
@@ -1448,7 +1482,6 @@ module.exports = function listBindFeature(api) {
           }
           elements.push({element: inner, cond: negate ? ['!', cond] : cond});
         }
-        nullSafe(test);
         succeed(site.props);
         const shown = [];
         for (const {element, cond: branchCond} of elements) {
@@ -1460,6 +1493,7 @@ module.exports = function listBindFeature(api) {
         rewrites.push(() => {
           const original = t.cloneNode(expression.node, true);
           expression.replaceWith(t.conditionalExpression(dynamic, t.jsxFragment(t.jsxOpeningFragment(), t.jsxClosingFragment(), shown), original));
+          safeBranch(expression.get('consequent'), null);
         });
       } catch (error) {
         if (!(error instanceof Unbindable)) {

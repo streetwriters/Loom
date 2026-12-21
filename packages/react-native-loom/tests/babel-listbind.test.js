@@ -67,8 +67,9 @@ test('paths, literals, choices, concatenation and string methods are host bindin
   assert.match(programs, /\["\?\?",\["get",\["a","item",0\],"subtitle"\],\["l","none"\]\]/);
   // Every host element carries its bindings, undefined outside a list.
   assert.match(out, /loomBind=\{_lp !== undefined \? _loomList\.hb\(_lp, _loomP\d*, \[item\], \[\], 0\) : undefined\}/);
-  // A read of item data that every branch renders is null-safe.
-  assert.match(out, /item\?\.name\?\.charAt\?\.\(0\)/);
+  // Outside a branch a cell force-renders, a read of item data is the source's.
+  assert.match(out, /item\.name\.charAt\(0\)/);
+  assert.doesNotMatch(out, /\?\./);
 });
 
 test('what programs cannot express compiles to a props getter: helpers, control flow, useMemo, spreads, built-up objects', () => {
@@ -159,8 +160,8 @@ test('a conditional child renders every branch in a cell, each with its visibili
   );
   assert.deepStrictEqual(verdicts(out, 'Row'), {previous: true, item: true, __root: true});
   // Rendered when the condition follows the item in this cell (`dyn`), or when it holds.
-  assert.match(out, /_loomList\.dyn\(_lp, _loomP\d*, \[previous, item\], \[\]\) \|\| previous\?\.day !== item\?\.day \? <Text/);
-  assert.match(out, /\|\| !item\?\.media \? <Text/);
+  assert.match(out, /_loomList\.dyn\(_lp, _loomP\d*, \[previous, item\], \[\]\) \|\| previous\?\.day !== item\.day \? <Text/);
+  assert.match(out, /\|\| !item\.media \? <Text/);
   const programs = JSON.stringify(hoisted(out));
   assert.match(programs, /\["style\.display",\["\?",\["!==",\["get",\["a","previous",\d\],"day"\],\["get",\["a","item",\d\],"day"\]\],\["l","flex"\],\["l","none"\]\]\]/);
   assert.match(programs, /\["__show",\["get",\["a","item",\d\],"media"\]\]/); // the component shows its own root
@@ -169,12 +170,12 @@ test('a conditional child renders every branch in a cell, each with its visibili
 test('a row function chooses its root by type with plain values; it is marked bindable', () => {
   const out = compile(HEAD + 'function renderPost({item}) { return item.kind === "a" ? <A item={item} /> : <B item={item} />; }');
   assert.deepStrictEqual(verdicts(out, 'renderPost'), {item: true, __root: true});
-  assert.match(out, /, item\?\.kind === "a" \? <A item=\{item\} loomProps=/);
+  assert.match(out, /, item\.kind === "a" \? <A item=\{item\} loomProps=/);
 });
 
 test("a row function's root choice is registered with the cell, to be checked for every item of the type", () => {
   const out = compile(HEAD + 'const KIND = "a";\nfunction renderPost({item}) { return item.kind === KIND ? <A item={item} /> : <B item={item} />; }');
-  assert.match(out, /_lp !== undefined && _loomList\.choice\(_lp, _loomP\d*, \[item, KIND\], \[\], "`item\.kind === KIND`"\), item\?\.kind === KIND \? <A/);
+  assert.match(out, /_lp !== undefined && _loomList\.choice\(_lp, _loomP\d*, \[item, KIND\], \[\], "`item\.kind === KIND`"\), item\.kind === KIND \? <A/);
   assert.ok(hoisted(out).some(p => JSON.stringify(p) === '["arr",["===",["get",["a","item",0],"kind"],["v",1]]]'));
   // A condition that calls a helper is checked the same way (JS calls the helper per item).
   const opaque = compile(HEAD + 'function renderPost({item}) { return isBig(item) ? <A item={item} /> : <B item={item} />; }');
@@ -212,7 +213,7 @@ test('signal hooks get a call-site id, an initial value program and a computed p
 test('the children of one Text merge into one text binding', () => {
   const out = compile(HEAD + 'export function Row({item}) { return <View><Text>Hello {item.name}!</Text></View>; }');
   assert.match(JSON.stringify(hoisted(out)), /\["text",\["cat",\["l","Hello "\],\["get",\["a","item",0\],"name"\],\["l","!"\]\]\]/);
-  assert.match(out, /\{_loomList\.text\(\["Hello ", item\?\.name, "!"\]\)\}/);
+  assert.match(out, /\{_loomList\.text\(\["Hello ", item.name, "!"\]\)\}/);
 });
 
 test('a function without props it can follow, or with nothing in it that can follow an item, is untouched', () => {
@@ -296,4 +297,16 @@ test('a render function stored in a hook, a class or an object is compiled on it
     assert.match(compile(HEAD + source), /loomBind=/, name);
   }
   assert.doesNotMatch(compile(HEAD + 'export function Screen({data}) { return data.map(item => <Text>{item.title}</Text>); }'), /loomBind=/);
+});
+
+test('a read of item data keeps the source semantics; only a branch a cell force-renders is null-safe, inside the cell arm', () => {
+  const plain = compile(HEAD + 'export function Row({item}) { return <View><Text style={{color: item.a.b}}>{item.user.name}</Text></View>; }');
+  assert.match(plain, /item\.user\.name/);
+  assert.match(plain, /item\.a\.b/);
+  assert.doesNotMatch(plain, /\?\./);
+  const choice = compile(HEAD + 'export function Row({item}) { return <View>{item.media ? <Text>{item.media.caption}</Text> : null}</View>; }');
+  assert.match(choice, /\{_lp !== undefined \? item\?\.media\?\.caption : item\.media\.caption\}/);
+  const root = compile(HEAD + 'export function Row({item}) { return item.media ? <Text>{item.media.caption}</Text> : <View />; }');
+  assert.match(root, /item\?\.media\?\.caption/);
+  assert.match(root, /: item\.media \? <Text [^>]*>\{item\.media\.caption\}<\/Text>/);
 });
