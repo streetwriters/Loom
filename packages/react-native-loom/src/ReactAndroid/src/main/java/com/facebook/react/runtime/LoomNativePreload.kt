@@ -30,7 +30,9 @@ import com.facebook.react.fabric.mounting.LoomPropApplier
 import com.facebook.react.fabric.mounting.LoomViewPool
 import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.react.views.imagehelper.ResourceDrawableIdHelper
+import com.facebook.soloader.NativeLoaderToSoLoaderDelegate
 import com.facebook.soloader.SoLoader
+import com.facebook.soloader.nativeloader.NativeLoader
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -39,8 +41,8 @@ import java.util.concurrent.TimeUnit
  * Loom: starts React Native's work from the moment the process starts instead of when the first activity is created.
  *
  * Android creates content providers before `Application.onCreate`. A background thread initializes SoLoader as
- * `loadReactNative` does it (a later `SoLoader.init` call from the app waits for it, or runs it first and this one
- * returns), then loads the libraries in the order `DefaultNewArchitectureEntryPoint.load` asks for them, then Hermes, then
+ * `loadReactNative` does it (a later or concurrent `SoLoader.init` from the app is safe: see `onCreate`), then loads the
+ * libraries in the order `DefaultNewArchitectureEntryPoint.load` asks for them, then Hermes, then
  * warms the text engine and lays out text saved for the current configuration again (`LoomTextWarm`), then loads the
  * other libraries the previous launch of this app version loaded in its first seconds (worklets, image pipeline...),
  * then resolves the local image names it
@@ -57,6 +59,11 @@ import java.util.concurrent.TimeUnit
 public class LoomNativePreload : ContentProvider() {
   override fun onCreate(): Boolean {
     val context = context ?: return false
+    // SoLoader's init has one unguarded step, NativeLoader's check-then-init: a concurrent init from the app either
+    // initializes NativeLoader twice (and throws) or returns before it is set (and a JNI class fails to load for the
+    // rest of the process). Setting it here first, with the delegate SoLoader's own init passes, makes both calls skip
+    // it; the rest of SoLoader's init is serialized by SoLoader itself.
+    NativeLoader.initIfUninitialized(NativeLoaderToSoLoaderDelegate())
     loadsDefaults = true
     LoomPropApplier.attach(context)
     Thread(
