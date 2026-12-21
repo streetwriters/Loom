@@ -289,6 +289,15 @@ void LoomRenderer::createNode(
   if (props.contains(LoomKey::Style)) {
     props.erase(LoomKey::Style);
   }
+  std::vector<LoomPropKey> nulls;
+  for (const auto& entry : props) {
+    if (entry.value.isNull()) {
+      nulls.push_back(entry.key);
+    }
+  }
+  for (const auto key : nulls) {
+    props.erase(key);
+  }
   if (node->cold != nullptr) {
     node->cold->libraries.reset();
   }

@@ -187,6 +187,9 @@ void LoomRenderer::emitCreate(Node& node) {
       stateUpdates_.push_back(node.tag);
     }
   }
+  if (node.cold != nullptr) {
+    node.cold->resetKeys.clear(); // the create carries every prop
+  }
   if (node.layoutOnlyNode) {
     // Flattened: it has no view, accessibility, events or commands, so the host never hears of it. Its first create is
     // the one it gets if a prop later makes it form a view.
@@ -231,8 +234,18 @@ void LoomRenderer::emitUpdateProps(Node& node) {
   if (delta != propsDeltas_.end()) {
     propsDeltas_.erase(delta);
   }
-  pendingOperations_.append(
-      DirectUpdatePropsOperation{node.tag, node.props, currentCompatProps(node)});
+  if (node.cold != nullptr && !node.cold->resetKeys.empty()) {
+    LoomProps withResets = node.props;
+    for (const auto key : node.cold->resetKeys) {
+      if (withResets.get(key) == nullptr) {
+        withResets.set(key, LoomValue());
+      }
+    }
+    node.cold->resetKeys.clear();
+    pendingOperations_.append(DirectUpdatePropsOperation{node.tag, std::move(withResets), currentCompatProps(node)});
+  } else {
+    pendingOperations_.append(DirectUpdatePropsOperation{node.tag, node.props, currentCompatProps(node)});
+  }
   node.propsDirty = false;
 }
 

@@ -883,13 +883,8 @@ void LoomRenderer::mergePropsNow(Node& node, const LoomProps& patch) {
       ++node.propsGeneration;
       continue;
     }
-    // A null value is meaningful: it resets the prop to its default. It stays
-    // in the map, because a prop that is merely absent would never reach the
-    // host and the old value would linger.
-    //
-    // This is coupled to updates carrying the whole merged map: the null is the
-    // only thing that tells the host to clear the previous value, so pruning
-    // applied null keys is safe only once updates carry a diff instead.
+    // A null value resets the prop to its default: the key leaves the props below, and the host's next update
+    // carries it as a null (`resetKeys`), because a prop that is merely absent would never reach the host.
     if (nativeWrite_) {
       // First non-React write of this key: remember what React had (null: it never set it).
       auto& baseline = node.ensureCold().reactBaseline;
@@ -919,6 +914,14 @@ void LoomRenderer::mergePropsNow(Node& node, const LoomProps& patch) {
       if (entry.key != LoomKey::Style) {
         node.props.set(entry.key, entry.value);
       }
+    }
+  }
+  // A reset is not kept as a null in the props: no reader sees a prop that is reset as set. The host's next update
+  // carries it as a null (`emitUpdateProps`).
+  for (const auto& entry : patch) {
+    if (entry.key != LoomKey::Style && entry.value.isNull()) {
+      node.props.erase(entry.key);
+      node.ensureCold().resetKeys.push_back(entry.key);
     }
   }
   for (const auto& entry : patch) {

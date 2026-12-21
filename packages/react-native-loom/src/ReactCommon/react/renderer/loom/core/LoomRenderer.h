@@ -1780,6 +1780,8 @@ class LoomRenderer final {
        * write, or null when React never set it. A snapshot exports these, not the animated values.
        */
       LoomProps reactBaseline;
+      /** Props reset since the last update to the host: they are gone from `props`, and the update carries them as null. */
+      std::vector<LoomPropKey> resetKeys;
       /** The paragraph an inline view belongs to, and its fragment there. */
       Tag attachmentParagraph{0};
       uint32_t attachmentFragmentIndex{0};

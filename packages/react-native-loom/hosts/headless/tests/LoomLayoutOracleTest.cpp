@@ -1425,4 +1425,81 @@ TEST(LoomLayoutOracleTest, ANodeThatTurnsIntoContentsLaysItsChildrenOutInItsPare
   EXPECT_NEAR(mounted.absolute(4).width, 272, 0.25);
 }
 
+// A prop that was set and then reset behaves exactly like a prop that was never set: layout, hit testing and the host's
+// views match a node built without it.
+TEST(LoomLayoutOracleTest, AResetPropBehavesLikeOneNeverSet) {
+  struct Case {
+    const char* key;
+    folly::dynamic value;
+    folly::dynamic base = folly::dynamic::object();
+  };
+  const std::vector<Case> cases = {
+      {"flexGrow", 2}, {"flexShrink", 0}, {"flexBasis", 120},
+      {"zIndex", 3, folly::dynamic::object("position", "sticky")("top", 0)},
+  };
+  const auto build = [](MountedViews& mounted, const folly::dynamic& base, const folly::dynamic* before, bool reset) {
+    LoomRenderer::NativeOperations operations;
+    operations.applyBatch = [&mounted](SurfaceId, LoomMountBatch batch) { mounted.apply(batch); };
+    operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
+    operations.unregisterEventTarget = [](SurfaceId, Tag) {};
+    auto renderer = std::make_unique<LoomRenderer>(1, operations);
+    renderer->setPointScaleFactor(oracleScale());
+    renderer->setConstraints(300, 400, 300, 400);
+    renderer->createNode(1, "Root", folly::dynamic::object());
+    renderer->createNode(2, "RCTView", folly::dynamic::object("width", 300)("height", 400)("collapsable", false));
+    renderer->createNode(3, "RCTView", folly::dynamic::object("width", 300)("height", 100)("flexDirection", "row")("collapsable", false));
+    folly::dynamic props = folly::dynamic::object("collapsable", false)("marginRight", -40);
+    for (const auto& entry : base.items()) props[entry.first] = entry.second;
+    if (before != nullptr) {
+      for (const auto& entry : before->items()) props[entry.first] = entry.second;
+    }
+    renderer->createNode(4, "RCTView", props);
+    renderer->createNode(5, "RCTView", folly::dynamic::object("flexGrow", 1)("height", 50)("collapsable", false));
+    renderer->createNode(6, "RCTView", folly::dynamic::object("width", 500)("height", 20)("collapsable", false));
+    renderer->setChildren(4, {6});
+    renderer->setChildren(5, {});
+    renderer->setChildren(6, {});
+    renderer->setChildren(3, {4, 5});
+    renderer->setChildren(2, {3});
+    renderer->completeRoot(1, {2});
+    if (reset) {
+      folly::dynamic clear = folly::dynamic::object();
+      for (const auto& entry : before->items()) clear[entry.first] = nullptr;
+      renderer->cloneNodeWithNewProps(4, clear);
+      renderer->completeRoot(1, {2});
+    }
+    return renderer;
+  };
+  for (const auto& c : cases) {
+    const folly::dynamic set = folly::dynamic::object(c.key, c.value);
+    MountedViews resetViews;
+    MountedViews freshViews;
+    const auto resetRenderer = build(resetViews, c.base, &set, true);
+    const auto freshRenderer = build(freshViews, c.base, nullptr, false);
+    SCOPED_TRACE(c.key);
+    for (Tag tag : {Tag(3), Tag(4), Tag(5), Tag(6)}) {
+      LoomRenderer::Metrics a;
+      LoomRenderer::Metrics b;
+      ASSERT_TRUE(resetRenderer->metricsRelativeTo(tag, 0, a, false));
+      ASSERT_TRUE(freshRenderer->metricsRelativeTo(tag, 0, b, false));
+      EXPECT_NEAR(a.x, b.x, 0.01) << "tag " << tag;
+      EXPECT_NEAR(a.y, b.y, 0.01) << "tag " << tag;
+      EXPECT_NEAR(a.width, b.width, 0.01) << "tag " << tag;
+      EXPECT_NEAR(a.height, b.height, 0.01) << "tag " << tag;
+    }
+    for (float x = -20; x < 340; x += 7) {
+      for (float y = -20; y < 140; y += 7) {
+        EXPECT_EQ(resetRenderer->findNodeAtPoint(2, x, y), freshRenderer->findNodeAtPoint(2, x, y)) << x << "," << y;
+      }
+    }
+    for (Tag tag : {Tag(3), Tag(4), Tag(5), Tag(6)}) {
+      EXPECT_EQ(resetViews.views.count(tag), freshViews.views.count(tag)) << "tag " << tag;
+      if (resetViews.views.count(tag) != 0 && freshViews.views.count(tag) != 0) {
+        EXPECT_EQ(resetViews.views.at(tag).parent, freshViews.views.at(tag).parent) << "tag " << tag;
+        EXPECT_EQ(resetViews.views.at(tag).children, freshViews.views.at(tag).children) << "tag " << tag;
+      }
+    }
+  }
+}
+
 } // namespace facebook::react
