@@ -189,6 +189,17 @@ add_executable(loom-core-tests
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomApiConformanceTest.cpp"
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomEventManagerTest.cpp"
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomLibrariesTest.cpp")
+# Replays the JS renderer's commit buffers through the reader on a real Hermes runtime. LOOM_HERMES_DIR is a hermes-engine
+# destroot (its include/ and Library/Frameworks/macosx/hermesvm.framework); LOOM_REPLAY_DIR, at run time, the fuzzer's dump.
+set(LOOM_HERMES_DIR "" CACHE PATH "A hermes-engine destroot, for the commit replay test")
+if(LOOM_HERMES_DIR)
+  add_executable(loom-commit-replay-tests tests/LoomCommitReplayTest.cpp)
+  target_compile_reactnative_options(loom-commit-replay-tests PRIVATE)
+  target_include_directories(loom-commit-replay-tests PRIVATE "${LOOM_HERMES_DIR}/include" "${LOOM_HERMES_DIR}/include/hermes")
+  target_link_libraries(loom-commit-replay-tests PRIVATE loom-core GTest::gtest_main
+      "${LOOM_HERMES_DIR}/Library/Frameworks/macosx/hermesvm.framework/hermesvm")
+endif()
+
 # Tests a feature package ships (react-native-loom/lib/featurePackages.js): built when the package is installed.
 foreach(feature_test LoomListControllerTest.cpp LoomPaintTest.cpp LoomSnapshotTest.cpp)
   if(EXISTS "${REACT_COMMON_DIR}/react/renderer/loom/tests/${feature_test}")
