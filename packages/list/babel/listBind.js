@@ -2129,7 +2129,7 @@ module.exports = function listBindFeature(api) {
       for (const prop of props.locals.values()) {
         bindable[prop] = true;
       }
-      markFunction(fn, bindable);
+      markFunction(fn, bindable, ctx);
       ctx.used = true;
     }
 
@@ -2393,7 +2393,7 @@ module.exports = function listBindFeature(api) {
       return;
     }
     declareProvenance(fn, props, lpId);
-    markFunction(fn, bindable);
+    markFunction(fn, bindable, ctx);
     ctx.used = true;
   }
 
@@ -2438,8 +2438,8 @@ module.exports = function listBindFeature(api) {
     }
   }
 
-  function markFunction(fn, bindable) {
-    const value = t.valueToNode(bindable);
+  function markFunction(fn, bindable, ctx) {
+    let value = t.valueToNode(bindable);
     const ctxRt = fn.hub.file.loomListRt;
     const mark = target => t.callExpression(t.memberExpression(t.cloneNode(ctxRt), t.identifier('mark')), [target, value]);
     if (fn.isFunctionDeclaration() && fn.node.id != null) {
@@ -2454,6 +2454,10 @@ module.exports = function listBindFeature(api) {
     if (fn.isClassMethod() || fn.isObjectMethod()) {
       return;
     }
+    // An inline function is marked on every render of its parent: the descriptor is one shared constant.
+    const id = ctx.program.scope.generateUidIdentifier('loomB');
+    ctx.hoisted.push(t.variableDeclaration('const', [t.variableDeclarator(id, value)]));
+    value = id;
     fn.replaceWith(mark(fn.node));
     fn.skip();
   }
