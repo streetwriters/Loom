@@ -125,6 +125,9 @@ function grow(array, size) {
 }
 
 /** Makes room for `words` more words in `buf`. */
+/** Where the last CREATE starts: `writeProps` rolls back to it when a library callback throws. */
+let createStart = 0;
+
 function reserve(words) {
   if (len + words > cap) {
     buf = grow(buf, len + words);
@@ -895,34 +898,40 @@ function writeProps(type, props) {
     put(0);
     return 0;
   }
-  const attrs = type.attrs;
-  const processes = type.process;
-  let written = 0;
-  let total = 0;
-  for (const key in props) {
-    total++;
-    let value = unwrapSignal(props[key]);
-    if (value == null || key === 'children' || key === 'style') {
-      continue;
-    }
-    let keyId = attrs[key];
-    if (keyId === undefined) {
-      keyId = resolveKey(type, key);
-    }
-    if (keyId === NESTED) {
-      written += writeNested(type, key, value, undefined);
-    } else if (keyId !== 0) {
-      const process = processes[key];
-      if (process !== undefined && typeof value !== 'function') {
-        value = processValue(process, value);
+  // Library code (`expand`, `process`) runs while the op is written: a throw takes the CREATE written before it back out.
+  try {
+    const attrs = type.attrs;
+    const processes = type.process;
+    let written = 0;
+    let total = 0;
+    for (const key in props) {
+      total++;
+      let value = unwrapSignal(props[key]);
+      if (value == null || key === 'children' || key === 'style') {
+        continue;
       }
-      writeEntry(keyId, value);
-      written++;
+      let keyId = attrs[key];
+      if (keyId === undefined) {
+        keyId = resolveKey(type, key);
+      }
+      if (keyId === NESTED) {
+        written += writeNested(type, key, value, undefined);
+      } else if (keyId !== 0) {
+        const process = processes[key];
+        if (process !== undefined && typeof value !== 'function') {
+          value = processValue(process, value);
+        }
+        writeEntry(keyId, value);
+        written++;
+      }
     }
+    buf[countSlot] = written;
+    writeStyle(styleOf(type, props), type);
+    return total;
+  } catch (error) {
+    len = createStart;
+    throw error;
   }
-  buf[countSlot] = written;
-  writeStyle(styleOf(type, props), type);
-  return total;
 }
 
 /** A nested set's value as one object (an array of objects merges like a style). */
@@ -1161,81 +1170,87 @@ function writeUpdate(instance, oldProps, newProps) {
   }
   const type = instance.type;
   const start = len;
-  put(OP_UPDATE);
-  put(instance.nativeTag);
-  const countSlot = len;
-  put(0);
-  let written = 0;
-  let total = 0;
-  let existing = 0;
-  for (const key in newProps) {
-    total++;
-    const oldValue = oldProps[key];
-    if (oldValue !== undefined || key in oldProps) {
-      existing++;
-    }
-    const newValue = newProps[key];
-    if (newValue !== oldValue && key !== 'children' && key !== 'style') {
-      let keyId = type.attrs[key];
-      if (keyId === undefined) {
-        keyId = resolveKey(type, key);
+  // Library code (`expand`, `process`, `diff`) runs while the op is written: a throw leaves nothing of it in the buffer.
+  try {
+    put(OP_UPDATE);
+    put(instance.nativeTag);
+    const countSlot = len;
+    put(0);
+    let written = 0;
+    let total = 0;
+    let existing = 0;
+    for (const key in newProps) {
+      total++;
+      const oldValue = oldProps[key];
+      if (oldValue !== undefined || key in oldProps) {
+        existing++;
       }
-      if (keyId === NESTED) {
-        written += writeNested(type, key, newValue, oldValue);
-      } else if (keyId !== 0 && writeChanged(type, key, keyId, oldValue, newValue)) {
-        written++;
-      }
-    }
-  }
-  if (existing < instance.propCount) {
-    for (const key in oldProps) {
-      if (key in newProps || key === 'children' || key === 'style') {
-        continue;
-      }
-      let keyId = type.attrs[key];
-      if (keyId === undefined) {
-        keyId = resolveKey(type, key);
-      }
-      if (keyId === NESTED) {
-        written += writeNested(type, key, undefined, oldProps[key]);
-      } else if (keyId !== 0) {
-        putEntry(keyId, K_RESET, 0);
-        written++;
+      const newValue = newProps[key];
+      if (newValue !== oldValue && key !== 'children' && key !== 'style') {
+        let keyId = type.attrs[key];
+        if (keyId === undefined) {
+          keyId = resolveKey(type, key);
+        }
+        if (keyId === NESTED) {
+          written += writeNested(type, key, newValue, oldValue);
+        } else if (keyId !== 0 && writeChanged(type, key, keyId, oldValue, newValue)) {
+          written++;
+        }
       }
     }
-  }
-  instance.propCount = total;
-  buf[countSlot] = written;
-  let newStyle = newProps.style;
-  let oldStyle = oldProps.style;
-  if (type.expanding !== undefined && (type.expanding.length !== 0 || type.styled === false)) {
-    newStyle = styleOf(type, newProps);
-    oldStyle = styleOf(type, oldProps);
-    if (sameStyle(newStyle, oldStyle)) {
-      oldStyle = newStyle;
-    }
-  }
-  if (newStyle !== oldStyle) {
-    const delta =
-      DELTA_TYPES.has(type.host ?? type.name) && ownStyleKeysOf(type) === null
-        ? writeStyleDelta(oldStyle, newStyle)
-        : 0;
-    if (delta === 0) {
-      writeStyle(newStyle, type);
-    } else if (delta === 2) {
-      if (written === 0) {
-        len = start;
-        return false;
+    if (existing < instance.propCount) {
+      for (const key in oldProps) {
+        if (key in newProps || key === 'children' || key === 'style') {
+          continue;
+        }
+        let keyId = type.attrs[key];
+        if (keyId === undefined) {
+          keyId = resolveKey(type, key);
+        }
+        if (keyId === NESTED) {
+          written += writeNested(type, key, undefined, oldProps[key]);
+        } else if (keyId !== 0) {
+          putEntry(keyId, K_RESET, 0);
+          written++;
+        }
       }
+    }
+    instance.propCount = total;
+    buf[countSlot] = written;
+    let newStyle = newProps.style;
+    let oldStyle = oldProps.style;
+    if (type.expanding !== undefined && (type.expanding.length !== 0 || type.styled === false)) {
+      newStyle = styleOf(type, newProps);
+      oldStyle = styleOf(type, oldProps);
+      if (sameStyle(newStyle, oldStyle)) {
+        oldStyle = newStyle;
+      }
+    }
+    if (newStyle !== oldStyle) {
+      const delta =
+        DELTA_TYPES.has(type.host ?? type.name) && ownStyleKeysOf(type) === null
+          ? writeStyleDelta(oldStyle, newStyle)
+          : 0;
+      if (delta === 0) {
+        writeStyle(newStyle, type);
+      } else if (delta === 2) {
+        if (written === 0) {
+          len = start;
+          return false;
+        }
+        put(-1);
+      }
+    } else if (written === 0) {
+      len = start;
+      return false;
+    } else {
       put(-1);
     }
-  } else if (written === 0) {
+    return true;
+  } catch (error) {
     len = start;
-    return false;
-  } else {
-    put(-1);
+    throw error;
   }
-  return true;
 }
 
 function writeOp(op, a, b, c) {
@@ -1261,6 +1276,7 @@ function writeCreate(tag, typeId, handle, parent, text) {
   if (len + 6 > cap) {
     reserve(6);
   }
+  createStart = len;
   buf[len++] = OP_CREATE;
   buf[len++] = tag;
   buf[len++] = typeId * 4 + (parent !== 0 ? 1 : 0) + (text !== -1 ? 2 : 0);
