@@ -241,12 +241,44 @@ module.exports = function listBindFeature(api) {
     if (parent.isCallExpression() && parent.node.arguments[0] === fn.node) {
       const callee = parent.node.callee;
       const name = t.isIdentifier(callee) ? callee.name : t.isMemberExpression(callee) && t.isIdentifier(callee.property) ? callee.property.name : null;
-      return name === 'memo' || name === 'forwardRef';
+      if (name === 'memo' || name === 'forwardRef') {
+        return true;
+      }
     }
     if (parent.isJSXExpressionContainer() && parent.parentPath.isJSXAttribute()) {
       return /^render/.test(parent.parent.name.name);
     }
+    return takesRowProps(fn) && isStoredRender(fn);
+  }
+
+  const hookCallee = call => {
+    const callee = call.node.callee;
+    return t.isIdentifier(callee) ? callee.name : t.isMemberExpression(callee) && t.isIdentifier(callee.property) ? callee.property.name : null;
+  };
+
+  /** A render function kept as a class member, an object property, or the callback of `useCallback` / `useMemo`. */
+  function isStoredRender(fn) {
+    if (fn.isClassMethod() || fn.isObjectMethod()) {
+      return true;
+    }
+    const parent = fn.parentPath;
+    if (parent.isClassProperty() || parent.isObjectProperty()) {
+      return parent.node.value === fn.node;
+    }
+    if (parent.isCallExpression() && parent.node.arguments[0] === fn.node) {
+      return hookCallee(parent) === 'useCallback';
+    }
+    // `useMemo(() => ({item}) => <Row />, [])`: the function a memo callback returns.
+    if (fn.isArrowFunctionExpression() && parent.isArrowFunctionExpression() && parent.node.body === fn.node) {
+      const call = parent.parentPath;
+      return call.isCallExpression() && call.node.arguments[0] === parent.node && hookCallee(call) === 'useMemo';
+    }
     return false;
+  }
+
+  function takesRowProps(fn) {
+    const param = fn.node.params[0];
+    return param !== undefined && t.isObjectPattern(param);
   }
 
   /**
@@ -2417,6 +2449,9 @@ module.exports = function listBindFeature(api) {
     }
     if (fn.parentPath.isVariableDeclarator() && t.isIdentifier(fn.parent.id) && fn.parentPath.parentPath.parentPath.isProgram()) {
       fn.parentPath.parentPath.insertAfter(t.expressionStatement(mark(t.identifier(fn.parent.id.name))));
+      return;
+    }
+    if (fn.isClassMethod() || fn.isObjectMethod()) {
       return;
     }
     fn.replaceWith(mark(fn.node));

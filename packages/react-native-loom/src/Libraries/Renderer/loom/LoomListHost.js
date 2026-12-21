@@ -129,6 +129,9 @@ function hostOwnsText(props) {
 // reported. On in dev and when an app sets `global.__LOOM_CHECKS__`; otherwise `placedTags` is null and each call is one compare.
 const placedTags = __DEV__ || global.__LOOM_CHECKS__ === true ? new Set() : null;
 let unplaced = 0;
+if (placedTags !== null) {
+  global.__LOOM_UNPLACED__ = 0;
+}
 function notePlaced(tag) {
   if (placedTags !== null) {
     placedTags.add(tag);

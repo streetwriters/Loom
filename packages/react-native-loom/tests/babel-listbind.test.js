@@ -282,3 +282,18 @@ test('a Fragment gets no loomProps: what it would carry is evaluated beside it, 
   // The Fragment's children are bound as usual.
   assert.match(out, /<Text loomBind=/);
 });
+
+test('a render function stored in a hook, a class or an object is compiled on its own', () => {
+  const cases = {
+    useCallback: 'export function Screen({data}) { const renderItem = React.useCallback(({item}) => <Text>{item.title}</Text>, []); return <LoomList data={data} renderItem={renderItem} />; }',
+    useMemo: 'export function Screen({data}) { const renderItem = React.useMemo(() => ({item}) => <Text>{item.title}</Text>, []); return <LoomList data={data} renderItem={renderItem} />; }',
+    classProperty: 'export class Screen extends React.Component { renderItem = ({item}) => <Text>{item.title}</Text>; render() { return null; } }',
+    classMethod: 'export class Screen extends React.Component { renderItem({item}) { return <Text>{item.title}</Text>; } render() { return null; } }',
+    objectProperty: 'export const config = {renderItem: ({item}) => <Text>{item.title}</Text>};',
+    objectMethod: 'export const config = {renderItem({item}) { return <Text>{item.title}</Text>; }};',
+  };
+  for (const [name, source] of Object.entries(cases)) {
+    assert.match(compile(HEAD + source), /loomBind=/, name);
+  }
+  assert.doesNotMatch(compile(HEAD + 'export function Screen({data}) { return data.map(item => <Text>{item.title}</Text>); }'), /loomBind=/);
+});
