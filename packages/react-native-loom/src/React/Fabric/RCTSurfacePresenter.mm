@@ -2389,6 +2389,11 @@ static void RCTLoomNoteFirstMount()
       layoutMetrics == _directLayoutMetrics.end()) {
     return;
   }
+  // As Fabric: an image requests its source when it is laid out, and a node with no display (an inline image
+  // that text truncation clips) is not laid out, so it keeps the image state it had.
+  if (layoutMetrics->second.displayType == DisplayType::None) {
+    return;
+  }
   // A replayed view has no event emitter until its node is adopted, and RCTImageComponentView sends
   // `onLoadStart` as soon as it has a state: wait for the emitter (see RegisterEventTarget).
   if (_directEventFamilies.find(tag) == _directEventFamilies.end()) {
