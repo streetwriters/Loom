@@ -12,6 +12,7 @@
 
 #include <jsi/JSIDynamic.h>
 #include <react/renderer/core/DynamicEventPayload.h>
+#include <react/renderer/core/EventEmitter.h>
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
 #include <react/renderer/core/ShadowNodeFamily.h>
 #include <react/renderer/core/EventQueueProcessor.h>
@@ -351,6 +352,12 @@ void LoomEventManager::dispatch(
     bool unique,
     HighResTimeStamp eventTimestamp,
     bool synchronous) {
+  // A view's event may be named `onX` or `x` (a legacy `RCTEventEmitter` passes the prop name): JavaScript knows it as
+  // `topX`, as Fabric's EventEmitter names it.
+  if (type.rfind("top", 0) != 0) {
+    deliver(surfaceId, tag, EventEmitter::normalizeEventType(type), std::move(payload), category, unique, eventTimestamp, synchronous);
+    return;
+  }
   deliver(surfaceId, tag, type, std::move(payload), category, unique, eventTimestamp, synchronous);
 }
 
@@ -373,6 +380,10 @@ void LoomEventManager::dispatchPayload(
     if (isReplayTag(tag)) {
       park(key(surfaceId, tag), DeferredEvent{type, folly::dynamic(), std::move(payload), category, unique, HighResTimeStamp::now(), false});
     }
+    return;
+  }
+  if (type.rfind("top", 0) != 0) {
+    enqueue(target, EventEmitter::normalizeEventType(type), std::move(payload), category, unique, HighResTimeStamp::now());
     return;
   }
   enqueue(target, type, std::move(payload), category, unique, HighResTimeStamp::now());
