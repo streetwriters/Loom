@@ -518,6 +518,11 @@ UIFont *RCTFamilyFontWithFontProperties(const RCTFontProperties &fontProperties,
     faces = RCTFontFacesForFamily(font.familyName);
     fontWeight = isnan(fontWeight) ? RCTGetFontWeight(font) : fontWeight;
     fontStyle = fontStyle == RCTFontStyleUndefined ? RCTGetFontStyle(font) : fontStyle;
+  } else {
+    // A family: what the props leave unset is the default's, as in React Native.
+    const RCTFontProperties defaults = RCTDefaultFontProperties();
+    fontWeight = isnan(fontWeight) ? defaults.weight : fontWeight;
+    fontStyle = fontStyle == RCTFontStyleUndefined ? defaults.style : fontStyle;
   }
 
   if (!faces->empty()) {
