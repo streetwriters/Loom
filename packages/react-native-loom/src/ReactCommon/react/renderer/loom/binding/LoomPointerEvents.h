@@ -2,6 +2,8 @@
 #pragma once
 
 #include <functional>
+#include <mutex>
+#include <unordered_set>
 #include <unordered_map>
 #include <vector>
 
@@ -24,16 +26,6 @@ class LoomPointerTree {
   virtual bool listens(Tag tag, ViewEvents::Offset offset) const = 0;
   /** The node's frame origin in the surface (transforms included), or false. */
   virtual bool origin(Tag tag, Point& out) const = 0;
-  /** The node a pointer asked to capture (pending) and the one that has it (active), or 0. */
-  virtual Tag pendingCapture(int pointerId) const = 0;
-  virtual Tag activeCapture(int pointerId) const = 0;
-  virtual void setActiveCapture(int pointerId, Tag tag) = 0;
-  /** Drops the pending capture of a pointer if it is for `tag`. */
-  virtual void releasePending(int pointerId, Tag tag) = 0;
-  /** A pointer that is down, with the buttons of its last event; capture requests are for these only. */
-  virtual void pointerMoved(int pointerId, int buttons) = 0;
-  /** The pointer's up or cancel: ends its capture request and its activity. */
-  virtual void pointerEnded(int pointerId) = 0;
 };
 
 /**
@@ -45,13 +37,28 @@ class LoomPointerEvents {
  public:
   using Dispatch = std::function<void(Tag, const std::string&, ReactEventPriority, const PointerEvent&)>;
 
+  /**
+   * Pointer capture, as the processor keeps it: a node asks for a pointer that is down with a button pressed, the request takes
+   * effect with the pointer's next event, and the pointer's up or cancel releases it. The registries are per process, keyed by
+   * (surface, pointer): the DOM entry points reach them without a binding.
+   */
+  /** Android's Fabric applies no capture: there a request is ignored. */
+  static void setAppliesPointerCapture(bool applies);
+  static void setPointerCapture(SurfaceId, Tag, int32_t pointerId);
+  static void releasePointerCapture(SurfaceId, Tag, int32_t pointerId);
+  static bool hasPointerCapture(SurfaceId, Tag, int32_t pointerId);
+  /** Drops the captures held by or for the given (surface << 32 | tag) targets. */
+  static void forgetTargets(const std::unordered_set<uint64_t>& targets);
+  static void clearSurface(SurfaceId);
+
   void intercept(
+      SurfaceId surface,
       Tag target,
       const std::string& type,
       ReactEventPriority priority,
       const PointerEvent& event,
       const Dispatch& dispatch,
-      LoomPointerTree& tree);
+      const LoomPointerTree& tree);
 
  private:
   struct ActivePointer {
@@ -64,11 +71,16 @@ class LoomPointerEvents {
     std::vector<Tag> path;
   };
 
-  void processPendingCapture(const PointerEvent&, const Dispatch&, LoomPointerTree&);
-  void handleHover(const PointerEvent&, Tag target, const Dispatch&, const LoomPointerTree&);
+  void processPendingCapture(SurfaceId, const PointerEvent&, const Dispatch&, const LoomPointerTree&);
+  void handleHover(const PointerEvent&, Tag target, const std::vector<Tag>& path, const Dispatch&, const LoomPointerTree&);
 
   std::unordered_map<int, ActivePointer> activePointers_;
   std::unordered_map<int, Hover> hovers_;
+  /** The scratch of one event: the target's path to the root, and the nodes a hover change leaves and enters. */
+  std::vector<Tag> path_;
+  std::vector<Tag> leaving_;
+  std::vector<Tag> entering_;
+  Hover previous_;
 };
 
 } // namespace facebook::react

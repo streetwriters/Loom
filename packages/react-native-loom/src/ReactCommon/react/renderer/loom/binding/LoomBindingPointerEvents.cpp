@@ -10,34 +10,10 @@ namespace {
 
 using Offset = ViewEvents::Offset;
 
-const char* propName(Offset offset) {
-  switch (offset) {
-    case Offset::PointerEnter: return "onPointerEnter";
-    case Offset::PointerEnterCapture: return "onPointerEnterCapture";
-    case Offset::PointerLeave: return "onPointerLeave";
-    case Offset::PointerLeaveCapture: return "onPointerLeaveCapture";
-    case Offset::PointerMove: return "onPointerMove";
-    case Offset::PointerMoveCapture: return "onPointerMoveCapture";
-    case Offset::PointerOver: return "onPointerOver";
-    case Offset::PointerOverCapture: return "onPointerOverCapture";
-    case Offset::PointerOut: return "onPointerOut";
-    case Offset::PointerOutCapture: return "onPointerOutCapture";
-    case Offset::PointerDown: return "onPointerDown";
-    case Offset::PointerDownCapture: return "onPointerDownCapture";
-    case Offset::PointerUp: return "onPointerUp";
-    case Offset::PointerUpCapture: return "onPointerUpCapture";
-    case Offset::Click: return "onClick";
-    case Offset::ClickCapture: return "onClickCapture";
-    case Offset::GotPointerCapture: return "onGotPointerCapture";
-    case Offset::LostPointerCapture: return "onLostPointerCapture";
-    default: return nullptr;
-  }
-}
-
-/** The renderer's tree as the pointer processor reads it, with the capture registries `measure` and the DOM calls share. */
+/** The renderer's tree as the pointer processor reads it, as the renderer keeps it. */
 class RendererPointerTree final : public LoomPointerTree {
  public:
-  RendererPointerTree(const LoomRenderer& renderer, SurfaceId surfaceId) : renderer_(renderer), surfaceId_(surfaceId) {}
+  explicit RendererPointerTree(const LoomRenderer& renderer) : renderer_(renderer) {}
 
   bool exists(Tag tag) const override {
     return renderer_.propsOf(tag) != nullptr;
@@ -46,13 +22,7 @@ class RendererPointerTree final : public LoomPointerTree {
     return renderer_.parentOf(tag);
   }
   bool listens(Tag tag, Offset offset) const override {
-    const auto* props = renderer_.propsOf(tag);
-    const auto* name = propName(offset);
-    if (props == nullptr || name == nullptr) {
-      return false;
-    }
-    const auto* value = props->get(std::string_view(name));
-    return value != nullptr && !value->isNull() && value->asBool();
+    return (renderer_.viewEventBitsOf(tag) >> static_cast<size_t>(offset) & 1) != 0;
   }
   bool origin(Tag tag, Point& out) const override {
     LoomRenderer::Metrics metrics;
@@ -62,28 +32,9 @@ class RendererPointerTree final : public LoomPointerTree {
     out = {metrics.x, metrics.y};
     return true;
   }
-  Tag pendingCapture(int pointerId) const override {
-    return LoomEventManager::pendingCaptureOf(surfaceId_, pointerId);
-  }
-  Tag activeCapture(int pointerId) const override {
-    return LoomEventManager::activeCaptureOf(surfaceId_, pointerId);
-  }
-  void setActiveCapture(int pointerId, Tag tag) override {
-    LoomEventManager::setActiveCapture(surfaceId_, pointerId, tag);
-  }
-  void releasePending(int pointerId, Tag tag) override {
-    LoomEventManager::releasePendingCapture(surfaceId_, pointerId, tag);
-  }
-  void pointerMoved(int pointerId, int buttons) override {
-    LoomEventManager::notePointerButtons(surfaceId_, pointerId, buttons);
-  }
-  void pointerEnded(int pointerId) override {
-    LoomEventManager::endPointer(surfaceId_, pointerId);
-  }
 
  private:
   const LoomRenderer& renderer_;
-  SurfaceId surfaceId_;
 };
 
 } // namespace
@@ -111,15 +62,17 @@ void LoomBinding::interceptPointerEvent(
   };
   std::vector<Pending> events;
   {
-    // As the DOM's tree readers: the layout of every submitted commit, not its mount.
+    // The last computed layout, as Fabric's processor reads the committed revision: a compute in progress finishes first, no
+    // submitted commit is waited for (the event's target is a mounted node, so it is in the computed tree).
     LoomComputeGateLock gate;
-    if (worker_->computesAhead() && !worker_->onUIThread() && worker_->awaitComputed()) {
+    if (worker_->computesAhead() && !worker_->onUIThread()) {
       gate = worker_->readLock();
     } else {
       worker_->synchronize();
     }
-    RendererPointerTree tree(*renderer, surfaceId);
+    RendererPointerTree tree(*renderer);
     pointerEvents_.intercept(
+        surfaceId,
         target->getTag(),
         type,
         priority,

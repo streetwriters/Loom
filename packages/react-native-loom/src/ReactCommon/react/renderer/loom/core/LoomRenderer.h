@@ -869,6 +869,11 @@ class LoomRenderer final {
   /** A node's merged props, or null for a node that does not exist; valid until the node changes. */
   const LoomProps* propsOf(Tag tag) const;
   /**
+   * The node's event handlers as Fabric's `ViewEvents` bitset, indexed by `ViewEvents::Offset`: a bit is set when the
+   * `onPointer…`, `onClick`, `onGotPointerCapture`, ... prop is truthy. Read from the props once per props change.
+   */
+  uint64_t viewEventBitsOf(Tag tag) const;
+  /**
    * Lays out one subtree on its own, at `crossSize` on the cross axis, and reads its
    * size. The props patched since the last commit are synced into Yoga and its texts are rebuilt first, so the size
    * is the one the next commit lays the cell out at. False when the subtree has not been through a commit yet.
@@ -1286,6 +1291,9 @@ class LoomRenderer final {
      * key for anything derived from them.
      */
     uint32_t propsGeneration{0};
+    /** `viewEventBitsOf`, valid while `eventBitsGeneration == propsGeneration + 1`. */
+    mutable uint64_t eventBits{0};
+    mutable uint32_t eventBitsGeneration{0};
     /**
      * Everything only text needs. A View, an Image or a ScrollView carries none
      * of this (about 3.5 KB), so `Node::text` is allocated by the first write

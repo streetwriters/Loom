@@ -16,6 +16,7 @@
 #include <jsi/JSIDynamic.h>
 #include <react/renderer/core/EventTarget.h>
 #include <react/renderer/loom/binding/LoomEventManager.h>
+#include <react/renderer/loom/binding/LoomPointerEvents.h>
 
 #if LOOM_RENDERER
 namespace facebook::react {
@@ -604,7 +605,7 @@ jsi::Value LoomBinding::getDirectDOM(
     }
     const auto pointerId = static_cast<int32_t>(arguments[1].asNumber());
     return jsi::Value{
-        LoomEventManager::hasPointerCapture(
+        LoomPointerEvents::hasPointerCapture(
             ref->surfaceId, ref->tag, pointerId)};
   }
 
@@ -622,10 +623,10 @@ jsi::Value LoomBinding::getDirectDOM(
           return;
         }
         if (capture) {
-          LoomEventManager::setPointerCapture(
+          LoomPointerEvents::setPointerCapture(
               ref->surfaceId, ref->tag, pointerId);
         } else {
-          LoomEventManager::releasePointerCapture(
+          LoomPointerEvents::releasePointerCapture(
               ref->surfaceId, ref->tag, pointerId);
         }
       });

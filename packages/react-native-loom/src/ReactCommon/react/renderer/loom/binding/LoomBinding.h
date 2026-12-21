@@ -96,6 +96,9 @@ class LoomBinding final : public UIManagerBinding {
    * Fabric's `PointerEventsProcessor` for a pointer event on a Loom node (`LoomPointerEvents`): capture, hover
    * enter/leave/over/out and the retargeted offsets. Runs on the JavaScript thread; `toJS` delivers each event.
    */
+  /** The Loom binding that is the given UIManagerBinding, or null: set at construction, so no type test per event. */
+  static const LoomBinding* registered(const UIManagerBinding* binding);
+
   void interceptPointerEvent(
       EventTarget* target,
       const std::string& type,

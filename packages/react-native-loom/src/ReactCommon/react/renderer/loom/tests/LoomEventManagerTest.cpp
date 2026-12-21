@@ -57,7 +57,6 @@ struct Harness {
   SurfaceId surface;
 
   explicit Harness(SurfaceId surfaceId) : surface(surfaceId) {
-    LoomEventManager::setAppliesPointerCapture(true);
     EventQueueProcessor processor(
         [](jsi::Runtime&, EventTarget*, const std::string&, ReactEventPriority, const EventPayload&, HighResTimeStamp) {},
         [](jsi::Runtime&) {},
@@ -130,80 +129,6 @@ TEST(LoomEventManager, DropsEventsForTargetsThatAreNotRegistered) {
   EXPECT_TRUE(h.seen.empty());
 }
 
-// Fabric's PointerEventsProcessor: capture only for an active pointer with a button down; events of the pointer go to the
-// capturing node; gotpointercapture precedes the first retargeted event; the pointer's up or cancel is delivered to the
-// capturing node, then lostpointercapture, and the capture ends.
-TEST(LoomEventManager, PointerCaptureFollowsTheProcessorsRules) {
-  Harness h(9103);
-  h.add(10);
-  h.add(11);
-
-  h.manager->setPointerCapture(9103, 11, 1);
-  h.send(10, "topPointerDown", 1);
-  EXPECT_FALSE(LoomEventManager::hasPointerCapture(9103, 11, 1)) << "no capture for a pointer that was not down when asked";
-  EXPECT_EQ(h.log(), "topPointerDown@10 ");
-
-  h.seen.clear();
-  LoomEventManager::setPointerCapture(9103, 11, 1);
-  EXPECT_TRUE(LoomEventManager::hasPointerCapture(9103, 11, 1));
-  h.send(10, "topPointerMove", 2);
-  EXPECT_EQ(h.log(), "topGotPointerCapture@11 topPointerMove@11 ");
-  h.send(10, "topPointerMove", 3);
-  EXPECT_EQ(h.log(), "topGotPointerCapture@11 topPointerMove@11 topPointerMove@11 ");
-
-  h.seen.clear();
-  h.send(10, "topPointerUp", 4);
-  EXPECT_EQ(h.log(), "topPointerUp@11 topLostPointerCapture@11 ");
-  EXPECT_FALSE(LoomEventManager::hasPointerCapture(9103, 11, 1));
-  h.seen.clear();
-  h.send(10, "topPointerMove", 5);
-  EXPECT_EQ(h.log(), "topPointerMove@10 ") << "the capture ended with the pointer";
-}
-
-TEST(LoomEventManager, PointerCaptureReleaseAndOtherPointers) {
-  Harness h(9104);
-  h.add(10);
-  h.add(11);
-  h.add(12);
-  h.send(10, "topPointerDown", 1, 1);
-  h.send(10, "topPointerDown", 2, 2);
-  h.seen.clear();
-
-  LoomEventManager::setPointerCapture(9104, 11, 1);
-  LoomEventManager::releasePointerCapture(9104, 12, 1);
-  EXPECT_TRUE(LoomEventManager::hasPointerCapture(9104, 11, 1)) << "only the capturing node releases";
-  h.send(10, "topPointerMove", 3, 2);
-  EXPECT_EQ(h.log(), "topPointerMove@10 ") << "another pointer is not retargeted";
-
-  h.seen.clear();
-  LoomEventManager::releasePointerCapture(9104, 11, 1);
-  h.send(10, "topPointerMove", 4, 1);
-  EXPECT_EQ(h.log(), "topPointerMove@10 ") << "released before any event: no got and no lost";
-
-  h.seen.clear();
-  LoomEventManager::setPointerCapture(9104, 11, 1);
-  h.send(10, "topPointerMove", 5, 1);
-  LoomEventManager::setPointerCapture(9104, 12, 1);
-  h.send(10, "topPointerMove", 6, 1);
-  EXPECT_EQ(h.log(), "topGotPointerCapture@11 topPointerMove@11 topLostPointerCapture@11 topGotPointerCapture@12 topPointerMove@12 ");
-}
-
-TEST(LoomEventManager, ATargetRemovedWhileCapturingEndsTheCapture) {
-  Harness h(9105);
-  h.add(10);
-  h.add(11);
-  h.send(10, "topPointerDown", 1);
-  LoomEventManager::setPointerCapture(9105, 11, 1);
-  h.send(10, "topPointerMove", 2);
-  h.seen.clear();
-  h.manager->unregisterTarget(9105, 11);
-  EXPECT_FALSE(LoomEventManager::hasPointerCapture(9105, 11, 1));
-  h.send(10, "topPointerMove", 3);
-  EXPECT_EQ(h.log(), "topPointerMove@10 ");
-}
-
-// A replayed node (a tag from the snapshot) may report before JavaScript adopts it: its events are kept, the latest of each type
-// in the order first seen, and delivered once, when the target registers; a node removed while waiting delivers nothing.
 TEST(LoomEventManager, ParksAndReplaysEventsOfReplayedNodes) {
   const Tag replay = LoomRenderer::kReplayTagOffset + 7;
   Harness h(9106);
@@ -228,20 +153,6 @@ TEST(LoomEventManager, ParksAndReplaysEventsOfReplayedNodes) {
   h.add(removed);
   EXPECT_EQ(h.seen.size(), 2u);
   EXPECT_EQ(LoomEventManager::deferredEventCount(9106, removed), 0u);
-}
-
-TEST(LoomEventManager, AndroidAppliesNoCaptureAsFabricDoesNot) {
-  const Tag a = 41, b = 42;
-  Harness h(9108);
-  h.add(a);
-  h.add(b);
-  LoomEventManager::setAppliesPointerCapture(false);
-  h.send(a, "topPointerDown", 1);
-  LoomEventManager::setPointerCapture(9108, b, 1);
-  EXPECT_FALSE(LoomEventManager::hasPointerCapture(9108, b, 1));
-  h.send(a, "topPointerMove", 2);
-  EXPECT_EQ(h.log(), "topPointerDown@41 topPointerMove@41 ");
-  LoomEventManager::setAppliesPointerCapture(true);
 }
 
 TEST(LoomEventManager, ReplaysOnlyATapMadeOnAReplayedNode) {
@@ -278,8 +189,6 @@ struct FakeTree final : LoomPointerTree {
     Point origin{0, 0};
   };
   std::map<Tag, Node> nodes;
-  std::map<int, Tag> pending, active;
-  std::map<int, int> buttons;
 
   FakeTree() {
     const std::set<Offset> all{
@@ -303,18 +212,14 @@ struct FakeTree final : LoomPointerTree {
     out = it->second.origin;
     return true;
   }
-  Tag pendingCapture(int id) const override { const auto it = pending.find(id); return it == pending.end() ? 0 : it->second; }
-  Tag activeCapture(int id) const override { const auto it = active.find(id); return it == active.end() ? 0 : it->second; }
-  void setActiveCapture(int id, Tag tag) override { if (tag == 0) active.erase(id); else active[id] = tag; }
-  void releasePending(int id, Tag tag) override { if (pendingCapture(id) == tag) pending.erase(id); }
-  void pointerMoved(int id, int b) override { buttons[id] = b; }
-  void pointerEnded(int id) override { buttons.erase(id); }
-  /** As `LoomEventManager::setPointerCapture`: only for a pointer that is down. */
-  void capture(int id, Tag tag) { if (buttons.count(id) != 0 && buttons[id] != 0) pending[id] = tag; }
 };
 
 struct PointerRun {
+  static inline SurfaceId nextSurface = 9300;
+  SurfaceId surface = nextSurface++;
   FakeTree tree;
+  void capture(int id, Tag tag) { LoomPointerEvents::setPointerCapture(surface, tag, id); }
+  Tag activeCapture(int id) const { return LoomPointerEvents::hasPointerCapture(surface, 0, id) ? 1 : 0; }
   LoomPointerEvents events;
   std::vector<std::pair<Tag, std::string>> log;
   std::vector<PointerEvent> payloads;
@@ -331,7 +236,7 @@ struct PointerRun {
     log.clear();
     payloads.clear();
     events.intercept(
-        target, type, ReactEventPriority::Default, event,
+        surface, target, type, ReactEventPriority::Default, event,
         [this](Tag tag, const std::string& eventType, ReactEventPriority, const PointerEvent& payload) {
           log.emplace_back(tag, eventType);
           payloads.push_back(payload);
@@ -382,7 +287,7 @@ TEST(LoomPointerEvents, IndirectPress) {
 TEST(LoomPointerEvents, ACapturedEventGoesToTheCapturingNodeWithItsOwnOffsets) {
   PointerRun run;
   run.send(3, "topPointerDown", run.make(120, 130, 1));
-  run.tree.capture(1, 4);
+  run.capture(1, 4);
   run.send(3, "topPointerMove", run.make(260, 90, 1));
   // The capture starts before the event: got first, then the retargeted event and the hover change it causes.
   EXPECT_EQ(
@@ -401,20 +306,20 @@ TEST(LoomPointerEvents, ACapturedEventGoesToTheCapturingNodeWithItsOwnOffsets) {
 TEST(LoomPointerEvents, ReleasingTheCaptureEndsItWithLostAndHoverLeaves) {
   PointerRun run;
   run.send(3, "topPointerDown", run.make(120, 130, 1));
-  run.tree.capture(1, 4);
+  run.capture(1, 4);
   run.send(3, "topPointerMove", run.make(260, 90, 1));
   run.send(3, "topPointerUp", run.make(260, 90, 0));
   // Up reaches the capturing node, the pointer leaves the screen, and the release is reported to it.
   EXPECT_EQ(run.text(), "PointerUp@4 PointerOut@4 PointerLeave@4 PointerLeave@1 LostPointerCapture@4 ");
-  EXPECT_EQ(run.tree.activeCapture(1), 0);
+  EXPECT_FALSE(LoomPointerEvents::hasPointerCapture(run.surface, 4, 1));
 }
 
 TEST(LoomPointerEvents, CaptureChangesReportLostThenGot) {
   PointerRun run;
   run.send(3, "topPointerDown", run.make(0, 0, 1));
-  run.tree.capture(1, 2);
+  run.capture(1, 2);
   run.send(3, "topPointerMove", run.make(60, 60, 1));
-  run.tree.capture(1, 4);
+  run.capture(1, 4);
   run.send(3, "topPointerMove", run.make(70, 70, 1));
   EXPECT_EQ(run.text().rfind("LostPointerCapture@2 GotPointerCapture@4 ", 0), 0u) << run.text();
 }
@@ -422,7 +327,7 @@ TEST(LoomPointerEvents, CaptureChangesReportLostThenGot) {
 TEST(LoomPointerEvents, ACaptureNeedsAPointerThatIsDown) {
   PointerRun run;
   run.send(3, "topPointerMove", run.make(0, 0, 0));
-  run.tree.capture(1, 4);
+  run.capture(1, 4);
   run.send(3, "topPointerMove", run.make(0, 0, 0));
   EXPECT_EQ(run.text(), "PointerMove@3 ");
 }
@@ -439,13 +344,37 @@ TEST(LoomPointerEvents, ARemovedNodeIsSkippedWhenThePointerLeavesItsPath) {
 TEST(LoomPointerEvents, ACapturingNodeThatIsRemovedEndsTheCapture) {
   PointerRun run;
   run.send(3, "topPointerDown", run.make(0, 0, 1));
-  run.tree.capture(1, 4);
+  run.capture(1, 4);
   run.send(3, "topPointerMove", run.make(0, 0, 1));
   run.tree.nodes.erase(5);
   run.tree.nodes.erase(4);
   run.send(3, "topPointerMove", run.make(0, 0, 1));
-  EXPECT_EQ(run.tree.activeCapture(1), 0);
+  EXPECT_FALSE(LoomPointerEvents::hasPointerCapture(run.surface, 4, 1));
   EXPECT_EQ(run.log.back(), std::make_pair(Tag{3}, std::string("topPointerMove")));
+}
+
+TEST(LoomPointerEvents, AndroidAppliesNoCaptureAsFabricDoesNot) {
+  PointerRun run;
+  LoomPointerEvents::setAppliesPointerCapture(false);
+  run.send(3, "topPointerDown", run.make(0, 0, 1));
+  run.capture(1, 4);
+  EXPECT_FALSE(LoomPointerEvents::hasPointerCapture(run.surface, 4, 1));
+  run.send(3, "topPointerMove", run.make(260, 90, 1));
+  EXPECT_EQ(run.text().find("GotPointerCapture"), std::string::npos);
+  LoomPointerEvents::setAppliesPointerCapture(true);
+}
+
+TEST(LoomPointerEvents, CaptureRequestsAreHeldPerNodeAndReleasedByTheirNode) {
+  PointerRun run;
+  run.capture(1, 4);
+  EXPECT_FALSE(LoomPointerEvents::hasPointerCapture(run.surface, 4, 1));
+  run.send(3, "topPointerDown", run.make(0, 0, 1));
+  run.capture(1, 4);
+  EXPECT_TRUE(LoomPointerEvents::hasPointerCapture(run.surface, 4, 1));
+  LoomPointerEvents::releasePointerCapture(run.surface, 2, 1);
+  EXPECT_TRUE(LoomPointerEvents::hasPointerCapture(run.surface, 4, 1)) << "only the capturing node releases";
+  LoomPointerEvents::releasePointerCapture(run.surface, 4, 1);
+  EXPECT_FALSE(LoomPointerEvents::hasPointerCapture(run.surface, 4, 1));
 }
 
 TEST(LoomPointerEvents, EnterAndLeaveReachWhatListensInTheCapturingPhase) {
@@ -478,24 +407,20 @@ TEST(LoomEventManagerLinkTest, EveryEntryPointTheHostsCallIsDefined) {
       &LoomEventManager::touchEmitter,
       &LoomEventManager::takeSurfaceTargets,
       &LoomEventManager::clearSurface,
-      &LoomEventManager::setPointerCapture,
-      &LoomEventManager::releasePointerCapture,
-      &LoomEventManager::hasPointerCapture,
-      &LoomEventManager::setAppliesPointerCapture,
-      &LoomEventManager::pendingCaptureOf,
-      &LoomEventManager::activeCaptureOf,
-      &LoomEventManager::setActiveCapture,
-      &LoomEventManager::releasePendingCapture,
-      &LoomEventManager::notePointerButtons,
-      &LoomEventManager::endPointer,
       &LoomEventManager::targetOf,
       &LoomEventManager::replayDispatcher,
       &LoomEventManager::parkReplayEmitted,
       &LoomEventManager::dispatch,
-      &LoomEventManager::dispatchPayload);
+      &LoomEventManager::dispatchPayload,
+      &LoomPointerEvents::setPointerCapture,
+      &LoomPointerEvents::releasePointerCapture,
+      &LoomPointerEvents::hasPointerCapture,
+      &LoomPointerEvents::setAppliesPointerCapture,
+      &LoomPointerEvents::forgetTargets,
+      &LoomPointerEvents::clearSurface);
   // Keeps the optimiser from dropping the references.
   asm volatile("" : : "r"(&entryPoints) : "memory");
-  EXPECT_EQ(std::tuple_size_v<decltype(entryPoints)>, 20);
+  EXPECT_EQ(std::tuple_size_v<decltype(entryPoints)>, 16);
 }
 
 } // namespace facebook::react

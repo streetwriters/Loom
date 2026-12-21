@@ -14,6 +14,9 @@
 //   LoomBindingAnimation.cpp  native props, the animation lane, layout animation frames
 //   LoomBindingNodes.cpp      node references, drafts and Fabric compat props
 
+#include <algorithm>
+#include <mutex>
+#include <vector>
 #include <react/renderer/loom/core/LoomLibraries.h>
 #include <ReactCommon/LoomUICallFence.h>
 #include "../core/LoomMountHooks.h"
@@ -28,11 +31,33 @@
 #if LOOM_RENDERER
 namespace facebook::react {
 
+namespace {
+std::mutex registeredMutex;
+std::vector<const LoomBinding*>& registeredBindings() {
+  static std::vector<const LoomBinding*> bindings;
+  return bindings;
+}
+} // namespace
+
+const LoomBinding* LoomBinding::registered(const UIManagerBinding* binding) {
+  std::lock_guard lock(registeredMutex);
+  for (const auto* candidate : registeredBindings()) {
+    if (static_cast<const UIManagerBinding*>(candidate) == binding) {
+      return candidate;
+    }
+  }
+  return nullptr;
+}
+
 LoomBinding::LoomBinding(
     std::shared_ptr<UIManager> uiManager)
     : UIManagerBinding(std::move(uiManager)) {
   lifetime_ = std::make_shared<Lifetime>();
   lifetime_->binding = this;
+  {
+    std::lock_guard lock(registeredMutex);
+    registeredBindings().push_back(this);
+  }
   // What the installed packages define (their C++ TurboModules included) exists before JavaScript runs.
   LoomLibraries::registerInstalled();
   // Registered before the JS runtime installs this binding, by the platform
@@ -260,6 +285,11 @@ std::shared_ptr<LoomBinding> LoomBinding::takeEarly(
 }
 
 LoomBinding::~LoomBinding() {
+  {
+    std::lock_guard lock(registeredMutex);
+    auto& all = registeredBindings();
+    all.erase(std::remove(all.begin(), all.end(), this), all.end());
+  }
   if (!LoomMainThreadCalls::onMainThread()) {
     // Nothing schedules the main thread for this binding's library calls once it is unreachable.
     worker_->runLibraryCallsInline();

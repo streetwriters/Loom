@@ -143,9 +143,10 @@ void UIManagerBinding::dispatchEvent(
           pointerEvent,
           dispatchCallback,
           *uiManager_);
-    } else if (const auto* loom = dynamic_cast<const LoomBinding*>(this)) {
-      // Loom: its nodes are not shadow nodes, so the same rules run over the renderer's tree.
-      loom->interceptPointerEvent(
+    } else {
+      // A renderer whose nodes are not shadow nodes (Loom) runs the same rules over its own tree.
+      if (const auto* loom = LoomBinding::registered(this)) {
+        loom->interceptPointerEvent(
           eventTarget,
           type,
           priority,
@@ -159,6 +160,7 @@ void UIManagerBinding::dispatchEvent(
             this->dispatchEventToJS(runtime, node, eventType, eventPriority, payload, eventTimestamp);
             node->release(runtime);
           });
+      }
     }
   } else {
     dispatchEventToJS(
