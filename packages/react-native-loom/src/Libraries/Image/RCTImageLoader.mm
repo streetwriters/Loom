@@ -880,6 +880,8 @@ static UIImage *RCTLoomDecodedImage(UIImage *image)
   if (prepared == nil) {
     return image;
   }
+  // `imageNamed` names the image for accessibility (the image view shows it as its identifier); the copy keeps it.
+  prepared.accessibilityIdentifier = image.accessibilityIdentifier;
   std::lock_guard<std::mutex> lock(mutex);
   [decoded setObject:prepared forKey:image];
   return prepared;
