@@ -302,7 +302,6 @@ function Pressable({
     typeof style === 'function' &&
     typeof children !== 'function' &&
     testOnly_pressed !== true &&
-    global.__loomBenchNoPressableSignal !== true &&
     LoomSelect.isEnabled()
   ) {
     if (pressedSignalRef.current === null) {

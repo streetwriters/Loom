@@ -35,7 +35,7 @@ const {
   commit,
 } = require('./LoomBuffer');
 const {allocateTags, getType, Instance, TextInstance, resolveContainer} = require('./LoomTypes');
-const {matchBlock, nextHoleOf, hydrateBlock, commitHydratedBlock, isBlockType, variantFor, setPublicInstanceGetter, detachBlock, createBlockInstance, placeBlock, updateBlock, flushHostLinks, createSlotInstance, slotAppend, slotInsert, slotRemove, blockAppendHole, blockInsertHole, blockRemoveHole} = require('./LoomBlock');
+const {isUnfolded, unfoldedProps, matchBlock, nextHoleOf, hydrateBlock, commitHydratedBlock, isBlockType, variantFor, setPublicInstanceGetter, detachBlock, createBlockInstance, build: buildBlock, placeBlock, updateBlock, flushHostLinks, createSlotInstance, slotAppend, slotInsert, slotRemove, blockAppendHole, blockInsertHole, blockRemoveHole} = require('./LoomBlock');
 const {
   resolveProps,
   disposeBindings,
@@ -140,6 +140,14 @@ function createInstance(type, props, container, hostContext, fiber) {
   }
   if (isBlockType(type)) {
     const desc = variantFor(props.desc, hostContext.isInAParentText);
+    if (desc.nodes === null) {
+      buildBlock(desc);
+    }
+    if (isUnfolded(props, desc)) {
+      const plain = createInstance(desc.nodes[0].hostType, unfoldedProps(desc, props), container, hostContext, fiber);
+      plain.unfoldedBlock = desc;
+      return plain;
+    }
     const block = createBlockInstance(desc, props.v, props, container, fiber);
     if (__DEV__) {
       require('./LoomNativeProblems').trackBlock(block);
@@ -717,6 +725,10 @@ function commitUpdate(instance, type, oldProps, newProps) {
     updateBlock(instance, oldProps, newProps);
     return;
   }
+  if (instance.unfoldedBlock !== undefined) {
+    oldProps = unfoldedProps(instance.unfoldedBlock, oldProps);
+    newProps = unfoldedProps(instance.unfoldedBlock, newProps);
+  }
   if (__DEV__) {
     if (!holdsAnimatedNode(newProps)) {
       deepFreezeAndThrowOnMutationInDev(newProps);
@@ -1116,7 +1128,7 @@ function claimInstance(node, type, props) {
   }
   if (isBlockType(type)) {
     // A block adopts its replayed nodes as one unit: the whole description must match (LoomBlock `matchBlock`).
-    const match = node != null && node.isText !== true && node.tail !== true && node.isSlot !== true ? matchBlock(props.desc, node) : null;
+    const match = node != null && node.isText !== true && node.tail !== true && node.isSlot !== true && props.children === (props.h === null ? undefined : props.h) ? matchBlock(props.desc, node) : null;
     if (match === null) {
       hydrateStats.misses++;
       if (__DEV__) {
