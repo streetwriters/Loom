@@ -125,8 +125,16 @@ function grow(array, size) {
 }
 
 /** Makes room for `words` more words in `buf`. */
-/** Where the last CREATE starts: `writeProps` rolls back to it when a library callback throws. */
-let createStart = 0;
+/**
+ * Where a CREATE or UPDATE being written starts, while one is: library code (`expand`, `process`, `diff`) runs inside the
+ * write, and a throw leaves the op half written. The next write or the commit drops it, so no try/catch sits on the op path.
+ */
+let openAt = -1;
+
+function dropOpen() {
+  len = openAt;
+  openAt = -1;
+}
 
 function reserve(words) {
   if (len + words > cap) {
@@ -847,7 +855,11 @@ function writeDynamicEntries(type, dynamic, values) {
  */
 function defineTemplate(nodes) {
   const id = ++templateCount;
+  if (openAt !== -1) {
+    dropOpen();
+  }
   const start = len;
+  openAt = start;
   put(OP_DEFINE_TEMPLATE);
   put(id);
   put(nodes.length);
@@ -875,11 +887,15 @@ function defineTemplate(nodes) {
   defs.set(buf.subarray(start, len), defsLen);
   defsLen += words;
   len = start;
+  openAt = -1;
   return id;
 }
 
 /** The head of an `INSTANTIATE`; the instance's own words follow (LoomBlock.js `placeTemplate`). */
 function writeInstantiate(templateId, baseTag, parentTag, rootHandle) {
+  if (openAt !== -1) {
+    dropOpen();
+  }
   if (len + 5 > cap) {
     reserve(5);
   }
@@ -896,42 +912,38 @@ function writeProps(type, props) {
   put(0);
   if (props == null) {
     put(0);
+    openAt = -1;
     return 0;
   }
-  // Library code (`expand`, `process`) runs while the op is written: a throw takes the CREATE written before it back out.
-  try {
-    const attrs = type.attrs;
-    const processes = type.process;
-    let written = 0;
-    let total = 0;
-    for (const key in props) {
-      total++;
-      let value = unwrapSignal(props[key]);
-      if (value == null || key === 'children' || key === 'style') {
-        continue;
-      }
-      let keyId = attrs[key];
-      if (keyId === undefined) {
-        keyId = resolveKey(type, key);
-      }
-      if (keyId === NESTED) {
-        written += writeNested(type, key, value, undefined);
-      } else if (keyId !== 0) {
-        const process = processes[key];
-        if (process !== undefined && typeof value !== 'function') {
-          value = processValue(process, value);
-        }
-        writeEntry(keyId, value);
-        written++;
-      }
+  const attrs = type.attrs;
+  const processes = type.process;
+  let written = 0;
+  let total = 0;
+  for (const key in props) {
+    total++;
+    let value = unwrapSignal(props[key]);
+    if (value == null || key === 'children' || key === 'style') {
+      continue;
     }
-    buf[countSlot] = written;
-    writeStyle(styleOf(type, props), type);
-    return total;
-  } catch (error) {
-    len = createStart;
-    throw error;
+    let keyId = attrs[key];
+    if (keyId === undefined) {
+      keyId = resolveKey(type, key);
+    }
+    if (keyId === NESTED) {
+      written += writeNested(type, key, value, undefined);
+    } else if (keyId !== 0) {
+      const process = processes[key];
+      if (process !== undefined && typeof value !== 'function') {
+        value = processValue(process, value);
+      }
+      writeEntry(keyId, value);
+      written++;
+    }
   }
+  buf[countSlot] = written;
+  writeStyle(styleOf(type, props), type);
+  openAt = -1;
+  return total;
 }
 
 /** A nested set's value as one object (an array of objects merges like a style). */
@@ -1168,92 +1180,96 @@ function writeUpdate(instance, oldProps, newProps) {
     instance.propCount = total;
     return;
   }
+  if (openAt !== -1) {
+    dropOpen();
+  }
   const type = instance.type;
   const start = len;
-  // Library code (`expand`, `process`, `diff`) runs while the op is written: a throw leaves nothing of it in the buffer.
-  try {
-    put(OP_UPDATE);
-    put(instance.nativeTag);
-    const countSlot = len;
-    put(0);
-    let written = 0;
-    let total = 0;
-    let existing = 0;
-    for (const key in newProps) {
-      total++;
-      const oldValue = oldProps[key];
-      if (oldValue !== undefined || key in oldProps) {
-        existing++;
+  openAt = start;
+  put(OP_UPDATE);
+  put(instance.nativeTag);
+  const countSlot = len;
+  put(0);
+  let written = 0;
+  let total = 0;
+  let existing = 0;
+  for (const key in newProps) {
+    total++;
+    const oldValue = oldProps[key];
+    if (oldValue !== undefined || key in oldProps) {
+      existing++;
+    }
+    const newValue = newProps[key];
+    if (newValue !== oldValue && key !== 'children' && key !== 'style') {
+      let keyId = type.attrs[key];
+      if (keyId === undefined) {
+        keyId = resolveKey(type, key);
       }
-      const newValue = newProps[key];
-      if (newValue !== oldValue && key !== 'children' && key !== 'style') {
-        let keyId = type.attrs[key];
-        if (keyId === undefined) {
-          keyId = resolveKey(type, key);
-        }
-        if (keyId === NESTED) {
-          written += writeNested(type, key, newValue, oldValue);
-        } else if (keyId !== 0 && writeChanged(type, key, keyId, oldValue, newValue)) {
-          written++;
-        }
+      if (keyId === NESTED) {
+        written += writeNested(type, key, newValue, oldValue);
+      } else if (keyId !== 0 && writeChanged(type, key, keyId, oldValue, newValue)) {
+        written++;
       }
     }
-    if (existing < instance.propCount) {
-      for (const key in oldProps) {
-        if (key in newProps || key === 'children' || key === 'style') {
-          continue;
-        }
-        let keyId = type.attrs[key];
-        if (keyId === undefined) {
-          keyId = resolveKey(type, key);
-        }
-        if (keyId === NESTED) {
-          written += writeNested(type, key, undefined, oldProps[key]);
-        } else if (keyId !== 0) {
-          putEntry(keyId, K_RESET, 0);
-          written++;
-        }
+  }
+  if (existing < instance.propCount) {
+    for (const key in oldProps) {
+      if (key in newProps || key === 'children' || key === 'style') {
+        continue;
+      }
+      let keyId = type.attrs[key];
+      if (keyId === undefined) {
+        keyId = resolveKey(type, key);
+      }
+      if (keyId === NESTED) {
+        written += writeNested(type, key, undefined, oldProps[key]);
+      } else if (keyId !== 0) {
+        putEntry(keyId, K_RESET, 0);
+        written++;
       }
     }
-    instance.propCount = total;
-    buf[countSlot] = written;
-    let newStyle = newProps.style;
-    let oldStyle = oldProps.style;
-    if (type.expanding !== undefined && (type.expanding.length !== 0 || type.styled === false)) {
-      newStyle = styleOf(type, newProps);
-      oldStyle = styleOf(type, oldProps);
-      if (sameStyle(newStyle, oldStyle)) {
-        oldStyle = newStyle;
-      }
+  }
+  instance.propCount = total;
+  buf[countSlot] = written;
+  let newStyle = newProps.style;
+  let oldStyle = oldProps.style;
+  if (type.expanding !== undefined && (type.expanding.length !== 0 || type.styled === false)) {
+    newStyle = styleOf(type, newProps);
+    oldStyle = styleOf(type, oldProps);
+    if (sameStyle(newStyle, oldStyle)) {
+      oldStyle = newStyle;
     }
-    if (newStyle !== oldStyle) {
-      const delta =
-        DELTA_TYPES.has(type.host ?? type.name) && ownStyleKeysOf(type) === null
-          ? writeStyleDelta(oldStyle, newStyle)
-          : 0;
-      if (delta === 0) {
-        writeStyle(newStyle, type);
-      } else if (delta === 2) {
-        if (written === 0) {
-          len = start;
-          return false;
-        }
-        put(-1);
+  }
+  if (newStyle !== oldStyle) {
+    const delta =
+      DELTA_TYPES.has(type.host ?? type.name) && ownStyleKeysOf(type) === null
+        ? writeStyleDelta(oldStyle, newStyle)
+        : 0;
+    if (delta === 0) {
+      writeStyle(newStyle, type);
+    } else if (delta === 2) {
+      if (written === 0) {
+        len = start;
+        openAt = -1;
+        return false;
       }
-    } else if (written === 0) {
-      len = start;
-      return false;
-    } else {
       put(-1);
     }
-    return true;
-  } catch (error) {
+  } else if (written === 0) {
     len = start;
-    throw error;
+    openAt = -1;
+    return false;
+  } else {
+    put(-1);
   }
+  openAt = -1;
+  return true;
 }
 
 function writeOp(op, a, b, c) {
+  if (openAt !== -1) {
+    dropOpen();
+  }
   if (len + 4 > cap) {
     reserve(4);
   }
@@ -1273,10 +1289,13 @@ function writeOp(op, a, b, c) {
  * follows, the single raw-text child of a text view, which native creates with the tag `tag + 2`.
  */
 function writeCreate(tag, typeId, handle, parent, text) {
+  if (openAt !== -1) {
+    dropOpen();
+  }
   if (len + 6 > cap) {
     reserve(6);
   }
-  createStart = len;
+  openAt = len;
   buf[len++] = OP_CREATE;
   buf[len++] = tag;
   buf[len++] = typeId * 4 + (parent !== 0 ? 1 : 0) + (text !== -1 ? 2 : 0);
@@ -1291,6 +1310,9 @@ function writeCreate(tag, typeId, handle, parent, text) {
 
 /** A `CREATE_TEXT`: `[op, tag, textIndex * 2 + hasParent, parent?]`. */
 function writeCreateText(tag, text, parent) {
+  if (openAt !== -1) {
+    dropOpen();
+  }
   if (len + 4 > cap) {
     reserve(4);
   }
@@ -1367,6 +1389,9 @@ function defineChannel(name) {
 
 /** `[18, channel, tag, n, word..., m, side...]`: a message to a library's channel; `values` go through as typed values. */
 function writeChannel(id, tag, words, values) {
+  if (openAt !== -1) {
+    dropOpen();
+  }
   const n = words.length;
   const m = values.length;
   reserve(n + m + 5);
@@ -1425,6 +1450,9 @@ function currentRoot() {
  * nothing needs re-sending either. `side` keeps no reference afterwards.
  */
 function commit(rootTag) {
+  if (openAt !== -1) {
+    dropOpen();
+  }
   lastRoot = rootTag;
   const start = profile !== null ? now() : 0;
   const defsBuffer = defs.buffer;
