@@ -124,6 +124,8 @@ function withLoom(config, projectRoot, options = {}) {
   if (jsRenderer !== 'loom' && jsRenderer !== 'fabric') {
     throw new Error(`withLoom: "jsRenderer" must be "loom" or "fabric", got ${JSON.stringify(jsRenderer)}`);
   }
+  // The transform workers read it: under React Native's own renderer the compiler leaves reads to the render.
+  process.env.LOOM_JS_RENDERER = jsRenderer;
   warnIfPluginMissing(projectRoot);
   const workletsFiles = allowGeneratedWorkletFiles(projectRoot);
   const {materialize, materializedDir} = require('../lib/materialize');
@@ -375,7 +377,7 @@ function withLoom(config, projectRoot, options = {}) {
     // Metro's transform cache keys on the Babel config, not on the plugins' sources: a new Loom compiler must not
     // reuse a module compiled by the old one (a row the old one could not mark stays a React row).
     // The flow hash covers what one file's output can take from others: a changed flow compiles everything again.
-    cacheVersion: [config.cacheVersion || '', 'loom-babel-' + babelPluginHash(), flowIndex !== null ? 'loom-flow-' + flowIndex.hash : '', rowIndex !== null ? 'loom-rows-' + rowIndex.hash : '', 'loom-lazy-' + lazyImports, workletsFiles === 'empty' && usesWorkletsBundleMode(config) ? 'loom-worklets-' + Date.now() : '', 'loom-features-' + process.env.LOOM_FEATURES + (features.enableReleaseTooling ? '+tooling' : ''), direct !== null ? 'loom-direct-' + direct.hash : ''].join(':'),
+    cacheVersion: [config.cacheVersion || '', 'loom-babel-' + babelPluginHash(), flowIndex !== null ? 'loom-flow-' + flowIndex.hash : '', rowIndex !== null ? 'loom-rows-' + rowIndex.hash : '', 'loom-lazy-' + lazyImports, 'loom-js-' + jsRenderer, workletsFiles === 'empty' && usesWorkletsBundleMode(config) ? 'loom-worklets-' + Date.now() : '', 'loom-features-' + process.env.LOOM_FEATURES + (features.enableReleaseTooling ? '+tooling' : ''), direct !== null ? 'loom-direct-' + direct.hash : ''].join(':'),
     transformer: {
       ...transformer,
       babelTransformerPath: require.resolve('./babelTransformer'),

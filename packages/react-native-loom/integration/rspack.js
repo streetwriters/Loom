@@ -32,6 +32,7 @@ function prepare(projectRoot, options) {
   if (jsRenderer !== 'loom' && jsRenderer !== 'fabric') {
     throw new Error(`withLoom: "jsRenderer" must be "loom" or "fabric", got ${JSON.stringify(jsRenderer)}`);
   }
+  process.env.LOOM_JS_RENDERER = jsRenderer;
   const root = path.resolve(projectRoot);
   const {materialize, materializedDir} = require('../lib/materialize');
   if (process.env.LOOM_SKIP_MATERIALIZE !== '1') {
@@ -83,9 +84,11 @@ function prepare(projectRoot, options) {
     LOOM_FEATURES: process.env.LOOM_FEATURES || '',
     LOOM_FLOW_DIR: process.env.LOOM_FLOW_DIR || '',
     LOOM_ROWS_FILE: process.env.LOOM_ROWS_FILE || '',
+    LOOM_JS_RENDERER: jsRenderer,
   };
   const settings = [
     'loom-babel-' + babelPluginHash(),
+    'loom-js-' + jsRenderer,
     flowIndex !== null ? 'loom-flow-' + flowIndex.hash : '',
     rowIndex !== null ? 'loom-rows-' + rowIndex.hash : '',
     'loom-features-' + process.env.LOOM_FEATURES + (features.enableReleaseTooling ? '+tooling' : ''),

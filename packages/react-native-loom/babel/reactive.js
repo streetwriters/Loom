@@ -72,6 +72,7 @@ function packageRoot(filename) {
 module.exports = function reactiveFeature(api) {
   const t = api.types;
   const development = api.env() !== 'production';
+  const fabricJs = process.env.LOOM_JS_RENDERER === 'fabric';
 
   // ---- reads -------------------------------------------------------------------------------------
 
@@ -258,7 +259,41 @@ module.exports = function reactiveFeature(api) {
     rewriteValue(ctx, path);
   }
 
+  /**
+   * Under React Native's own renderer nothing binds: a signal written bare (a child, a prop, a style leaf) becomes its
+   * `.value`, and the render that reads it is tracked (2), so the component renders again when it changes.
+   */
+  function unwrapSignal(ctx, path) {
+    if (path.isIdentifier() && ctx.solver.kindOf(ctx.model.refOf(path)) === 'signal') {
+      path.replaceWith(t.memberExpression(t.identifier(path.node.name), t.identifier('value')));
+      path.skip();
+    } else if (path.isObjectExpression()) {
+      for (const property of path.get('properties')) {
+        if (property.isObjectProperty()) unwrapSignal(ctx, property.get('value'));
+      }
+    } else if (path.isArrayExpression()) {
+      for (const item of path.get('elements')) unwrapSignal(ctx, item);
+    }
+  }
+
+  function unwrapElement(ctx, element) {
+    for (const attribute of element.get('openingElement.attributes')) {
+      if (!attribute.isJSXAttribute() || typeof attribute.node.name.name !== 'string' || /^on[A-Z]|^(ref|key|children)$/.test(attribute.node.name.name)) continue;
+      const value = attribute.get('value');
+      if (value.isJSXExpressionContainer() && !value.get('expression').isJSXEmptyExpression()) unwrapSignal(ctx, value.get('expression'));
+    }
+    if (ctx.model.hostOf(element) === 'Text') {
+      for (const child of element.get('children')) {
+        if (child.isJSXExpressionContainer() && !child.get('expression').isJSXEmptyExpression()) unwrapSignal(ctx, child.get('expression'));
+      }
+    }
+  }
+
   function rewriteElement(ctx, element) {
+    if (fabricJs) {
+      unwrapElement(ctx, element);
+      return;
+    }
     const host = ctx.model.hostOf(element);
     const library = host === null && ctx.model.isLibraryElement(element);
     for (const attribute of element.get('openingElement.attributes')) {

@@ -318,3 +318,17 @@ test('value of a TextInput that is not react-native\'s stays a render read', () 
   );
   assert.match(out, /amount\.value/);
 });
+
+test('under the Fabric JS renderer nothing binds: bare signals read .value and the component is tracked', () => {
+  process.env.LOOM_JS_RENDERER = 'fabric';
+  try {
+    const out = compile(HEAD + "export function A() {\n  const n = useLoomSignal(1);\n  return <View style={{opacity: n}}><Text>{n}</Text><Text>{n.value * 2}</Text></View>;\n}\n");
+    assert.match(out, /opacity: n\.value/);
+    assert.match(out, /<Text>\{n\.value\}<\/Text>/);
+    assert.match(out, /<Text>\{n\.value \* 2\}<\/Text>/);
+    assert.match(out, /_loomR\.track\(/);
+    assert.doesNotMatch(out, /_loomR\.derive/);
+  } finally {
+    delete process.env.LOOM_JS_RENDERER;
+  }
+});
