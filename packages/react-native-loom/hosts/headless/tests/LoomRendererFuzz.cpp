@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <functional>
 #include <set>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -215,6 +216,16 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     for (const auto& entry : mounted.views) loomViews += entry.second.created && entry.first > 2 ? 1 : 0;
     if (loomViews != native.local.size()) {
       fail("Loom holds " + std::to_string(loomViews) + " views, Fabric " + std::to_string(native.local.size()), plain(root));
+    }
+    // Below a hidden view too, a frame that is not a number may only come from Yoga, so Fabric has it as well.
+    for (const auto& [tag, frame] : native.local) {
+      const auto it = mounted.views.find(tag);
+      const auto finite = [](const auto& f) {
+        return std::isfinite(f.x) && std::isfinite(f.y) && std::isfinite(f.width) && std::isfinite(f.height);
+      };
+      if (it != mounted.views.end() && finite(frame) && !finite(it->second)) {
+        fail("tag " + std::to_string(tag) + " is mounted with a frame that is not a number", plain(root));
+      }
     }
     // Below a hidden view the native frames are not compared: nothing draws or measures them, and Loom reads them all again
     // when the view is shown (a later step then compares them).

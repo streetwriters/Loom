@@ -115,6 +115,10 @@ void verifyRestored(yoga::Node* const node, const double parentLeft, const doubl
         layout.roundedOutputs[3]);
     std::abort();
   }
+  // Yoga leaves the nodes below a hidden one dirty, so a node added there gets its first layout when it is shown.
+  if (node->style().display() == Display::None) {
+    return;
+  }
   for (yoga::Node* child : node->getChildren()) {
     if (child->getOwner() == node) {
       verifyRestored(child, parentLeft + layout.rawPosition[0], parentTop + layout.rawPosition[1]);
