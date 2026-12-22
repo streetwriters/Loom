@@ -2300,13 +2300,14 @@ static void RCTLoomNoteFirstMount()
   if (candidates.empty()) {
     return touched;
   }
-  std::unordered_set<const void *> visited;
-  visited.reserve(batch.operations.size() * 2 + 16);
+  // Holds pointers only and grows in blocks: a node of an std::unordered_set is an allocation per view.
+  const auto visited = CFAutorelease(CFSetCreateMutable(kCFAllocatorDefault, 0, nullptr));
   size_t touchedCount = 0;
   auto walk = [&](Tag tag) {
     for (UIView *view = [registry findComponentViewWithTag:tag];
-         view != nil && visited.insert((__bridge const void *)view).second;
+         view != nil && !CFSetContainsValue((CFSetRef)visited, (__bridge const void *)view);
          view = view.superview) {
+      CFSetAddValue((CFMutableSetRef)visited, (__bridge const void *)view);
       if (candidates.count((__bridge const void *)view) != 0) {
         [touched addObject:view];
         ++touchedCount;
@@ -2347,13 +2348,17 @@ static void RCTLoomNoteFirstMount()
     }
   }
   const SurfaceTelemetry telemetry;
+  // A ScrollView reads nothing from the transaction, so it is not built for one: an object per operation.
+  static const auto *const emptyTransaction = new MountingTransaction(0, 0, {}, TransactionTelemetry{});
+  Class scrollViewClass = NSClassFromString(@"RCTScrollViewComponentView");
   for (UIView<RCTMountingTransactionObserving> *view in views) {
+    const bool readsIt = view.class != scrollViewClass;
     if (before) {
       if ([view respondsToSelector:@selector(mountingTransactionWillMount:withSurfaceTelemetry:)]) {
-        [view mountingTransactionWillMount:transaction() withSurfaceTelemetry:telemetry];
+        [view mountingTransactionWillMount:readsIt ? transaction() : *emptyTransaction withSurfaceTelemetry:telemetry];
       }
     } else if ([view respondsToSelector:@selector(mountingTransactionDidMount:withSurfaceTelemetry:)]) {
-      [view mountingTransactionDidMount:transaction() withSurfaceTelemetry:telemetry];
+      [view mountingTransactionDidMount:readsIt ? transaction() : *emptyTransaction withSurfaceTelemetry:telemetry];
     }
   }
 }
