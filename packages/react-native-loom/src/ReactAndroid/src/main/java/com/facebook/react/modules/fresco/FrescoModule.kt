@@ -7,6 +7,8 @@
 
 package com.facebook.react.modules.fresco
 
+import android.content.ComponentCallbacks2
+import android.content.res.Configuration
 import com.facebook.cache.disk.DiskCacheConfig
 import com.facebook.common.logging.FLog
 import com.facebook.drawee.backends.pipeline.DraweeConfig
@@ -49,6 +51,25 @@ constructor(
   private var config: ImagePipelineConfig? = imagePipelineConfig
   private var pipeline: ImagePipeline? = null
 
+  /** Loom: drops the decoded images no view shows when the system runs short of memory. The disk cache keeps them. */
+  private val memoryCallbacks =
+      object : ComponentCallbacks2 {
+        override fun onTrimMemory(level: Int) {
+          if (
+              clearOnDestroy &&
+                  hasBeenInitialized() &&
+                  (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+                      level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
+          ) {
+            imagePipeline?.clearMemoryCaches()
+          }
+        }
+
+        override fun onConfigurationChanged(newConfig: Configuration): Unit = Unit
+
+        @Deprecated("Replaced by onTrimMemory") override fun onLowMemory(): Unit = Unit
+      }
+
   /**
    * Create a new Fresco module with a default configuration (or the previously given configuration
    * via [FrescoModule].
@@ -76,6 +97,7 @@ constructor(
     super.initialize()
     val reactContext = reactApplicationContext
     reactContext.addLifecycleEventListener(this)
+    reactContext.applicationContext.registerComponentCallbacks(memoryCallbacks)
     if (!hasBeenInitialized()) {
       val pipelineConfig = config ?: getDefaultConfig(reactContext)
       val draweeConfigBuilder = DraweeConfig.newBuilder()
@@ -125,6 +147,7 @@ constructor(
 
   override fun invalidate() {
     reactApplicationContext.removeLifecycleEventListener(this)
+    reactApplicationContext.applicationContext.unregisterComponentCallbacks(memoryCallbacks)
     super.invalidate()
   }
 
