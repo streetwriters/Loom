@@ -1053,6 +1053,18 @@ static CALayerCornerCurve CornerCurveFromBorderCurve(BorderCurve borderCurve)
   }
 }
 
+/** A layer's curve only shows with a radius, and its default is not circular on every iOS version: set with the radius. */
+static void SetCornerRadius(CALayer *layer, const BorderMetrics &borderMetrics)
+{
+  const CGFloat radius = (CGFloat)borderMetrics.borderRadii.topLeft.horizontal;
+  if (layer.cornerRadius != radius) {
+    layer.cornerRadius = radius;
+  }
+  if (radius > 0) {
+    layer.cornerCurve = CornerCurveFromBorderCurve(borderMetrics.borderCurves.topLeft);
+  }
+}
+
 static RCTBorderStyle RCTBorderStyleFromBorderStyle(BorderStyle borderStyle)
 {
   switch (borderStyle) {
@@ -1304,13 +1316,7 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
     if (layer.borderColor != borderCGColor) {
       layer.borderColor = borderCGColor;
     }
-    const CGFloat cornerRadius = (CGFloat)borderMetrics.borderRadii.topLeft.horizontal;
-    if (layer.cornerRadius != cornerRadius) {
-      layer.cornerRadius = cornerRadius;
-    }
-    if (cornerRadius > 0) {
-      layer.cornerCurve = CornerCurveFromBorderCurve(borderMetrics.borderCurves.topLeft);
-    }
+    SetCornerRadius(layer, borderMetrics);
   } else {
     if (!_borderLayer) {
       CALayer *borderLayer = [CALayer new];
@@ -1537,7 +1543,7 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
     BOOL clipToPaddingBox = ReactNativeFeatureFlags::enableIOSViewClipToPaddingBox();
     if (!clipToPaddingBox) {
       if (areBorderRadiiCircular(borderMetrics.borderRadii)) {
-        self.currentContainerView.layer.cornerRadius = borderMetrics.borderRadii.topLeft.horizontal;
+        SetCornerRadius(self.currentContainerView.layer, borderMetrics);
       } else {
         CALayer *maskLayer =
             [self createMaskLayer:self.bounds
@@ -1566,7 +1572,7 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
                                                      RCTUIEdgeInsetsFromEdgeInsets(borderMetrics.borderWidths))];
       self.currentContainerView.layer.mask = maskLayer;
     } else {
-      self.currentContainerView.layer.cornerRadius = borderMetrics.borderRadii.topLeft.horizontal;
+      SetCornerRadius(self.currentContainerView.layer, borderMetrics);
     }
   }
 }
