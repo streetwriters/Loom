@@ -687,7 +687,8 @@ internal class LoomViewApplier(
     if (profile != null) surfaceManager?.beginDirectBatchProfile(profile)
     val batchGeneration = surfaceGeneration[surfaceId] ?: 0L
     var failingOpcode = "DECODE"
-    var failingTag: Int? = null
+    // Not nullable, to box nothing for each operation; the main loop's is read from the instructions on failure.
+    var failingTag = NO_FAILING_TAG
     var failingOffset = -1
     fun surfaceGenerationIsCurrent(): Boolean =
         (surfaceGeneration[surfaceId] ?: 0L) == batchGeneration
@@ -750,10 +751,7 @@ internal class LoomViewApplier(
       failingOffset = index
       val op = instructions[index++]
       failingOpcode = opcodeName(op)
-      failingTag = when (op) {
-        OP_INSERT, OP_REMOVE, OP_INSERT_LAYOUT -> instructions.getOrNull(index + 1)
-        else -> instructions.getOrNull(index)
-      }
+      failingTag = NO_FAILING_TAG
       when (op) {
         OP_CREATE -> {
           val tag = instructions[index++]
@@ -990,7 +988,7 @@ internal class LoomViewApplier(
         if (!surfaceGenerationIsCurrent()) return
         failingOffset = index
         failingOpcode = opcodeName(instructions[index])
-        failingTag = instructions.getOrNull(index + 1)
+        failingTag = instructions.getOrNull(index + 1) ?: NO_FAILING_TAG
         check(instructions[index++] == OP_LAYOUT) { "Expected layout in layout phase" }
         val tag = instructions[index++]
         val parentTag = instructions[index++]
@@ -1035,7 +1033,7 @@ internal class LoomViewApplier(
       if (!surfaceGenerationIsCurrent()) return
       failingOffset = index
       failingOpcode = opcodeName(instructions[index])
-      failingTag = instructions.getOrNull(index + 1)
+      failingTag = instructions.getOrNull(index + 1) ?: NO_FAILING_TAG
       when (val op = instructions[index++]) {
         OP_CREATE -> index += 2
         OP_UPDATE_PROPS -> index += 1
@@ -1093,10 +1091,18 @@ internal class LoomViewApplier(
     }
     }
     } catch (failure: Throwable) {
+      if (failingTag == NO_FAILING_TAG && failingOffset >= 0 && failingOffset < instructions.size) {
+        val tagAt =
+            when (instructions[failingOffset]) {
+              OP_INSERT, OP_REMOVE, OP_INSERT_LAYOUT -> failingOffset + 2
+              else -> failingOffset + 1
+            }
+        failingTag = instructions.getOrNull(tagAt) ?: NO_FAILING_TAG
+      }
       val diagnostic = buildString {
         append("Loom renderer batch failed at ")
         append(failingOpcode)
-        if (failingTag != null) append(" tag ").append(failingTag)
+        if (failingTag != NO_FAILING_TAG) append(" tag ").append(failingTag)
         append(" offset ").append(failingOffset)
         append(": ").append(failure.message ?: failure.javaClass.simpleName)
       }
@@ -1109,7 +1115,7 @@ internal class LoomViewApplier(
         drainScheduled.remove(surfaceId)
       }
       FLog.e("LoomViewApplier", diagnostic, failure)
-      if (failingTag != null) {
+      if (failingTag != NO_FAILING_TAG) {
         com.facebook.react.fabric.LoomPlatform.reportViewProblem(
             failingTag, diagnostic.removePrefix("Loom renderer "), true)
       }
@@ -1218,6 +1224,7 @@ internal class LoomViewApplier(
           }
 
   companion object {
+    private const val NO_FAILING_TAG = -1
     /** Below this many plain views a batch is too small for the hand-over to pay. */
     private const val VIEW_POOL_MINIMUM = 32
     /** Batches from this size on leave as many views built for the next one, up to the maximum per kind. */
