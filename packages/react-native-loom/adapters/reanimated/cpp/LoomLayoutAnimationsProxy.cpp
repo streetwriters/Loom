@@ -591,6 +591,17 @@ void LoomLayoutAnimationsProxy::processBatch(
       }
     } else if (const auto *insert = std::get_if<DirectInsertOperation>(&operation)) {
       view.parentTag = insert->parentTag;
+      // Android: the insert of a view created in this batch carries its first frame, and no layout operation follows.
+      if (insert->hasLayout) {
+        view.layout = DirectLayoutOperation{};
+        view.layout.tag = tag;
+        view.layout.parentTag = insert->parentTag;
+        view.layout.x = insert->x;
+        view.layout.y = insert->y;
+        view.layout.width = insert->width;
+        view.layout.height = insert->height;
+        view.hasLayout = true;
+      }
       entering.push_back(tag);
       // Every Animated view: Reanimated registers a shared tag once the view is
       // mounted, so whether it is shared is not known yet.
