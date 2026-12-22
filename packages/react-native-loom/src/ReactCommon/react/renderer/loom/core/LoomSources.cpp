@@ -5,6 +5,7 @@
 #include "LoomStyleMath.h"
 #include "LoomInteraction.h"
 #include "LoomInput.h"
+#include "LoomObserverSignals.h"
 
 #include <folly/json.h>
 
@@ -1614,6 +1615,9 @@ bool LoomSources::stepSprings(double dt) {
 
 namespace loom_sources {
 void scrolled(Tag scrollTag, double x, double y) {
+  if (LoomObserverSignals::scrollUsed()) {
+    LoomObserverSignals::scrolled(scrollTag);
+  }
   LoomSources::shared().scrolled(scrollTag, x, y);
 }
 void panned(Tag tag, double x, double y, bool active, double vx, double vy, int fingers) {

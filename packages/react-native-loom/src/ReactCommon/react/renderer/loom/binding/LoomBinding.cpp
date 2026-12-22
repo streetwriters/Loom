@@ -757,6 +757,7 @@ void LoomBinding::releaseSurfaceInternal(SurfaceId surfaceId) {
     surfaceTokens_.erase(token);
   }
   releasedSurfaces_.insert(surfaceId);
+  observerSignals_.mounted(surfaceId);
   // Only this surface's own tags: O(its nodes), not O(every mounted node).
   if (auto mounted = mountedTagsBySurface_.find(surfaceId);
       mounted != mountedTagsBySurface_.end()) {
@@ -1042,6 +1043,7 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
         }
       }
     }
+    observerSignals_.mounted(surface);
   };
   operations.registerEventTarget =
       [this](SurfaceId surface, Tag tag, InstanceHandle::Shared handle) {

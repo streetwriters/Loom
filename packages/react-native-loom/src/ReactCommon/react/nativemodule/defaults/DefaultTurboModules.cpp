@@ -18,6 +18,10 @@
 #include <react/nativemodule/webperformance/NativePerformance.h>
 #include <react/renderer/animated/AnimatedModule.h>
 
+#if LOOM_RENDERER
+#include <react/renderer/loom/binding/LoomObservers.h>
+#endif
+
 #ifdef REACT_NATIVE_DEBUGGER_ENABLED_DEVONLY
 #include <react/nativemodule/devtoolsruntimesettings/DevToolsRuntimeSettingsModule.h>
 #endif
@@ -49,19 +53,31 @@ namespace facebook::react {
 
   if (ReactNativeFeatureFlags::enableIntersectionObserverByDefault()) {
     if (name == NativeIntersectionObserver::kModuleName) {
+#if LOOM_RENDERER
+      return loomObserverModule(name, jsInvoker);
+#else
       return std::make_shared<NativeIntersectionObserver>(jsInvoker);
+#endif
     }
   }
 
   if (ReactNativeFeatureFlags::enableMutationObserverByDefault()) {
     if (name == NativeMutationObserver::kModuleName) {
+#if LOOM_RENDERER
+      return loomObserverModule(name, jsInvoker);
+#else
       return std::make_shared<NativeMutationObserver>(jsInvoker);
+#endif
     }
   }
 
   if (ReactNativeFeatureFlags::enableResizeObserverByDefault()) {
     if (name == NativeResizeObserver::kModuleName) {
+#if LOOM_RENDERER
+      return loomObserverModule(name, jsInvoker);
+#else
       return std::make_shared<NativeResizeObserver>(jsInvoker);
+#endif
     }
   }
 

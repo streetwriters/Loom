@@ -577,6 +577,61 @@ using ContentOffsetDescriptor =
 
 } // namespace
 
+// What IntersectionObserver and ResizeObserver report: boxes from the layout, clipped by the ancestors that clip.
+TEST(LoomRendererTest, ObservedBoxesFollowScrollClippingAndDisplay) {
+  const auto box = [](folly::dynamic props) {
+    props["collapsable"] = false;
+    return props;
+  };
+  LoomRenderer renderer(1, testOperations());
+  makeRoot(renderer, 400, 400);
+  renderer.createNode(2, "RCTScrollView", box(folly::dynamic::object("height", 100.0)("marginTop", 50.0)));
+  renderer.createNode(3, "RCTScrollContentView", box(folly::dynamic::object()));
+  renderer.createNode(
+      4, "RCTView", box(folly::dynamic::object("height", 60.0)("width", 80.0)("padding", 5.0)("borderWidth", 2.0)));
+  renderer.createNode(5, "RCTView", box(folly::dynamic::object("height", 60.0)("width", 80.0)));
+  renderer.setChildren(3, {4, 5});
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2});
+
+  const auto content = renderer.observedBox(4);
+  EXPECT_TRUE(content.connected);
+  EXPECT_EQ(content.depth, 4);
+  EXPECT_EQ(content.width, 80);
+  EXPECT_EQ(content.contentWidth, 66);
+  EXPECT_EQ(content.contentHeight, 46);
+  EXPECT_EQ(content.paddingLeft, 5) << "the content rect starts at the padding, borders left out";
+
+  std::vector<Tag> scrollers;
+  renderer.collectScrollAncestors(5, scrollers);
+  EXPECT_EQ(scrollers, std::vector<Tag>{2});
+
+  LoomRenderer::Metrics rect;
+  ASSERT_TRUE(renderer.observedRect(5, 0, false, {}, rect));
+  EXPECT_EQ(rect.y, 110);
+  EXPECT_EQ(rect.height, 60);
+  ASSERT_TRUE(renderer.observedRect(5, 0, true, {}, rect));
+  EXPECT_EQ(rect.height, 40) << "cut by the scroll view";
+  ASSERT_TRUE(renderer.observedRect(5, 2, true, {}, rect));
+  EXPECT_EQ(rect.height, 60) << "the observation root itself does not clip";
+
+  TagMap<std::pair<float, float>> scrolled;
+  scrolled[2] = {0, 30};
+  ASSERT_TRUE(renderer.observedRect(5, 0, true, scrolled, rect));
+  EXPECT_EQ(rect.y, 80);
+  EXPECT_EQ(rect.height, 60);
+  scrolled[2] = {0, 90};
+  EXPECT_FALSE(renderer.observedRect(4, 0, true, scrolled, rect)) << "scrolled out";
+  EXPECT_FALSE(renderer.observedRect(4, 5, true, scrolled, rect)) << "not an ancestor";
+
+  renderer.cloneNodeWithNewProps(2, folly::dynamic::object("display", "none"));
+  renderer.completeRoot(1, {2});
+  EXPECT_TRUE(renderer.observedBox(4).hidden);
+  EXPECT_FALSE(renderer.observedRect(4, 0, false, {}, rect));
+  renderer.completeRoot(1, {});
+  EXPECT_FALSE(renderer.observedBox(4).connected);
+}
+
 // Fabric's measure (getRelativeLayoutMetrics with transforms) adds every ancestor's
 // getContentOriginOffset; measureLayout, without transforms, does not. Pressability compares a
 // touch against `measure`'s page position, so a missing offset cancels every press below it.

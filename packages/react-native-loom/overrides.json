@@ -3019,6 +3019,37 @@
       "area": "misc",
       "layer": "core",
       "baseHash": "a11952a53e782d51c40c7da39c0f6c62ff5f4ed5194d546ec71223604b36c2de"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/nativemodule/defaults/React-defaultsnativemodule.podspec",
+      "area": "dom",
+      "baseHash": "c0a83054c9f7b76e603df36d71f2d917d7a16e23bc531787effa382840e1594e",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomObservers.cpp",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomObservers.h",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/core/LoomObserverSignals.cpp",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/core/LoomObserverSignals.h",
+      "area": "js-renderer",
+      "layer": "core"
     }
   ]
 }

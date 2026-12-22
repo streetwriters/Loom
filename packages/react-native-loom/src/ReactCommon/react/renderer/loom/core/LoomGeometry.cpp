@@ -932,6 +932,125 @@ bool LoomRenderer::metricsRelativeTo(
   return metricsAlong(LiveChain{*this}, tag, ancestorTag, out, includeTransform, includeScroll);
 }
 
+LoomRenderer::ObservedBox LoomRenderer::observedBox(Tag tag) const {
+  ObservedBox box;
+  box.pointScaleFactor = pointScaleFactor_;
+  const auto* target = find(tag);
+  if (target == nullptr) {
+    return box;
+  }
+  for (const auto* node = target; node != nullptr; node = node->parent == 0 ? nullptr : find(node->parent)) {
+    box.depth += 1;
+    box.hidden = box.hidden || node->displayNone;
+    if (node->tag == rootTag_) {
+      box.connected = true;
+      break;
+    }
+  }
+  ChainLink self;
+  if (!box.connected || box.hidden || !LiveChain{*this}.link(tag, self) || !self.hasFrame) {
+    return box;
+  }
+  const auto border = [&](YGEdge edge) { return fabricLayoutValue(YGNodeLayoutGetBorder(target->yogaNode, edge)); };
+  const auto padding = [&](YGEdge edge) { return fabricLayoutValue(YGNodeLayoutGetPadding(target->yogaNode, edge)); };
+  box.width = self.width;
+  box.height = self.height;
+  box.paddingLeft = padding(YGEdgeLeft);
+  box.paddingTop = padding(YGEdgeTop);
+  box.contentWidth = std::max(
+      0.0f, self.width - border(YGEdgeLeft) - border(YGEdgeRight) - box.paddingLeft - padding(YGEdgeRight));
+  box.contentHeight = std::max(
+      0.0f, self.height - border(YGEdgeTop) - border(YGEdgeBottom) - box.paddingTop - padding(YGEdgeBottom));
+  return box;
+}
+
+void LoomRenderer::collectScrollAncestors(Tag tag, std::vector<Tag>& out) const {
+  const auto* node = find(tag);
+  while (node != nullptr && node->parent != 0) {
+    node = find(node->parent);
+    if (node != nullptr && isScrollViewName(node->componentName)) {
+      out.push_back(node->tag);
+    }
+  }
+}
+
+bool LoomRenderer::observedRect(
+    Tag tag,
+    Tag ancestorTag,
+    bool clip,
+    const TagMap<std::pair<float, float>>& scrollOffsets,
+    Metrics& out) const {
+  const LiveChain chain{*this};
+  ChainLink current;
+  if (!chain.link(tag, current) || !current.hasFrame) {
+    return false;
+  }
+  float left = 0;
+  float top = 0;
+  float right = current.width;
+  float bottom = current.height;
+  const auto map = [&](const DirectTransform& matrix) {
+    const float xs[4] = {left, right, left, right};
+    const float ys[4] = {top, top, bottom, bottom};
+    for (int i = 0; i < 4; ++i) {
+      const float x = matrix.a * xs[i] + matrix.c * ys[i] + matrix.tx;
+      const float y = matrix.b * xs[i] + matrix.d * ys[i] + matrix.ty;
+      left = i == 0 ? x : std::min(left, x);
+      right = i == 0 ? x : std::max(right, x);
+      top = i == 0 ? y : std::min(top, y);
+      bottom = i == 0 ? y : std::max(bottom, y);
+    }
+  };
+  while (current.tag != ancestorTag) {
+    const auto* node = find(current.tag);
+    if (node->displayNone || hasUnsupportedTransform(*current.props)) {
+      return false;
+    }
+    if (current.hasFrame && !current.rootNodeKind) {
+      map(multiplyTransform(
+          DirectTransform{1, 0, 0, 1, current.left, current.top},
+          transformAroundOrigin(*current.props, current.width, current.height)));
+    }
+    if (current.parent == 0) {
+      if (ancestorTag != 0 || current.tag != rootTag_) {
+        return false;
+      }
+      break;
+    }
+    ChainLink parent;
+    if (!chain.link(current.parent, parent)) {
+      return false;
+    }
+    float moveX = 0;
+    float moveY = 0;
+    if (parent.scrollView) {
+      if (const auto offset = scrollOffsets.find(parent.tag); offset != scrollOffsets.end()) {
+        moveX = -offset->second.first;
+        moveY = -offset->second.second;
+      }
+    } else {
+      std::tie(moveX, moveY) = chain.contentOrigin(parent.tag);
+    }
+    left += moveX;
+    right += moveX;
+    top += moveY;
+    bottom += moveY;
+    if (clip && parent.tag != ancestorTag && parent.hasFrame &&
+        (parent.scrollView || find(parent.tag)->roleClipsOverflow)) {
+      left = std::max(left, 0.0f);
+      top = std::max(top, 0.0f);
+      right = std::min(right, parent.width);
+      bottom = std::min(bottom, parent.height);
+      if (right < left || bottom < top) {
+        return false;
+      }
+    }
+    current = parent;
+  }
+  out = Metrics{left, top, right - left, bottom - top};
+  return true;
+}
+
 bool LoomRenderer::metricsFromPublished(
     const PublishedView& view,
     Tag tag,

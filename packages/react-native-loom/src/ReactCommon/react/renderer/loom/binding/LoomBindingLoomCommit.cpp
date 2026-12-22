@@ -347,6 +347,18 @@ void LoomBinding::loomCommit(
       publishIdentities();
     }
   });
+  if (observerSignals_.commit.before) {
+    std::vector<Tag> parents;
+    for (const auto& op : commit->ops) {
+      if (op.code == loom_commit::Opcode::Append || op.code == loom_commit::Opcode::Insert ||
+          op.code == loom_commit::Opcode::Remove) {
+        parents.push_back(op.tag);
+      } else if ((op.code == loom_commit::Opcode::Create || op.code == loom_commit::Opcode::CreateText) && op.a != 0) {
+        parents.push_back(op.a);
+      }
+    }
+    observerSignals_.commit.before(surface, parents);
+  }
   const auto submitStart = std::chrono::steady_clock::now();
   submitWorkerOperation(
       token,
@@ -358,6 +370,9 @@ void LoomBinding::loomCommit(
       forceSync ? 0 : workerTaskFor(rt, surface));
   if (forceSync && worker_->onUIThread()) {
     worker_->synchronize();
+  }
+  if (observerSignals_.commit.after) {
+    observerSignals_.commit.after(rt, surface);
   }
   if (statsOwner != nullptr) {
     const auto end = std::chrono::steady_clock::now();

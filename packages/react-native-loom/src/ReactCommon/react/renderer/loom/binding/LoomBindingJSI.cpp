@@ -1326,6 +1326,9 @@ jsi::Value LoomBinding::get(
               (count > 2 && arguments[2].isBool() && arguments[2].getBool());
           forceNextCommitSync_ = false;
           publishWorkerCommit(surface, selectedRoots, forceSync);
+          if (observerSignals_.commit.after) {
+            observerSignals_.commit.after(rt, surface);
+          }
 #if LOOM_PROFILE
           hostProfile.methods[completeRootProfileIndex].totalNanoseconds +=
               static_cast<uint64_t>(

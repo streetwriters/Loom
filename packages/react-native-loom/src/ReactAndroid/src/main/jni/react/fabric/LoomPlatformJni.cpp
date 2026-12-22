@@ -12,6 +12,7 @@
 
 #if LOOM_RENDERER
 #include <react/renderer/loom/core/LoomInteraction.h>
+#include <react/renderer/loom/core/LoomObserverSignals.h>
 #include <react/renderer/loom/core/LoomSources.h>
 #include <react/renderer/loom/core/LoomStyleMath.h>
 #include <react/renderer/runtimescheduler/JankReporter.h>
@@ -123,7 +124,7 @@ JNIEXPORT jboolean JNICALL Java_com_facebook_react_fabric_LoomPlatform_nativeRep
 }
 
 JNIEXPORT jboolean JNICALL Java_com_facebook_react_fabric_LoomPlatform_nativeSourcesUsed(JNIEnv*, jclass) {
-  return LoomSources::used() || loom_style_math::Env::used() ? JNI_TRUE : JNI_FALSE;
+  return LoomSources::used() || loom_style_math::Env::used() || LoomObserverSignals::scrollUsed() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL

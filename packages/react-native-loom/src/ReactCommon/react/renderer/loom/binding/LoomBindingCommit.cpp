@@ -67,6 +67,7 @@ void LoomBinding::submitWorkerJob(
     job->compute = [this, surfaceId = token->surfaceId, compute = std::move(compute)]() mutable {
       foldPaintLedger(surfaceId);
       compute();
+      observerSignals_.computed(surfaceId);
     };
   }
   if (const auto scope = LoomPlatformTraits::current().withWorkerScope;
@@ -98,6 +99,40 @@ void LoomBinding::submitWorkerJob(
     return;
   }
   worker_->submit(std::move(job));
+}
+
+std::optional<LoomBinding::ObservedNode> LoomBinding::observedNode(jsi::Runtime& rt, const jsi::Value& reference) {
+  const auto ref = nodeRef(rt, reference);
+  if (ref == nullptr) {
+    return std::nullopt;
+  }
+  ObservedNode node{ref->surfaceId, ref->tag, nullptr};
+  readComputedLayout([&] {
+    if (const auto owner = findRenderer(node.surface)) {
+      node.tag = node.tag == 0 ? owner->rootTag() : node.tag;
+      node.handle = owner->instanceHandle(node.tag);
+    }
+  });
+  return node.handle == nullptr ? std::nullopt : std::optional<ObservedNode>(std::move(node));
+}
+
+void LoomBinding::readComputedLayout(const std::function<void()>& read) {
+  LoomComputeGateLock gate;
+  if (worker_->computesAhead() && !worker_->onUIThread() && worker_->awaitComputed()) {
+    gate = worker_->readLock();
+  } else {
+    worker_->synchronize();
+  }
+  read();
+}
+
+void LoomBinding::afterMounted(SurfaceId surface, std::function<void()> work) {
+  submitOrderedUIEffect(surface, std::move(work));
+}
+
+std::pair<float, float> LoomBinding::viewportOffset(SurfaceId surface) {
+  const auto constraints = constraintsFor(surface);
+  return {constraints.viewportOffsetX, constraints.viewportOffsetY};
 }
 
 uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
@@ -373,6 +408,14 @@ void LoomBinding::publishWorkerCommit(
   // them early as well marks this commit's versions committed before the live
   // tree holds them, so the reconcile reuses stale live children and drops the
   // new ones.
+  if (observerSignals_.commit.before) {
+    std::vector<Tag> parents;
+    parents.reserve(committedDrafts->size());
+    for (const auto& draft : *committedDrafts) {
+      parents.push_back(draft->tag);
+    }
+    observerSignals_.commit.before(surfaceId, parents);
+  }
   submitWorkerOperation(
       token,
       std::move(compute),

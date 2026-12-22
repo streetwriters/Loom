@@ -10,6 +10,7 @@
 // Only the Loom renderer build (LOOM_RENDERER) compiles this header; without it Fabric is untouched.
 #if LOOM_RENDERER
 
+#include <react/renderer/loom/core/LoomObserverSignals.h>
 #include <react/renderer/loom/worker/LoomWorker.h>
 #include <array>
 #include <atomic>
@@ -432,6 +433,30 @@ class LoomBinding final : public UIManagerBinding {
   static void synchronizeWorkerForUIManager(UIManager& manager);
 
   jsi::Value get(jsi::Runtime& runtime, const jsi::PropNameID& name) override;
+
+  /** A node an observer module keeps: found by tag, reported by its instance handle, also once it has unmounted. */
+  struct ObservedNode {
+    SurfaceId surface{0};
+    Tag tag{0};
+    InstanceHandle::Shared handle;
+    jsi::Value instanceHandle(jsi::Runtime& runtime) const {
+      return handle == nullptr ? jsi::Value::null() : handle->getInstanceHandle(runtime);
+    }
+  };
+  LoomObserverSignals& observerSignals() {
+    return observerSignals_;
+  }
+  /** The node a native node reference stands for, or none when it is not mounted. JavaScript thread. */
+  std::optional<ObservedNode> observedNode(jsi::Runtime& runtime, const jsi::Value& reference);
+  std::shared_ptr<LoomRenderer> observedRenderer(SurfaceId surface) const {
+    return findRenderer(surface);
+  }
+  /** Runs `read` once every submitted commit is laid out, with no compute in progress. JavaScript thread. */
+  void readComputedLayout(const std::function<void()>& read);
+  /** Runs `work` on the UI thread once every submitted commit has mounted. */
+  void afterMounted(SurfaceId surface, std::function<void()> work);
+  /** Where the surface sits in the window. */
+  std::pair<float, float> viewportOffset(SurfaceId surface);
 
   /** Dispatches NativeDOMCxx calls against direct node references. */
   jsi::Value getDirectDOM(
@@ -1434,6 +1459,7 @@ class LoomBinding final : public UIManagerBinding {
       pendingDocumentInstanceHandles_;
   std::unordered_map<SurfaceId, InstanceHandle::Shared>
       documentInstanceHandles_;
+  LoomObserverSignals observerSignals_;
   std::shared_ptr<Lifetime> lifetime_;
   std::shared_ptr<loom::internal::Instance> apiInstance_;
   /** The `transition` style's animations, made on the first batch after any props carried one. */

@@ -1007,6 +1007,41 @@ class LoomRenderer final {
       bool includeScroll = true) const;
   std::optional<std::pair<float, float>> viewLocationInSurface(Tag tag) const;
 
+  /** The boxes of a node a ResizeObserver reports, from the computed layout. */
+  struct ObservedBox {
+    /** Under the surface root. */
+    bool connected{false};
+    /** `display: none` on the node or an ancestor. */
+    bool hidden{false};
+    /** Nodes from this one to the root, both included. */
+    size_t depth{0};
+    float width{0};
+    float height{0};
+    float contentWidth{0};
+    float contentHeight{0};
+    float paddingLeft{0};
+    float paddingTop{0};
+    float pointScaleFactor{1};
+  };
+  ObservedBox observedBox(Tag tag) const;
+  /** Adds the scroll views `tag` is inside of to `out`. */
+  void collectScrollAncestors(Tag tag, std::vector<Tag>& out) const;
+  /** The live scroll offsets of `tags`, in order. One host read; hold no compute gate. */
+  std::vector<std::pair<float, float>> readScrollOffsets(const std::vector<Tag>& tags) const {
+    return liveScrollOffsets(tags);
+  }
+  /**
+   * `tag`'s box in the coordinates of `ancestorTag` (0: the surface), with transforms and the given scroll offsets.
+   * `clip` cuts it by every clipping ancestor below `ancestorTag`. False when the node is not under the ancestor, is
+   * not displayed, or nothing of it is left.
+   */
+  bool observedRect(
+      Tag tag,
+      Tag ancestorTag,
+      bool clip,
+      const TagMap<std::pair<float, float>>& scrollOffsets,
+      Metrics& out) const;
+
   /**
    * A node as the last finished compute left it: what the UI thread's reads of it need while the next commit
    * computes into the renderer, as Fabric's reads see the committed revision while JavaScript commits the next.
