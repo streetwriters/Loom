@@ -3063,6 +3063,27 @@
       "file": "ReactAndroid/src/test/java/com/facebook/react/modules/core/JavaTimerManagerTest.kt",
       "area": "misc",
       "layer": "android"
+    },
+    {
+      "type": "patch",
+      "file": "Libraries/Network/RCTNetworkTask.mm",
+      "area": "misc",
+      "baseHash": "d3f751a626f63f01894cd93b6c11ecad27fcce7c61cf3b9a27b47047b90e4eff",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/networking/NetworkReporter.cpp",
+      "area": "misc",
+      "baseHash": "61b478ba81f0f06a8d76e15caf569a34d38787e4347414c7cc604ca360a5f584",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/networking/NetworkReporter.h",
+      "area": "misc",
+      "baseHash": "09fcd932e0c0240604fa76277913bf715ad89b764f9f5bac83aae689249b3029",
+      "layer": "core"
     }
   ]
 }
