@@ -1102,6 +1102,8 @@ constexpr static MapBuffer::Key AS_KEY_STRING = 1;
 constexpr static MapBuffer::Key AS_KEY_FRAGMENTS = 2;
 constexpr static MapBuffer::Key AS_KEY_CACHE_ID = 3;
 constexpr static MapBuffer::Key AS_KEY_BASE_ATTRIBUTES = 4;
+// Set when the string is one text fragment whose attributes are the base attributes.
+constexpr static MapBuffer::Key AS_KEY_SINGLE_STYLE = 5;
 
 // constants for Fragment serialization
 constexpr static MapBuffer::Key FR_KEY_STRING = 0;
@@ -1496,6 +1498,11 @@ inline MapBuffer toMapBuffer(const AttributedString &attributedString)
   builder.putMapBuffer(AS_KEY_BASE_ATTRIBUTES, toMapBuffer(attributedString.getBaseTextAttributes()));
   auto fragmentsMap = fragmentsBuilder.build();
   builder.putMapBuffer(AS_KEY_FRAGMENTS, fragmentsMap);
+  const auto &fragments = attributedString.getFragments();
+  if (fragments.size() == 1 && !fragments[0].isAttachment() &&
+      fragments[0].textAttributes == attributedString.getBaseTextAttributes()) {
+    builder.putBool(AS_KEY_SINGLE_STYLE, true);
+  }
   return builder.build();
 }
 

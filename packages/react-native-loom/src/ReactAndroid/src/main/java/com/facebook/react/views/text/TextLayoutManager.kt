@@ -150,6 +150,11 @@ internal object TextLayoutManager {
   const val AS_KEY_FRAGMENTS: Int = 2
   const val AS_KEY_CACHE_ID: Int = 3
   const val AS_KEY_BASE_ATTRIBUTES: Int = 4
+  /**
+   * One text fragment with the base attributes. Decided in C++: `ReadableMapBuffer.equals` compares the whole buffer two
+   * nested maps share, so it finds any two of them equal.
+   */
+  const val AS_KEY_SINGLE_STYLE: Int = 5
 
   // constants for Fragment serialization
   const val FR_KEY_STRING: Int = 0
@@ -1447,7 +1452,7 @@ internal object TextLayoutManager {
       if (
           allowSimplePlainTextFastPath &&
               reactTags.size <= 1 &&
-              isSingleStyleText(text, fragments, attributedString, paragraphAttributes, baseTextAttributes)
+              isSingleStyleText(text, attributedString, paragraphAttributes, baseTextAttributes)
       ) {
         val spans = text.getSpans(0, text.length, Any::class.java)
         it.plainSource =
@@ -1472,29 +1477,23 @@ internal object TextLayoutManager {
     }
   }
 
+  private fun isSingleStyle(attributedString: MapBuffer): Boolean =
+      attributedString.contains(AS_KEY_SINGLE_STYLE) && attributedString.getBoolean(AS_KEY_SINGLE_STYLE)
+
   /**
    * One fragment, one set of attributes over the whole text, and nothing that depends on the string: another string
    * with the same attributes is this layout's spans over the new text.
    */
   private fun isSingleStyleText(
       text: Spannable,
-      fragments: MapBuffer,
       attributedString: MapBuffer,
       paragraphAttributes: MapBuffer,
       baseTextAttributes: TextAttributeProps,
   ): Boolean {
-    if (fragments.count != 1 || text.length == 0 || baseTextAttributes.textEffects.isNotEmpty()) return false
+    if (!isSingleStyle(attributedString) || text.length == 0 || baseTextAttributes.textEffects.isNotEmpty()) return false
     if (
         paragraphAttributes.contains(PA_KEY_ADJUST_FONT_SIZE_TO_FIT) &&
             paragraphAttributes.getBoolean(PA_KEY_ADJUST_FONT_SIZE_TO_FIT)
-    ) {
-      return false
-    }
-    val fragment = fragments.getMapBuffer(0)
-    if (
-        (fragment.contains(FR_KEY_IS_ATTACHMENT) && fragment.getBoolean(FR_KEY_IS_ATTACHMENT)) ||
-            fragment.getMapBuffer(FR_KEY_TEXT_ATTRIBUTES) !=
-                attributedString.getMapBuffer(AS_KEY_BASE_ATTRIBUTES)
     ) {
       return false
     }
@@ -1574,17 +1573,9 @@ internal object TextLayoutManager {
       attributedString: ReadableMapBuffer,
       fragments: MapBuffer,
   ): Spannable? {
-    if (fragments.count != 1) return null
+    if (!isSingleStyle(attributedString)) return null
 
     val fragment = fragments.getMapBuffer(0)
-    if (
-        (fragment.contains(FR_KEY_IS_ATTACHMENT) && fragment.getBoolean(FR_KEY_IS_ATTACHMENT)) ||
-            fragment.getMapBuffer(FR_KEY_TEXT_ATTRIBUTES) !=
-                attributedString.getMapBuffer(AS_KEY_BASE_ATTRIBUTES)
-    ) {
-      return null
-    }
-
     val textAttributes = fragment.getMapBuffer(FR_KEY_TEXT_ATTRIBUTES)
     // These fields can require character spans or change text semantics. Unknown future fields
     // intentionally fall back to the general path until explicitly reviewed.

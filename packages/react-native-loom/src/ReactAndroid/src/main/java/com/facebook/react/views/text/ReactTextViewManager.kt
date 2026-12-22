@@ -46,6 +46,7 @@ import com.facebook.react.uimanager.style.BorderStyle.Companion.fromString
 import com.facebook.react.uimanager.style.LogicalEdge
 import com.facebook.react.views.text.DefaultStyleValuesUtil.getDefaultTextColorHighlight
 import com.facebook.react.views.text.ReactTypefaceUtils.getFontWeightAdjustment
+import com.facebook.react.views.text.internal.span.ReactForegroundColorSpan
 import com.facebook.react.views.view.ImportantForInteractionHelper
 import java.util.HashMap
 
@@ -206,7 +207,15 @@ public constructor(
   ): ReactTextUpdate {
     val layout = preparedLayout.layout
     val text = layout.text
-    val spanned = if (text is Spannable) text else SpannableString(text)
+    val color = preparedLayout.baseTextAttributes.color
+    val spanned =
+        if (preparedLayout.reactTags.isEmpty() && color != null) {
+          // A plain layout has its colour on its paint; this view draws the text itself, with the view's paint.
+          SpannableString(text).apply {
+            setSpan(ReactForegroundColorSpan(color), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+          }
+        } else if (text is Spannable) text
+        else SpannableString(text)
     view.setSpanned(spanned)
     view.setPreparedLayout(preparedLayout)
 
