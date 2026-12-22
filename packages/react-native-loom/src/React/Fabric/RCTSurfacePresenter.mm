@@ -1019,6 +1019,8 @@ struct DirectInsets {
   std::shared_ptr<const TextLayoutManager> _directTextLayoutManager;
   std::atomic<float> _directTextScale;
   std::atomic<float> _directFontSizeMultiplier;
+  // The system's text size as last read, 0 when it has to be read again. Main thread.
+  float _contentSizeMultiplier;
   std::shared_ptr<ImageManager> _directImageManager;
   // Targets live here rather than in the component-view registry so that
   // view-less (flattened) tags still receive events such as onLayout. The
@@ -1151,6 +1153,11 @@ struct DirectInsets {
       return strongSelf == nil ? nil : [strongSelf->_mountingManager.componentViewRegistry findComponentViewWithTag:tag];
     });
     RCTLoomStartupConfigure();
+    // Registered before any surface, so the value is dropped before a surface lays out for the new size.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(loomContentSizeDidChange)
+                                                 name:UIContentSizeCategoryDidChangeNotification
+                                               object:nil];
     LoomHost::registerIn(*_contextContainer, std::make_shared<LoomIOSHost>(self, _contextContainer));
 #endif
 
@@ -2593,7 +2600,15 @@ static void RCTLoomNoteFirstMount()
 {
   RCTAssertMainQueue();
   const auto scale = RCTScreenScale();
+#if LOOM_RENDERER
+  // Reading it looks up the main bundle's path every time, and this is asked on every commit.
+  if (_contentSizeMultiplier == 0) {
+    _contentSizeMultiplier = RCTFontSizeMultiplier();
+  }
+  const float multiplier = _contentSizeMultiplier;
+#else
   const auto multiplier = RCTFontSizeMultiplier();
+#endif
 #if LOOM_RENDERER
   if (_directTextScale.load() != scale || _directFontSizeMultiplier.load() != multiplier) {
     // Do not mutate settings observed by an already published text packet.
@@ -2605,6 +2620,11 @@ static void RCTLoomNoteFirstMount()
   _directTextScale.store(scale);
   _directFontSizeMultiplier.store(multiplier);
   return !RCTHasFontHandlerSet();
+}
+
+- (void)loomContentSizeDidChange
+{
+  _contentSizeMultiplier = 0;
 }
 
 - (float)loomFontSizeMultiplier
