@@ -46,6 +46,7 @@ const OP_TEXT = 8;
 const OP_APPEND = 9;
 const OP_INSERT = 10;
 const OP_REMOVE = 11;
+const OP_HIDE = 12;
 const OP_ADOPT = 14;
 const HOLE_COUNTS = '\u001f';
 
@@ -185,6 +186,17 @@ const screen = (text, n, items) => (
   </View>
 );
 
+/** A list row that folds, with a text of its own. */
+function Row({id}) {
+  return (
+    <View nativeID={id}>
+      <Text>row {id}</Text>
+    </View>
+  );
+}
+/** The rows under a host view that is not folded, as a ScrollView's content view. */
+const list = ids => require('react').createElement('RCTView', null, ids.map(id => <Row key={id} id={id} />));
+
 /** A row with a Pressable, a node whose props come from its host function. */
 function PressRow({title}) {
   return (
@@ -246,6 +258,17 @@ describe('a launch that replays a snapshot', () => {
   /** The elements and texts of a replayed tree. */
   const count = tree => tree.reduce((sum, entry) => sum + 1 + count(entry[5]), 0);
   const elements = tree => tree.reduce((sum, entry) => sum + (entry[4] === null ? 1 : 0) + elements(entry[5]), 0);
+
+  it('shows a folded row with a text at once, in place of the replayed rows React left out', () => {
+    const {tree} = captureOf(() => list(['a', 'b']), true);
+    const h = build({replay: tree});
+    h.mount(list(['a']));
+    h.Buffer.writeOp.mockClear();
+    h.update(list(['a', 'c']));
+    const stale = tree[0][5][1][0];
+    expect(h.ops(OP_HIDE)).toEqual([]);
+    expect(h.ops(OP_REMOVE).map(call => call[2])).toContain(stale);
+  });
 
   it('adopts a block with a Pressable, whose props its host function makes', () => {
     const {tree} = captureOf(() => PressRow({title: 'hello'}), true);

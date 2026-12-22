@@ -324,7 +324,16 @@ function hasContent(node) {
   if (node.type === undefined) {
     return true;
   }
-  if (node.isSlot !== true && node.block === undefined && CONTENT_TYPE.test(node.type.name)) {
+  if (node.block !== undefined) {
+    // A folded block: the views and texts inside it are its description's.
+    const nodes = node.block.nodes;
+    for (let i = 0; i < nodes.length; i++) {
+      const type = nodes[i].type;
+      if (type != null && CONTENT_TYPE.test(type.name)) {
+        return true;
+      }
+    }
+  } else if (node.isSlot !== true && CONTENT_TYPE.test(node.type.name)) {
     return true;
   }
   const children = node.children;
@@ -367,9 +376,21 @@ function releaseHeldMirrors() {
   }
 }
 
+/** The hold ends at its limit even when React commits nothing more. */
+function releaseAtLimit(container) {
+  if (heldSince !== 0 && Date.now() - heldSince > HOLD_LIMIT_MS) {
+    const rootTag = containerTag(container);
+    switchRoot(rootTag);
+    releaseHeldMirrors();
+    if (hasOps()) {
+      commit(rootTag);
+    }
+  }
+}
+
 /** A child is added to a hydrated parent: its un-adopted replayed children go now, or when React's content arrives. */
 function dropOrHoldStaleMirror(parent, child) {
-  if (parent.firstHydratable == null || parent.shellPlaceholders != null) {
+  if (parent.shellPlaceholders != null || firstUnadopted(parent.firstHydratable) == null) {
     releaseHeldMirrors();
     dropStaleMirror(parent);
     return;
@@ -384,6 +405,7 @@ function dropOrHoldStaleMirror(parent, child) {
   }
   if (heldSince === 0) {
     heldSince = Date.now();
+    setTimeout(releaseAtLimit, HOLD_LIMIT_MS + 1, parent.container);
   }
   if (!heldParents.has(parent)) {
     heldParents.add(parent);
