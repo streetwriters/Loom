@@ -57,6 +57,54 @@ function(loom_compile_switch target_name scope name)
   endif()
 endfunction()
 
+# Targets that run while debugging, on an error or once at startup, never while rendering, scrolling or
+# handling input. A release build optimises them for size; every other target keeps -O2.
+set(LOOM_COLD_TARGETS
+        hermes_executor
+        hermes_executor_common
+        hermes_inspector_modern
+        jserrorhandler
+        jsijniprofiler
+        jsinspector
+        jsinspector_cdp
+        jsinspector_network
+        jsinspector_tracing
+        logger
+        react_debug
+        react_devsupportjni
+        react_featureflags
+        react_featureflagsjni
+        react_nativemodule_defaults
+        react_nativemodule_featureflags
+        react_nativemodule_intersectionobserver
+        react_nativemodule_mutationobserver
+        react_nativemodule_resizeobserver
+        react_nativemodule_viewtransition
+        react_nativemodule_webperformance
+        react_networking
+        react_newarchdefaults
+        react_performance_cdpmetrics
+        react_performance_timeline
+        react_renderer_animations
+        react_renderer_debug
+        react_renderer_element
+        react_renderer_leakchecker
+        react_renderer_mounting
+        react_renderer_observers_events
+        react_renderer_observers_intersection
+        react_renderer_observers_mutation
+        react_renderer_observers_resize
+        react_renderer_scheduler
+        react_renderer_telemetry
+        react_renderer_viewtransition
+        react_tracingjni
+        reactnativeblob
+        reactperflogger
+        rninstance
+        rrc_legacyviewmanagerinterop
+        rrc_unimplementedview
+)
+
 # This function can be used to configure the reactnative flags for a specific target in
 # a convenient way. The usage is:
 #
@@ -66,6 +114,9 @@ endfunction()
 
 function(target_compile_reactnative_options target_name scope)
   target_compile_options(${target_name} ${scope} ${reactnative_FLAGS})
+  if(ANDROID AND LOOM_RENDERER AND target_name IN_LIST LOOM_COLD_TARGETS)
+    target_compile_options(${target_name} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-Oz>)
+  endif()
   # TODO T228344694 improve this so that it works for all platforms
   if(ANDROID)
     target_compile_definitions(${target_name} ${scope} RN_SERIALIZABLE_STATE)
