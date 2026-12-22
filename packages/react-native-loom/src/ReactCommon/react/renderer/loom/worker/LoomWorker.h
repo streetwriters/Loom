@@ -235,15 +235,17 @@ class LoomWorker final {
     return LoomPlatformTraits::current().onUIThread();
   }
 
-  explicit LoomWorker(
-      std::function<void()> notify,
-      std::function<bool()> isUIThread = {})
+  /**
+   * `notify` asks the UI thread to call `applyReady` and returns whether it queued that; when it did not, the next
+   * result notifies again.
+   */
+  explicit LoomWorker(std::function<bool()> notify, std::function<bool()> isUIThread = {})
       : isUIThread_(isUIThread ? std::move(isUIThread) : isPlatformUIThread),
         notify_(std::move(notify)) {
     // A UI-thread apply parked on the gate retries once it is released.
     computeGate_.setRetry([this] {
       if (notify_) {
-        notify_();
+        post();
       }
     });
     registerWorker();
@@ -733,7 +735,7 @@ class LoomWorker final {
     if (onUIThread() && !applying_)
       applyReady();
     else
-      notify_();
+      postResult();
     runHandedOffCalls();
     return true;
   }
@@ -755,7 +757,7 @@ class LoomWorker final {
       }
     }
     wake_.notify_all();
-    notify_();
+    post();
   }
 
   /** UI only. Acknowledge only after every result effect has finished. */
@@ -763,6 +765,8 @@ class LoomWorker final {
     // Applying runs view effects, so it is the UI thread's alone.
     if (!onUIThread())
       return;
+    // Before anything is read: whatever is pushed from here on is posted again.
+    posted_.exchange(false);
     // Library calls a compute handed to this thread come first: that compute waits for them.
     serveMainCalls();
     if (applying_)
@@ -1365,7 +1369,7 @@ class LoomWorker final {
       }
       // A UI thread waiting in `synchronize` runs it from there.
       wake_.notify_all();
-      notify_();
+      post();
     };
   }
 
@@ -1524,7 +1528,7 @@ class LoomWorker final {
     }
     // An idle UI thread runs the call from the apply this schedules.
     if (auto* worker = computingWorker_; worker != nullptr && worker->notify_) {
-      worker->notify_();
+      worker->post();
     }
   }
 
@@ -1677,7 +1681,7 @@ class LoomWorker final {
         }
       }
       wake_.notify_all();
-      notify_();
+      postResult();
       runHandedOffCalls();
     }
   }
@@ -1757,7 +1761,31 @@ class LoomWorker final {
   uint64_t acknowledged_{0};
   std::function<bool()> isUIThread_;
   unsigned profileSequence_{0};
-  std::function<void()> notify_;
+  std::function<bool()> notify_;
+  // A notification is on its way and no `applyReady` has started since.
+  std::atomic<bool> posted_{false};
+
+  /** Any thread. Asks the UI thread to apply, unless it was already asked and has not started to. */
+  void post() {
+    if (!posted_.exchange(true) && !notify_()) {
+      posted_.store(false);
+    }
+  }
+
+  /**
+   * `post` for a finished result. Calls kept by `handOffLater` are dispatched right after and must find the apply
+   * queued, which a notification another thread is still sending does not promise.
+   */
+  void postResult() {
+    if (hasHandedOff_.load(std::memory_order_acquire)) {
+      posted_.exchange(true);
+      if (!notify_()) {
+        posted_.store(false);
+      }
+    } else {
+      post();
+    }
+  }
   std::function<void()> computeEnd_;
   // `computeAhead`: the worker never waits for the UI thread to apply a result before it computes
   // the next job, and the UI thread applies everything ready in one pass. Decided on first use, not

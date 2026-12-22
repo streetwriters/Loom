@@ -4148,7 +4148,7 @@ TEST(LoomRendererTest, WideChildReorderEmitsOrderedMoves) {
 
 TEST(LoomRendererTest, WorkerPreparesTextAndLayoutAndAppliesViewsOnUI) {
   const auto ui = std::this_thread::get_id();
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<LoomMountBatch> batches;
   auto operations = testOperations();
   operations.applyBatch =
@@ -4187,7 +4187,7 @@ TEST(LoomRendererTest, WorkerPreparesTextAndLayoutAndAppliesViewsOnUI) {
 TEST(
     LoomRendererTest,
     WorkerNativePropsDeltaSurvivesFollowingReactCommitAndSyncBorrow) {
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<folly::dynamic> batches;
   auto operations = testOperations();
   operations.applyBatch =

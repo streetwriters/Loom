@@ -85,10 +85,10 @@ enum class LoomSettingId : uint8_t {
    */
   InlineCommits,
   /**
-   * After the UI thread has applied results, hand the frame to the render server right away
-   * (at most once per 16 ms) instead of when the run loop turn ends. Work queued behind the
-   * apply, such as another library's setup, then no longer holds up what was just mounted.
-   * Only where the host provides `presentNow` (iOS). Off by default.
+   * After the UI thread has applied a surface's first content, hand the frame to the render server right away
+   * instead of when the run loop turn ends, so work queued behind the apply, such as another library's setup, does
+   * not hold up what was just mounted. Later commits are left to the run loop. Only where the host provides
+   * `presentNow` (iOS). On by default.
    */
   PresentFirst,
   /**

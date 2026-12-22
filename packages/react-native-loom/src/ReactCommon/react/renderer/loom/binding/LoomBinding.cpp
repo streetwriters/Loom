@@ -98,11 +98,11 @@ LoomBinding::LoomBinding(
   worker_ = std::make_unique<LoomWorker>([weakLifetime] {
     auto lifetime = weakLifetime.lock();
     if (!lifetime || lifetime->binding == nullptr) {
-      return;
+      return false;
     }
     auto uiExecutor = lifetime->binding->platformUIExecutor();
     if (!uiExecutor) {
-      return;
+      return false;
     }
     uiExecutor([weakLifetime] {
       if (auto lifetime = weakLifetime.lock()) {
@@ -124,6 +124,7 @@ LoomBinding::LoomBinding(
         }
       }
     });
+    return true;
   });
   worker_->setComputeEnd([this] {
     stagePendingApiProps();
@@ -905,6 +906,17 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
       auto surfaceOverlays = nativePropsOverlays_.find(surface);
       hasOverlays = surfaceOverlays != nativePropsOverlays_.end() &&
           !surfaceOverlays->second.empty();
+      if (auto token = surfaceTokens_.find(surface);
+          token != surfaceTokens_.end() && !token->second->presented) {
+        for (const auto& operation : batch.operations) {
+          if (const auto* insert = std::get_if<DirectInsertOperation>(&operation);
+              insert != nullptr && insert->parentTag == surface) {
+            token->second->presented = true;
+            presentAsked_ = true;
+            break;
+          }
+        }
+      }
       // Animated paint written after the commit of this batch was computed (`paintLedger_`).
       if (auto ledger = paintLedger_.find(surface);
           ledger != paintLedger_.end() && !ledger->second.empty()) {
@@ -1401,31 +1413,15 @@ bool LoomBinding::canMeasureTextOnWorker() {
 }
 
 void LoomBinding::presentIfAsked() {
-  if (!LoomSettings::enabled(LoomSettingId::PresentFirst)) {
+  if (!presentAsked_ || (worker_ && worker_->hasPendingWork())) {
     return;
   }
+  presentAsked_ = false;
   const auto& present = LoomPlatformTraits::current().presentNow;
-  if (!present) {
-    return;
+  if (present && LoomSettings::enabled(LoomSettingId::PresentFirst)) {
+    present();
+    loomLog(LoomLogLevel::Profile, "LoomPresent", "flushed mounted=%zu", mounted_.size());
   }
-  if (worker_ && worker_->hasPendingWork()) {
-    return;
-  }
-  const auto now = std::chrono::steady_clock::now();
-  const double sinceLast =
-      std::chrono::duration<double, std::milli>(now - lastPresent_).count();
-  if (sinceLast < 16.0) {
-    loomLog(LoomLogLevel::Profile, "LoomPresent", "throttled sinceLast=%.1fms mounted=%zu", sinceLast, mounted_.size());
-    return;
-  }
-  lastPresent_ = now;
-  present();
-  loomLog(
-      LoomLogLevel::Profile,
-      "LoomPresent",
-      "flushed took=%.2fms mounted=%zu",
-      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - now).count(),
-      mounted_.size());
 }
 
 void LoomBinding::refreshCanMeasureTextOnWorker() {

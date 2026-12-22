@@ -453,6 +453,8 @@ class LoomBinding final : public UIManagerBinding {
     SurfaceId surfaceId{0};
     uint64_t generation{0};
     std::atomic<bool> active{true};
+    /** UI thread: the surface's first content has been applied (see `presentIfAsked`). */
+    bool presented{false};
   };
 
   struct PropsPatch {
@@ -696,9 +698,9 @@ class LoomBinding final : public UIManagerBinding {
   // The UI-thread batch apply, for a batch parked on a compute in progress (`LoomWorker::park`).
   std::function<void(SurfaceId, LoomMountBatch)> applyBatchOnUI_;
 
-  /** UI thread. `presentFirst`: commits what was just applied, at most once per frame. */
+  /** UI thread. `presentFirst`: commits a surface's first content as soon as it is applied. */
   void presentIfAsked();
-  std::chrono::steady_clock::time_point lastPresent_{};
+  bool presentAsked_{false};
   /** Fabric compatibility layer; created with the first renderer. */
   std::shared_ptr<LoomCompat> compat_;
   bool submitComponentState(SurfaceId surfaceId, const StateUpdate& update);

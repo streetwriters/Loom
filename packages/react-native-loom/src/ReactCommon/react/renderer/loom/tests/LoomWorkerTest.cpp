@@ -95,7 +95,7 @@ std::unique_ptr<LoomWorker::Job> jobComputing(std::function<void()> compute) {
 } // namespace
 
 TEST(LoomWorkerTest, TransfersPacketAndResultInFIFOOrder) {
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   const auto ui = std::this_thread::get_id();
   std::vector<int> mounted;
   auto effect = worker.defer(std::function<void(int)>([&](int index) {
@@ -122,13 +122,79 @@ TEST(LoomWorkerTest, TransfersPacketAndResultInFIFOOrder) {
     EXPECT_EQ(mounted[index], index);
 }
 
+TEST(LoomWorkerTest, ResultsWaitingForOneApplyNotifyOnce) {
+  std::atomic<int> notified{0};
+  std::atomic<int> computed{0};
+  std::promise<void> last;
+  LoomWorker worker([&] {
+    ++notified;
+    return true;
+  });
+  for (int index = 0; index != 3; ++index) {
+    worker.submit(jobComputing([&] {
+      if (++computed == 3)
+        last.set_value();
+    }));
+  }
+  ASSERT_EQ(last.get_future().wait_for(std::chrono::seconds(10)), std::future_status::ready);
+  worker.shutdown();
+  EXPECT_EQ(notified.load(), 1);
+}
+
+TEST(LoomWorkerTest, AResultArrivingWhileAnApplyDrainsIsNotifiedAgain) {
+  std::mutex mutex;
+  std::condition_variable changed;
+  int notified = 0;
+  LoomWorker worker([&] {
+    std::lock_guard lock(mutex);
+    ++notified;
+    changed.notify_all();
+    return true;
+  });
+  const auto awaitNotified = [&](int count) {
+    std::unique_lock lock(mutex);
+    return changed.wait_for(lock, std::chrono::seconds(10), [&] { return notified >= count; });
+  };
+  bool secondApplied = false;
+  auto second = worker.defer(std::function<void()>([&] { secondApplied = true; }));
+  auto first = worker.defer(std::function<void()>([&] {
+    worker.submit(jobComputing([&] { second(); }));
+    EXPECT_TRUE(awaitNotified(2));
+  }));
+  worker.submit(jobComputing([&] { first(); }));
+  ASSERT_TRUE(awaitNotified(1));
+  worker.applyReady();
+  EXPECT_TRUE(secondApplied);
+}
+
+TEST(LoomWorkerTest, ANotificationThatQueuedNothingIsRepeated) {
+  std::atomic<int> notified{0};
+  std::promise<void> first;
+  std::promise<void> second;
+  LoomWorker worker([&] {
+    if (++notified == 1) {
+      first.set_value();
+      return false;
+    }
+    second.set_value();
+    return true;
+  });
+  worker.submit(jobComputing([] {}));
+  first.get_future().wait();
+  worker.submit(jobComputing([] {}));
+  EXPECT_EQ(second.get_future().wait_for(std::chrono::seconds(10)), std::future_status::ready);
+}
+
 TEST(LoomWorkerTest, DoesNotAdvanceUntilMountIsAcknowledged) {
   // Acknowledgment gating is the mode without computeAhead (which is on by default and computes the
   // next job without waiting for the apply).
   ScopedSetting setting(LoomSettingId::ComputeAhead, 0);
   std::promise<void> prepared;
   auto ready = prepared.get_future();
-  LoomWorker worker([&] { prepared.set_value(); });
+  LoomWorker worker([&] {
+    prepared.set_value();
+    return true;
+  });
   std::atomic<int> commits{0};
   auto first = std::make_unique<LoomWorker::Job>();
   first->compute = [&] { ++commits; };
@@ -144,7 +210,7 @@ TEST(LoomWorkerTest, DoesNotAdvanceUntilMountIsAcknowledged) {
 }
 
 TEST(LoomWorkerTest, DiscardsInflightStaleGenerationAndQueuedWork) {
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   auto active = std::make_shared<std::atomic<bool>>(true);
   std::promise<void> started;
   auto ready = started.get_future();
@@ -175,7 +241,7 @@ TEST(LoomWorkerTest, DiscardsInflightStaleGenerationAndQueuedWork) {
 TEST(
     LoomWorkerTest,
     SynchronousCommitBorrowsSameOwnerAfterPriorMount) {
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   auto ui = std::this_thread::get_id();
   std::vector<int> steps;
   auto effect = worker.defer(
@@ -196,7 +262,7 @@ TEST(
 }
 
 TEST(LoomWorkerTest, ReentrantUIReadsAndSubmissionsCannotDeadlock) {
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<int> steps;
   auto effect = worker.defer(std::function<void()>([&] {
     steps.push_back(1);
@@ -218,7 +284,7 @@ TEST(LoomWorkerTest, ReentrantUIReadsAndSubmissionsCannotDeadlock) {
 TEST(LoomWorkerTest, MountFailureInvalidatesBeforeNextJobRuns) {
   // Without computeAhead the worker waits for each apply, so the next job never even computes.
   ScopedSetting setting(LoomSettingId::ComputeAhead, 0);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::atomic<bool> active{true};
   bool computedNext = false;
   auto effect = worker.defer(
@@ -246,7 +312,7 @@ TEST(LoomWorkerTest, MountFailureInvalidatesBeforeNextJobRuns) {
 // of a surface that failed is never applied: no `applied` callback, no effects.
 TEST(LoomWorkerTest, MountFailureKeepsAJobComputedAheadFromBeingApplied) {
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::atomic<bool> active{true};
   std::atomic<bool> appliedNext{false};
   std::atomic<bool> effectOfNext{false};
@@ -275,7 +341,7 @@ TEST(LoomWorkerTest, IdleSynchronousJobRunsOnTheCallingThread) {
   // it must do so directly, without the worker publishing an empty result and
   // waking this thread to compute it: that round trip is the whole cost P4
   // removes.
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   const auto caller = std::this_thread::get_id();
   auto computedOn = std::thread::id{};
   bool applied = false;
@@ -298,7 +364,7 @@ TEST(LoomWorkerTest, SynchronousJobQueuesBehindOwnedWork) {
   auto running = started.get_future();
   std::promise<void> release;
   auto released = release.get_future();
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   auto blocking = std::make_unique<LoomWorker::Job>();
   blocking->compute = [&] {
     started.set_value();
@@ -324,7 +390,7 @@ TEST(LoomWorkerTest, PublicationBookkeepingIsOrderedAndRunsOnUI) {
   // `applied` callback carries the work. That is only equivalent to blocking in
   // `synchronize()` if the callback runs on the UI thread *after* the effects of
   // every job submitted before it, which this pins down.
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   const auto ui = std::this_thread::get_id();
   std::vector<std::string> order;
 
@@ -350,7 +416,7 @@ TEST(LoomWorkerTest, PublicationBookkeepingIsOrderedAndRunsOnUI) {
 // effect never waits for later work, so a screen that commits in every frame still gets its measure callbacks.
 TEST(LoomWorkerTest, AnOrderedEffectIsAppliedWhileCommitsKeepArriving) {
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   int applied = 0;
   std::vector<int> measured;
   for (int frame = 0; frame < 200; ++frame) {
@@ -377,7 +443,7 @@ TEST(LoomWorkerTest, ShutdownJoinsAndNeverAppliesPendingEffects) {
   int mounted = 0;
   std::weak_ptr<int> lifetime;
   {
-    LoomWorker worker([] {});
+    LoomWorker worker([] { return true; });
     auto packet = std::make_shared<int>(42);
     lifetime = packet;
     auto effect = worker.defer(std::function<void()>([&] { ++mounted; }));
@@ -458,7 +524,10 @@ TEST(LoomWorkerTest, OffUIBarrierWaitsForTheUIThreadToApply) {
   std::atomic<int> applied{0};
   std::atomic<int> appliedOffUI{0};
   LoomWorker worker(
-      [&] { ui.post([&] { workerPointer->applyReady(); }); },
+      [&] {
+        ui.post([&] { workerPointer->applyReady(); });
+        return true;
+      },
       [&] { return ui.isUIThread(); });
   workerPointer = &worker;
   for (int index = 0; index != 20; ++index) {
@@ -481,7 +550,10 @@ TEST(LoomWorkerTest, OffUISynchronousJobComputesOnTheUIThread) {
   FakeUIThread ui;
   LoomWorker* workerPointer = nullptr;
   LoomWorker worker(
-      [&] { ui.post([&] { workerPointer->applyReady(); }); },
+      [&] {
+        ui.post([&] { workerPointer->applyReady(); });
+        return true;
+      },
       [&] { return ui.isUIThread(); });
   workerPointer = &worker;
   std::atomic<bool> computedOnUI{false};
@@ -501,7 +573,7 @@ TEST(LoomWorkerTest, OffUISynchronousJobComputesOnTheUIThread) {
 
 TEST(LoomWorkerTest, RunIfIdleStillBorrowsTheUIThread) {
   FakeUIThread ui;
-  LoomWorker worker([] {}, [&] { return ui.isUIThread(); });
+  LoomWorker worker([] { return true; }, [&] { return ui.isUIThread(); });
   std::promise<bool> ranOnUI;
   ui.post([&] {
     auto job = std::make_unique<LoomWorker::Job>();
@@ -516,7 +588,7 @@ TEST(LoomWorkerTest, RunIfIdleStillBorrowsTheUIThread) {
 
 TEST(LoomWorkerTest, ApplyReadyIgnoresNonUICallers) {
   FakeUIThread ui;
-  LoomWorker worker([] {}, [&] { return ui.isUIThread(); });
+  LoomWorker worker([] { return true; }, [&] { return ui.isUIThread(); });
   std::atomic<int> applied{0};
   auto job = std::make_unique<LoomWorker::Job>();
   job->compute = [] {};
@@ -536,7 +608,7 @@ TEST(LoomWorkerTest, ApplyReadyIgnoresNonUICallers) {
 }
 
 TEST(LoomWorkerTest, LatestReadNeverWaitsForACompute) {
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::promise<void> entered;
   std::promise<void> release;
   auto releaseFuture = release.get_future().share();
@@ -566,7 +638,7 @@ TEST(LoomWorkerTest, LatestReadNeverWaitsForACompute) {
 }
 
 TEST(LoomWorkerTest, SyncedReadOffTheUIThreadSeesSubmittedWork) {
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::atomic<int> value{0};
   auto job = std::make_unique<LoomWorker::Job>();
   job->compute = [&] { value = 1; };
@@ -589,7 +661,7 @@ TEST(LoomWorkerTest, SyncedReadOffTheUIThreadSeesSubmittedWork) {
 
 TEST(LoomWorkerTest, CommitAndForgetComputesAheadAndAppliesInOrderInOnePass) {
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   const auto ui = std::this_thread::get_id();
   std::vector<int> mounted;
   std::atomic<int> computed{0};
@@ -621,7 +693,7 @@ TEST(LoomWorkerTest, CommitAndForgetHandsAnEarlyEffectToTheUIThreadWhileTheFirst
   // Nothing earlier is waiting for the UI thread, so an early effect (a first screen's view
   // creates) may run while the job is still computing instead of travelling with its result.
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   const auto ui = std::this_thread::get_id();
   std::vector<int> mounted;
   std::atomic<bool> posted{false};
@@ -654,7 +726,7 @@ TEST(LoomWorkerTest, AnApplyThatReadsTheRendererWaitsForAComputeWhoseLibraryCode
   ScopedJavaScriptThread javaScript(true);
   // The apply waits for the compute; meanwhile it runs that compute's library call, so the compute ends.
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<int> order;
   int rendererValue = 0;
   // As a batch apply reads the renderer: parks when the gate is busy. With JavaScript on the UI thread
@@ -694,7 +766,7 @@ TEST(LoomWorkerTest, AnApplyThatReadsTheRendererWaitsForAComputeWhoseLibraryCode
 TEST(LoomWorkerTest, CommitAndForgetKeepsAnEarlyEffectBehindAnEarlierResultThatIsStillWaiting) {
   // An earlier job's result has not been applied, so a later job's early effect must not overtake it.
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<int> mounted;
   std::atomic<int> computed{0};
   auto effect = worker.defer(std::function<void(int)>([&](int value) { mounted.push_back(value); }));
@@ -727,7 +799,7 @@ TEST(LoomWorkerTest, CommitAndForgetKeepsAnEarlyEffectBehindAnEarlierResultThatI
 
 TEST(LoomWorkerTest, CommitAndForgetRunsAnInlineJobOnTheCallingThreadWhileResultsAreUnapplied) {
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   const auto caller = std::this_thread::get_id();
   std::vector<int> mounted;
   std::atomic<int> computedOnWorker{0};
@@ -763,7 +835,7 @@ TEST(LoomWorkerTest, CommitAndForgetRunsAnInlineJobOnTheCallingThreadWhileResult
 
 TEST(LoomWorkerTest, CommitAndForgetAcknowledgesEveryJobForOffUIWaiters) {
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   for (int index = 0; index != 5; ++index) {
     auto job = std::make_unique<LoomWorker::Job>();
     job->compute = [] {};
@@ -777,7 +849,7 @@ TEST(LoomWorkerTest, CommitAndForgetAcknowledgesEveryJobForOffUIWaiters) {
 
 TEST(LoomWorkerTest, ALibraryCallInAComputeRunsOnTheUIThreadInsideTheCompute) {
   ScopedJavaScriptThread javaScript(true);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   UIQueue queue;
   std::thread::id libraryThread;
   bool computingInLibrary = false;
@@ -801,7 +873,7 @@ TEST(LoomWorkerTest, ALibraryCallInAComputeRunsOnTheUIThreadInsideTheCompute) {
 
 TEST(LoomWorkerTest, AUIThreadReadWaitsForAComputeWhoseLibraryCodeNeedsTheUIThread) {
   ScopedJavaScriptThread javaScript(true);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   UIQueue queue;
   std::atomic<bool> inCompute{false};
   int value = 0;
@@ -825,7 +897,7 @@ TEST(LoomWorkerTest, AUIThreadReadWaitsForAComputeWhoseLibraryCodeNeedsTheUIThre
 TEST(LoomWorkerTest, SynchronizingOnTheUIThreadFinishesAComputeWhoseLibraryCodeNeedsTheUIThread) {
   ScopedJavaScriptThread javaScript(true);
   // JavaScript on the UI thread waits for its own commit (a `measure` in a layout effect).
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   UIQueue queue;
   bool applied = false;
   auto effect = worker.defer(std::function<void()>([&] { applied = true; }));
@@ -839,7 +911,7 @@ TEST(LoomWorkerTest, SynchronizingOnTheUIThreadFinishesAComputeWhoseLibraryCodeN
 
 TEST(LoomWorkerTest, AFrameBoundedWaitRunsTheLibraryCallsOfTheComputeItWaitsFor) {
   ScopedJavaScriptThread javaScript(true);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   UIQueue queue;
   bool applied = false;
   auto effect = worker.defer(std::function<void()>([&] { applied = true; }));
@@ -868,6 +940,7 @@ TEST(LoomWorkerTest, AnIdleUIThreadRunsALibraryCallFromItsNextApply) {
       ++notifications;
     }
     posted.notify_all();
+    return true;
   });
   std::atomic<bool> done{false};
   worker.submit(jobComputing([&] {
@@ -890,7 +963,7 @@ TEST(LoomWorkerTest, AnIdleUIThreadRunsALibraryCallFromItsNextApply) {
 
 TEST(LoomWorkerTest, LibraryCodeOnTheUIThreadReadsTheRendererOfItsComputeWithoutWaiting) {
   ScopedJavaScriptThread javaScript(true);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   int value = 0;
   int readInLibrary = -1;
   worker.submit(jobComputing([&] {
@@ -909,7 +982,7 @@ TEST(LoomWorkerTest, LibraryCodeOnTheUIThreadReadsTheRendererOfItsComputeWithout
 
 TEST(LoomWorkerTest, AnEffectDeferredByLibraryCodeOnTheUIThreadAppliesWithItsCompute) {
   ScopedJavaScriptThread javaScript(true);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<int> order;
   auto effect = worker.defer(std::function<void(int)>([&](int step) { order.push_back(step); }));
   worker.submit(jobComputing([&] {
@@ -925,7 +998,7 @@ TEST(LoomWorkerTest, AnEffectDeferredByLibraryCodeOnTheUIThreadAppliesWithItsCom
 
 TEST(LoomWorkerTest, AnExceptionInALibraryCallReachesTheCompute) {
   ScopedJavaScriptThread javaScript(true);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   bool caught = false;
   worker.submit(jobComputing([&] {
     try {
@@ -947,7 +1020,7 @@ TEST(LoomWorkerTest, ALibraryCallOutsideAComputeRunsOnTheCallingThread) {
 
 TEST(LoomWorkerTest, ALibraryCallInAComputeOnTheUIThreadRunsInline) {
   ScopedJavaScriptThread javaScript(true);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::thread::id ranOn;
   auto job = jobComputing([&] { LoomWorker::library([&] { ranOn = std::this_thread::get_id(); }); });
   job->synchronous = true;
@@ -957,7 +1030,7 @@ TEST(LoomWorkerTest, ALibraryCallInAComputeOnTheUIThreadRunsInline) {
 
 TEST(LoomWorkerTest, ShutdownOnTheUIThreadRunsALibraryCallTheStoppingComputeWaitsFor) {
   ScopedJavaScriptThread javaScript(true);
-  auto worker = std::make_unique<LoomWorker>([] {});
+  auto worker = std::make_unique<LoomWorker>([] { return true; });
   UIQueue queue;
   std::atomic<bool> inCompute{false};
   std::atomic<bool> ran{false};
@@ -976,7 +1049,7 @@ TEST(LoomWorkerTest, ShutdownOnTheUIThreadRunsALibraryCallTheStoppingComputeWait
 TEST(LoomWorkerTest, ShutdownOffTheUIThreadRunsTheStoppingComputesLibraryCallItself) {
   // Nothing schedules the UI thread (this one, which does not serve) for the call.
   ScopedJavaScriptThread javaScript(true);
-  auto worker = std::make_unique<LoomWorker>([] {});
+  auto worker = std::make_unique<LoomWorker>([] { return true; });
   std::atomic<bool> inCompute{false};
   std::atomic<bool> ran{false};
   worker->submit(jobComputing([&] {
@@ -995,7 +1068,7 @@ TEST(LoomWorkerTest, AComputeOnTheUIThreadWaitsForAnotherThreadsComputeWhoseLibr
   ScopedJavaScriptThread javaScript(true);
   // A library thread commits a state update (it holds the gate and its ShadowNode code needs the UI thread)
   // while the UI thread starts a compute of its own.
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   UIQueue queue;
   std::atomic<bool> holding{false};
   bool libraryRan = false;
@@ -1020,7 +1093,10 @@ TEST(LoomWorkerTest, AnApplyThatNeedsTheRendererParksWhileAComputeRunsAndResumes
   ScopedJavaScriptThread javaScript(false);
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
   std::atomic<int> notified{0};
-  LoomWorker worker([&] { ++notified; });
+  LoomWorker worker([&] {
+    ++notified;
+    return true;
+  });
   std::vector<int> order;
   std::function<void(int)> apply = [&](int value) {
     if (!worker.tryReadBetweenComputes([&] { order.push_back(value); })) {
@@ -1082,7 +1158,10 @@ TEST(LoomWorkerTest, AnApplyThatNeedsTheRendererParksWhileAComputeRunsAndResumes
 TEST(LoomWorkerTest, ASynchronousComputeParkedOnAReaderResumesWhenTheReaderReleases) {
   ScopedJavaScriptThread javaScript(false);
   std::atomic<int> notified{0};
-  LoomWorker worker([&] { ++notified; });
+  LoomWorker worker([&] {
+    ++notified;
+    return true;
+  });
   std::atomic<bool> reading{false};
   std::atomic<bool> release{false};
   std::thread reader([&] {
@@ -1121,7 +1200,7 @@ TEST(LoomWorkerTest, ASynchronousComputeParkedOnAReaderResumesWhenTheReaderRelea
 TEST(LoomWorkerTest, ParkedWorkOfAJobNoLongerActiveNeverRuns) {
   ScopedJavaScriptThread javaScript(false);
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<int> order;
   std::function<void(int)> apply = [&](int value) {
     if (!worker.tryReadBetweenComputes([&] { order.push_back(value); })) {
@@ -1169,7 +1248,7 @@ TEST(LoomWorkerTest, ParkedWorkOfAJobNoLongerActiveNeverRuns) {
 TEST(LoomWorkerTest, WithJavaScriptOffTheUIThreadALibraryCallRunsOnTheComputingThread) {
   // Fabric runs a component's ShadowNode code on the thread that commits, and so does Loom.
   ScopedJavaScriptThread javaScript(false);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::thread::id computeThread;
   std::thread::id libraryThread;
   worker.submit(jobComputing([&] {
@@ -1187,7 +1266,10 @@ TEST(LoomWorkerTest, ASynchronousComputeOnTheUIThreadParksWhileAnotherThreadsLib
   ScopedJavaScriptThread javaScript(false);
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
   std::atomic<int> notified{0};
-  LoomWorker worker([&] { ++notified; });
+  LoomWorker worker([&] {
+    ++notified;
+    return true;
+  });
   UIQueue queue;
   std::atomic<bool> holding{false};
   std::thread library([&] {
@@ -1239,7 +1321,7 @@ TEST(LoomWorkerTest, AMainThreadWaitOnAnotherThreadRunsTheCallsHandedToIt) {
 // except behind an earlier held one, and `synchronize` applies everything.
 TEST(LoomWorkerTest, AResultWaitsForTheEndOfItsTask) {
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<int> applied;
   const auto submit = [&](uint64_t task, int n) {
     auto job = std::make_unique<LoomWorker::Job>();
@@ -1266,7 +1348,7 @@ TEST(LoomWorkerTest, AResultWaitsForTheEndOfItsTask) {
 // task's result applied once the task ends: held results never wait for a later task to finish.
 TEST(LoomWorkerTest, ContinuousTasksEachApplyWhenTheyEnd) {
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
-  LoomWorker worker([] {});
+  LoomWorker worker([] { return true; });
   std::vector<int> applied;
   for (int frame = 0; frame < 300; ++frame) {
     const auto task = worker.beginTask();
