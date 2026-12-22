@@ -68,6 +68,15 @@ static NSError *addResponseHeadersToError(NSError *originalError, NSHTTPURLRespo
 
 @end
 
+// Loom: the decoded copy of a source image, which is held weakly: a key is the source's address, and an address can
+// be reused once that image is gone.
+@interface RCTLoomDecodedEntry : NSObject
+@property (nonatomic, weak) UIImage *source;
+@property (nonatomic, strong) UIImage *decoded;
+@end
+@implementation RCTLoomDecodedEntry
+@end
+
 @implementation RCTImageLoader {
   std::atomic<BOOL> _didSetup;
   std::mutex _setupLock;
@@ -861,20 +870,33 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
 
 // Loom: a loader that hands back a UIImage (bundled assets, `imageNamed`) hands back an undecoded one, and Core
 // Animation decodes it on the main thread in the commit that first shows it (a launch's photos: 30 ms of the
-// commit). It is decoded here instead, on the thread that completes the request. The decoded image is kept for
-// as long as its source image lives, so an image the loader hands back again (a repeated avatar) is decoded once.
+// commit). It is decoded here instead, on the thread that completes the request. The last decoded images are kept,
+// up to a byte limit, so an image the loader hands back again (a repeated avatar) is decoded once. A view keeps the
+// image it shows alive itself.
 static UIImage *RCTLoomDecodedImage(UIImage *image)
 {
   if (image.class != [UIImage class] || image.images != nil || image.CGImage == nil) {
     return image;
   }
-  static NSMapTable<UIImage *, UIImage *> *decoded = [NSMapTable weakToStrongObjectsMapTable];
-  static std::mutex mutex;
-  {
-    std::lock_guard<std::mutex> lock(mutex);
-    if (UIImage *hit = [decoded objectForKey:image]) {
-      return hit;
+  static NSCache<NSNumber *, RCTLoomDecodedEntry *> *decoded;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    decoded = [NSCache new];
+    decoded.totalCostLimit = 32 * 1024 * 1024;
+    for (NSNotificationName name in
+         @[ UIApplicationDidReceiveMemoryWarningNotification, UIApplicationDidEnterBackgroundNotification ]) {
+      [NSNotificationCenter.defaultCenter addObserverForName:name
+                                                      object:nil
+                                                       queue:nil
+                                                  usingBlock:^(NSNotification *) {
+                                                    [decoded removeAllObjects];
+                                                  }];
     }
+  });
+  NSNumber *key = @((uintptr_t)(__bridge const void *)image);
+  RCTLoomDecodedEntry *hit = [decoded objectForKey:key];
+  if (hit.source == image) {
+    return hit.decoded;
   }
   UIImage *prepared = [image imageByPreparingForDisplay];
   if (prepared == nil) {
@@ -882,8 +904,12 @@ static UIImage *RCTLoomDecodedImage(UIImage *image)
   }
   // `imageNamed` names the image for accessibility (the image view shows it as its identifier); the copy keeps it.
   prepared.accessibilityIdentifier = image.accessibilityIdentifier;
-  std::lock_guard<std::mutex> lock(mutex);
-  [decoded setObject:prepared forKey:image];
+  RCTLoomDecodedEntry *entry = [RCTLoomDecodedEntry new];
+  entry.source = image;
+  entry.decoded = prepared;
+  [decoded setObject:entry
+              forKey:key
+                cost:CGImageGetBytesPerRow(prepared.CGImage) * CGImageGetHeight(prepared.CGImage)];
   return prepared;
 }
 
