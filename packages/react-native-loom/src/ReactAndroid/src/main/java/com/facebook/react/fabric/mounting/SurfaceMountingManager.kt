@@ -147,10 +147,6 @@ internal constructor(
       return
     }
 
-    registryLock.write {
-      tagToViewState[surfaceId] = ViewState(surfaceId, rootView, rootViewManager, true)
-    }
-
     val runnable: Runnable =
         object : GuardedRunnable(checkNotNull(context)) {
           override fun runGuarded() {
@@ -158,6 +154,10 @@ internal constructor(
             // have already stopped here.
             if (isStopped) {
               return
+            }
+            // Written here: the registry is changed on the UI thread only, which lets that thread read it unlocked.
+            registryLock.write {
+              tagToViewState[surfaceId] = ViewState(surfaceId, rootView, rootViewManager, true)
             }
 
             if (rootView.id == surfaceId) {
@@ -214,7 +214,7 @@ internal constructor(
     if (tagSetForStoppedSurface?.containsKey(tag) == true) {
       return true
     }
-    return registryLock.read { tagToViewState.containsKey(tag) }
+    return readRegistry { tagToViewState.containsKey(tag) }
   }
 
   @UiThread
@@ -960,7 +960,7 @@ internal constructor(
       handled: BooleanArray,
       states: Array<ViewState?>,
   ) {
-    registryLock.read {
+    readRegistry {
       for (index in tags.indices) {
         states[index] = if (handled[index] || !table.has(index)) null else tagToViewState[tags[index]]
       }
@@ -1635,9 +1635,13 @@ internal constructor(
     return (nan shl 32) or (nan and 0xffffffffL)
   }
 
-  private fun getNullableViewState(reactTag: Int): ViewState? = registryLock.read {
+  private fun getNullableViewState(reactTag: Int): ViewState? = readRegistry {
     tagToViewState[reactTag]
   }
+
+  /** Every change to the registry is made on the UI thread under the write lock, so only other threads need a lock to read. */
+  private inline fun <T> readRegistry(block: () -> T): T =
+      if (UiThreadUtil.isOnUiThread()) block() else registryLock.read(block)
 
   /** Applies a bitmap as the background of the view with the given tag, if it exists. */
   @UiThread
