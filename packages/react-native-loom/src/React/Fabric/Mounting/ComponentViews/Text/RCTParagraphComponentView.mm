@@ -36,6 +36,11 @@ using namespace facebook::react;
                                     frame:(CGRect)frame
                            containerFrame:(CGRect *)containerFrame;
 
+#if LOOM_RENDERER
+- (CGFloat)loomGlyphOverflowInsetForAttributedString:(const facebook::react::AttributedString &)attributedString
+                                paragraphAttributes:(const facebook::react::ParagraphAttributes &)paragraphAttributes;
+#endif
+
 @end
 
 #if LOOM_RENDERER
@@ -246,8 +251,6 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 }
 
 #if LOOM_RENDERER
-// How far, above and below, a glyph can draw outside the line box: the most a font's line height exceeds the
-// paragraph's `lineHeight`. Zero for text without a smaller `lineHeight`.
 - (CGFloat)_glyphOverflowInset
 {
   if (_overflowInsetState == _textView.state) {
@@ -255,33 +258,12 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   }
   _overflowInsetState = _textView.state;
   _overflowInset = 0;
-  const auto &attributedString = _textView.state->getData().attributedString;
-  bool candidate = false;
-  for (const auto &fragment : attributedString.getFragments()) {
-    const auto lineHeight = fragment.textAttributes.lineHeight;
-    if (!std::isnan(lineHeight) && lineHeight > 0 && lineHeight < 2.0 * fragment.textAttributes.fontSize) {
-      candidate = true;
-      break;
-    }
-  }
-  if (!candidate) {
-    return 0;
-  }
-  NSAttributedString *text = RCTNSAttributedStringFromAttributedString(attributedString);
-  __block CGFloat lineHeight = 0;
-  __block CGFloat fontHeight = 0;
-  [text enumerateAttributesInRange:NSMakeRange(0, text.length)
-                           options:NSAttributedStringEnumerationLongestEffectiveRangeNotRequired
-                        usingBlock:^(NSDictionary<NSAttributedStringKey, id> *attributes, NSRange, BOOL *) {
-                          NSParagraphStyle *style = attributes[NSParagraphStyleAttributeName];
-                          UIFont *font = attributes[NSFontAttributeName];
-                          if (style.maximumLineHeight > 0 && font != nil && style.maximumLineHeight < font.lineHeight) {
-                            fontHeight = MAX(fontHeight, font.lineHeight);
-                            lineHeight = lineHeight == 0 ? style.maximumLineHeight : MIN(lineHeight, style.maximumLineHeight);
-                          }
-                        }];
-  if (fontHeight > lineHeight) {
-    _overflowInset = ceil(fontHeight - lineHeight) + 2;
+  const auto &data = _textView.state->getData();
+  if (auto textLayoutManager = data.layoutManager.lock()) {
+    RCTTextLayoutManager *nativeTextLayoutManager =
+        (RCTTextLayoutManager *)unwrapManagedObject(textLayoutManager->getNativeTextLayoutManager());
+    _overflowInset = [nativeTextLayoutManager loomGlyphOverflowInsetForAttributedString:data.attributedString
+                                                                    paragraphAttributes:data.paragraphAttributes];
   }
   return _overflowInset;
 }

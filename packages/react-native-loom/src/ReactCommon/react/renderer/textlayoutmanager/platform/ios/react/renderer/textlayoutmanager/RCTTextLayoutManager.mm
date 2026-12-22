@@ -55,7 +55,39 @@ struct LoomLaidOutText {
   // A draw is using the storage (a TextKit stack must not be used by two threads at once, and measuring
   // runs on other threads). A draw that overlaps it misses and lays the text out itself.
   bool inUse = false;
+  // The glyph overflow inset computed with the measurement; negative when it was not.
+  CGFloat overflowInset = -1;
 };
+
+// How far, above and below, a glyph can draw outside the line box: the most a font's line height exceeds the
+// paragraph's `lineHeight`. Zero for text without a smaller `lineHeight`.
+static bool LoomHasSmallLineHeight(const AttributedString &attributedString)
+{
+  for (const auto &fragment : attributedString.getFragments()) {
+    const auto lineHeight = fragment.textAttributes.lineHeight;
+    if (!std::isnan(lineHeight) && lineHeight > 0 && lineHeight < 2.0 * fragment.textAttributes.fontSize) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static CGFloat LoomGlyphOverflowInset(NSAttributedString *text)
+{
+  __block CGFloat lineHeight = 0;
+  __block CGFloat fontHeight = 0;
+  [text enumerateAttributesInRange:NSMakeRange(0, text.length)
+                           options:NSAttributedStringEnumerationLongestEffectiveRangeNotRequired
+                        usingBlock:^(NSDictionary<NSAttributedStringKey, id> *attributes, NSRange, BOOL *) {
+                          NSParagraphStyle *style = attributes[NSParagraphStyleAttributeName];
+                          UIFont *font = attributes[NSFontAttributeName];
+                          if (style.maximumLineHeight > 0 && font != nil && style.maximumLineHeight < font.lineHeight) {
+                            fontHeight = MAX(fontHeight, font.lineHeight);
+                            lineHeight = lineHeight == 0 ? style.maximumLineHeight : MIN(lineHeight, style.maximumLineHeight);
+                          }
+                        }];
+  return fontHeight > lineHeight ? ceil(fontHeight - lineHeight) + 2 : 0;
+}
 #endif
 
 #if LOOM_RENDERER
@@ -506,12 +538,13 @@ static bool LoomSameText(const AttributedString &a, const AttributedString &b)
       containerWidth:(CGFloat)containerWidth
          fromMeasure:(bool)fromMeasure
             leftEdge:(bool)leftEdge
+       overflowInset:(CGFloat)overflowInset
 {
   std::lock_guard<std::mutex> lock(_laidOutMutex);
   if (_laidOut.find(key) == _laidOut.end()) {
     _laidOutOrder.push_back(key);
   }
-  _laidOut[key] = {storage, size, containerWidth, fromMeasure, leftEdge, text, paragraph};
+  _laidOut[key] = {storage, size, containerWidth, fromMeasure, leftEdge, text, paragraph, false, overflowInset};
   while (_laidOutOrder.size() > 1024) {
     _laidOut.erase(_laidOutOrder.front());
     _laidOutOrder.pop_front();
@@ -557,6 +590,25 @@ static bool LoomSameText(const AttributedString &a, const AttributedString &b)
       }
     }
   });
+}
+
+// The inset computed when the paragraph was measured, off the main thread; computed here only when that
+// measurement's entry is gone.
+- (CGFloat)loomGlyphOverflowInsetForAttributedString:(const AttributedString &)attributedString
+                                paragraphAttributes:(const ParagraphAttributes &)paragraphAttributes
+{
+  if (!LoomHasSmallLineHeight(attributedString)) {
+    return 0;
+  }
+  {
+    std::lock_guard<std::mutex> lock(_laidOutMutex);
+    const auto it = _laidOut.find(LoomLaidOutKey(attributedString, paragraphAttributes));
+    if (it != _laidOut.end() && it->second.overflowInset >= 0 && it->second.paragraph == paragraphAttributes &&
+        LoomSameText(it->second.text, attributedString)) {
+      return it->second.overflowInset;
+    }
+  }
+  return LoomGlyphOverflowInset([self _nsAttributedStringFromAttributedString:attributedString]);
 }
 
 // Whether a paragraph laid out for measuring can also be drawn from: see _laidOutStorageForKey. `leftToRight` is
@@ -629,7 +681,8 @@ static bool LoomMeasureLayoutIsDrawable(
                   size:CGSize{measurement.size.width, measurement.size.height}
         containerWidth:maximumSize.width
            fromMeasure:true
-              leftEdge:leftToRight && LoomLinesStartAtLeftEdge(textStorage)];
+              leftEdge:leftToRight && LoomLinesStartAtLeftEdge(textStorage)
+         overflowInset:LoomHasSmallLineHeight(attributedString) ? LoomGlyphOverflowInset(string) : 0];
     return measurement;
   }
 #endif
@@ -949,7 +1002,8 @@ static bool LoomMeasureLayoutIsDrawable(
                     size:claimed->size
           containerWidth:claimed->containerWidth
              fromMeasure:claimed->fromMeasure
-                leftEdge:claimed->leftEdge];
+                leftEdge:claimed->leftEdge
+           overflowInset:claimed->overflowInset];
     } else {
       [self _keepLaidOut:textStorage
                      key:laidOutKey
@@ -958,7 +1012,8 @@ static bool LoomMeasureLayoutIsDrawable(
                     size:frame.size
           containerWidth:frame.size.width
              fromMeasure:false
-                leftEdge:false];
+                leftEdge:false
+           overflowInset:-1];
     }
     [self _noteLaidOutDrawn:laidOutKey];
   }
