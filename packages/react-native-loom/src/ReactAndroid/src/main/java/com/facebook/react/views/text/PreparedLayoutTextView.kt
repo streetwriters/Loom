@@ -88,7 +88,6 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
 
         val previousText = field?.sourceText
         field = effectiveValue
-        scheduleAsyncText(effectiveValue)
         invalidate()
         notifyTextChanged(previousText, effectiveValue?.sourceText)
       }
@@ -108,81 +107,6 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
     } else {
       parent.notifySubtreeAccessibilityStateChanged(this, this, AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT)
     }
-  }
-
-  /** The latest background recording asked for, and the last one finished. */
-  private var asyncPending: LoomAsyncText? = null
-  private var asyncDrawn: LoomAsyncText? = null
-
-  @OptIn(UnstableReactNativeAPI::class)
-  private fun scheduleAsyncText(value: PreparedLayout?) {
-    asyncPending?.cancel()
-    asyncPending = null
-    if (!LoomAsyncText.enabled || value == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-      asyncDrawn = null
-      return
-    }
-    val layout = value.layout
-    val spanned = layout.text as? Spanned
-    // Main-thread cases, as on iOS: selectable or pressable text and spans that draw on the canvas themselves.
-    if (selection != null || clickableSpans.isNotEmpty() ||
-        (spanned != null &&
-            (spanned.getSpans(0, spanned.length, CanvasEffectSpan::class.java).isNotEmpty() ||
-                spanned.getSpans(0, spanned.length, AnimatedEffectSpan::class.java).isNotEmpty()))) {
-      asyncDrawn = null
-      return
-    }
-    asyncPending =
-        LoomAsyncText.record(layout) { done ->
-          if (asyncPending === done) {
-            asyncPending = null
-            if (done.recorded) {
-              asyncDrawn = done
-              invalidate()
-            } else {
-              asyncDrawn = null
-            }
-          }
-        }
-  }
-
-  /**
-   * Draws `layout` from its background recording when there is one, waiting for a recording in progress: a frame never
-   * shows the previous text or colors beside views that have already changed, the text is never missing from a frame,
-   * and a layout is never drawn on two threads. False: draw synchronously.
-   */
-  private fun drawAsyncText(canvas: Canvas, layout: Layout): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !canvas.isHardwareAccelerated) {
-      asyncPending?.let { if (it.layout === layout) it.await() }
-      return false
-    }
-    val pending = asyncPending
-    if (pending != null && pending.layout === layout) {
-      pending.await()
-      asyncPending = null
-      if (!pending.recorded) {
-        asyncDrawn = null
-        return false
-      }
-      asyncDrawn = pending
-      canvas.drawRenderNode(pending.node)
-      return true
-    }
-    val drawn = asyncDrawn
-    // The renderer frees a node's display list once nothing draws it (a view hidden or pooled for a frame): draw this
-    // frame synchronously and record again.
-    if (drawn != null && !drawn.node.hasDisplayList()) {
-      asyncDrawn = null
-      if (pending == null) {
-        preparedLayout?.let { scheduleAsyncText(it) }
-      }
-      return false
-    }
-    if (drawn != null && drawn.layout === layout) {
-      canvas.drawRenderNode(drawn.node)
-      return true
-    }
-    return false
   }
 
   var overflow: Overflow = Overflow.VISIBLE
@@ -216,9 +140,6 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
     selectionColor = null
     lastFrameTimeNanos = 0L
     preparedLayout = null
-    asyncPending?.cancel()
-    asyncPending = null
-    asyncDrawn = null
   }
 
   override fun onVisibilityChanged(changedView: View, visibility: Int) {
@@ -287,9 +208,7 @@ internal class PreparedLayoutTextView(context: Context) : ViewGroup(context), Re
         }
       }
 
-      if (drawAsyncText(canvas, layout)) {
-        // drawn from the background recording
-      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         Api34Utils.draw(layout, canvas, selection?.path, selectionPaint)
       } else {
         layout.draw(canvas, selection?.path, selectionPaint, 0)

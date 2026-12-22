@@ -1188,12 +1188,6 @@
       "layer": "android"
     },
     {
-      "type": "platform",
-      "file": "ReactAndroid/src/main/java/com/facebook/react/views/text/LoomAsyncText.kt",
-      "area": "text",
-      "layer": "android"
-    },
-    {
       "type": "patch",
       "file": "ReactAndroid/src/main/java/com/facebook/react/views/text/PreparedLayout.kt",
       "area": "text",
