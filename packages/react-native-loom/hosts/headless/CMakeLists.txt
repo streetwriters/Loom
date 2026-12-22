@@ -222,6 +222,11 @@ foreach(mode main background)
   add_test(NAME loom-oracle-tests-${mode} COMMAND loom-oracle-tests)
   set_tests_properties(loom-oracle-tests-${mode} PROPERTIES ENVIRONMENT LOOM_TEST_JS_THREAD=${mode})
 endforeach()
+# The settings the platforms ship with (early creates, parallel text...), which the runs above leave at their neutral defaults.
+foreach(platform ios android)
+  add_test(NAME loom-oracle-tests-${platform} COMMAND loom-oracle-tests)
+  set_tests_properties(loom-oracle-tests-${platform} PROPERTIES ENVIRONMENT "LOOM_TEST_JS_THREAD=background;LOOM_TEST_PLATFORM=${platform}")
+endforeach()
 # The densities of real devices: layout rounds to the pixel grid at each.
 foreach(scale 2.625 2.75 3)
   add_test(NAME loom-oracle-tests-scale-${scale} COMMAND loom-oracle-tests)

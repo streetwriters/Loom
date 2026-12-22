@@ -11,15 +11,19 @@
  * out) or Android's with `useTraitHiddenOnAndroid` off (it stays mounted: the mirror's views ignore the Hidden trait, which is the
  * one Android-specific branch of the slicer). Edits: flattening, contents and display toggles, width, child insert, removal and
  * reorder. After every commit the mounted views, their parentage, frames and the creates and deletes of the commit equal what
- * Fabric's `calculateShadowViewMutations` yields. The renderer must not crash, hang or trip a sanitizer on any sequence.
+ * Fabric's `calculateShadowViewMutations` yields. One input in four mounts enough copies of the tree for its creates to be sent
+ * ahead of the commit (`earlyCreate`, on by default on both platforms). The renderer must not crash, hang or trip a sanitizer on
+ * any sequence.
  */
 
 #include <cstdint>
 #include <functional>
+#include <set>
 #include <cstdio>
 #include <cstdlib>
 
 #include <react/renderer/loom/core/LoomRenderer.h>
+#include <react/renderer/runtimescheduler/LoomSettings.h>
 
 #include "LoomOracleCommon.h"
 #include "LoomOracleMount.h"
@@ -61,6 +65,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
   MountedViews mounted;
   std::map<int, int> loomCounts;
   LoomRenderer::NativeOperations operations;
+  bool sentEarly = false;
   operations.applyBatch = [&](SurfaceId, LoomMountBatch batch) {
     for (const auto& operation : batch.operations) {
       std::visit(
@@ -74,6 +79,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
           operation);
     }
     mounted.apply(batch);
+  };
+  operations.applyBatchEarly = [&](SurfaceId surface, LoomMountBatch batch) {
+    sentEarly = true;
+    operations.applyBatch(surface, std::move(batch));
   };
   operations.registerEventTarget = [](SurfaceId, Tag, InstanceHandle::Shared) {};
   operations.unregisterEventTarget = [](SurfaceId, Tag) {};
@@ -106,11 +115,22 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     for (auto& child : tree.children) shape(child, false);
   };
   shape(top, true);
-  const Tree wrapper{folly::dynamic::object("collapsable", false)("width", 300)("height", 400), {top}};
+  Tree wrapper{folly::dynamic::object("collapsable", false)("width", 300)("height", 400), {top}};
+  const bool early = pick(4) == 0;
+  LoomSettings::set(LoomSettingId::EarlyCreate, early ? 1 : 0);
+  if (early) {
+    const std::function<size_t(const Tree&)> sizeOf = [&](const Tree& tree) {
+      size_t size = 1;
+      for (const auto& child : tree.children) size += sizeOf(child);
+      return size;
+    };
+    for (size_t copies = 64 / sizeOf(top); copies > 0; --copies) wrapper.children.push_back(top);
+  }
 
   Tag next = 2;
   MountedTree root = createMounted(renderer, wrapper, next);
   renderer.completeRoot(1, {root.tag});
+  if (sentEarly && !early) fail("creates were sent early with the setting off", wrapper);
   FabricMirror mirror(builder, root, !ios);
   mirror.layout();
   FabricNative native;
@@ -196,12 +216,21 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (loomViews != native.local.size()) {
       fail("Loom holds " + std::to_string(loomViews) + " views, Fabric " + std::to_string(native.local.size()), plain(root));
     }
+    // Below a hidden view the native frames are not compared: nothing draws or measures them, and Loom reads them all again
+    // when the view is shown (a later step then compares them).
+    std::set<Tag> belowHidden;
+    const std::function<void(const MountedTree&, bool)> collectHidden = [&](const MountedTree& tree, bool hidden) {
+      if (hidden) belowHidden.insert(tree.tag);
+      for (const auto& child : tree.children) collectHidden(child, hidden || tree.props.getDefault("display", "flex") == "none");
+    };
+    collectHidden(root, false);
     for (const auto& [tag, parentTag] : native.parent) {
       const auto it = mounted.views.find(tag);
       if (it == mounted.views.end() || !it->second.created) fail("tag " + std::to_string(tag) + " is not mounted by Loom", plain(root));
       if (it->second.parent != parentTag) {
         fail("tag " + std::to_string(tag) + " is under " + std::to_string(it->second.parent) + ", Fabric mounts it under " + std::to_string(parentTag), plain(root));
       }
+      if (belowHidden.count(tag) != 0) continue;
       const Frame want = native.absolute(tag);
       const Frame got = mounted.absolute(tag);
       const auto fresh = freshFrames.find(tag);

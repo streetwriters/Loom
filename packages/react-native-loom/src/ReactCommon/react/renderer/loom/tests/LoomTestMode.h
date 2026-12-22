@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include <react/renderer/runtimescheduler/LoomJavaScriptThread.h>
+#include <react/renderer/runtimescheduler/LoomSettings.h>
 
 namespace facebook::react {
 
@@ -27,6 +28,19 @@ inline const bool kLoomTestJavaScriptOnUIThread = [] {
   LoomJavaScriptThread::set(onUIThread);
 #endif
   return onUIThread;
+}();
+
+/**
+ * Whose setting defaults this run uses: `LOOM_TEST_PLATFORM` is `ios` or `android`, for the suites that compare what
+ * those platforms ship; unset, the defaults without a platform.
+ */
+inline const bool kLoomTestPlatformConfigured = [] {
+  const char* platform = std::getenv("LOOM_TEST_PLATFORM");
+  if (platform == nullptr) {
+    return false;
+  }
+  LoomSettings::configurePlatform(std::strcmp(platform, "ios") == 0 ? kLoomPlatformIOS : kLoomPlatformAndroid);
+  return true;
 }();
 
 } // namespace facebook::react
