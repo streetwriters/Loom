@@ -461,36 +461,37 @@ TextLayoutManager::PreparedTextLayout TextLayoutManager::prepareLayout(
 
   if (profile != nullptr) {
     auto env = jni::Environment::current();
-    const auto layoutObject = preparedText->get();
-    static auto spannableBuildField = JPreparedLayout::javaClassStatic()->getField<jlong>(
-        "profileSpannableBuildNanos");
-    static auto paintSetupField = JPreparedLayout::javaClassStatic()->getField<jlong>(
-        "profilePaintSetupNanos");
-    static auto layoutCreateField = JPreparedLayout::javaClassStatic()->getField<jlong>(
-        "profileLayoutCreateNanos");
-    static auto isBoringField = JPreparedLayout::javaClassStatic()->getField<jlong>(
-        "profileIsBoringNanos");
-    static auto boringMakeField = JPreparedLayout::javaClassStatic()->getField<jlong>(
-        "profileBoringMakeNanos");
+    static auto profileClass = jni::findClassStatic("com/facebook/react/views/text/PreparedLayoutTimings");
+    static const auto profileField = env->GetFieldID(
+        JPreparedLayout::javaClassStatic().get(), "profile", "Lcom/facebook/react/views/text/PreparedLayoutTimings;");
+    auto layoutObject = jni::adopt_local(env->GetObjectField(preparedText->get(), profileField));
+    static auto spannableBuildField = profileClass->getField<jlong>("spannableBuildNanos");
+    static auto paintSetupField = profileClass->getField<jlong>("paintSetupNanos");
+    static auto layoutCreateField = profileClass->getField<jlong>("layoutCreateNanos");
+    static auto isBoringField = profileClass->getField<jlong>("isBoringNanos");
+    static auto boringMakeField = profileClass->getField<jlong>("boringMakeNanos");
     static auto layoutKindField =
-        JPreparedLayout::javaClassStatic()->getField<jint>("profileLayoutKind");
-    static auto simpleTextField = JPreparedLayout::javaClassStatic()->getField<jboolean>(
-        "profileSimplePlainTextFastPath");
-    if (createdPreparedLayout) {
+        profileClass->getField<jint>("layoutKind");
+    static auto simpleTextField = profileClass->getField<jboolean>("simplePlainTextFastPath");
+    if (!layoutObject) {
+      // Cached from a preparation that was not profiled.
+    } else if (createdPreparedLayout) {
       profile->spannableBuildNanos = static_cast<uint64_t>(
-          env->GetLongField(layoutObject, spannableBuildField.getId()));
+          env->GetLongField(layoutObject.get(), spannableBuildField.getId()));
       profile->paintSetupNanos = static_cast<uint64_t>(
-          env->GetLongField(layoutObject, paintSetupField.getId()));
+          env->GetLongField(layoutObject.get(), paintSetupField.getId()));
       profile->layoutCreateNanos = static_cast<uint64_t>(
-          env->GetLongField(layoutObject, layoutCreateField.getId()));
+          env->GetLongField(layoutObject.get(), layoutCreateField.getId()));
       profile->isBoringNanos = static_cast<uint64_t>(
-          env->GetLongField(layoutObject, isBoringField.getId()));
+          env->GetLongField(layoutObject.get(), isBoringField.getId()));
       profile->boringMakeNanos = static_cast<uint64_t>(
-          env->GetLongField(layoutObject, boringMakeField.getId()));
+          env->GetLongField(layoutObject.get(), boringMakeField.getId()));
     }
-    profile->layoutKind = env->GetIntField(layoutObject, layoutKindField.getId());
-    profile->simplePlainTextFastPath =
-        env->GetBooleanField(layoutObject, simpleTextField.getId());
+    if (layoutObject) {
+      profile->layoutKind = env->GetIntField(layoutObject.get(), layoutKindField.getId());
+      profile->simplePlainTextFastPath =
+          env->GetBooleanField(layoutObject.get(), simpleTextField.getId());
+    }
   }
 
   // PreparedTextCacheKey allows equality of layouts which are the same

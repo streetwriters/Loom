@@ -29,18 +29,23 @@ internal class PreparedLayout(
     // and view-hierarchy consumers never fall back to the truncated text.
     val sourceText: CharSequence,
 ) {
-  @DoNotStrip var profileSpannableBuildNanos: Long = 0
-  @DoNotStrip var profilePaintSetupNanos: Long = 0
-  @DoNotStrip var profileLayoutCreateNanos: Long = 0
-  @DoNotStrip var profileIsBoringNanos: Long = 0
-  @DoNotStrip var profileBoringMakeNanos: Long = 0
-  @DoNotStrip var profileMeasurementResultNanos: Long = 0
-  @DoNotStrip var profileEnabled: Boolean = false
-  @DoNotStrip var profileLayoutKind: Int = 0
-  @DoNotStrip var profileSimplePlainTextFastPath: Boolean = false
+  /** Set only when the preparation was profiled. */
+  @DoNotStrip var profile: PreparedLayoutTimings? = null
 
   /** Set on a single-style plain layout: a later string with the same attributes lays out from it. */
   var plainSource: PlainTextSource? = null
+}
+
+@DoNotStrip
+internal class PreparedLayoutTimings {
+  @DoNotStrip var spannableBuildNanos: Long = 0
+  @DoNotStrip var paintSetupNanos: Long = 0
+  @DoNotStrip var layoutCreateNanos: Long = 0
+  @DoNotStrip var isBoringNanos: Long = 0
+  @DoNotStrip var boringMakeNanos: Long = 0
+  @DoNotStrip var measurementResultNanos: Long = 0
+  @DoNotStrip var layoutKind: Int = 0
+  @DoNotStrip var simplePlainTextFastPath: Boolean = false
 }
 
 internal class PlainTextSource(

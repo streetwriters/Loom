@@ -1147,16 +1147,7 @@ public class FabricUIManager
         preparedLayout.getJustificationMode(),
         preparedLayout.getBaseTextAttributes(),
         preparedLayout.getSourceText());
-    result.setProfileSpannableBuildNanos(preparedLayout.getProfileSpannableBuildNanos());
-    result.setProfilePaintSetupNanos(preparedLayout.getProfilePaintSetupNanos());
-    result.setProfileLayoutCreateNanos(preparedLayout.getProfileLayoutCreateNanos());
-    result.setProfileIsBoringNanos(preparedLayout.getProfileIsBoringNanos());
-    result.setProfileBoringMakeNanos(preparedLayout.getProfileBoringMakeNanos());
-    result.setProfileMeasurementResultNanos(preparedLayout.getProfileMeasurementResultNanos());
-    result.setProfileLayoutKind(preparedLayout.getProfileLayoutKind());
-    result.setProfileSimplePlainTextFastPath(
-        preparedLayout.getProfileSimplePlainTextFastPath());
-    result.setProfileEnabled(preparedLayout.getProfileEnabled());
+    result.setProfile(preparedLayout.getProfile());
     return result;
   }
 
