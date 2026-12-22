@@ -1398,7 +1398,8 @@ void LoomRenderer::flush() {
         update.paragraphAttributes = text.paragraphAttributes;
       }
       if (update.kind == LoomTextStateKind::TextInput) {
-        if (const auto* count = findProp(node->props, "mostRecentEventCount");
+        static const auto kEventCount = LoomPropKeys::idOf("mostRecentEventCount");
+        if (const auto* count = findProp(node->props, kEventCount);
             count != nullptr && (count->isInt() || count->isDouble())) {
           update.mostRecentEventCount = count->asInt();
         }

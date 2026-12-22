@@ -277,9 +277,13 @@ void LoomRenderer::buildTextContent(Node& root) {
   }
 
   auto attributedString = AttributedString{};
-  const auto* controlledValue = findProp(root.props, "value");
+  const bool textInput = root.componentRoles.textInput;
+  static const auto kValue = LoomPropKeys::idOf("value");
+  static const auto kDefaultValue = LoomPropKeys::idOf("defaultValue");
+  static const auto kPlaceholder = LoomPropKeys::idOf("placeholder");
+  const auto* controlledValue = textInput ? findProp(root.props, kValue) : nullptr;
   // React Native's TextInput hands its first content to the host as `text` (`value` and `defaultValue` stay in JS).
-  const auto* initialDefaultValue = findProp(root.props, "defaultValue");
+  const auto* initialDefaultValue = textInput ? findProp(root.props, kDefaultValue) : nullptr;
   if (initialDefaultValue == nullptr && textInput && !root.hostCreated) {
     initialDefaultValue = findProp(root.props, LoomKey::Text);
   }
@@ -382,7 +386,7 @@ void LoomRenderer::buildTextContent(Node& root) {
     // A mounted field owns its text, so nothing is published for it above; `text` is what JavaScript last saw in it.
     const auto* shown = publishTextState ? nullptr : findProp(root.props, LoomKey::Text);
     if (shown == nullptr || !shown->isString() || shown->getString().empty()) {
-      shown = findProp(root.props, "placeholder");
+      shown = findProp(root.props, kPlaceholder);
     }
     if (shown != nullptr && shown->isString() && !shown->getString().empty()) {
       auto measured = std::make_shared<AttributedString>(*built);
@@ -700,7 +704,8 @@ YGSize LoomRenderer::measureText(
         node->componentName == "MultilineTextInputView") {
       return false;
     }
-    const auto* multiline = findProp(node->props, "multiline");
+    static const auto kMultiline = LoomPropKeys::idOf("multiline");
+    const auto* multiline = findProp(node->props, kMultiline);
     return !(multiline != nullptr && multiline->isBool() && multiline->asBool());
   }();
   if (singleLineTextInput) {
