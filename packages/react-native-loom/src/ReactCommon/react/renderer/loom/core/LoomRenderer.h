@@ -233,6 +233,27 @@ struct LoomTagHash {
  * per insert; everything else, references and iterators included, behaves as
  * `std::unordered_map`.
  */
+struct LoomEdgeHash {
+  size_t operator()(uint64_t key) const noexcept {
+    const uint64_t h = key * 0x9E3779B97F4A7C15ull;
+    return static_cast<size_t>(h ^ (h >> 29));
+  }
+};
+
+/** A set of parent-child keys with `TagMap`'s allocation: arena nodes and a power-of-two table. */
+class EdgeSet
+    : public std::unordered_set<uint64_t, LoomEdgeHash, std::equal_to<uint64_t>, LoomNodeAllocator<uint64_t>> {
+  using Base = std::unordered_set<uint64_t, LoomEdgeHash, std::equal_to<uint64_t>, LoomNodeAllocator<uint64_t>>;
+
+ public:
+  std::pair<iterator, bool> insert(uint64_t key) {
+    if (bucket_count() == 0) {
+      rehash(8);
+    }
+    return Base::insert(key);
+  }
+};
+
 template <class V>
 class TagMap : public std::unordered_map<
                    Tag,
@@ -2204,13 +2225,13 @@ class LoomRenderer final {
   void emitRemovals(
       Node& node,
       std::pair<size_t, size_t> ends,
-      const std::unordered_set<uint64_t>& stationaryChildren);
+      const EdgeSet& stationaryChildren);
   void emitInsertions(
       Node& node,
       const Tag* next,
       size_t nextCount,
       std::pair<size_t, size_t> ends,
-      const std::unordered_set<uint64_t>& stationaryChildren);
+      const EdgeSet& stationaryChildren);
   void emitLayout(
       Node& node,
       const LayoutParent& parent,
@@ -2274,6 +2295,8 @@ class LoomRenderer final {
   bool paintPatchMayFlatten(const Node& node, const LoomProps& patch) const;
   /** [LoomPerf item 2] `refreshStyle` through the layout shape cache. */
   void refreshStyleCached(Node& node);
+  /** `refreshStyleCached`'s list of layout props, kept so that a create does not allocate one. */
+  std::vector<const LoomPropEntry*> scratchPicked_;
   static bool shapeValid(const Node& node) {
     return node.shape != nullptr && node.shapeGeneration == node.propsGeneration;
   }
@@ -2374,7 +2397,7 @@ class LoomRenderer final {
   std::vector<size_t> scratchChildCounts_;
   std::vector<uint8_t> scratchChildUnchanged_;
   std::vector<std::pair<size_t, size_t>> scratchChildEnds_;
-  std::unordered_set<uint64_t> scratchStationary_;
+  EdgeSet scratchStationary_;
   template <class V>
   static void trimScratch(V& v) {
     if (v.capacity() > 1024 && v.size() * 4 < v.capacity()) {
@@ -2504,9 +2527,9 @@ class LoomRenderer final {
    * `removedNodeTagSet_` below; the alternative was an `any_of` scan before
    * every recorded edge, which is quadratic in the number of removed edges.
    */
-  std::unordered_set<uint64_t> removedMountedEdgeKeys_;
+  EdgeSet removedMountedEdgeKeys_;
   /** Edges removed by `retireHostView`: a captured copy of one is not removed again. */
-  std::unordered_set<uint64_t> retiredEdgeKeys_;
+  EdgeSet retiredEdgeKeys_;
   std::vector<Tag> removedNodeTags_;
   TagHashSet removedNodeTagSet_;
   std::vector<Tag> commitTraversal_;

@@ -220,6 +220,13 @@ struct LoomMountBatch {
     phaseOperationIndexes[phase].push_back(operationIndex);
   }
 
+  /** Room for a commit that creates `creates` views, so that the vectors are not grown one doubling at a time. */
+  void reserve(size_t creates) {
+    operations.reserve(operations.size() + creates * 2);
+    phaseOperationIndexes[CreateAndProps].reserve(creates);
+    phaseOperationIndexes[Inserts].reserve(creates);
+  }
+
   /**
    * The phase each operation was appended to, by operation index. A host that rebuilds a batch
    * appends each operation back with its phase, or a retired view's removes and delete fall

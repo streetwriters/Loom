@@ -1187,8 +1187,8 @@ void LoomRenderer::refreshStyleCached(Node& node) {
     refreshStyle(node);
     return;
   }
-  std::vector<const LoomPropEntry*> picked;
-  picked.reserve(16);
+  auto& picked = scratchPicked_;
+  picked.clear();
   bool hasOtherKeys = false;
   uint64_t entriesHash = 0;
   for (const auto& item : node.props) {

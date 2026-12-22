@@ -1223,7 +1223,7 @@ void LoomRenderer::releaseSlack() {
   // a burst is rare, so its storage is not kept for the next one.
   if (removedMountedEdges_.capacity() > 1024) {
     std::vector<RemovedMountedEdge>().swap(removedMountedEdges_);
-    std::unordered_set<uint64_t>().swap(removedMountedEdgeKeys_);
+    EdgeSet().swap(removedMountedEdgeKeys_);
   }
   if (removedNodeTags_.capacity() > 1024) {
     std::vector<Tag>().swap(removedNodeTags_);
@@ -1232,7 +1232,7 @@ void LoomRenderer::releaseSlack() {
   trimScratch(scratchMounted_);
   if (scratchStationary_.bucket_count() > 512 &&
       scratchStationary_.size() * 8 < scratchStationary_.bucket_count()) {
-    std::unordered_set<uint64_t>().swap(scratchStationary_);
+    EdgeSet().swap(scratchStationary_);
   }
   const auto shrinkTable = [](auto& table) {
     const auto buckets = table.bucket_count();

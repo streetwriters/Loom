@@ -704,6 +704,13 @@ void LoomRenderer::finishCommitAfterLayout() {
 
     const bool deferHidden = defersHidden();
     ++hiddenMemoEpoch_;
+    size_t creates = 0;
+    for (const auto* node : commitNodes_) {
+      creates += !node->hostCreated;
+    }
+    if (creates > 16) {
+      pendingOperations_.reserve(creates);
+    }
     for (auto* node : commitNodes_) {
       if (!node->hostCreated) {
         // `deferHiddenViews`: a view hidden on its first mount is not created yet. One already

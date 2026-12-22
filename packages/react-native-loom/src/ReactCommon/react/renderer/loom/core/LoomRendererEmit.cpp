@@ -272,7 +272,7 @@ void LoomRenderer::setCompatProps(Tag tag, std::shared_ptr<const Props> props) {
 void LoomRenderer::emitRemovals(
     Node& node,
     std::pair<size_t, size_t> ends,
-    const std::unordered_set<uint64_t>& stationaryChildren) {
+    const EdgeSet& stationaryChildren) {
   auto& mounted = node.mountedChildren;
   for (size_t index = mounted.size() - ends.second; index-- > ends.first;) {
     if (stationaryChildren.count(childPairKey(node.tag, mounted[index])) != 0) {
@@ -288,7 +288,7 @@ void LoomRenderer::emitInsertions(
     const Tag* next,
     size_t nextCount,
     std::pair<size_t, size_t> ends,
-    const std::unordered_set<uint64_t>& stationaryChildren) {
+    const EdgeSet& stationaryChildren) {
   const bool carryLayout =
       LoomPlatformTraits::current().insertsCarryInitialLayout;
   for (size_t index = ends.first; index < nextCount - ends.second; ++index) {
