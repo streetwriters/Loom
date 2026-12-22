@@ -63,7 +63,7 @@ struct LoomBindingRegistry {
       std::shared_ptr<LoomBinding::Lifetime>>
       bindings;
   static inline float pointScaleFactor = 1.0f;
-  static inline float fontSizeMultiplier = 1.0f;
+  static inline std::atomic<float> fontSizeMultiplier{1.0f};
 };
 
 namespace {
@@ -154,13 +154,12 @@ float directPointScaleFactorValue() {
 }
 
 [[maybe_unused]]
-float& directFontSizeMultiplierStorage() {
+std::atomic<float>& directFontSizeMultiplierStorage() {
   return LoomBindingRegistry::fontSizeMultiplier;
 }
 
 [[maybe_unused]]
 float directFontSizeMultiplierValue() {
-  std::lock_guard lock(registryMutex());
   return directFontSizeMultiplierStorage();
 }
 

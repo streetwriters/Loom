@@ -225,8 +225,8 @@ void LoomRenderer::appendTextContent(
   bool lastFragmentWasRawText = false;
   for (const Tag childTag : node.children) {
     if (const auto* rawText = findRawText(childTag); rawText != nullptr) {
-      if (lastFragmentWasRawText && !out.getFragments().empty()) {
-        out.getFragments().back().string += rawText->text;
+      if (lastFragmentWasRawText && !out.isEmpty()) {
+        out.appendToLastFragment(rawText->text);
       } else {
         auto fragment = AttributedString::Fragment{};
         fragment.string = rawText->text;
@@ -462,17 +462,11 @@ bool LoomRenderer::measureAttachments(
   // see a resized child as new content.
   auto sized = std::make_shared<AttributedString>(
       Node::TextData::stringOf(text.measurementAttributedString));
-  auto& fragments = sized->getFragments();
   for (size_t index = 0; index < attached.tags.size(); ++index) {
     if (index >= attached.fragments.size()) {
       break;
     }
-    const auto fragmentIndex = attached.fragments[index];
-    if (fragmentIndex >= fragments.size()) {
-      continue;
-    }
-    fragments[fragmentIndex].parentShadowView.layoutMetrics.frame.size =
-        attached.sizes[index];
+    sized->setFragmentFrameSize(attached.fragments[index], attached.sizes[index]);
   }
   text.attributedString = sized;
   text.measurementAttributedString = std::move(sized);

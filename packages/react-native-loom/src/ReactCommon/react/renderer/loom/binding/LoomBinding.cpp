@@ -458,10 +458,9 @@ void LoomBinding::applyPointScaleFactor(float pointScaleFactor) {
 }
 
 void LoomBinding::setFontSizeMultiplier(float fontSizeMultiplier) {
-  {
-    std::lock_guard lock(registryMutex());
-    directFontSizeMultiplierStorage() =
-        fontSizeMultiplier > 0 ? fontSizeMultiplier : 1.0f;
+  const float stored = fontSizeMultiplier > 0 ? fontSizeMultiplier : 1.0f;
+  if (directFontSizeMultiplierStorage().exchange(stored) == stored) {
+    return;
   }
   for (const auto& lifetime : bindingSnapshot()) {
     std::shared_lock lock(lifetime->gate);

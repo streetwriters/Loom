@@ -3005,6 +3005,20 @@
       "file": "Libraries/Loom/LoomFabricSignals.js",
       "area": "js-renderer",
       "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/attributedstring/AttributedString.cpp",
+      "area": "misc",
+      "layer": "core",
+      "baseHash": "4ac6418601ff41a7b95420edfe96e4657af221fb4fcc6360764506e52bb26603"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/attributedstring/AttributedString.h",
+      "area": "misc",
+      "layer": "core",
+      "baseHash": "a11952a53e782d51c40c7da39c0f6c62ff5f4ed5194d546ec71223604b36c2de"
     }
   ]
 }
