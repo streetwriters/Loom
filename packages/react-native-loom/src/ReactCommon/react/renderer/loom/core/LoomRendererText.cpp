@@ -266,15 +266,18 @@ void LoomRenderer::appendTextContent(
 void LoomRenderer::buildTextContent(Node& root) {
   auto textAttributes =
       *attributesFor(root, TextAttributes::defaultTextAttributes());
-  textAttributes.layoutDirection =
-      isRTL_ ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight;
   auto& text = root.ensureText();
+  const bool textInput = root.componentRoles.textInput;
+  // As in Fabric, only a paragraph's text carries the direction: on iOS it brings a paragraph style, and a single-line
+  // field wraps text that has one.
+  if (!textInput) {
+    textAttributes.layoutDirection = isRTL_ ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight;
+  }
   if (*text.textAttributes != textAttributes) {
     text.textAttributes = internTextAttributes(textAttributes);
   }
 
   auto attributedString = AttributedString{};
-  const bool textInput = root.componentRoles.textInput;
   const auto* controlledValue = findProp(root.props, "value");
   // React Native's TextInput hands its first content to the host as `text` (`value` and `defaultValue` stay in JS).
   const auto* initialDefaultValue = findProp(root.props, "defaultValue");
