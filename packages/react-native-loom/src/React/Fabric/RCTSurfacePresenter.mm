@@ -1378,6 +1378,22 @@ static Props::Shared LoomCloneTypedProps(
   return next != nullptr ? next : descriptor.cloneProps(context, oldProps, RawProps(props.toDynamic()));
 }
 
+/** Loom: a value read by Fabric's parser; the type's default when it is null or the parser throws on it. */
+template <typename T>
+static T LoomReadValue(const char *name, const PropsParserContext &context, const LoomValue &value)
+{
+  T result{};
+  if (!value.isNull()) {
+    loomReadProp(name, RawValue(value.toDynamic()), [&](const RawValue &read) {
+      result = T{};
+      if (read.hasValue()) {
+        fromRawValue(context, read, result);
+      }
+    });
+  }
+  return result;
+}
+
 /**
  * Loom: new props for `oldProps` with `patch` applied. A plain view (`ViewProps`) whose patch holds
  * only keys this method sets typed (opacity, transform, background colour) is copied and the
@@ -1406,19 +1422,11 @@ static Props::Shared LoomCloneTypedProps(
             next->opacity = entry.value.isNumber() ? static_cast<Float>(entry.value.asDouble()) : 1.0;
             break;
           case LoomKey::Transform: {
-            Transform transform{};
-            if (!entry.value.isNull()) {
-              fromRawValue(context, RawValue(entry.value.toDynamic()), transform);
-            }
-            next->transform = transform;
+            next->transform = LoomReadValue<Transform>("transform", context, entry.value);
             break;
           }
           case LoomKey::BackgroundColor: {
-            SharedColor color{};
-            if (!entry.value.isNull()) {
-              fromRawValue(context, RawValue(entry.value.toDynamic()), color);
-            }
-            next->backgroundColor = color;
+            next->backgroundColor = LoomReadValue<SharedColor>("backgroundColor", context, entry.value);
             break;
           }
           default:
@@ -1449,10 +1457,7 @@ static BOOL LoomSetFrameProps(
       opacity = entry.value.isNumber() ? static_cast<Float>(entry.value.asDouble()) : 1.0;
       hasOpacity = true;
     } else if (entry.key == LoomKey::Transform) {
-      if (!entry.value.isNull()) {
-        const PropsParserContext context{-1, contextContainer};
-        fromRawValue(context, RawValue(entry.value.toDynamic()), transform);
-      }
+      transform = LoomReadValue<Transform>("transform", PropsParserContext{-1, contextContainer}, entry.value);
       hasTransform = true;
     } else {
       return NO;

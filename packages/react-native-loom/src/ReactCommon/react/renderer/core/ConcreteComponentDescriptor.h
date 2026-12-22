@@ -237,7 +237,9 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
     }
     auto next = ShadowNodeT::Props(props);
     forEach([&](std::string_view name, const RawValue &value) {
-      next->setProp(context, RAW_PROPS_KEY_HASH(name), name.data(), value);
+      loomReadProp(name, value, [&](const RawValue &read) {
+        next->setProp(context, RAW_PROPS_KEY_HASH(name), name.data(), read);
+      });
     });
     return next;
   }

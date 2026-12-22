@@ -342,10 +342,12 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
       }
       const RawValue raw(value.toDynamic());
       const auto hash = RAW_PROPS_KEY_HASH(name);
-      text.setProp(context, hash, name.c_str(), raw);
-      if (paragraph != nullptr) {
-        setParagraphProp(context, hash, raw, *paragraph);
-      }
+      loomReadProp(name, raw, [&](const RawValue& read) {
+        text.setProp(context, hash, name.c_str(), read);
+        if (paragraph != nullptr) {
+          setParagraphProp(context, hash, read, *paragraph);
+        }
+      });
     }
   }
 

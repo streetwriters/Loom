@@ -78,6 +78,23 @@ static std::string describeYogaEvents(const std::vector<std::pair<int, int>>& ev
 
 
 
+// An animated `zIndex` between two whole numbers: Fabric's parser throws on it and the prop reads as unset. An exception
+// that left the clone would stop the surface.
+TEST(LoomLayoutOracleTest, APropTheParserThrowsOnReadsAsUnset) {
+  const auto registry = fabricRegistry();
+  const auto& descriptor = registry->at("View");
+  const ContextContainer container;
+  const PropsParserContext context{1, container};
+  const auto props = descriptor.loomCloneProps(context, nullptr, [](const ComponentDescriptor::LoomPropFn& set) {
+    set("zIndex", RawValue(folly::dynamic(3.27)));
+    set("opacity", RawValue(folly::dynamic(0.5)));
+  });
+  ASSERT_NE(props, nullptr);
+  const auto& view = static_cast<const ViewProps&>(*props);
+  EXPECT_FALSE(view.zIndex.has_value());
+  EXPECT_EQ(view.opacity, 0.5f);
+}
+
 TEST(LoomLayoutOracleTest, RandomViewTreesLayOutAsFabricDoes) {
   const auto registry = fabricRegistry();
   const ComponentBuilder builder{registry};

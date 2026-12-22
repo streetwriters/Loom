@@ -775,19 +775,23 @@ bool parsesToNothing(LoomPropKey key, const LoomValue& value) {
   static const ContextContainer contextContainer;
   const PropsParserContext context{-1, contextContainer};
   const RawValue raw(value.toDynamic());
-  if (key == LoomKey::BoxShadow) {
-    std::vector<BoxShadow> parsed;
+  try {
+    if (key == LoomKey::BoxShadow) {
+      std::vector<BoxShadow> parsed;
+      fromRawValue(context, raw, parsed);
+      return parsed.empty();
+    }
+    if (key == LoomKey::Filter) {
+      std::vector<FilterFunction> parsed;
+      fromRawValue(context, raw, parsed);
+      return parsed.empty();
+    }
+    std::vector<BackgroundImage> parsed;
     fromRawValue(context, raw, parsed);
     return parsed.empty();
+  } catch (const std::exception&) {
+    return true;
   }
-  if (key == LoomKey::Filter) {
-    std::vector<FilterFunction> parsed;
-    fromRawValue(context, raw, parsed);
-    return parsed.empty();
-  }
-  std::vector<BackgroundImage> parsed;
-  fromRawValue(context, raw, parsed);
-  return parsed.empty();
 }
 
 /** Whether `entry` holds something the boundary rewrites: a platform colour, or a value of a type Fabric cannot parse. */

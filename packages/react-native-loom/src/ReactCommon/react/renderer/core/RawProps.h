@@ -7,11 +7,16 @@
 
 #pragma once
 
+#include <react/cxxstableapi/UmbrellaGuard.h>
+
+#include <exception>
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include <folly/dynamic.h>
+#include <glog/logging.h>
 #include <jsi/JSIDynamic.h>
 #include <jsi/jsi.h>
 #include <react/renderer/core/PropsParserContext.h>
@@ -202,5 +207,20 @@ template <typename T>
 concept RawPropsFilterable = requires(RawProps &rawProps) {
   { T::filterRawProps(rawProps) } -> std::same_as<void>;
 };
+
+/**
+ * Loom: `read(value)`, where a value its parser throws on is logged and read as unset, as `convertRawProp` does. Props set
+ * key by key need it: an exception that leaves the commit stops the surface.
+ */
+template <typename ReadT>
+void loomReadProp(std::string_view name, const RawValue &value, const ReadT &read)
+{
+  try {
+    read(value);
+  } catch (const std::exception &e) {
+    LOG(ERROR) << "Error while converting prop '" << name << "': " << e.what();
+    read(RawValue{});
+  }
+}
 
 } // namespace facebook::react
