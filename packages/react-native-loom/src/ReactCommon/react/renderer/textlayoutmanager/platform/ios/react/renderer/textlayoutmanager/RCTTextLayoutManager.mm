@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+#include <algorithm>
 #import "RCTTextLayoutManager.h"
 
 #import <array>
@@ -247,6 +248,9 @@ static void LoomRecordText(NSAttributedString *identity, CGFloat width, bool hit
   std::mutex _laidOutMutex;
   std::unordered_map<size_t, LoomLaidOutText> _laidOut;
   std::deque<size_t> _laidOutOrder;
+  // Keys of the entries that have been drawn, oldest first: a paragraph is measured once and drawn once, so
+  // only the last few drawn ones are kept, for rows that are recycled and draw the same text again.
+  std::deque<size_t> _laidOutDrawn;
   bool _laidOutTouched;
   bool _laidOutTrimScheduled;
 #endif
@@ -420,9 +424,11 @@ static bool LoomSameText(const AttributedString &a, const AttributedString &b)
     // Left-aligned text laid out in a container W1 breaks into the same lines in any container W2
     // with used width <= W2 <= W1 (a longer line would not have fit W1 either), so the measuring
     // layout is the drawing layout.
+    // Text that does not start at the left edge (centered, right-aligned, right-to-left, justified) breaks into
+    // the same lines too, but its glyphs sit relative to the container: the draw lays the storage out again in
+    // the frame's width (_drawAttributedString), which keeps the glyphs and only repositions the lines.
     sizeMatches = entry.size.width <= size.width + 0.5 && size.width <= entry.containerWidth + 0.5 &&
-        entry.size.height <= size.height + 0.5 &&
-        (entry.leftEdge || std::abs(entry.containerWidth - size.width) < 0.01);
+        entry.size.height <= size.height + 0.5;
   } else {
     sizeMatches = std::abs(entry.size.width - size.width) < 0.01 && std::abs(entry.size.height - size.height) < 0.01;
   }
@@ -455,6 +461,41 @@ static bool LoomSameText(const AttributedString &a, const AttributedString &b)
   }
   it->second.inUse = true;
   return it->second;
+}
+
+// An entry that has been drawn leaves the measured group: only the newest kLoomLaidOutIdleEntries of
+// them stay. Entries that were measured and not drawn yet are trimmed by the timer.
+- (void)_noteLaidOutDrawn:(size_t)key
+{
+  std::vector<LoomLaidOutText> evicted;
+  {
+    std::lock_guard<std::mutex> lock(_laidOutMutex);
+    const auto known = std::find(_laidOutDrawn.begin(), _laidOutDrawn.end(), key);
+    if (known != _laidOutDrawn.end()) {
+      _laidOutDrawn.erase(known);
+    }
+    _laidOutDrawn.push_back(key);
+    while (_laidOutDrawn.size() > kLoomLaidOutIdleEntries) {
+      const auto old = _laidOutDrawn.front();
+      _laidOutDrawn.pop_front();
+      auto it = _laidOut.find(old);
+      if (it != _laidOut.end() && !it->second.inUse) {
+        evicted.push_back(std::move(it->second));
+        _laidOut.erase(it);
+        const auto order = std::find(_laidOutOrder.begin(), _laidOutOrder.end(), old);
+        if (order != _laidOutOrder.end()) {
+          _laidOutOrder.erase(order);
+        }
+      }
+    }
+  }
+  if (!evicted.empty()) {
+    // Deallocating a TextKit stack is not cheap, and a draw on main is on the frame's critical path.
+    auto released = std::make_shared<std::vector<LoomLaidOutText>>(std::move(evicted));
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+      released->clear();
+    });
+  }
 }
 
 - (void)_keepLaidOut:(NSTextStorage *)storage
@@ -518,12 +559,14 @@ static bool LoomSameText(const AttributedString &a, const AttributedString &b)
   });
 }
 
-// Whether a paragraph laid out for measuring can also be drawn from: see _laidOutStorageForKey.
-// Natural alignment follows the script, so right-to-left text stays on the exact path.
+// Whether a paragraph laid out for measuring can also be drawn from: see _laidOutStorageForKey. `leftToRight` is
+// set when its glyphs sit where they are in any container at least as wide as the text (left-aligned,
+// left-to-right); other text is laid out again in the frame's width before it is drawn.
 static bool LoomMeasureLayoutIsDrawable(
     const AttributedString &attributedString,
     const ParagraphAttributes &paragraphAttributes,
-    NSAttributedString *string)
+    NSAttributedString *string,
+    bool *leftToRight)
 {
   // Debug switches for A/B runs (launch arguments): `-LoomNoTextHandoff YES` keeps only the draw
   // cache, `-LoomNoTextCache YES` turns both off.
@@ -536,22 +579,19 @@ static bool LoomMeasureLayoutIsDrawable(
   auto leftAligned = [](const std::optional<TextAlignment> &alignment) {
     return !alignment.has_value() || *alignment == TextAlignment::Natural || *alignment == TextAlignment::Left;
   };
-  if (!leftAligned(attributedString.getBaseTextAttributes().alignment)) {
-    return false;
-  }
+  bool simple = leftAligned(attributedString.getBaseTextAttributes().alignment);
   for (const auto &fragment : attributedString.getFragments()) {
-    if (!leftAligned(fragment.textAttributes.alignment)) {
-      return false;
-    }
+    simple = simple && leftAligned(fragment.textAttributes.alignment);
   }
   NSString *plain = string.string;
   const NSUInteger length = plain.length;
-  for (NSUInteger i = 0; i < length; i++) {
+  for (NSUInteger i = 0; simple && i < length; i++) {
     const unichar c = [plain characterAtIndex:i];
     if (c >= 0x0590 && (c <= 0x08FF || (c >= 0xFB1D && c <= 0xFEFF))) {
-      return false;
+      simple = false;
     }
   }
+  *leftToRight = simple;
   return true;
 }
 #endif
@@ -565,7 +605,8 @@ static bool LoomMeasureLayoutIsDrawable(
 #if LOOM_RENDERER
   // Loom: keep the laid-out storage of what was just measured; drawing this paragraph then
   // needs no layout of its own (and no conversion), whichever view shows it.
-  if (string.length > 0 && LoomMeasureLayoutIsDrawable(attributedString, paragraphAttributes, string)) {
+  bool leftToRight = false;
+  if (string.length > 0 && LoomMeasureLayoutIsDrawable(attributedString, paragraphAttributes, string, &leftToRight)) {
     const CGSize maximumSize = CGSize{layoutConstraints.maximumSize.width, CGFLOAT_MAX};
     NSTextStorage *textStorage = nil;
     if (gLoomRecording) {
@@ -588,7 +629,7 @@ static bool LoomMeasureLayoutIsDrawable(
                   size:CGSize{measurement.size.width, measurement.size.height}
         containerWidth:maximumSize.width
            fromMeasure:true
-              leftEdge:LoomLinesStartAtLeftEdge(textStorage)];
+              leftEdge:leftToRight && LoomLinesStartAtLeftEdge(textStorage)];
     return measurement;
   }
 #endif
@@ -697,6 +738,15 @@ static bool LoomMeasureLayoutIsDrawable(
     }
     if (claimed) {
       textStorage = claimed->storage;
+      if (claimed->fromMeasure && !claimed->leftEdge && std::abs(claimed->containerWidth - frame.size.width) >= 0.01) {
+        // Centered, right-aligned, right-to-left or justified text: the lines are the measured ones, their glyphs
+        // are placed again for the frame's width.
+        NSTextContainer *container = claimed->storage.layoutManagers.firstObject.textContainers.firstObject;
+        container.size = frame.size;
+        claimed->size = frame.size;
+        claimed->containerWidth = frame.size.width;
+        claimed->fromMeasure = false;
+      }
     }
   }
 #endif
@@ -910,6 +960,7 @@ static bool LoomMeasureLayoutIsDrawable(
              fromMeasure:false
                 leftEdge:false];
     }
+    [self _noteLaidOutDrawn:laidOutKey];
   }
 #endif
 }
