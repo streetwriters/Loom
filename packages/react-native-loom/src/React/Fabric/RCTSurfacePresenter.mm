@@ -1059,7 +1059,7 @@ struct DirectInsets {
     ParagraphShadowNode::ConcreteState::Shared state;
   };
   std::unordered_map<Tag, DirectTextState> _directTextStates;
-  std::unordered_map<Tag, folly::dynamic> _directImageProps;
+  std::unordered_map<Tag, Props::Shared> _directImageProps;
   std::unordered_set<Tag> _directImageStateDeferred;
   std::unordered_map<Tag, ImageShadowNode::ConcreteState::Shared> _directImageStates;
   std::unordered_map<Tag, ScrollViewShadowNode::ConcreteState::Shared> _directScrollStates;
@@ -1672,8 +1672,8 @@ static void RCTLoomNoteFirstMount()
                                   before:YES
                              transaction:transactionForObservers
                                     only:touchedObservers];
-  auto updateImageState = [&](Tag tag, const folly::dynamic &rawProps) {
-    [self directUpdateImageStateForTag:tag surfaceId:surfaceId rawProps:rawProps];
+  auto updateImageState = [&](Tag tag, const Props::Shared &props) {
+    [self directUpdateImageStateForTag:tag surfaceId:surfaceId props:props];
   };
   size_t applyingPhase = 0;
   bool replayedTreeMounted = false;
@@ -1791,15 +1791,15 @@ static void RCTLoomNoteFirstMount()
             }
             const auto &componentDescriptor = descriptors->at(operation.componentName);
             const auto &viewDescriptor = [registry componentViewDescriptorWithTag:operation.tag];
-            if (_directImageTags.count(operation.tag) != 0) {
-              _directImageProps[operation.tag] = operation.props.toDynamic();
-              _directImageStates.erase(operation.tag);
-            }
             // A component with its own descriptor arrives with the props that descriptor parsed
             // from the JSI value; re-parsing the folly copy would lose JS-only values.
             Props::Shared props = operation.parsedProps != nullptr
                 ? operation.parsedProps
                 : LoomCloneTypedProps(componentDescriptor, context, nullptr, operation.props);
+            if (_directImageTags.count(operation.tag) != 0) {
+              _directImageProps[operation.tag] = props;
+              _directImageStates.erase(operation.tag);
+            }
             if (operation.parsedProps != nullptr) {
               _directParsedProps[operation.tag] = props;
             } else {
@@ -1899,8 +1899,8 @@ static void RCTLoomNoteFirstMount()
             [view updateProps:newProps oldProps:oldProps];
             [self directDeferFinalize:view mask:RNComponentViewUpdateMaskProps];
             if (_directImageTags.count(operation.tag) != 0) {
-              _directImageProps[operation.tag] = operation.props.toDynamic();
-              updateImageState(operation.tag, _directImageProps[operation.tag]);
+              _directImageProps[operation.tag] = newProps;
+              updateImageState(operation.tag, newProps);
             }
           } else if constexpr (std::is_same_v<Operation, DirectRemoveOperation>) {
             auto *parent = [registry findComponentViewWithTag:operation.parentTag];
@@ -2400,14 +2400,10 @@ static void RCTLoomNoteFirstMount()
   RCTLogError(@"Loom renderer failed surface %d: %s", surfaceId, reason.c_str());
 }
 
-- (void)directUpdateImageStateForTag:(Tag)tag surfaceId:(SurfaceId)surfaceId rawProps:(const folly::dynamic &)rawProps
+- (void)directUpdateImageStateForTag:(Tag)tag surfaceId:(SurfaceId)surfaceId props:(const Props::Shared &)props
 {
   RCTScheduler *scheduler = [self scheduler];
   if (!scheduler) {
-    return;
-  }
-  auto descriptors = scheduler.directRendererComponentDescriptorRegistry;
-  if (!descriptors) {
     return;
   }
   struct BatchFinalizeScope {
@@ -2416,7 +2412,6 @@ static void RCTLoomNoteFirstMount()
     ~BatchFinalizeScope() { presenter->_directInBatch = NO; }
   } batchFinalizeScope(self);
   auto registry = _mountingManager.componentViewRegistry;
-  auto context = PropsParserContext{surfaceId, *_contextContainer};
   const auto componentName = _directComponentNames.find(tag);
   const auto layoutMetrics = _directLayoutMetrics.find(tag);
   auto *view = [registry findComponentViewWithTag:tag];
@@ -2437,8 +2432,6 @@ static void RCTLoomNoteFirstMount()
     return;
   }
 
-  const auto &descriptor = descriptors->at("RCTImageView");
-  auto props = descriptor.cloneProps(context, nullptr, RawProps(rawProps));
   const auto &imageProps = static_cast<const ImageProps &>(*props);
   const auto contentSize = layoutMetrics->second.getContentFrame().size;
   const auto scale = layoutMetrics->second.pointScaleFactor;
@@ -2541,7 +2534,7 @@ static void RCTLoomNoteFirstMount()
     // An image state that had to wait for this emitter (a replayed view, adopted just now).
     if (_directImageStateDeferred.erase(tag) != 0) {
       if (const auto props = _directImageProps.find(tag); props != _directImageProps.end()) {
-        [self directUpdateImageStateForTag:tag surfaceId:surfaceId rawProps:props->second];
+        [self directUpdateImageStateForTag:tag surfaceId:surfaceId props:props->second];
       }
     }
   }
