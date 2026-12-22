@@ -793,7 +793,20 @@ void LoomRenderer::setChildren(
   if (parent->children == normalizedChildren) {
     return;
   }
-  for (const Tag childTag : parent->children) {
+  // The children both lists start and end with keep their parent and their text: only the rest is visited.
+  auto& previous = parent->children;
+  const size_t common = std::min(previous.size(), normalizedChildren.size());
+  size_t first = 0;
+  while (first < common && previous[first] == normalizedChildren[first]) {
+    ++first;
+  }
+  size_t last = 0;
+  while (last < common - first &&
+         previous[previous.size() - 1 - last] == normalizedChildren[normalizedChildren.size() - 1 - last]) {
+    ++last;
+  }
+  for (size_t index = first; index < previous.size() - last; ++index) {
+    const Tag childTag = previous[index];
     if (!isSelected(childTag)) {
       if (parentOfAny(childTag) == parentTag) {
         if (auto* child = find(childTag); child != nullptr) {
@@ -806,11 +819,11 @@ void LoomRenderer::setChildren(
       }
     }
   }
-  parent->children.clear();
-  parent->children.reserve(normalizedChildren.size());
+  parent->children.assign(normalizedChildren.begin(), normalizedChildren.end());
   parent->childrenDirty = true;
   markNeedsPrepare(*parent);
-  for (const Tag childTag : normalizedChildren) {
+  for (size_t index = first; index < normalizedChildren.size() - last; ++index) {
+    const Tag childTag = normalizedChildren[index];
     auto* child = find(childTag);
     auto* rawText = findRawText(childTag);
     if (child == nullptr && rawText == nullptr) {
@@ -835,7 +848,6 @@ void LoomRenderer::setChildren(
     } else {
       rawText->parent = parentTag;
     }
-    parent->children.push_back(childTag);
     markTextDirty(childTag);
   }
   markTextDirty(parentTag);
