@@ -27,57 +27,33 @@ void TextAttributes::apply(TextAttributes textAttributes) {
       : backgroundColor;
   opacity =
       !std::isnan(textAttributes.opacity) ? textAttributes.opacity : opacity;
-  borderRadius = textAttributes.borderRadius.has_value()
-      ? textAttributes.borderRadius
-      : borderRadius;
-  borderTopLeftRadius = textAttributes.borderTopLeftRadius.has_value()
-      ? textAttributes.borderTopLeftRadius
-      : borderTopLeftRadius;
-  borderTopRightRadius = textAttributes.borderTopRightRadius.has_value()
-      ? textAttributes.borderTopRightRadius
-      : borderTopRightRadius;
-  borderBottomLeftRadius = textAttributes.borderBottomLeftRadius.has_value()
-      ? textAttributes.borderBottomLeftRadius
-      : borderBottomLeftRadius;
-  borderBottomRightRadius = textAttributes.borderBottomRightRadius.has_value()
-      ? textAttributes.borderBottomRightRadius
-      : borderBottomRightRadius;
-  borderColor = textAttributes.borderColor
-      ? textAttributes.borderColor
-      : borderColor;
-  borderTopColor = textAttributes.borderTopColor
-      ? textAttributes.borderTopColor
-      : borderTopColor;
-  borderRightColor = textAttributes.borderRightColor
-      ? textAttributes.borderRightColor
-      : borderRightColor;
-  borderBottomColor = textAttributes.borderBottomColor
-      ? textAttributes.borderBottomColor
-      : borderBottomColor;
-  borderLeftColor = textAttributes.borderLeftColor
-      ? textAttributes.borderLeftColor
-      : borderLeftColor;
-  borderWidth = textAttributes.borderWidth.has_value()
-      ? textAttributes.borderWidth
-      : borderWidth;
-  borderTopWidth = textAttributes.borderTopWidth.has_value()
-      ? textAttributes.borderTopWidth
-      : borderTopWidth;
-  borderRightWidth = textAttributes.borderRightWidth.has_value()
-      ? textAttributes.borderRightWidth
-      : borderRightWidth;
-  borderBottomWidth = textAttributes.borderBottomWidth.has_value()
-      ? textAttributes.borderBottomWidth
-      : borderBottomWidth;
-  borderLeftWidth = textAttributes.borderLeftWidth.has_value()
-      ? textAttributes.borderLeftWidth
-      : borderLeftWidth;
-  paddingLeft = textAttributes.paddingLeft.has_value()
-      ? textAttributes.paddingLeft
-      : paddingLeft;
-  paddingRight = textAttributes.paddingRight.has_value()
-      ? textAttributes.paddingRight
-      : paddingRight;
+  if (textAttributes.hasBoxContent() && !hasBoxObject()) {
+    adoptBox(textAttributes);
+  } else if (textAttributes.hasBoxContent()) {
+    const auto &other = textAttributes.box();
+    const auto merge = [&](auto TextBoxAttributes::*field) {
+      if (other.*field) {
+        setBox(field, other.*field);
+      }
+    };
+    merge(&TextBoxAttributes::borderRadius);
+    merge(&TextBoxAttributes::borderTopLeftRadius);
+    merge(&TextBoxAttributes::borderTopRightRadius);
+    merge(&TextBoxAttributes::borderBottomLeftRadius);
+    merge(&TextBoxAttributes::borderBottomRightRadius);
+    merge(&TextBoxAttributes::borderColor);
+    merge(&TextBoxAttributes::borderTopColor);
+    merge(&TextBoxAttributes::borderRightColor);
+    merge(&TextBoxAttributes::borderBottomColor);
+    merge(&TextBoxAttributes::borderLeftColor);
+    merge(&TextBoxAttributes::borderWidth);
+    merge(&TextBoxAttributes::borderTopWidth);
+    merge(&TextBoxAttributes::borderRightWidth);
+    merge(&TextBoxAttributes::borderBottomWidth);
+    merge(&TextBoxAttributes::borderLeftWidth);
+    merge(&TextBoxAttributes::paddingLeft);
+    merge(&TextBoxAttributes::paddingRight);
+  }
 
   // Font
   fontFamily = !textAttributes.fontFamily.empty() ? textAttributes.fontFamily
@@ -203,24 +179,7 @@ bool TextAttributes::operator==(const TextAttributes& rhs) const {
              accessibilityRole,
              role,
              textTransform,
-             textEffects,
-             borderRadius,
-             borderTopLeftRadius,
-             borderTopRightRadius,
-             borderBottomLeftRadius,
-             borderBottomRightRadius,
-             borderColor,
-             borderTopColor,
-             borderRightColor,
-             borderBottomColor,
-             borderLeftColor,
-             borderWidth,
-             borderTopWidth,
-             borderRightWidth,
-             borderBottomWidth,
-             borderLeftWidth,
-             paddingLeft,
-             paddingRight) ==
+             textEffects) ==
       std::tie(
              rhs.foregroundColor,
              rhs.backgroundColor,
@@ -246,24 +205,8 @@ bool TextAttributes::operator==(const TextAttributes& rhs) const {
              rhs.accessibilityRole,
              rhs.role,
              rhs.textTransform,
-             rhs.textEffects,
-             rhs.borderRadius,
-             rhs.borderTopLeftRadius,
-             rhs.borderTopRightRadius,
-             rhs.borderBottomLeftRadius,
-             rhs.borderBottomRightRadius,
-             rhs.borderColor,
-             rhs.borderTopColor,
-             rhs.borderRightColor,
-             rhs.borderBottomColor,
-             rhs.borderLeftColor,
-             rhs.borderWidth,
-             rhs.borderTopWidth,
-             rhs.borderRightWidth,
-             rhs.borderBottomWidth,
-             rhs.borderLeftWidth,
-             rhs.paddingLeft,
-             rhs.paddingRight) &&
+             rhs.textEffects) &&
+      sameBox(rhs) &&
       floatEquality(maxFontSizeMultiplier, rhs.maxFontSizeMultiplier) &&
       floatEquality(opacity, rhs.opacity) &&
       floatEquality(fontSize, rhs.fontSize) &&
@@ -300,59 +243,59 @@ SharedDebugStringConvertibleList TextAttributes::getDebugProps() const {
           "foregroundColor", foregroundColor, textAttributes.foregroundColor),
       debugStringConvertibleItem("opacity", opacity, textAttributes.opacity),
       debugStringConvertibleItem(
-          "borderRadius", borderRadius, textAttributes.borderRadius),
+          "borderRadius", box().borderRadius, textAttributes.box().borderRadius),
       debugStringConvertibleItem(
           "borderTopLeftRadius",
-          borderTopLeftRadius,
-          textAttributes.borderTopLeftRadius),
+          box().borderTopLeftRadius,
+          textAttributes.box().borderTopLeftRadius),
       debugStringConvertibleItem(
           "borderTopRightRadius",
-          borderTopRightRadius,
-          textAttributes.borderTopRightRadius),
+          box().borderTopRightRadius,
+          textAttributes.box().borderTopRightRadius),
       debugStringConvertibleItem(
           "borderBottomLeftRadius",
-          borderBottomLeftRadius,
-          textAttributes.borderBottomLeftRadius),
+          box().borderBottomLeftRadius,
+          textAttributes.box().borderBottomLeftRadius),
       debugStringConvertibleItem(
           "borderBottomRightRadius",
-          borderBottomRightRadius,
-          textAttributes.borderBottomRightRadius),
+          box().borderBottomRightRadius,
+          textAttributes.box().borderBottomRightRadius),
       debugStringConvertibleItem(
-          "borderColor", borderColor, textAttributes.borderColor),
+          "borderColor", box().borderColor, textAttributes.box().borderColor),
       debugStringConvertibleItem(
-          "borderTopColor", borderTopColor, textAttributes.borderTopColor),
+          "borderTopColor", box().borderTopColor, textAttributes.box().borderTopColor),
       debugStringConvertibleItem(
           "borderRightColor",
-          borderRightColor,
-          textAttributes.borderRightColor),
+          box().borderRightColor,
+          textAttributes.box().borderRightColor),
       debugStringConvertibleItem(
           "borderBottomColor",
-          borderBottomColor,
-          textAttributes.borderBottomColor),
+          box().borderBottomColor,
+          textAttributes.box().borderBottomColor),
       debugStringConvertibleItem(
           "borderLeftColor",
-          borderLeftColor,
-          textAttributes.borderLeftColor),
+          box().borderLeftColor,
+          textAttributes.box().borderLeftColor),
       debugStringConvertibleItem(
-          "borderWidth", borderWidth, textAttributes.borderWidth),
+          "borderWidth", box().borderWidth, textAttributes.box().borderWidth),
       debugStringConvertibleItem(
-          "borderTopWidth", borderTopWidth, textAttributes.borderTopWidth),
+          "borderTopWidth", box().borderTopWidth, textAttributes.box().borderTopWidth),
       debugStringConvertibleItem(
           "borderRightWidth",
-          borderRightWidth,
-          textAttributes.borderRightWidth),
+          box().borderRightWidth,
+          textAttributes.box().borderRightWidth),
       debugStringConvertibleItem(
           "borderBottomWidth",
-          borderBottomWidth,
-          textAttributes.borderBottomWidth),
+          box().borderBottomWidth,
+          textAttributes.box().borderBottomWidth),
       debugStringConvertibleItem(
           "borderLeftWidth",
-          borderLeftWidth,
-          textAttributes.borderLeftWidth),
+          box().borderLeftWidth,
+          textAttributes.box().borderLeftWidth),
       debugStringConvertibleItem(
-          "paddingLeft", paddingLeft, textAttributes.paddingLeft),
+          "paddingLeft", box().paddingLeft, textAttributes.box().paddingLeft),
       debugStringConvertibleItem(
-          "paddingRight", paddingRight, textAttributes.paddingRight),
+          "paddingRight", box().paddingRight, textAttributes.box().paddingRight),
 
       // Font
       debugStringConvertibleItem(

@@ -1385,78 +1385,78 @@ inline MapBuffer toMapBuffer(const TextAttributes &textAttributes)
     builder.putMapBuffer(TA_KEY_TEXT_EFFECTS, effectsBuilder.build());
   }
   {
-    const bool hasAny = textAttributes.borderRadius.has_value() ||
-        textAttributes.borderTopLeftRadius.has_value() ||
-        textAttributes.borderTopRightRadius.has_value() ||
-        textAttributes.borderBottomLeftRadius.has_value() ||
-        textAttributes.borderBottomRightRadius.has_value();
+    const bool hasAny = textAttributes.box().borderRadius.has_value() ||
+        textAttributes.box().borderTopLeftRadius.has_value() ||
+        textAttributes.box().borderTopRightRadius.has_value() ||
+        textAttributes.box().borderBottomLeftRadius.has_value() ||
+        textAttributes.box().borderBottomRightRadius.has_value();
     if (hasAny) {
-      const Float fallback = textAttributes.borderRadius.value_or(0.0f);
+      const Float fallback = textAttributes.box().borderRadius.value_or(0.0f);
       builder.putDouble(
           TA_KEY_BORDER_TOP_LEFT_RADIUS,
-          textAttributes.borderTopLeftRadius.value_or(fallback));
+          textAttributes.box().borderTopLeftRadius.value_or(fallback));
       builder.putDouble(
           TA_KEY_BORDER_TOP_RIGHT_RADIUS,
-          textAttributes.borderTopRightRadius.value_or(fallback));
+          textAttributes.box().borderTopRightRadius.value_or(fallback));
       builder.putDouble(
           TA_KEY_BORDER_BOTTOM_LEFT_RADIUS,
-          textAttributes.borderBottomLeftRadius.value_or(fallback));
+          textAttributes.box().borderBottomLeftRadius.value_or(fallback));
       builder.putDouble(
           TA_KEY_BORDER_BOTTOM_RIGHT_RADIUS,
-          textAttributes.borderBottomRightRadius.value_or(fallback));
+          textAttributes.box().borderBottomRightRadius.value_or(fallback));
     }
   }
   {
-    const bool hasAnyColor = textAttributes.borderColor ||
-        textAttributes.borderTopColor ||
-        textAttributes.borderRightColor ||
-        textAttributes.borderBottomColor ||
-        textAttributes.borderLeftColor;
-    const bool hasAnyWidth = textAttributes.borderWidth.has_value() ||
-        textAttributes.borderTopWidth.has_value() ||
-        textAttributes.borderRightWidth.has_value() ||
-        textAttributes.borderBottomWidth.has_value() ||
-        textAttributes.borderLeftWidth.has_value();
+    const bool hasAnyColor = textAttributes.box().borderColor ||
+        textAttributes.box().borderTopColor ||
+        textAttributes.box().borderRightColor ||
+        textAttributes.box().borderBottomColor ||
+        textAttributes.box().borderLeftColor;
+    const bool hasAnyWidth = textAttributes.box().borderWidth.has_value() ||
+        textAttributes.box().borderTopWidth.has_value() ||
+        textAttributes.box().borderRightWidth.has_value() ||
+        textAttributes.box().borderBottomWidth.has_value() ||
+        textAttributes.box().borderLeftWidth.has_value();
     if (hasAnyColor || hasAnyWidth) {
       // Resolve per-side colors against the uniform fallback; only send when non-null.
       auto resolveColor = [&](const SharedColor& perSide) -> SharedColor {
-        return perSide ? perSide : textAttributes.borderColor;
+        return perSide ? perSide : textAttributes.box().borderColor;
       };
-      if (const auto c = resolveColor(textAttributes.borderTopColor)) {
+      if (const auto c = resolveColor(textAttributes.box().borderTopColor)) {
         builder.putInt(TA_KEY_BORDER_TOP_COLOR, toAndroidRepr(c));
       }
-      if (const auto c = resolveColor(textAttributes.borderRightColor)) {
+      if (const auto c = resolveColor(textAttributes.box().borderRightColor)) {
         builder.putInt(TA_KEY_BORDER_RIGHT_COLOR, toAndroidRepr(c));
       }
-      if (const auto c = resolveColor(textAttributes.borderBottomColor)) {
+      if (const auto c = resolveColor(textAttributes.box().borderBottomColor)) {
         builder.putInt(TA_KEY_BORDER_BOTTOM_COLOR, toAndroidRepr(c));
       }
-      if (const auto c = resolveColor(textAttributes.borderLeftColor)) {
+      if (const auto c = resolveColor(textAttributes.box().borderLeftColor)) {
         builder.putInt(TA_KEY_BORDER_LEFT_COLOR, toAndroidRepr(c));
       }
-      const Float fallback = textAttributes.borderWidth.value_or(0.0f);
+      const Float fallback = textAttributes.box().borderWidth.value_or(0.0f);
       builder.putDouble(
           TA_KEY_BORDER_TOP_WIDTH,
-          textAttributes.borderTopWidth.value_or(fallback));
+          textAttributes.box().borderTopWidth.value_or(fallback));
       builder.putDouble(
           TA_KEY_BORDER_RIGHT_WIDTH,
-          textAttributes.borderRightWidth.value_or(fallback));
+          textAttributes.box().borderRightWidth.value_or(fallback));
       builder.putDouble(
           TA_KEY_BORDER_BOTTOM_WIDTH,
-          textAttributes.borderBottomWidth.value_or(fallback));
+          textAttributes.box().borderBottomWidth.value_or(fallback));
       builder.putDouble(
           TA_KEY_BORDER_LEFT_WIDTH,
-          textAttributes.borderLeftWidth.value_or(fallback));
+          textAttributes.box().borderLeftWidth.value_or(fallback));
     }
   }
   {
-    if (textAttributes.paddingLeft.has_value()) {
+    if (textAttributes.box().paddingLeft.has_value()) {
       builder.putDouble(
-          TA_KEY_PADDING_LEFT, textAttributes.paddingLeft.value());
+          TA_KEY_PADDING_LEFT, textAttributes.box().paddingLeft.value());
     }
-    if (textAttributes.paddingRight.has_value()) {
+    if (textAttributes.box().paddingRight.has_value()) {
       builder.putDouble(
-          TA_KEY_PADDING_RIGHT, textAttributes.paddingRight.value());
+          TA_KEY_PADDING_RIGHT, textAttributes.box().paddingRight.value());
     }
   }
   return builder.build();

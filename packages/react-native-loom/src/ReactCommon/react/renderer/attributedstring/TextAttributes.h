@@ -31,25 +31,7 @@ struct TextEffectInfo {
   bool operator==(const TextEffectInfo &) const = default;
 };
 
-class TextAttributes;
-
-using SharedTextAttributes = std::shared_ptr<const TextAttributes>;
-
-class TextAttributes : public DebugStringConvertible {
- public:
-  /*
-   * Returns TextAttribute object which has actual default attribute values
-   * (e.g. `foregroundColor = black`), in oppose to TextAttribute's default
-   * constructor which creates an object with nulled attributes.
-   */
-  static TextAttributes defaultTextAttributes();
-
-#pragma mark - Fields
-
-  // Color
-  SharedColor foregroundColor{};
-  SharedColor backgroundColor{};
-  Float opacity{std::numeric_limits<Float>::quiet_NaN()};
+struct TextBoxAttributes {
   std::optional<Float> borderRadius{};
   std::optional<Float> borderTopLeftRadius{};
   std::optional<Float> borderTopRightRadius{};
@@ -69,6 +51,89 @@ class TextAttributes : public DebugStringConvertible {
   // paddingLeft/paddingRight, falling back to paddingHorizontal).
   std::optional<Float> paddingLeft{};
   std::optional<Float> paddingRight{};
+  bool operator==(const TextBoxAttributes &) const = default;
+};
+
+inline const TextBoxAttributes kEmptyTextBox{};
+
+class TextAttributes;
+
+using SharedTextAttributes = std::shared_ptr<const TextAttributes>;
+
+class TextAttributes : public DebugStringConvertible {
+ public:
+  /*
+   * Returns TextAttribute object which has actual default attribute values
+   * (e.g. `foregroundColor = black`), in oppose to TextAttribute's default
+   * constructor which creates an object with nulled attributes.
+   */
+  static TextAttributes defaultTextAttributes();
+
+#pragma mark - Fields
+
+  // Color
+  SharedColor foregroundColor{};
+  SharedColor backgroundColor{};
+  Float opacity{std::numeric_limits<Float>::quiet_NaN()};
+  // Border, radius and inner padding of nested text: held in one shared block that stays null for text that uses none of them.
+  const TextBoxAttributes &box() const
+  {
+    return box_ ? *box_ : kEmptyTextBox;
+  }
+
+  // Sets one field of the block; a value the block already holds allocates nothing.
+  template <typename T>
+  void setBox(T TextBoxAttributes::*field, const T &value)
+  {
+    if (box().*field == value) {
+      return;
+    }
+    if (!box_ || box_.use_count() > 1) {
+      box_ = box_ ? std::make_shared<TextBoxAttributes>(*box_) : std::make_shared<TextBoxAttributes>();
+    }
+    (*box_).*field = value;
+  }
+
+  void clearBox()
+  {
+    box_.reset();
+  }
+
+  // The block when set; two attributes with an equal block may hold different objects.
+  bool hasBoxContent() const
+  {
+    return box_ != nullptr && !(*box_ == kEmptyTextBox);
+  }
+
+  // Equal blocks by value; the same object, or two absent ones, skip the compare.
+  bool sameBox(const TextAttributes &other) const
+  {
+    return box_ == other.box_ || box() == other.box();
+  }
+
+  // Takes the other's block when this has none, so nested text with the same border shares one object.
+  void adoptBox(const TextAttributes &other)
+  {
+    box_ = other.box_;
+  }
+
+  // The fields that move layout: border widths and padding.
+  bool sameBoxLayoutWise(const TextAttributes &other) const
+  {
+    if (box_ == other.box_) {
+      return true;
+    }
+    const auto &a = box();
+    const auto &b = other.box();
+    return a.borderWidth == b.borderWidth && a.borderTopWidth == b.borderTopWidth &&
+        a.borderRightWidth == b.borderRightWidth && a.borderBottomWidth == b.borderBottomWidth &&
+        a.borderLeftWidth == b.borderLeftWidth && a.paddingLeft == b.paddingLeft && a.paddingRight == b.paddingRight;
+  }
+
+  bool hasBoxObject() const
+  {
+    return box_ != nullptr;
+  }
 
   // Font
   std::string fontFamily{""};
@@ -131,6 +196,9 @@ class TextAttributes : public DebugStringConvertible {
 #if RN_DEBUG_STRING_CONVERTIBLE
   SharedDebugStringConvertibleList getDebugProps() const override;
 #endif
+
+ private:
+  std::shared_ptr<TextBoxAttributes> box_;
 };
 
 } // namespace facebook::react
@@ -192,27 +260,25 @@ struct hash<facebook::react::TextAttributes> {
         textAttributes.layoutDirection,
         textAttributes.accessibilityRole,
         textAttributes.role);
-    facebook::react::hash_combine_optionals(
-        seed,
-        textAttributes.borderRadius,
-        textAttributes.borderTopLeftRadius,
-        textAttributes.borderTopRightRadius,
-        textAttributes.borderBottomLeftRadius,
-        textAttributes.borderBottomRightRadius,
-        textAttributes.borderWidth,
-        textAttributes.borderTopWidth,
-        textAttributes.borderRightWidth,
-        textAttributes.borderBottomWidth,
-        textAttributes.borderLeftWidth,
-        textAttributes.paddingLeft,
-        textAttributes.paddingRight);
-    facebook::react::hash_combine(
-        seed,
-        textAttributes.borderColor,
-        textAttributes.borderTopColor,
-        textAttributes.borderRightColor,
-        textAttributes.borderBottomColor,
-        textAttributes.borderLeftColor);
+    if (textAttributes.hasBoxContent()) {
+      const auto &box = textAttributes.box();
+      facebook::react::hash_combine_optionals(
+          seed,
+          box.borderRadius,
+          box.borderTopLeftRadius,
+          box.borderTopRightRadius,
+          box.borderBottomLeftRadius,
+          box.borderBottomRightRadius,
+          box.borderWidth,
+          box.borderTopWidth,
+          box.borderRightWidth,
+          box.borderBottomWidth,
+          box.borderLeftWidth,
+          box.paddingLeft,
+          box.paddingRight);
+      facebook::react::hash_combine(
+          seed, box.borderColor, box.borderTopColor, box.borderRightColor, box.borderBottomColor, box.borderLeftColor);
+    }
     return seed;
   }
 };

@@ -144,22 +144,7 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
       floatEquality(lhs.letterSpacing, rhs.letterSpacing) && floatEquality(lhs.lineHeight, rhs.lineHeight) &&
       floatEquality(lhs.lineSpacing, rhs.lineSpacing) &&
       floatEquality(lhs.maxFontSizeMultiplier, rhs.maxFontSizeMultiplier) &&
-      std::tie(
-          lhs.borderWidth,
-          lhs.borderTopWidth,
-          lhs.borderRightWidth,
-          lhs.borderBottomWidth,
-          lhs.borderLeftWidth,
-          lhs.paddingLeft,
-          lhs.paddingRight) ==
-      std::tie(
-          rhs.borderWidth,
-          rhs.borderTopWidth,
-          rhs.borderRightWidth,
-          rhs.borderBottomWidth,
-          rhs.borderLeftWidth,
-          rhs.paddingLeft,
-          rhs.paddingRight);
+      lhs.sameBoxLayoutWise(rhs);
 }
 
 inline size_t textAttributesHashLayoutWise(const TextAttributes &textAttributes)
@@ -179,15 +164,16 @@ inline size_t textAttributesHashLayoutWise(const TextAttributes &textAttributes)
       textAttributes.letterSpacing,
       textAttributes.lineHeight,
       textAttributes.lineSpacing);
+  const auto &box = textAttributes.box();
   facebook::react::hash_combine_optionals(
       seed,
-      textAttributes.borderWidth,
-      textAttributes.borderTopWidth,
-      textAttributes.borderRightWidth,
-      textAttributes.borderBottomWidth,
-      textAttributes.borderLeftWidth,
-      textAttributes.paddingLeft,
-      textAttributes.paddingRight,
+      box.borderWidth,
+      box.borderTopWidth,
+      box.borderRightWidth,
+      box.borderBottomWidth,
+      box.borderLeftWidth,
+      box.paddingLeft,
+      box.paddingRight,
       textAttributes.fontWeight,
       textAttributes.fontStyle,
       textAttributes.fontVariant,

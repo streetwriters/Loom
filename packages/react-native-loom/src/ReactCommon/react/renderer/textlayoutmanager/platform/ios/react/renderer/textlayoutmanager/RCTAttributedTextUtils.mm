@@ -208,21 +208,21 @@ NSMutableDictionary<NSAttributedStringKey, id> *RCTNSTextAttributesFromTextAttri
   }
 
   {
-    const bool hasAnyRadius = textAttributes.borderRadius.has_value() ||
-        textAttributes.borderTopLeftRadius.has_value() ||
-        textAttributes.borderTopRightRadius.has_value() ||
-        textAttributes.borderBottomLeftRadius.has_value() ||
-        textAttributes.borderBottomRightRadius.has_value();
-    const bool hasAnyBorderWidth = textAttributes.borderWidth.has_value() ||
-        textAttributes.borderTopWidth.has_value() ||
-        textAttributes.borderRightWidth.has_value() ||
-        textAttributes.borderBottomWidth.has_value() ||
-        textAttributes.borderLeftWidth.has_value();
-    const bool hasBorderColor = textAttributes.borderColor ||
-        textAttributes.borderTopColor ||
-        textAttributes.borderRightColor ||
-        textAttributes.borderBottomColor ||
-        textAttributes.borderLeftColor;
+    const bool hasAnyRadius = textAttributes.box().borderRadius.has_value() ||
+        textAttributes.box().borderTopLeftRadius.has_value() ||
+        textAttributes.box().borderTopRightRadius.has_value() ||
+        textAttributes.box().borderBottomLeftRadius.has_value() ||
+        textAttributes.box().borderBottomRightRadius.has_value();
+    const bool hasAnyBorderWidth = textAttributes.box().borderWidth.has_value() ||
+        textAttributes.box().borderTopWidth.has_value() ||
+        textAttributes.box().borderRightWidth.has_value() ||
+        textAttributes.box().borderBottomWidth.has_value() ||
+        textAttributes.box().borderLeftWidth.has_value();
+    const bool hasBorderColor = textAttributes.box().borderColor ||
+        textAttributes.box().borderTopColor ||
+        textAttributes.box().borderRightColor ||
+        textAttributes.box().borderBottomColor ||
+        textAttributes.box().borderLeftColor;
     const bool useCustomDraw = hasAnyRadius || hasAnyBorderWidth || hasBorderColor;
 
     // A clear background draws nothing, but TextKit still computes and fills its rects on every draw.
@@ -234,12 +234,12 @@ NSMutableDictionary<NSAttributedStringKey, id> *RCTNSTextAttributesFromTextAttri
       if (useCustomDraw) {
         // Store color alongside radii and per-side border info; skip NSBackgroundColorAttributeName
         // so NSLayoutManager doesn't draw a flat rect before our per-line custom drawing.
-        const CGFloat radiusFallback = textAttributes.borderRadius.value_or(0.0f);
-        const CGFloat widthFallback = textAttributes.borderWidth.value_or(0.0f);
+        const CGFloat radiusFallback = textAttributes.box().borderRadius.value_or(0.0f);
+        const CGFloat widthFallback = textAttributes.box().borderWidth.value_or(0.0f);
 
         // Resolve per-side border colors against the uniform fallback; use NSNull when absent.
         auto borderUIColor = [&](const facebook::react::SharedColor& perSide) -> id {
-          const auto resolved = perSide ? perSide : textAttributes.borderColor;
+          const auto resolved = perSide ? perSide : textAttributes.box().borderColor;
           return resolved ? (id)RCTUIColorFromSharedColor(resolved) : (id)[NSNull null];
         };
 
@@ -248,20 +248,20 @@ NSMutableDictionary<NSAttributedStringKey, id> *RCTNSTextAttributesFromTextAttri
         //          topW, rightW, bottomW, leftW, paddingLeft, paddingRight]
         attributes[RCTTextBorderRadiusAttributeName] = @[
           bgColor,
-          @(textAttributes.borderTopLeftRadius.value_or(radiusFallback)),
-          @(textAttributes.borderTopRightRadius.value_or(radiusFallback)),
-          @(textAttributes.borderBottomLeftRadius.value_or(radiusFallback)),
-          @(textAttributes.borderBottomRightRadius.value_or(radiusFallback)),
-          borderUIColor(textAttributes.borderTopColor),
-          borderUIColor(textAttributes.borderRightColor),
-          borderUIColor(textAttributes.borderBottomColor),
-          borderUIColor(textAttributes.borderLeftColor),
-          @(textAttributes.borderTopWidth.value_or(widthFallback)),
-          @(textAttributes.borderRightWidth.value_or(widthFallback)),
-          @(textAttributes.borderBottomWidth.value_or(widthFallback)),
-          @(textAttributes.borderLeftWidth.value_or(widthFallback)),
-          @(textAttributes.paddingLeft.value_or(0.0f)),
-          @(textAttributes.paddingRight.value_or(0.0f)),
+          @(textAttributes.box().borderTopLeftRadius.value_or(radiusFallback)),
+          @(textAttributes.box().borderTopRightRadius.value_or(radiusFallback)),
+          @(textAttributes.box().borderBottomLeftRadius.value_or(radiusFallback)),
+          @(textAttributes.box().borderBottomRightRadius.value_or(radiusFallback)),
+          borderUIColor(textAttributes.box().borderTopColor),
+          borderUIColor(textAttributes.box().borderRightColor),
+          borderUIColor(textAttributes.box().borderBottomColor),
+          borderUIColor(textAttributes.box().borderLeftColor),
+          @(textAttributes.box().borderTopWidth.value_or(widthFallback)),
+          @(textAttributes.box().borderRightWidth.value_or(widthFallback)),
+          @(textAttributes.box().borderBottomWidth.value_or(widthFallback)),
+          @(textAttributes.box().borderLeftWidth.value_or(widthFallback)),
+          @(textAttributes.box().paddingLeft.value_or(0.0f)),
+          @(textAttributes.box().paddingRight.value_or(0.0f)),
         ];
       } else {
         attributes[NSBackgroundColorAttributeName] = bgColor;

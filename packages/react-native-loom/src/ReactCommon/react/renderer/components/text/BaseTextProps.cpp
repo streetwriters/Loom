@@ -13,6 +13,26 @@
 #include <react/renderer/debug/DebugStringConvertibleItem.h>
 #include <react/utils/FloatComparison.h>
 
+#include <cmath>
+
+// Like REBUILD_FIELD_SWITCH_CASE for the fields held in TextAttributes' shared box: a value the box already holds allocates nothing.
+#define REBUILD_BOX_FIELD_SWITCH_CASE(defaults, rawValue, property, field, fieldName)                  \
+  case CONSTEXPR_RAW_PROPS_KEY_HASH(fieldName): {                                                      \
+    auto boxValue = (property).box().field;                                                            \
+    if ((rawValue).hasValue()) [[likely]] {                                                            \
+      try {                                                                                            \
+        fromRawValue(context, rawValue, boxValue);                                                     \
+      } catch (const std::exception &e) {                                                              \
+        LOG(ERROR) << "Error while converting prop '" << fieldName << "': " << e.what();               \
+        boxValue = (defaults).box().field;                                                             \
+      }                                                                                                \
+    } else {                                                                                           \
+      boxValue = (defaults).box().field;                                                               \
+    }                                                                                                  \
+    (property).setBox(&TextBoxAttributes::field, boxValue);                                            \
+    return;                                                                                            \
+  }
+
 namespace facebook::react {
 
 static TextAttributes convertRawProp(
@@ -233,96 +253,96 @@ static TextAttributes convertRawProp(
       "backgroundColor",
       sourceTextAttributes.backgroundColor,
       defaultTextAttributes.backgroundColor);
-  textAttributes.borderRadius = convertRawProp(
+  textAttributes.setBox(&TextBoxAttributes::borderRadius, convertRawProp(
       context,
       rawProps,
       "borderRadius",
-      sourceTextAttributes.borderRadius,
-      defaultTextAttributes.borderRadius);
-  textAttributes.borderTopLeftRadius = convertRawProp(
+      sourceTextAttributes.box().borderRadius,
+      defaultTextAttributes.box().borderRadius));
+  textAttributes.setBox(&TextBoxAttributes::borderTopLeftRadius, convertRawProp(
       context,
       rawProps,
       "borderTopLeftRadius",
-      sourceTextAttributes.borderTopLeftRadius,
-      defaultTextAttributes.borderTopLeftRadius);
-  textAttributes.borderTopRightRadius = convertRawProp(
+      sourceTextAttributes.box().borderTopLeftRadius,
+      defaultTextAttributes.box().borderTopLeftRadius));
+  textAttributes.setBox(&TextBoxAttributes::borderTopRightRadius, convertRawProp(
       context,
       rawProps,
       "borderTopRightRadius",
-      sourceTextAttributes.borderTopRightRadius,
-      defaultTextAttributes.borderTopRightRadius);
-  textAttributes.borderBottomLeftRadius = convertRawProp(
+      sourceTextAttributes.box().borderTopRightRadius,
+      defaultTextAttributes.box().borderTopRightRadius));
+  textAttributes.setBox(&TextBoxAttributes::borderBottomLeftRadius, convertRawProp(
       context,
       rawProps,
       "borderBottomLeftRadius",
-      sourceTextAttributes.borderBottomLeftRadius,
-      defaultTextAttributes.borderBottomLeftRadius);
-  textAttributes.borderBottomRightRadius = convertRawProp(
+      sourceTextAttributes.box().borderBottomLeftRadius,
+      defaultTextAttributes.box().borderBottomLeftRadius));
+  textAttributes.setBox(&TextBoxAttributes::borderBottomRightRadius, convertRawProp(
       context,
       rawProps,
       "borderBottomRightRadius",
-      sourceTextAttributes.borderBottomRightRadius,
-      defaultTextAttributes.borderBottomRightRadius);
-  textAttributes.borderColor = convertRawProp(
+      sourceTextAttributes.box().borderBottomRightRadius,
+      defaultTextAttributes.box().borderBottomRightRadius));
+  textAttributes.setBox(&TextBoxAttributes::borderColor, convertRawProp(
       context,
       rawProps,
       "borderColor",
-      sourceTextAttributes.borderColor,
-      defaultTextAttributes.borderColor);
-  textAttributes.borderTopColor = convertRawProp(
+      sourceTextAttributes.box().borderColor,
+      defaultTextAttributes.box().borderColor));
+  textAttributes.setBox(&TextBoxAttributes::borderTopColor, convertRawProp(
       context,
       rawProps,
       "borderTopColor",
-      sourceTextAttributes.borderTopColor,
-      defaultTextAttributes.borderTopColor);
-  textAttributes.borderRightColor = convertRawProp(
+      sourceTextAttributes.box().borderTopColor,
+      defaultTextAttributes.box().borderTopColor));
+  textAttributes.setBox(&TextBoxAttributes::borderRightColor, convertRawProp(
       context,
       rawProps,
       "borderRightColor",
-      sourceTextAttributes.borderRightColor,
-      defaultTextAttributes.borderRightColor);
-  textAttributes.borderBottomColor = convertRawProp(
+      sourceTextAttributes.box().borderRightColor,
+      defaultTextAttributes.box().borderRightColor));
+  textAttributes.setBox(&TextBoxAttributes::borderBottomColor, convertRawProp(
       context,
       rawProps,
       "borderBottomColor",
-      sourceTextAttributes.borderBottomColor,
-      defaultTextAttributes.borderBottomColor);
-  textAttributes.borderLeftColor = convertRawProp(
+      sourceTextAttributes.box().borderBottomColor,
+      defaultTextAttributes.box().borderBottomColor));
+  textAttributes.setBox(&TextBoxAttributes::borderLeftColor, convertRawProp(
       context,
       rawProps,
       "borderLeftColor",
-      sourceTextAttributes.borderLeftColor,
-      defaultTextAttributes.borderLeftColor);
-  textAttributes.borderWidth = convertRawProp(
+      sourceTextAttributes.box().borderLeftColor,
+      defaultTextAttributes.box().borderLeftColor));
+  textAttributes.setBox(&TextBoxAttributes::borderWidth, convertRawProp(
       context,
       rawProps,
       "borderWidth",
-      sourceTextAttributes.borderWidth,
-      defaultTextAttributes.borderWidth);
-  textAttributes.borderTopWidth = convertRawProp(
+      sourceTextAttributes.box().borderWidth,
+      defaultTextAttributes.box().borderWidth));
+  textAttributes.setBox(&TextBoxAttributes::borderTopWidth, convertRawProp(
       context,
       rawProps,
       "borderTopWidth",
-      sourceTextAttributes.borderTopWidth,
-      defaultTextAttributes.borderTopWidth);
-  textAttributes.borderRightWidth = convertRawProp(
+      sourceTextAttributes.box().borderTopWidth,
+      defaultTextAttributes.box().borderTopWidth));
+  textAttributes.setBox(&TextBoxAttributes::borderRightWidth, convertRawProp(
       context,
       rawProps,
       "borderRightWidth",
-      sourceTextAttributes.borderRightWidth,
-      defaultTextAttributes.borderRightWidth);
-  textAttributes.borderBottomWidth = convertRawProp(
+      sourceTextAttributes.box().borderRightWidth,
+      defaultTextAttributes.box().borderRightWidth));
+  textAttributes.setBox(&TextBoxAttributes::borderBottomWidth, convertRawProp(
       context,
       rawProps,
       "borderBottomWidth",
-      sourceTextAttributes.borderBottomWidth,
-      defaultTextAttributes.borderBottomWidth);
-  textAttributes.borderLeftWidth = convertRawProp(
+      sourceTextAttributes.box().borderBottomWidth,
+      defaultTextAttributes.box().borderBottomWidth));
+  textAttributes.setBox(&TextBoxAttributes::borderLeftWidth, convertRawProp(
       context,
       rawProps,
       "borderLeftWidth",
-      sourceTextAttributes.borderLeftWidth,
-      defaultTextAttributes.borderLeftWidth);
+      sourceTextAttributes.box().borderLeftWidth,
+      defaultTextAttributes.box().borderLeftWidth));
   // Inner padding between border and text. paddingLeft/paddingRight win over
   // paddingHorizontal; nothing set leaves the value empty (treated as 0 downstream).
   {
@@ -336,18 +356,20 @@ static TextAttributes convertRawProp(
         context,
         rawProps,
         "paddingLeft",
-        sourceTextAttributes.paddingLeft,
-        defaultTextAttributes.paddingLeft);
+        sourceTextAttributes.box().paddingLeft,
+        defaultTextAttributes.box().paddingLeft);
     auto rawPaddingRight = convertRawProp(
         context,
         rawProps,
         "paddingRight",
-        sourceTextAttributes.paddingRight,
-        defaultTextAttributes.paddingRight);
-    textAttributes.paddingLeft =
-        rawPaddingLeft.has_value() ? rawPaddingLeft : rawPaddingHorizontal;
-    textAttributes.paddingRight =
-        rawPaddingRight.has_value() ? rawPaddingRight : rawPaddingHorizontal;
+        sourceTextAttributes.box().paddingRight,
+        defaultTextAttributes.box().paddingRight);
+    textAttributes.setBox(
+        &TextBoxAttributes::paddingLeft,
+        rawPaddingLeft.has_value() ? rawPaddingLeft : rawPaddingHorizontal);
+    textAttributes.setBox(
+        &TextBoxAttributes::paddingRight,
+        rawPaddingRight.has_value() ? rawPaddingRight : rawPaddingHorizontal);
   }
 
   return textAttributes;
@@ -468,40 +490,23 @@ void BaseTextProps::setProp(
         defaults, value, textAttributes, opacity, "opacity");
     REBUILD_FIELD_SWITCH_CASE(
         defaults, value, textAttributes, backgroundColor, "backgroundColor");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderRadius, "borderRadius");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderTopLeftRadius, "borderTopLeftRadius");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderTopRightRadius, "borderTopRightRadius");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderBottomLeftRadius, "borderBottomLeftRadius");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderBottomRightRadius, "borderBottomRightRadius");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderColor, "borderColor");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderTopColor, "borderTopColor");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderRightColor, "borderRightColor");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderBottomColor, "borderBottomColor");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderLeftColor, "borderLeftColor");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderWidth, "borderWidth");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderTopWidth, "borderTopWidth");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderRightWidth, "borderRightWidth");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderBottomWidth, "borderBottomWidth");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, borderLeftWidth, "borderLeftWidth");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, paddingLeft, "paddingLeft");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, paddingRight, "paddingRight");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderRadius, "borderRadius");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderTopLeftRadius, "borderTopLeftRadius");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderTopRightRadius, "borderTopRightRadius");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderBottomLeftRadius, "borderBottomLeftRadius");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderBottomRightRadius, "borderBottomRightRadius");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderColor, "borderColor");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderTopColor, "borderTopColor");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderRightColor, "borderRightColor");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderBottomColor, "borderBottomColor");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderLeftColor, "borderLeftColor");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderWidth, "borderWidth");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderTopWidth, "borderTopWidth");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderRightWidth, "borderRightWidth");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderBottomWidth, "borderBottomWidth");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, borderLeftWidth, "borderLeftWidth");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, paddingLeft, "paddingLeft");
+    REBUILD_BOX_FIELD_SWITCH_CASE(defaults, value, textAttributes, paddingRight, "paddingRight");
     case CONSTEXPR_RAW_PROPS_KEY_HASH("paddingHorizontal"): {
       // paddingLeft/paddingRight win over paddingHorizontal whatever the order they arrive in.
       std::optional<Float> horizontal;
@@ -512,11 +517,11 @@ void BaseTextProps::setProp(
           horizontal = std::nullopt;
         }
       }
-      if (!textAttributes.paddingLeft.has_value()) {
-        textAttributes.paddingLeft = horizontal;
+      if (!textAttributes.box().paddingLeft.has_value()) {
+        textAttributes.setBox(&TextBoxAttributes::paddingLeft, horizontal);
       }
-      if (!textAttributes.paddingRight.has_value()) {
-        textAttributes.paddingRight = horizontal;
+      if (!textAttributes.box().paddingRight.has_value()) {
+        textAttributes.setBox(&TextBoxAttributes::paddingRight, horizontal);
       }
       return;
     }
@@ -735,119 +740,119 @@ void BaseTextProps::appendTextAttributesProps(
     result["backgroundColor"] = *textAttributes.backgroundColor;
   }
 
-  if (textAttributes.borderRadius != oldProps->textAttributes.borderRadius) {
-    result["borderRadius"] = textAttributes.borderRadius.has_value()
-        ? textAttributes.borderRadius.value()
+  if (textAttributes.box().borderRadius != oldProps->textAttributes.box().borderRadius) {
+    result["borderRadius"] = textAttributes.box().borderRadius.has_value()
+        ? textAttributes.box().borderRadius.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderTopLeftRadius !=
-      oldProps->textAttributes.borderTopLeftRadius) {
+  if (textAttributes.box().borderTopLeftRadius !=
+      oldProps->textAttributes.box().borderTopLeftRadius) {
     result["borderTopLeftRadius"] =
-        textAttributes.borderTopLeftRadius.has_value()
-        ? textAttributes.borderTopLeftRadius.value()
+        textAttributes.box().borderTopLeftRadius.has_value()
+        ? textAttributes.box().borderTopLeftRadius.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderTopRightRadius !=
-      oldProps->textAttributes.borderTopRightRadius) {
+  if (textAttributes.box().borderTopRightRadius !=
+      oldProps->textAttributes.box().borderTopRightRadius) {
     result["borderTopRightRadius"] =
-        textAttributes.borderTopRightRadius.has_value()
-        ? textAttributes.borderTopRightRadius.value()
+        textAttributes.box().borderTopRightRadius.has_value()
+        ? textAttributes.box().borderTopRightRadius.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderBottomLeftRadius !=
-      oldProps->textAttributes.borderBottomLeftRadius) {
+  if (textAttributes.box().borderBottomLeftRadius !=
+      oldProps->textAttributes.box().borderBottomLeftRadius) {
     result["borderBottomLeftRadius"] =
-        textAttributes.borderBottomLeftRadius.has_value()
-        ? textAttributes.borderBottomLeftRadius.value()
+        textAttributes.box().borderBottomLeftRadius.has_value()
+        ? textAttributes.box().borderBottomLeftRadius.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderBottomRightRadius !=
-      oldProps->textAttributes.borderBottomRightRadius) {
+  if (textAttributes.box().borderBottomRightRadius !=
+      oldProps->textAttributes.box().borderBottomRightRadius) {
     result["borderBottomRightRadius"] =
-        textAttributes.borderBottomRightRadius.has_value()
-        ? textAttributes.borderBottomRightRadius.value()
+        textAttributes.box().borderBottomRightRadius.has_value()
+        ? textAttributes.box().borderBottomRightRadius.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderColor != oldProps->textAttributes.borderColor) {
-    result["borderColor"] = textAttributes.borderColor
-        ? *textAttributes.borderColor
+  if (textAttributes.box().borderColor != oldProps->textAttributes.box().borderColor) {
+    result["borderColor"] = textAttributes.box().borderColor
+        ? *textAttributes.box().borderColor
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderTopColor != oldProps->textAttributes.borderTopColor) {
-    result["borderTopColor"] = textAttributes.borderTopColor
-        ? *textAttributes.borderTopColor
+  if (textAttributes.box().borderTopColor != oldProps->textAttributes.box().borderTopColor) {
+    result["borderTopColor"] = textAttributes.box().borderTopColor
+        ? *textAttributes.box().borderTopColor
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderRightColor !=
-      oldProps->textAttributes.borderRightColor) {
-    result["borderRightColor"] = textAttributes.borderRightColor
-        ? *textAttributes.borderRightColor
+  if (textAttributes.box().borderRightColor !=
+      oldProps->textAttributes.box().borderRightColor) {
+    result["borderRightColor"] = textAttributes.box().borderRightColor
+        ? *textAttributes.box().borderRightColor
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderBottomColor !=
-      oldProps->textAttributes.borderBottomColor) {
-    result["borderBottomColor"] = textAttributes.borderBottomColor
-        ? *textAttributes.borderBottomColor
+  if (textAttributes.box().borderBottomColor !=
+      oldProps->textAttributes.box().borderBottomColor) {
+    result["borderBottomColor"] = textAttributes.box().borderBottomColor
+        ? *textAttributes.box().borderBottomColor
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderLeftColor !=
-      oldProps->textAttributes.borderLeftColor) {
-    result["borderLeftColor"] = textAttributes.borderLeftColor
-        ? *textAttributes.borderLeftColor
+  if (textAttributes.box().borderLeftColor !=
+      oldProps->textAttributes.box().borderLeftColor) {
+    result["borderLeftColor"] = textAttributes.box().borderLeftColor
+        ? *textAttributes.box().borderLeftColor
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderWidth != oldProps->textAttributes.borderWidth) {
-    result["borderWidth"] = textAttributes.borderWidth.has_value()
-        ? textAttributes.borderWidth.value()
+  if (textAttributes.box().borderWidth != oldProps->textAttributes.box().borderWidth) {
+    result["borderWidth"] = textAttributes.box().borderWidth.has_value()
+        ? textAttributes.box().borderWidth.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderTopWidth != oldProps->textAttributes.borderTopWidth) {
-    result["borderTopWidth"] = textAttributes.borderTopWidth.has_value()
-        ? textAttributes.borderTopWidth.value()
+  if (textAttributes.box().borderTopWidth != oldProps->textAttributes.box().borderTopWidth) {
+    result["borderTopWidth"] = textAttributes.box().borderTopWidth.has_value()
+        ? textAttributes.box().borderTopWidth.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderRightWidth !=
-      oldProps->textAttributes.borderRightWidth) {
-    result["borderRightWidth"] = textAttributes.borderRightWidth.has_value()
-        ? textAttributes.borderRightWidth.value()
+  if (textAttributes.box().borderRightWidth !=
+      oldProps->textAttributes.box().borderRightWidth) {
+    result["borderRightWidth"] = textAttributes.box().borderRightWidth.has_value()
+        ? textAttributes.box().borderRightWidth.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderBottomWidth !=
-      oldProps->textAttributes.borderBottomWidth) {
-    result["borderBottomWidth"] = textAttributes.borderBottomWidth.has_value()
-        ? textAttributes.borderBottomWidth.value()
+  if (textAttributes.box().borderBottomWidth !=
+      oldProps->textAttributes.box().borderBottomWidth) {
+    result["borderBottomWidth"] = textAttributes.box().borderBottomWidth.has_value()
+        ? textAttributes.box().borderBottomWidth.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.borderLeftWidth !=
-      oldProps->textAttributes.borderLeftWidth) {
-    result["borderLeftWidth"] = textAttributes.borderLeftWidth.has_value()
-        ? textAttributes.borderLeftWidth.value()
+  if (textAttributes.box().borderLeftWidth !=
+      oldProps->textAttributes.box().borderLeftWidth) {
+    result["borderLeftWidth"] = textAttributes.box().borderLeftWidth.has_value()
+        ? textAttributes.box().borderLeftWidth.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.paddingLeft != oldProps->textAttributes.paddingLeft) {
-    result["paddingLeft"] = textAttributes.paddingLeft.has_value()
-        ? textAttributes.paddingLeft.value()
+  if (textAttributes.box().paddingLeft != oldProps->textAttributes.box().paddingLeft) {
+    result["paddingLeft"] = textAttributes.box().paddingLeft.has_value()
+        ? textAttributes.box().paddingLeft.value()
         : folly::dynamic(nullptr);
   }
 
-  if (textAttributes.paddingRight != oldProps->textAttributes.paddingRight) {
-    result["paddingRight"] = textAttributes.paddingRight.has_value()
-        ? textAttributes.paddingRight.value()
+  if (textAttributes.box().paddingRight != oldProps->textAttributes.box().paddingRight) {
+    result["paddingRight"] = textAttributes.box().paddingRight.has_value()
+        ? textAttributes.box().paddingRight.value()
         : folly::dynamic(nullptr);
   }
 }

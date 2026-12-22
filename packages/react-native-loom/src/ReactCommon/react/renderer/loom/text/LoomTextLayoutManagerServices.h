@@ -250,13 +250,7 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
  private:
   /** The border and padding of a paragraph or a TextInput belong to its view; only a nested span draws them as text. */
   static void clearViewBox(TextAttributes& attributes) {
-    attributes.borderRadius = attributes.borderTopLeftRadius = attributes.borderTopRightRadius = {};
-    attributes.borderBottomLeftRadius = attributes.borderBottomRightRadius = {};
-    attributes.borderWidth = attributes.borderTopWidth = attributes.borderRightWidth = {};
-    attributes.borderBottomWidth = attributes.borderLeftWidth = {};
-    attributes.borderColor = attributes.borderTopColor = attributes.borderRightColor = {};
-    attributes.borderBottomColor = attributes.borderLeftColor = {};
-    attributes.paddingLeft = attributes.paddingRight = {};
+    attributes.clearBox();
   }
 
   /**
