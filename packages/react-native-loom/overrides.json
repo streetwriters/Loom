@@ -3050,6 +3050,19 @@
       "file": "ReactCommon/react/renderer/loom/core/LoomObserverSignals.h",
       "area": "js-renderer",
       "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/modules/core/JavaTimerManager.kt",
+      "area": "misc",
+      "baseHash": "675ede14189d424d7730ee82f76be77aa2a54aa4bb056e2e671d7c0f537d29a7",
+      "layer": "android"
+    },
+    {
+      "type": "test",
+      "file": "ReactAndroid/src/test/java/com/facebook/react/modules/core/JavaTimerManagerTest.kt",
+      "area": "misc",
+      "layer": "android"
     }
   ]
 }
