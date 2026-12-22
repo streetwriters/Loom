@@ -4,6 +4,7 @@
 // Only the Loom renderer build (LOOM_RENDERER) compiles this header; without it Fabric is untouched.
 #if LOOM_RENDERER
 
+#include <algorithm>
 #include <atomic>
 #include <react/renderer/runtimescheduler/LoomSettings.h>
 
@@ -1467,8 +1468,50 @@ class LoomRenderer final {
         }
       };
       static constexpr size_t kTextMeasurementCacheEntries = 4;
-      std::array<TextMeasurementEntry, kTextMeasurementCacheEntries>
-          recentTextMeasurements_{};
+      /**
+       * The first entry lives in the node; each further one is allocated when a paragraph is measured under another
+       * constraint pair (all of them at once). Copies are deep.
+       */
+      class RecentMeasurements {
+       public:
+        RecentMeasurements() = default;
+        RecentMeasurements(const RecentMeasurements& other) : first_(other.first_) {
+          if (other.more_) {
+            more_ = std::make_unique<More>(*other.more_);
+          }
+        }
+        RecentMeasurements& operator=(const RecentMeasurements& other) {
+          if (this != &other) {
+            first_ = other.first_;
+            more_ = other.more_ ? std::make_unique<More>(*other.more_) : nullptr;
+          }
+          return *this;
+        }
+        RecentMeasurements(RecentMeasurements&&) noexcept = default;
+        RecentMeasurements& operator=(RecentMeasurements&&) noexcept = default;
+        const TextMeasurementEntry& operator[](size_t index) const {
+          if (index == 0) {
+            return first_;
+          }
+          static const TextMeasurementEntry kEmpty;
+          return more_ ? (*more_)[index - 1] : kEmpty;
+        }
+        TextMeasurementEntry& operator[](size_t index) {
+          if (index == 0) {
+            return first_;
+          }
+          if (!more_) {
+            more_ = std::make_unique<More>();
+          }
+          return (*more_)[index - 1];
+        }
+
+       private:
+        using More = std::array<TextMeasurementEntry, kTextMeasurementCacheEntries - 1>;
+        TextMeasurementEntry first_{};
+        std::unique_ptr<More> more_;
+      };
+      RecentMeasurements recentTextMeasurements_;
       uint8_t recentTextMeasurementCount_{0};
       /** The entry stored last: what mounting reads (`prepared`). */
       uint8_t latestTextMeasurement_{0};
@@ -1527,13 +1570,21 @@ class LoomRenderer final {
     // `deferHiddenViews`: the hidden node this deferred node is registered under in
     // `deferredByHider_` (0: none). Re-registered whenever the node that hides it changes.
     Tag deferredUnder{0};
-    std::array<float, 4> mountedContentInsets{};
-    std::array<float, 4> mountedBorderWidths{};
+    /** The insets last sent to the host; null while all of them are zero. */
+    struct MountedInsets {
+      std::array<float, 4> content{};
+      std::array<float, 4> border{};
+      std::array<float, 4> overflow{};
+    };
+    std::unique_ptr<MountedInsets> insets;
+    const MountedInsets& mountedInsets() const {
+      static constexpr MountedInsets kZero{};
+      return insets ? *insets : kZero;
+    }
     /** The enumerated style values, parsed when the props are written. */
     LoomStyleEnums enums;
-    /** The frame `onLayout` last reported (NaN: none yet): Fabric reports only a frame that differs from it. */
-    std::array<float, 4> reportedLayout{{NAN, NAN, NAN, NAN}};
-    std::array<float, 4> mountedOverflowInsets{};
+    /** The frame `onLayout` last reported (none yet: null): Fabric reports only a frame that differs from it. */
+    std::unique_ptr<std::array<float, 4>> reportedLayout;
     /**
      * Per-commit marks, replacing the two hash containers this used to consult.
      * `commitStamp_` is bumped once per commit, so "was this node reached by the

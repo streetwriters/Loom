@@ -1296,9 +1296,9 @@ void LoomRenderer::flush() {
       const auto candidate = text.latestMeasurement().prepared();
       if (node->textRoot && node->yogaNode != nullptr) {
         const auto expectedWidth = YGNodeLayoutGetRawWidth(node->yogaNode) -
-            node->mountedContentInsets[0] - node->mountedContentInsets[2];
+            node->mountedInsets().content[0] - node->mountedInsets().content[2];
         const auto expectedHeight = YGNodeLayoutGetRawHeight(node->yogaNode) -
-            node->mountedContentInsets[1] - node->mountedContentInsets[3];
+            node->mountedInsets().content[1] - node->mountedInsets().content[3];
         constexpr float layoutEpsilon = 0.01f;
         const bool measurementMatchesCurrentText =
             text.hasTextMeasurementCache &&
@@ -1377,11 +1377,11 @@ void LoomRenderer::flush() {
         // is the size the paragraph view lays its text out in.
         preparedState.size = Size{
             std::max(0.0f, YGNodeLayoutGetRawWidth(node->yogaNode) -
-                               node->mountedContentInsets[0] -
-                               node->mountedContentInsets[2]),
+                               node->mountedInsets().content[0] -
+                               node->mountedInsets().content[2]),
             std::max(0.0f, YGNodeLayoutGetRawHeight(node->yogaNode) -
-                               node->mountedContentInsets[1] -
-                               node->mountedContentInsets[3])};
+                               node->mountedInsets().content[1] -
+                               node->mountedInsets().content[3])};
       }
       if (!node->roleFlagsValid) {
         refreshRoleFlags(*node);

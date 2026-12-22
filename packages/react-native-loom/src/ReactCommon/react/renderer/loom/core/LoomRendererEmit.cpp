@@ -468,11 +468,11 @@ void LoomRenderer::emitLayout(
     return fabricLayoutValue(YGNodeLayoutGetBorder(node.yogaNode, yogaEdge));
   };
   const std::array<float, 4> borderWidths = keepLastFrame && node.hasMountedInsets
-      ? node.mountedBorderWidths
+      ? node.mountedInsets().border
       : std::array<float, 4>{
             border(YGEdgeLeft), border(YGEdgeTop), border(YGEdgeRight), border(YGEdgeBottom)};
   const std::array<float, 4> contentInsets = keepLastFrame && node.hasMountedInsets
-      ? node.mountedContentInsets
+      ? node.mountedInsets().content
       : std::array<float, 4>{
             edge(YGEdgeLeft), edge(YGEdgeTop), edge(YGEdgeRight), edge(YGEdgeBottom)};
 
@@ -494,9 +494,9 @@ void LoomRenderer::emitLayout(
       std::abs(nativeLeft - node.mountedNativeLeft) > epsilon ||
       std::abs(nativeTop - node.mountedNativeTop) > epsilon;
   const bool insetsChanged = !node.hasMountedInsets ||
-      contentInsets != node.mountedContentInsets ||
-      borderWidths != node.mountedBorderWidths ||
-      (!keepLastFrame && overflowInsets != node.mountedOverflowInsets);
+      contentInsets != node.mountedInsets().content ||
+      borderWidths != node.mountedInsets().border ||
+      (!keepLastFrame && overflowInsets != node.mountedInsets().overflow);
   if (node.layoutOnlyNode) {
     if (frameChanged) {
       const auto* wantsLayout = node.props.get(LoomKey::OnLayout);
@@ -536,9 +536,14 @@ void LoomRenderer::emitLayout(
       pendingOperations_.append(
           DirectOverflowInsetOperation{node.tag, overflowInsets});
     }
-    node.mountedContentInsets = contentInsets;
-    node.mountedBorderWidths = borderWidths;
-    node.mountedOverflowInsets = overflowInsets;
+    if (node.insets || contentInsets != kNoInsets || borderWidths != kNoInsets || overflowInsets != kNoInsets) {
+      if (!node.insets) {
+        node.insets = std::make_unique<Node::MountedInsets>();
+      }
+      node.insets->content = contentInsets;
+      node.insets->border = borderWidths;
+      node.insets->overflow = overflowInsets;
+    }
     node.hasMountedInsets = true;
   }
 
@@ -628,10 +633,13 @@ void LoomRenderer::dispatchLayoutEvent(Tag tag) {
       fabricLayoutValue(YGNodeLayoutGetHeight(node->yogaNode))};
   // Fabric's emitter sends a frame once: a change of anything else in the layout metrics (direction, display, parent)
   // that leaves the frame where it was reports nothing.
-  if (node->reportedLayout == frame) {
+  if (node->reportedLayout && *node->reportedLayout == frame) {
     return;
   }
-  node->reportedLayout = frame;
+  if (!node->reportedLayout) {
+    node->reportedLayout = std::make_unique<std::array<float, 4>>();
+  }
+  *node->reportedLayout = frame;
   // The shadow-tree path normalizes "layout" to "topLayout" on the way out, and that is the name the JS renderer matches on.
   sendPayload(tag, "topLayout", std::make_shared<LoomLayoutPayload>(frame));
 }
@@ -696,7 +704,7 @@ void LoomRenderer::reportLayoutOfAdopted(Tag tag) {
   const auto* wantsLayout = node->props.get(LoomKey::OnLayout);
   if (wantsLayout != nullptr && wantsLayout->isBool() && wantsLayout->asBool()) {
     // The JS node is new: a frame dispatched before it existed was dropped, so it is reported again.
-    node->reportedLayout.fill(NAN);
+    node->reportedLayout.reset();
     dispatchLayoutEvent(tag);
   }
 }
