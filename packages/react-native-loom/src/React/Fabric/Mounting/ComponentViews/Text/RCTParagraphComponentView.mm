@@ -9,13 +9,13 @@
 #import "RCTParagraphComponentAccessibilityProvider.h"
 
 #import <MobileCoreServices/UTCoreTypes.h>
+#import <React/RCTUtils.h>
 #import <react/featureflags/ReactNativeFeatureFlags.h>
 #import <react/renderer/components/text/ParagraphComponentDescriptor.h>
 #import <react/renderer/components/text/ParagraphProps.h>
 #import <react/renderer/components/text/ParagraphState.h>
 #import <react/renderer/components/text/RawTextComponentDescriptor.h>
 #import <react/renderer/components/text/TextComponentDescriptor.h>
-#import <react/renderer/runtimescheduler/LoomSettings.h>
 #if LOOM_RENDERER
 #import <react/renderer/loom/binding/LoomEventManager.h>
 #endif
@@ -24,25 +24,10 @@
 #import <react/renderer/textlayoutmanager/TextLayoutManager.h>
 #import <react/utils/ManagedObjectWrapper.h>
 
-#import <atomic>
 #import "RCTConversions.h"
 #import "RCTFabricComponentsPlugins.h"
 
 using namespace facebook::react;
-
-// Loom: rasterize paragraph text on a background queue instead of in drawRect: on the main thread
-// (the Texture / AsyncDisplayKit technique). Set to 0 to always draw synchronously.
-#ifndef LOOM_IOS_ASYNC_TEXT
-#if LOOM_RENDERER
-#define LOOM_IOS_ASYNC_TEXT 1
-#else
-#define LOOM_IOS_ASYNC_TEXT 0
-#endif
-#endif
-// Whether a view's first drawing is asynchronous too (its text appears a frame after the view).
-#ifndef LOOM_IOS_ASYNC_TEXT_FIRST_DRAW
-#define LOOM_IOS_ASYNC_TEXT_FIRST_DRAW 1
-#endif
 
 @interface RCTTextLayoutManager (RCTParagraphComponentViewPrivate)
 
@@ -51,15 +36,9 @@ using namespace facebook::react;
                                     frame:(CGRect)frame
                            containerFrame:(CGRect *)containerFrame;
 
-#if LOOM_IOS_ASYNC_TEXT
-- (void)drawAttributedStringInBackground:(const facebook::react::AttributedString &)attributedString
-                     paragraphAttributes:(facebook::react::ParagraphAttributes)paragraphAttributes
-                                   frame:(CGRect)frame;
-#endif
-
 @end
 
-#if LOOM_IOS_ASYNC_TEXT
+#if LOOM_RENDERER
 #define LOOM_TEXT_NEEDS_DISPLAY(view) [view loomMarkNeedsDisplay]
 #else
 #define LOOM_TEXT_NEEDS_DISPLAY(view) [view setNeedsDisplay]
@@ -84,14 +63,16 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 @property (nonatomic) LayoutMetrics layoutMetrics;
 @property (nonatomic) CGRect drawingFrame;
 
-#if LOOM_IOS_ASYNC_TEXT
-// Selectable text keeps drawing synchronously.
+#if LOOM_RENDERER
+// Selectable text is never held back.
 @property (nonatomic) BOOL selectable;
-// Asks for the text to be drawn again: asynchronously when that is safe, otherwise through drawRect:.
-// The drawing happens in loomFlushDisplay, once the final frame of the view is known.
+// Asks for the text to be drawn again. loomFlushDisplay, once the final frame of the view is known, asks UIKit for
+// the drawing now or in the next frame.
 - (void)loomMarkNeedsDisplay;
 - (void)loomFlushDisplay;
-// The view is being recycled: drop what it shows and any drawing in flight.
+// Draws a text that was held back for this frame.
+- (void)loomPaintHeldBack;
+// The view is being recycled: drop what it shows and any held drawing.
 - (void)loomReset;
 #endif
 
@@ -176,7 +157,7 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 
   _paragraphAttributes = newParagraphProps.paragraphAttributes;
   _textView.paragraphAttributes = _paragraphAttributes;
-#if LOOM_IOS_ASYNC_TEXT
+#if LOOM_RENDERER
   _textView.selectable = newParagraphProps.isSelectable;
 #endif
 
@@ -249,7 +230,7 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
                      RNComponentViewUpdateMaskProps)) != 0) {
     [self _updateTextViewFrame];
   }
-#if LOOM_IOS_ASYNC_TEXT
+#if LOOM_RENDERER
   [_textView loomFlushDisplay];
 #endif
 }
@@ -258,7 +239,7 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 {
   [super prepareForRecycle];
   _textView.state = nullptr;
-#if LOOM_IOS_ASYNC_TEXT
+#if LOOM_RENDERER
   [_textView loomReset];
 #endif
   _accessibilityProvider = nil;
@@ -612,110 +593,7 @@ extern "C" void LoomTextSetApplyingAnimationFrame(bool animationFrame)
   gLoomTextApplyingAnimationFrame = animationFrame;
 }
 
-#if LOOM_IOS_ASYNC_TEXT
-// Loom: asynchronous text display.
-//
-// When a paragraph is redrawn at the size it already has on screen (new text in the same box: a
-// label, a counter, a row's content), the new text is rasterized on a background queue and the
-// layer keeps showing the previous drawing until the new one is ready, normally within a frame. A
-// view's first drawing is asynchronous as well (its text appears a frame after the view), unless
-// that is switched off. Everything else draws synchronously in drawRect:, exactly as React Native
-// does:
-//   - a size change, with new text or not: the previous drawing does not fit the new geometry, and
-//     this is also how text animates through redraws (LayoutAnimation, resizing);
-//   - selectable text, pressed links (highlight layer), inline attachments, and any redraw UIKit asks
-//     for itself (trait or scale changes).
-// Transform and opacity animations never redraw text, so they are unaffected.
-//
-// Switches, runtime settings (`Loom.asyncText`, `Loom.asyncTextFirstDraw`, `Loom.asyncTextResize`; see
-// LoomSettings.h). Startup values come from the Info.plist `Loom` dictionary, then NSUserDefaults
-// (so also launch arguments, e.g. `-LoomAsyncText NO`); JavaScript can change them while running.
-// A change applies to the next drawing.
-
-namespace {
-struct LoomTextDisplayCounters {
-  std::atomic<uint64_t> asyncDraw{0}; // drawn on the background queue and shown
-  std::atomic<uint64_t> asyncSkipped{0}; // superseded before it was drawn or shown
-  std::atomic<uint64_t> syncFirst{0}; // first drawing of a view (asynchronous first draws off)
-  std::atomic<uint64_t> syncResize{0}; // same content, new size or scale
-  std::atomic<uint64_t> syncUnsafe{0}; // selectable, highlight, attachments, nothing to draw
-  std::atomic<uint64_t> syncDisabled{0}; // asynchronous text switched off
-  std::atomic<uint64_t> wideColor{0}; // background drawings that needed an extended-range bitmap
-  std::atomic<uint64_t> latencySumUs{0}; // request (commit) to image set, asyncDraw only
-  std::atomic<uint64_t> latencyMaxUs{0};
-};
-LoomTextDisplayCounters gLoomTextCounters;
-
-// Read on every use (a relaxed load, see LoomSettings.h), so `Loom.asyncText = false` applies to
-// the next drawing. The registry is filled at startup by RCTSurfacePresenter.
-bool LoomAsyncTextEnabled()
-{
-  return facebook::react::LoomSettings::enabled(facebook::react::LoomSettingId::AsyncText);
-}
-
-bool LoomAsyncTextFirstDrawEnabled()
-{
-  return facebook::react::LoomSettings::enabled(facebook::react::LoomSettingId::AsyncTextFirstDraw);
-}
-
-// A one-off resize (a commit, not an animation) drawn in the background.
-bool LoomAsyncTextResizeEnabled()
-{
-  return facebook::react::LoomSettings::enabled(facebook::react::LoomSettingId::AsyncTextResize);
-}
-} // namespace
-
-// Read by the bench probe, in this order: asyncDraw, asyncSkipped, syncFirst, syncResize,
-// syncUnsafe, syncDisabled, wideColor, latencySumUs, latencyMaxUs; and the switches.
-extern "C" void LoomTextDisplayCountersRead(uint64_t out[9])
-{
-  out[0] = gLoomTextCounters.asyncDraw.load();
-  out[1] = gLoomTextCounters.asyncSkipped.load();
-  out[2] = gLoomTextCounters.syncFirst.load();
-  out[3] = gLoomTextCounters.syncResize.load();
-  out[4] = gLoomTextCounters.syncUnsafe.load();
-  out[5] = gLoomTextCounters.syncDisabled.load();
-  out[6] = gLoomTextCounters.wideColor.load();
-  out[7] = gLoomTextCounters.latencySumUs.load();
-  out[8] = gLoomTextCounters.latencyMaxUs.load();
-}
-
-extern "C" void LoomTextDisplaySwitchesRead(bool out[2])
-{
-  out[0] = LoomAsyncTextEnabled();
-  out[1] = LoomAsyncTextFirstDrawEnabled();
-}
-
-// Shared with the drawing blocks: the generation of the drawing a view wants on screen.
-@interface LoomTextDisplayToken : NSObject {
- @public
-  std::atomic<uint64_t> generation;
-}
-@end
-
-@implementation LoomTextDisplayToken
-@end
-
-static dispatch_queue_t LoomTextDisplayQueue(void)
-{
-  // Two serial queues, used in turn: a screen of new text appears about twice as fast as with one,
-  // without spreading over every core. Drawings superseded while queued are skipped, so a burst of
-  // updates costs one drawing per view rather than one per update. A result is applied only if it
-  // is still the latest for its view, so the order between the queues does not matter.
-  constexpr int kQueues = 2;
-  static dispatch_queue_t queues[kQueues];
-  static dispatch_once_t once;
-  static std::atomic<uint32_t> next{0};
-  dispatch_once(&once, ^{
-    dispatch_queue_attr_t attr =
-        dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0);
-    for (int i = 0; i < kQueues; i++) {
-      queues[i] = dispatch_queue_create("com.loom.text-display", attr);
-    }
-  });
-  return queues[next.fetch_add(1, std::memory_order_relaxed) % kQueues];
-}
-
+#if LOOM_RENDERER
 // Where a drawing made at the previous size sits in the resized view until its replacement is
 // drawn: pinned to the text's alignment instead of stretched.
 static UIViewContentMode LoomTextContentMode(const AttributedString &attributedString, LayoutDirection direction)
@@ -746,124 +624,129 @@ static BOOL LoomTextNeedsSynchronousDraw(const AttributedString &attributedStrin
   return NO;
 }
 
-static BOOL LoomColorIsWide(const SharedColor &color)
-{
-  if (!color) {
-    return NO;
-  }
-  CGColorRef cgColor = RCTUIColorFromSharedColor(color).CGColor;
-  if (cgColor == nullptr) {
-    return NO;
-  }
-  CGColorSpaceRef space = CGColorGetColorSpace(cgColor);
-  CFStringRef name = space != nullptr ? CGColorSpaceGetName(space) : nullptr;
-  if (name != nullptr &&
-      (CFEqual(name, kCGColorSpaceSRGB) || CFEqual(name, kCGColorSpaceGenericGrayGamma2_2) ||
-       CFEqual(name, kCGColorSpaceExtendedSRGB) || CFEqual(name, kCGColorSpaceExtendedGray))) {
-    // UIKit's RGB colors live in extended sRGB; they fit an 8-bit bitmap while in [0, 1].
-    const size_t count = CGColorGetNumberOfComponents(cgColor);
-    const CGFloat *components = CGColorGetComponents(cgColor);
-    for (size_t i = 0; i + 1 < count; i++) {
-      if (components[i] < 0 || components[i] > 1) {
-        return YES;
-      }
-    }
-    return NO;
-  }
-  // Display P3 and other spaces: keep the extended range so the colors are not clamped.
-  return YES;
+// How much of a frame the main thread may have used before a text drawing is left to the next one.
+static constexpr CFTimeInterval kLoomTextPaintBudget = 0.010;
+
+// Text is drawn on the main thread by UIKit, as any view. A frame that has used up its budget when a text asks to be
+// drawn leaves it to the start of the next frame, so that drawing the text does not make the frame that mounts it miss
+// a vsync. Nothing is held in the background: no frames come there, and iOS takes the app switcher's pictures. The
+// frame's work starts when the main run loop wakes; the vsync grid comes from the last display link
+// timestamp, and the display link runs only while texts are waiting.
+@interface LoomTextPaintPacer : NSObject
++ (instancetype)shared;
+- (BOOL)frameBudgetSpent;
+- (void)hold:(RCTParagraphTextView *)view;
+@end
+
+@implementation LoomTextPaintPacer {
+  NSMutableArray<RCTParagraphTextView *> *_held;
+  CADisplayLink *_link;
+  CFTimeInterval _reference;
+  CFTimeInterval _period;
+  CFTimeInterval _wake;
 }
 
-static BOOL LoomTextNeedsWideColor(const AttributedString &attributedString)
++ (instancetype)shared
 {
-  for (const auto &fragment : attributedString.getFragments()) {
-    const auto &attributes = fragment.textAttributes;
-    if (LoomColorIsWide(attributes.foregroundColor) || LoomColorIsWide(attributes.backgroundColor) ||
-        LoomColorIsWide(attributes.textDecorationColor) || LoomColorIsWide(attributes.textShadowColor)) {
-      return YES;
-    }
-  }
-  return NO;
-}
-#endif
-
-#if LOOM_IOS_ASYNC_TEXT
-// Draws a paragraph into an image off the main thread: an 8-bit bitmap unless a color needs more,
-// as UIKit's own backing stores do (an extended-range bitmap is twice the memory and the work).
-static UIImage *LoomRenderTextImage(
-    RCTTextLayoutManager *textLayoutManager,
-    const AttributedString &attributedString,
-    const ParagraphAttributes &paragraphAttributes,
-    CGRect frame,
-    CGSize size,
-    CGFloat scale)
-{
-  const bool wide = LoomTextNeedsWideColor(attributedString);
-  const size_t pixelWidth = (size_t)ceil(size.width * scale);
-  const size_t pixelHeight = (size_t)ceil(size.height * scale);
-  if (!wide && pixelWidth > 0 && pixelHeight > 0) {
-    // sRGB text draws into a zeroed buffer that becomes the image as is: an image renderer clears
-    // its buffer first and copies it into the image after.
-    static CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    const CGBitmapInfo info = kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Host;
-    const size_t bytesPerRow = pixelWidth * 4;
-    void *data = calloc(pixelHeight, bytesPerRow);
-    CGContextRef context = data != nullptr
-        ? CGBitmapContextCreate(data, pixelWidth, pixelHeight, 8, bytesPerRow, space, info)
-        : nullptr;
-    if (context != nullptr) {
-      CGContextTranslateCTM(context, 0, pixelHeight);
-      CGContextScaleCTM(context, scale, -scale);
-      UIGraphicsPushContext(context);
-      [textLayoutManager drawAttributedStringInBackground:attributedString
-                                      paragraphAttributes:paragraphAttributes
-                                                    frame:frame];
-      UIGraphicsPopContext();
-      CGContextRelease(context);
-      CGDataProviderRef provider = CGDataProviderCreateWithData(
-          nullptr, data, pixelHeight * bytesPerRow, [](void *, const void *bytes, size_t) { free((void *)bytes); });
-      CGImageRef cgImage = CGImageCreate(
-          pixelWidth, pixelHeight, 8, 32, bytesPerRow, space, info, provider, nullptr, false, kCGRenderingIntentDefault);
-      CGDataProviderRelease(provider);
-      UIImage *image = [UIImage imageWithCGImage:cgImage scale:scale orientation:UIImageOrientationUp];
-      CGImageRelease(cgImage);
-      return image;
-    }
-    free(data);
-  }
-  UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
-  format.scale = scale;
-  format.opaque = NO;
-  if (wide) {
-    gLoomTextCounters.wideColor.fetch_add(1);
-  } else {
-    format.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
-  }
-  UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:size format:format];
-  return [renderer imageWithActions:^(UIGraphicsImageRendererContext *_Nonnull) {
-    [textLayoutManager drawAttributedStringInBackground:attributedString
-                                    paragraphAttributes:paragraphAttributes
-                                                  frame:frame];
-  }];
+  static LoomTextPaintPacer *shared;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    shared = [LoomTextPaintPacer new];
+  });
+  return shared;
 }
 
+- (instancetype)init
+{
+  if ((self = [super init])) {
+    _held = [NSMutableArray new];
+    _period = 1.0 / 60;
+    __weak LoomTextPaintPacer *weakSelf = self;
+    CFRunLoopObserverRef observer = CFRunLoopObserverCreateWithHandler(
+        kCFAllocatorDefault, kCFRunLoopAfterWaiting, true, 0, ^(CFRunLoopObserverRef, CFRunLoopActivity) {
+          LoomTextPaintPacer *strongSelf = weakSelf;
+          if (strongSelf != nil) {
+            strongSelf->_wake = CACurrentMediaTime();
+          }
+        });
+    CFRunLoopAddObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
+    CFRelease(observer);
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(paintHeld)
+                                                 name:UIApplicationDidEnterBackgroundNotification
+                                               object:nil];
+  }
+  return self;
+}
+
+- (void)ensureLink
+{
+  if (_link == nil) {
+    _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(frame:)];
+    [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+  }
+  _link.paused = NO;
+}
+
+// The main thread has worked longer than the budget since it woke, or the vsync interval it is in is past the budget
+// (a frame that began its work earlier than the wake).
+- (BOOL)frameBudgetSpent
+{
+  const CFTimeInterval now = CACurrentMediaTime();
+  const CFTimeInterval budget = MIN(kLoomTextPaintBudget, 0.6 * _period);
+  if (_wake > 0 && now - _wake > budget) {
+    return YES;
+  }
+  if (_reference == 0) {
+    [self ensureLink]; // learn the vsync grid
+    return NO;
+  }
+  const CFTimeInterval sinceVsync = fmod(now - _reference, _period);
+  return (sinceVsync < 0 ? sinceVsync + _period : sinceVsync) > budget;
+}
+
+- (void)hold:(RCTParagraphTextView *)view
+{
+  [_held addObject:view];
+  [self ensureLink];
+}
+
+- (void)frame:(CADisplayLink *)link
+{
+  _reference = link.timestamp;
+  _period = link.duration > 0 ? link.duration : _period;
+  link.paused = YES;
+  [self paintHeld];
+}
+
+- (void)paintHeld
+{
+  NSArray<RCTParagraphTextView *> *views = [_held copy];
+  [_held removeAllObjects];
+  for (RCTParagraphTextView *view in views) {
+    [view loomPaintHeldBack];
+  }
+}
+
+@end
 #endif
 
 @implementation RCTParagraphTextView {
   CAShapeLayer *_highlightLayer;
-#if LOOM_IOS_ASYNC_TEXT
-  LoomTextDisplayToken *_loomToken;
+#if LOOM_RENDERER
   BOOL _loomDirty;
   // What the layer shows: a drawing made at this size and scale (none: nothing drawn yet).
   BOOL _loomShown;
   CGSize _loomShownSize;
   CGFloat _loomShownScale;
-  // When the view's size last changed (a size change in the frames after it draws synchronously).
+  // When the view's size last changed (a size change in the frames after it is drawn in this frame).
   CFTimeInterval _loomLastResizeTime;
+  // Waiting in LoomTextPaintPacer for the next frame.
+  BOOL _loomHeld;
 #endif
 }
 
-#if LOOM_IOS_ASYNC_TEXT
+#if LOOM_RENDERER
 - (void)loomMarkNeedsDisplay
 {
   _loomDirty = YES;
@@ -871,25 +754,12 @@ static UIImage *LoomRenderTextImage(
 
 - (void)loomReset
 {
+  _loomHeld = NO;
   _loomDirty = NO;
   _loomShown = NO;
-  if (_loomToken) {
-    _loomToken->generation.fetch_add(1);
-  }
+  // The next text of a recycled view may be held back: it must not show this one meanwhile.
   self.layer.contents = nil;
-}
-
-- (void)loomRecordShownSize:(CGSize)size scale:(CGFloat)scale
-{
-  _loomShown = YES;
-  _loomShownSize = size;
-  _loomShownScale = scale;
-}
-
-- (void)loomDrawSynchronously:(std::atomic<uint64_t> &)counter
-{
-  counter.fetch_add(1);
-  [self setNeedsDisplay];
+  self.contentMode = UIViewContentModeScaleToFill;
 }
 
 - (void)loomFlushDisplay
@@ -900,96 +770,48 @@ static UIImage *LoomRenderTextImage(
     return;
   }
   _loomDirty = NO;
-  const CGFloat scale = self.traitCollection.displayScale > 0 ? self.traitCollection.displayScale : UIScreen.mainScreen.scale;
-
-  // The drawing on screen can stay up until its replacement is ready only while the view still has
-  // the geometry it was drawn for. Once the size changed (with new text, or animating), the old
-  // drawing would be stretched or sit at the wrong place for a frame, so the view is drawn in this
-  // frame instead.
-  if (!LoomAsyncTextEnabled()) {
-    [self loomDrawSynchronously:gLoomTextCounters.syncDisabled];
-    return;
-  }
-  if (!_loomShown) {
-    if (!LoomAsyncTextFirstDrawEnabled()) {
-      [self loomDrawSynchronously:gLoomTextCounters.syncFirst];
-      return;
-    }
-  } else if (!CGSizeEqualToSize(size, _loomShownSize) || scale != _loomShownScale) {
-    // A size change is drawn in this frame when text is animating: in an animation frame, or when
-    // the size changed in the last frames too (a JS-driven animation); the previous drawing would
-    // otherwise trail the view by a frame on every frame. A one-off change (a commit) is drawn in
-    // the background, the previous drawing pinned to the text's alignment for that frame.
-    const CFTimeInterval now = CACurrentMediaTime();
-    const bool recentlyResized = now - _loomLastResizeTime < 0.05;
-    _loomLastResizeTime = now;
-    if (gLoomTextApplyingAnimationFrame || recentlyResized || scale != _loomShownScale ||
-        !LoomAsyncTextResizeEnabled()) {
-      [self loomDrawSynchronously:gLoomTextCounters.syncResize];
-      return;
-    }
-    self.contentMode = LoomTextContentMode(_state->getData().attributedString, _layoutMetrics.layoutDirection);
-  }
-  std::shared_ptr<const TextLayoutManager> textLayoutManager;
-  BOOL asyncSafe = !_selectable && _highlightLayer == nil && _drawingFrame.size.width > 0 &&
-      _drawingFrame.size.height > 0 && !LoomTextNeedsSynchronousDraw(_state->getData().attributedString);
-  if (asyncSafe) {
-    textLayoutManager = _state->getData().layoutManager.lock();
-    asyncSafe = textLayoutManager != nullptr;
-  }
-  if (!asyncSafe) {
-    [self loomDrawSynchronously:gLoomTextCounters.syncUnsafe];
-    return;
-  }
-
-  if (!_loomToken) {
-    _loomToken = [LoomTextDisplayToken new];
-  }
-  const uint64_t generation = _loomToken->generation.fetch_add(1) + 1;
-  RCTTextLayoutManager *nativeTextLayoutManager =
-      (RCTTextLayoutManager *)unwrapManagedObject(textLayoutManager->getNativeTextLayoutManager());
-  const auto state = _state; // immutable; keeps the attributed string alive for the queue
-  const ParagraphAttributes paragraphAttributes = _paragraphAttributes;
-  const CGRect frame = _drawingFrame;
-  LoomTextDisplayToken *token = _loomToken;
-  __weak RCTParagraphTextView *weakSelf = self;
-  const CFTimeInterval requestedAt = CACurrentMediaTime();
-
-  dispatch_async(LoomTextDisplayQueue(), ^{
-    if (token->generation.load() != generation) {
-      gLoomTextCounters.asyncSkipped.fetch_add(1);
-      return; // a newer drawing was asked for
-    }
-    UIImage *image = LoomRenderTextImage(
-        nativeTextLayoutManager, state->getData().attributedString, paragraphAttributes, frame, size, scale);
-    // Keeps the layout manager alive while its native object draws.
-    (void)textLayoutManager;
-    dispatch_async(dispatch_get_main_queue(), ^{
-      RCTParagraphTextView *strongSelf = weakSelf;
-      if (strongSelf == nil || token->generation.load() != generation) {
-        gLoomTextCounters.asyncSkipped.fetch_add(1);
+  if (_loomShown) {
+    const CGFloat scale = self.traitCollection.displayScale > 0 ? self.traitCollection.displayScale : UIScreen.mainScreen.scale;
+    if (!CGSizeEqualToSize(size, _loomShownSize) || scale != _loomShownScale) {
+      // Text that is animating (an animation frame, or a size that changed in the last frames too) is drawn in this
+      // frame: the previous drawing would trail the view on every frame. A one-off change (a commit) may be held, the
+      // previous drawing pinned to the text's alignment until then.
+      const CFTimeInterval now = CACurrentMediaTime();
+      const bool recentlyResized = now - _loomLastResizeTime < 0.05;
+      _loomLastResizeTime = now;
+      if (gLoomTextApplyingAnimationFrame || recentlyResized || scale != _loomShownScale) {
+        [self setNeedsDisplay];
         return;
       }
-      gLoomTextCounters.asyncDraw.fetch_add(1);
-      const auto latencyUs = (uint64_t)((CACurrentMediaTime() - requestedAt) * 1e6);
-      gLoomTextCounters.latencySumUs.fetch_add(latencyUs);
-      uint64_t max = gLoomTextCounters.latencyMaxUs.load();
-      while (latencyUs > max && !gLoomTextCounters.latencyMaxUs.compare_exchange_weak(max, latencyUs)) {
-      }
-      [strongSelf loomRecordShownSize:size scale:scale];
-      CALayer *layer = strongSelf.layer;
-      layer.contentsScale = scale;
-      layer.contents = (__bridge id)image.CGImage;
-    });
-  });
+      self.contentMode = LoomTextContentMode(_state->getData().attributedString, _layoutMetrics.layoutDirection);
+    }
+  }
+  if (_selectable || _highlightLayer != nil || LoomTextNeedsSynchronousDraw(_state->getData().attributedString)) {
+    [self setNeedsDisplay];
+    return;
+  }
+  // Held: the previous drawing, if any, stays up until the next frame.
+  LoomTextPaintPacer *pacer = [LoomTextPaintPacer shared];
+  if (RCTSharedApplication().applicationState == UIApplicationStateBackground || ![pacer frameBudgetSpent]) {
+    [self setNeedsDisplay];
+  } else if (!_loomHeld) {
+    _loomHeld = YES;
+    [pacer hold:self];
+  }
+}
+
+- (void)loomPaintHeldBack
+{
+  if (_loomHeld && _state != nullptr) {
+    [self setNeedsDisplay];
+  }
+  _loomHeld = NO;
 }
 
 - (void)setNeedsDisplay
 {
-  // A drawRect: pass supersedes any background drawing in flight.
-  if (_loomToken) {
-    _loomToken->generation.fetch_add(1);
-  }
+  // A drawing asked for directly supersedes a held one.
+  _loomHeld = NO;
   [super setNeedsDisplay];
 }
 #endif
@@ -1001,8 +823,10 @@ static UIImage *LoomRenderTextImage(
 
 - (void)drawRect:(CGRect)rect
 {
-#if LOOM_IOS_ASYNC_TEXT
-  [self loomRecordShownSize:self.bounds.size scale:self.layer.contentsScale];
+#if LOOM_RENDERER
+  _loomShown = YES;
+  _loomShownSize = self.bounds.size;
+  _loomShownScale = self.layer.contentsScale;
 #endif
   if (!_state) {
     return;

@@ -5,7 +5,7 @@
  * website/reference/configuration.md for what each one does.
  *
  *   import {Loom} from 'react-native-loom';
- *   Loom.asyncText = false;
+ *   Loom.earlyCreate = false;
  *   Loom.jankBudgetMs = 30;
  *   Loom.jsOnMainThread; // read-only build info
  *
@@ -20,9 +20,6 @@ const version = require('./package.json').version;
 
 // name -> [default on stock RN]. Order is the documented order.
 const WRITABLE = {
-  asyncText: true,
-  asyncTextFirstDraw: true,
-  asyncTextResize: true,
   earlyCreate: false,
   parallelText: false,
   jankReporter: true,

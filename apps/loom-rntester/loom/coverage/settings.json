@@ -9,15 +9,6 @@
     "export:index:deleteKey": [
       "LoomSettingsModule/store-set-key"
     ],
-    "setting:asyncText": [
-      "LoomSettingsModule/setting-asyncText"
-    ],
-    "setting:asyncTextFirstDraw": [
-      "LoomSettingsModule/setting-asyncTextFirstDraw"
-    ],
-    "setting:asyncTextResize": [
-      "LoomSettingsModule/setting-asyncTextResize"
-    ],
     "setting:earlyCreate": [
       "LoomSettingsModule/setting-earlyCreate"
     ],
@@ -278,15 +269,6 @@
     "doc:reference/settings.md#Resolution order": [
       "LoomSettingsModule/setting-all",
       "LoomSettingsModule/setting-invalid-writes"
-    ],
-    "doc:reference/settings.md#asyncText": [
-      "LoomSettingsModule/setting-asyncText"
-    ],
-    "doc:reference/settings.md#asyncTextFirstDraw": [
-      "LoomSettingsModule/setting-asyncTextFirstDraw"
-    ],
-    "doc:reference/settings.md#asyncTextResize": [
-      "LoomSettingsModule/setting-asyncTextResize"
     ],
     "doc:reference/settings.md#earlyCreate": [
       "LoomSettingsModule/setting-earlyCreate"

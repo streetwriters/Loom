@@ -10,15 +10,6 @@ import type {ScrollViewProps, ViewProps} from 'react-native';
  * (with a development warning).
  */
 export interface LoomSettings {
-  /** iOS. Draw paragraph text on a background queue. Default true. */
-  asyncText: boolean;
-  /**
-   * iOS. A view's first drawing is asynchronous too. Default true. Only
-   * matters before the first paragraph mounts: set it at the top of index.js.
-   */
-  asyncTextFirstDraw: boolean;
-  /** iOS. A one-off resize of drawn text is redrawn in the background. Default true. */
-  asyncTextResize: boolean;
   /**
    * Create host views for a large commit while layout runs. Default true on
    * iOS and Android. Consulted per commit, but views already created stay as

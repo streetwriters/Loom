@@ -41,8 +41,6 @@
 #endif
 #if LOOM_BENCH_RENDERER
 // Loom's asynchronous text display counters (RCTParagraphComponentView.mm).
-extern "C" void LoomTextDisplayCountersRead(uint64_t out[9]);
-extern "C" void LoomTextDisplaySwitchesRead(bool out[2]);
 #endif
 #ifndef LOOM_BENCH_WORKER
 #define LOOM_BENCH_WORKER 0
@@ -381,19 +379,6 @@ static UIView *FindViewWithNativeID(UIView *root, NSString *nativeID)
                                        end.workerMs - _windowCpu.workerMs,
                                        end.totalMs - _windowCpu.totalMs,
                                        (CACurrentMediaTime() - _windowOpenedAt) * 1000.0]);
-#if LOOM_BENCH_RENDERER
-  {
-    uint64_t c[9] = {0};
-    LoomTextDisplayCountersRead(c);
-    bool sw[2] = {false, false};
-    LoomTextDisplaySwitchesRead(sw);
-    BenchLine([NSString stringWithFormat:@"text async=%d firstDraw=%d asyncDraw=%llu asyncSkipped=%llu syncFirst=%llu "
-                                          "syncResize=%llu syncUnsafe=%llu syncDisabled=%llu "
-                                          "wideColor=%llu latencyAvgMs=%.1f latencyMaxMs=%.1f",
-                                         sw[0], sw[1], c[0], c[1], c[2], c[3], c[4], c[5], c[6],
-                                         c[0] ? c[7] / 1000.0 / c[0] : 0.0, c[8] / 1000.0]);
-  }
-#endif
   std::vector<double> sorted = _intervals;
   std::sort(sorted.begin(), sorted.end());
   const size_t n = sorted.size();

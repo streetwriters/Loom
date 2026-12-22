@@ -26,8 +26,7 @@ class LoomSettingsTest : public ::testing::Test {
 };
 
 TEST_F(LoomSettingsTest, UnconfiguredDefaults) {
-  EXPECT_TRUE(LoomSettings::enabled(Id::AsyncText));
-  EXPECT_TRUE(LoomSettings::enabled(Id::AsyncTextResize));
+  EXPECT_TRUE(LoomSettings::enabled(Id::Transitions));
   EXPECT_FALSE(LoomSettings::enabled(Id::EarlyCreate));
   EXPECT_FALSE(LoomSettings::enabled(Id::DeferHiddenViews));
   EXPECT_TRUE(LoomSettings::enabled(Id::JankReporter));
@@ -46,13 +45,11 @@ TEST_F(LoomSettingsTest, PlatformDefaults) {
   EXPECT_TRUE(LoomSettings::enabled(Id::EarlyCreate));
   EXPECT_EQ(LoomSettings::write(Id::EarlyCreate, 0), Result::Ok);
   EXPECT_FALSE(LoomSettings::enabled(Id::EarlyCreate));
-  // iOS text-drawing switches are not the desktop's.
-  EXPECT_EQ(LoomSettings::write(Id::AsyncText, 0), Result::NotApplicable);
 }
 
 TEST_F(LoomSettingsTest, WriteThenRead) {
-  EXPECT_EQ(LoomSettings::write(Id::AsyncText, 0), Result::Ok);
-  EXPECT_FALSE(LoomSettings::enabled(Id::AsyncText));
+  EXPECT_EQ(LoomSettings::write(Id::Transitions, 0), Result::Ok);
+  EXPECT_FALSE(LoomSettings::enabled(Id::Transitions));
   EXPECT_EQ(LoomSettings::write(Id::JankBudgetMs, 30), Result::Ok);
   EXPECT_EQ(LoomSettings::get(Id::JankBudgetMs), 30);
   EXPECT_EQ(LoomSettings::write(Id::JankBudgetMs, -5), Result::Ok);
@@ -84,15 +81,6 @@ TEST_F(LoomSettingsTest, ReadOnlyRejectsWrites) {
   EXPECT_EQ(LoomSettings::write(Id::Worker, 0), Result::ReadOnly);
   EXPECT_FALSE(LoomSettings::enabled(Id::JsOnMainThread));
   EXPECT_TRUE(LoomSettings::enabled(Id::Worker));
-}
-
-TEST_F(LoomSettingsTest, OtherPlatformWriteIsNoOp) {
-  LoomSettings::configurePlatform(kLoomPlatformAndroid);
-  EXPECT_EQ(LoomSettings::write(Id::AsyncText, 0), Result::NotApplicable);
-  EXPECT_TRUE(LoomSettings::enabled(Id::AsyncText));
-  EXPECT_EQ(LoomSettings::valueForJS(Id::AsyncText), 1);
-  LoomSettings::set(Id::AsyncText, 0); // hosts may still set it
-  EXPECT_EQ(LoomSettings::valueForJS(Id::AsyncText), 1); // JS sees the default
 }
 
 TEST_F(LoomSettingsTest, FindByName) {

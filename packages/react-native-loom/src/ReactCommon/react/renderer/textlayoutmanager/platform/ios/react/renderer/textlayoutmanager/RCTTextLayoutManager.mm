@@ -51,9 +51,8 @@ struct LoomLaidOutText {
   bool leftEdge;
   AttributedString text;
   ParagraphAttributes paragraph;
-  // A draw is using the storage (a TextKit stack must not be used by two threads at once). Draws
-  // that come one after another, as on the main thread, all reuse it; only an overlapping draw
-  // (main thread and background queue at the same time) misses and lays the text out itself.
+  // A draw is using the storage (a TextKit stack must not be used by two threads at once, and measuring
+  // runs on other threads). A draw that overlaps it misses and lays the text out itself.
   bool inUse = false;
 };
 #endif
@@ -662,36 +661,6 @@ static bool LoomMeasureLayoutIsDrawable(
                        frame:(CGRect)frame
            drawHighlightPath:(void (^_Nullable)(UIBezierPath *highlightPath))block
 {
-  [self _drawAttributedString:attributedString
-          paragraphAttributes:paragraphAttributes
-                        frame:frame
-            drawHighlightPath:block
-                   background:NO];
-}
-
-#if LOOM_RENDERER
-// Loom: drawing into the current graphics context from a background queue (async text display).
-// It never shares a TextKit stack with the main thread: a cached laid-out storage is taken out of
-// the cache while it is drawn from (so no other draw can use it at the same time) and put back
-// afterwards; a miss builds a private storage.
-- (void)drawAttributedStringInBackground:(const AttributedString &)attributedString
-                     paragraphAttributes:(ParagraphAttributes)paragraphAttributes
-                                   frame:(CGRect)frame
-{
-  [self _drawAttributedString:attributedString
-          paragraphAttributes:paragraphAttributes
-                        frame:frame
-            drawHighlightPath:nil
-                   background:YES];
-}
-#endif
-
-- (void)_drawAttributedString:(const AttributedString &)attributedString
-          paragraphAttributes:(ParagraphAttributes)paragraphAttributes
-                        frame:(CGRect)frame
-            drawHighlightPath:(void (^_Nullable)(UIBezierPath *highlightPath))block
-                   background:(BOOL)background
-{
   NSTextStorage *textStorage = nil;
 #if LOOM_RENDERER
   static const BOOL noCache = [[NSUserDefaults standardUserDefaults] boolForKey:@"LoomNoTextCache"];
@@ -700,9 +669,8 @@ static bool LoomMeasureLayoutIsDrawable(
   const size_t laidOutKey = reusable ? LoomLaidOutKey(attributedString, paragraphAttributes) : 0;
   std::optional<LoomLaidOutText> claimed;
   if (reusable) {
-    // Every draw - main thread or background - takes a cached storage out of the cache for the
-    // duration of the draw, so a TextKit stack is never used by two threads at once (a synchronous
-    // draw on the main thread can overlap a background draw of the same text).
+    // A draw takes a cached storage out of the cache for its duration, so a TextKit stack is never used by
+    // two threads at once.
     claimed = [self _claimLaidOutForKey:laidOutKey
                                    text:attributedString
                               paragraph:paragraphAttributes

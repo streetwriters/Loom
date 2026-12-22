@@ -391,7 +391,7 @@ class Renderer {
 
   // ---- Settings ------------------------------------------------------------------------------------
   /**
-   * A Loom setting's value by the name apps set it under (`transitions`, `asyncText`, ...); bool settings are 0 or 1.
+   * A Loom setting's value by the name apps set it under (`transitions`, `earlyCreate`, ...); bool settings are 0 or 1.
    * Nullopt for a name this version does not have.
    */
   std::optional<int> setting(std::string_view name) const {

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstring>
 #include <thread>
+#include <utility>
 
 #if defined(__APPLE__)
 #include <sys/sysctl.h>
@@ -27,7 +28,21 @@
 
 namespace facebook::react {
 
-std::atomic<int> LoomSettings::values_[LoomSettings::kCount]{1, 1, 1, 0, 0, 1, 50, 0, 0, 0, 1, 0, 1, 0, 1, 0};
+namespace {
+// A read-only setting is build info: it reads 0 until the host states it.
+constexpr int initialSetting(size_t index) {
+  const auto& entry = LoomSettings::kTable[index];
+  return entry.readOnly || !LoomSettings::compiledIn(static_cast<LoomSettingId>(index)) ? 0 : entry.defaultValue;
+}
+
+template <size_t... Index>
+constexpr std::array<std::atomic<int>, sizeof...(Index)> initialSettings(std::index_sequence<Index...>) {
+  return {{initialSetting(Index)...}};
+}
+} // namespace
+
+constinit std::array<std::atomic<int>, LoomSettings::kCount> LoomSettings::values_ =
+    initialSettings(std::make_index_sequence<LoomSettings::kCount>{});
 std::atomic<uint8_t> LoomSettings::platformSlot_{kLoomPlatformAny};
 std::atomic<int8_t> LoomJavaScriptThread::state_{LoomJavaScriptThread::kUnset};
 std::atomic<bool> LoomJavaScriptThread::read_{false};

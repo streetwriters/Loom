@@ -84,7 +84,7 @@ test('plugin writes the runtime settings to the manifest and Info.plist, replaci
   const plugin = loadPlugin();
   const base = () => ({
     manifest: {application: {'meta-data': [{$: {'android:name': 'loom.snapshot', 'android:value': '0'}}, {$: {'android:name': 'other', 'android:value': 'x'}}]}},
-    infoPlist: {Loom: {asyncText: false}},
+    infoPlist: {Loom: {earlyCreate: false}},
   });
   const config = plugin.withLoomRuntimeSettings(
     base(),
@@ -102,7 +102,7 @@ test('plugin writes the runtime settings to the manifest and Info.plist, replaci
     'loom.snapshotIgnoreSystemScheme': '1',
   });
   assert.deepEqual(config.infoPlist.Loom, {
-    asyncText: false,
+    earlyCreate: false,
     jsRenderer: true,
     jsFold: true,
     snapshot: true,

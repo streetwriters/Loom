@@ -50,20 +50,8 @@
       "LoomRegressions/parity-lengths",
       "LoomRegressions/parity-platform-color-shadow"
     ],
-    "doc:docs/rendering/async-text.md#iOS": [
-      "LoomRegressions/async-text-paragraphs"
-    ],
-    "doc:docs/rendering/async-text.md#What draws where": [
-      "LoomRegressions/async-text-image-and-text"
-    ],
-    "doc:docs/rendering/async-text.md#Cost": [
-      "LoomRegressions/async-text-first-draw"
-    ],
-    "doc:docs/rendering/async-text.md#Switching it off": [
-      "LoomRegressions/async-text-resize"
-    ],
     "doc:docs/rendering/async-text.md#Android": [
-      "LoomRegressions/async-text-paragraphs"
+      "LoomRegressions/text-draw-paragraphs"
     ],
     "doc:docs/rendering/differences.md#Known limits": [
       "LoomRegressions/limit-hidden-text",

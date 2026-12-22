@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -19,7 +20,7 @@
  * reads 0 and writes are refused as read-only.
  *
  * Compiled in and on by default is the best measured setting: earlyCreate, the
- * jank reporter, (iOS) async text, computeAhead (Android -21 ms to the first frame, iOS less JS
+ * jank reporter, computeAhead (Android -21 ms to the first frame, iOS less JS
  * blocking in `measure`) and presentFirst (iOS first frame 286 vs 365 ms). These are left out:
  */
 #ifndef LOOM_PARALLEL_TEXT
@@ -55,13 +56,8 @@ namespace facebook::react {
  *     parallel. It only takes effect when the host sets
  *     `LoomPlatformTraits::parallelFor` and its text services can measure
  *     off the UI thread (`LoomTextServices::canMeasureOnWorker`).
- * The `asyncText*` settings are iOS text-drawing switches; other platforms
- * report their default and ignore writes.
  */
 enum class LoomSettingId : uint8_t {
-  AsyncText,
-  AsyncTextFirstDraw,
-  AsyncTextResize,
   EarlyCreate,
   ParallelText,
   JankReporter,
@@ -188,15 +184,11 @@ class LoomSettings {
   static constexpr size_t kCount = static_cast<size_t>(Id::Count);
 
   static constexpr uint8_t kBoth = (1 << kLoomPlatformIOS) | (1 << kLoomPlatformAndroid);
-  static constexpr uint8_t kIOS = 1 << kLoomPlatformIOS;
   static constexpr uint8_t kAll = kBoth | (1 << kLoomPlatformDesktop);
 
   // Columns: name, type, platforms, readOnly, default (no platform), iOS, Android, desktop,
   // minimum, iOS key, Android property.
   static constexpr LoomSettingInfo kTable[kCount] = {
-      {"asyncText", LoomSettingType::Bool, kIOS, false, 1, 1, 1, 1, 0, "LoomAsyncText", nullptr},
-      {"asyncTextFirstDraw", LoomSettingType::Bool, kIOS, false, 1, 1, 1, 1, 0, "LoomAsyncTextFirstDraw", nullptr},
-      {"asyncTextResize", LoomSettingType::Bool, kIOS, false, 1, 1, 1, 1, 0, "LoomAsyncTextResize", nullptr},
       {"earlyCreate", LoomSettingType::Bool, kAll, false, 0, 1, 1, 1, 0, "LoomEarlyCreate", "debug.loom.earlycreate"},
       {"parallelText", LoomSettingType::Bool, kAll, false, 0, 1, 0, 1, 0, "LoomParallelText", "debug.loom.paralleltext"},
       {"jankReporter", LoomSettingType::Bool, kAll, false, 1, 1, 1, 1, 0, "LoomJankReporter", "debug.loom.jank"},
@@ -371,13 +363,12 @@ class LoomSettings {
         compiledIn(id) ? normalize(info(id), value) : 0, std::memory_order_relaxed);
   }
 
-  // Constant-initialised (no guard on the read path); keep in `kTable` order,
-  // each entry its `defaultValue`.
+  // Constant-initialised (no guard on the read path) from `kTable`.
   static std::atomic<int>* values() {
-    return values_;
+    return values_.data();
   }
   // Defined once (LoomFrameMonitor.cpp): with dynamic frameworks, a header-defined static would be one copy per framework.
-  static std::atomic<int> values_[kCount];
+  static std::array<std::atomic<int>, kCount> values_;
 
   static std::atomic<uint8_t>& platform_() {
     return platformSlot_;

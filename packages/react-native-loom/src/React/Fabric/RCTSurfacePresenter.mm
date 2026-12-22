@@ -205,13 +205,9 @@ class ReactRevisionMergeRunLoopObserverDelegate final : public RunLoopObserver::
 
 #if LOOM_RENDERER
 // Resolves the runtime settings (LoomSettings.h) before any surface starts: the built-in
-// defaults, then the Info.plist `Loom` dictionary (key = the setting's name, e.g. `asyncText`),
-// then the legacy overrides: NSUserDefaults (so launch arguments such as `-LoomAsyncText NO`)
+// defaults, then the Info.plist `Loom` dictionary (key = the setting's name, e.g. `earlyCreate`),
+// then the legacy overrides: NSUserDefaults (so launch arguments such as `-LoomEarlyCreate NO`)
 // and the LOOM_PROFILE_WORKER environment variable. JavaScript writes (`Loom.x = y`) come after.
-#ifndef LOOM_IOS_ASYNC_TEXT_FIRST_DRAW
-#define LOOM_IOS_ASYNC_TEXT_FIRST_DRAW 1
-#endif
-
 // NSString "NO"/"YES" (launch arguments) and NSNumber both answer boolValue.
 static int LoomSettingNumber(id value, facebook::react::LoomSettingType type, bool *found)
 {
@@ -231,7 +227,6 @@ static void LoomIOSLoadSettings()
 {
   using namespace facebook::react;
   LoomSettings::configurePlatform(kLoomPlatformIOS);
-  LoomSettings::set(LoomSettingId::AsyncTextFirstDraw, LOOM_IOS_ASYNC_TEXT_FIRST_DRAW != 0);
   NSDictionary *config = [NSBundle.mainBundle objectForInfoDictionaryKey:@"Loom"];
   if (![config isKindOfClass:NSDictionary.class]) {
     config = nil;
