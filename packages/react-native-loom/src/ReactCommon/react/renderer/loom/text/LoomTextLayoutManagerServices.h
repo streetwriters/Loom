@@ -335,6 +335,11 @@ class LoomTextLayoutManagerServices : public LoomTextServices {
           break;
       }
       const auto& name = LoomPropKeys::nameOf(entry.key);
+      // Layout keys are not text attributes; only a nested span draws padding and borders of its own.
+      if (LoomPropKeys::has(entry.key, kLoomKeyYogaStyle) &&
+          (paragraph != nullptr || !(name.starts_with("padding") || name.starts_with("border")))) {
+        continue;
+      }
       const RawValue raw(value.toDynamic());
       const auto hash = RAW_PROPS_KEY_HASH(name);
       text.setProp(context, hash, name.c_str(), raw);
