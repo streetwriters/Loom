@@ -686,7 +686,8 @@ void LoomRenderer::mergeProps(Node& node, const LoomProps& patch) {
 namespace {
 /**
  * The ARGB value of a `PlatformColor` object (`resource_paths`, then its `fallback` as a CSS colour), or nothing when the
- * object is not one. A colour no path and no fallback gives is transparent.
+ * object is not one, as the signed number JavaScript sends for a colour on Android. A colour no path and no fallback gives
+ * is transparent.
  */
 std::optional<int64_t> platformColorValue(
     Tag tag,
@@ -705,14 +706,14 @@ std::optional<int64_t> platformColorValue(
   }
   if (!names.empty()) {
     if (const auto color = resolve(surfaceId, names)) {
-      return static_cast<int64_t>(static_cast<uint32_t>(*color));
+      return static_cast<int64_t>(*color);
     }
   }
   if (const auto* fallback = object.get("fallback"); fallback != nullptr && fallback->isString()) {
     const auto parsed = parseCSSProperty<CSSColor>(fallback->getString());
     if (std::holds_alternative<CSSColor>(parsed)) {
       const auto& css = std::get<CSSColor>(parsed);
-      return static_cast<int64_t>(static_cast<uint32_t>(hostPlatformColorFromRGBA(css.r, css.g, css.b, css.a)));
+      return static_cast<int64_t>(static_cast<int32_t>(static_cast<uint32_t>(hostPlatformColorFromRGBA(css.r, css.g, css.b, css.a))));
     }
   }
   if (!names.empty()) {

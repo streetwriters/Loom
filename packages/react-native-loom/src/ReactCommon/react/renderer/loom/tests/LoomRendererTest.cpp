@@ -947,8 +947,8 @@ TEST(LoomRendererTest, PlatformColorsReachTheHostAsTheColorTheyResolveTo) {
     }
   }
   ASSERT_TRUE(created.has_value());
-  EXPECT_EQ(created->get("backgroundColor")->asInt(), 0xFF336699);
-  EXPECT_EQ(created->get("borderColor")->asInt(), 0xFFFF0000);
+  EXPECT_EQ(created->get("backgroundColor")->asInt(), static_cast<int32_t>(0xFF336699));
+  EXPECT_EQ(created->get("borderColor")->asInt(), static_cast<int32_t>(0xFFFF0000));
   EXPECT_EQ(created->get("shadowColor")->asInt(), 0);
 }
 
@@ -984,9 +984,9 @@ TEST(LoomRendererTest, ValuesOfTheWrongTypeResetTheirPropAndNestedPlatformColors
   EXPECT_TRUE(accessible == nullptr || accessible->isNull());
   EXPECT_EQ(created->get("zIndex")->asInt(), 3);
   const auto* shadow = created->get("boxShadow")->array()->items[0].object()->get("color");
-  EXPECT_EQ(shadow->asInt(), 0xFF102030);
+  EXPECT_EQ(shadow->asInt(), static_cast<int32_t>(0xFF102030));
   const auto* stop = created->get("backgroundImage")->array()->items[0].object()->get("colorStops")->array()->items[0].object()->get("color");
-  EXPECT_EQ(stop->asInt(), 0xFF102030);
+  EXPECT_EQ(stop->asInt(), static_cast<int32_t>(0xFF102030));
 }
 
 // A structured prop Fabric's parser reads as nothing resets at the boundary; every other value reaches the host unchanged.
