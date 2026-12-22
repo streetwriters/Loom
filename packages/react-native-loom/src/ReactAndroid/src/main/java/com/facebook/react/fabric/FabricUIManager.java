@@ -414,15 +414,23 @@ public class FabricUIManager
     return loomMetaDataIntFor(mReactApplicationContext, key, absent);
   }
 
+  private static volatile @Nullable android.os.Bundle sLoomMetaData;
+
   private static int loomMetaDataIntFor(android.content.Context mReactApplicationContext, String key, int absent) {
     try {
-      android.content.pm.ApplicationInfo info =
-          mReactApplicationContext
-              .getPackageManager()
-              .getApplicationInfo(
-                  mReactApplicationContext.getPackageName(),
-                  android.content.pm.PackageManager.GET_META_DATA);
-      Object value = info.metaData == null ? null : info.metaData.get(key);
+      // One call to the package manager for all the settings read at startup.
+      android.os.Bundle metaData = sLoomMetaData;
+      if (metaData == null) {
+        metaData =
+            mReactApplicationContext
+                .getPackageManager()
+                .getApplicationInfo(
+                    mReactApplicationContext.getPackageName(),
+                    android.content.pm.PackageManager.GET_META_DATA)
+                .metaData;
+        sLoomMetaData = metaData = metaData == null ? new android.os.Bundle() : metaData;
+      }
+      Object value = metaData.get(key);
       if (value instanceof Boolean) {
         return ((Boolean) value) ? 1 : 0;
       }
