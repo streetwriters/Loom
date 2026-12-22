@@ -374,9 +374,14 @@ class RCTFontCache {
 
 } // namespace
 
-static UIFont *RCTDefaultFontWithFontProperties(const RCTFontProperties &fontProperties)
+static UIFont *RCTDefaultFontWithFontProperties(RCTFontProperties fontProperties)
 {
   static auto *fontCache = new RCTFontCache();
+
+  // An unset weight or style is the default's: UIKit takes a NaN weight for the lightest one.
+  const RCTFontProperties defaults = RCTDefaultFontProperties();
+  fontProperties.weight = !isnan(fontProperties.weight) ? fontProperties.weight : defaults.weight;
+  fontProperties.style = fontProperties.style != RCTFontStyleUndefined ? fontProperties.style : defaults.style;
 
   CGFloat effectiveFontSize = fontProperties.sizeMultiplier * fontProperties.size;
   RCTFontCacheKey cacheKey = RCTMakeFontCacheKey(fontProperties, effectiveFontSize);
@@ -511,13 +516,14 @@ UIFont *RCTFamilyFontWithFontProperties(const RCTFontProperties &fontProperties,
     font = [UIFont fontWithName:fontProperties.family size:effectiveFontSize];
     if (font != nullptr) {
       fontWeight = (fontWeight != 0.0) ? fontWeight : RCTGetFontWeight(font);
+      faces = RCTFontFacesForFamily(font.familyName);
+      fontWeight = isnan(fontWeight) ? RCTGetFontWeight(font) : fontWeight;
+      fontStyle = fontStyle == RCTFontStyleUndefined ? RCTGetFontStyle(font) : fontStyle;
     } else {
-      // Failback to system font.
+      // Failback to system font. It is kept as made: its family's faces would drop what is not a face
+      // (`SystemCondensed`).
       font = RCTDefaultFontWithFontProperties(fontProperties);
     }
-    faces = RCTFontFacesForFamily(font.familyName);
-    fontWeight = isnan(fontWeight) ? RCTGetFontWeight(font) : fontWeight;
-    fontStyle = fontStyle == RCTFontStyleUndefined ? RCTGetFontStyle(font) : fontStyle;
   } else {
     // A family: what the props leave unset is the default's, as in React Native.
     const RCTFontProperties defaults = RCTDefaultFontProperties();
@@ -574,9 +580,6 @@ UIFont *RCTFontWithFontProperties(RCTFontProperties fontProperties)
   } else if ([fontProperties.family isEqualToString:defaultFontProperties.family]) {
     // Handle system font as special case. This ensures that we preserve
     // the specific metrics of the standard system font as closely as possible.
-    fontProperties.weight = !isnan(fontProperties.weight) ? fontProperties.weight : defaultFontProperties.weight;
-    fontProperties.style =
-        fontProperties.style != RCTFontStyleUndefined ? fontProperties.style : defaultFontProperties.style;
     font = RCTDefaultFontWithFontProperties(fontProperties);
   } else {
     RCTFontCache *cache = RCTFamilyFontCache();
