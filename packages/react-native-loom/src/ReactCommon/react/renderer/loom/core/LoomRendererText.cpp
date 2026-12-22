@@ -104,23 +104,26 @@ LoomRenderer::TextMeasurement estimateTextMeasurement(
 bool LoomRenderer::sameTextMeasurementContent(
     const AttributedString& left,
     const AttributedString& right) {
-  if (textMeasurementAttributes(left.getBaseTextAttributes()) !=
-      textMeasurementAttributes(right.getBaseTextAttributes())) {
-    return false;
-  }
   const auto& leftFragments = left.getFragments();
   const auto& rightFragments = right.getFragments();
   if (leftFragments.size() != rightFragments.size()) {
     return false;
   }
   for (size_t index = 0; index < leftFragments.size(); ++index) {
-    const auto& leftFragment = leftFragments[index];
-    const auto& rightFragment = rightFragments[index];
-    if (leftFragment.string != rightFragment.string ||
-        textMeasurementAttributes(leftFragment.textAttributes) !=
-            textMeasurementAttributes(rightFragment.textAttributes) ||
-        leftFragment.parentShadowView.tag !=
-            rightFragment.parentShadowView.tag) {
+    if (leftFragments[index].string != rightFragments[index].string ||
+        leftFragments[index].parentShadowView.tag != rightFragments[index].parentShadowView.tag) {
+      return false;
+    }
+  }
+  // Equal attributes, the common case, need no copies without the paint fields.
+  const auto sameMetrics = [](const TextAttributes& a, const TextAttributes& b) {
+    return a == b || textMeasurementAttributes(a) == textMeasurementAttributes(b);
+  };
+  if (!sameMetrics(left.getBaseTextAttributes(), right.getBaseTextAttributes())) {
+    return false;
+  }
+  for (size_t index = 0; index < leftFragments.size(); ++index) {
+    if (!sameMetrics(leftFragments[index].textAttributes, rightFragments[index].textAttributes)) {
       return false;
     }
   }
