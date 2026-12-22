@@ -249,19 +249,18 @@ private constructor(
       if (recorded != null) return
       synchronized(this) {
         if (recorded != null) return
+        // Not attached yet: nothing is cached, and a later call reads the record.
+        val manager = assets ?: return
         recorded =
             try {
-              val manager = assets
-              if (manager == null) emptyMap()
-              else
-                  manager.open(RECORD_ASSET).bufferedReader().useLines { lines ->
-                    val map = HashMap<String, String>()
-                    for (line in lines) {
-                      val name = line.substringBefore('\t')
-                      if (name.isNotEmpty()) map[name] = line
-                    }
-                    map
-                  }
+              manager.open(RECORD_ASSET).bufferedReader().useLines { lines ->
+                val map = HashMap<String, String>()
+                for (line in lines) {
+                  val name = line.substringBefore('\t')
+                  if (name.isNotEmpty()) map[name] = line
+                }
+                map
+              }
             } catch (ignored: Throwable) {
               emptyMap()
             }

@@ -700,6 +700,8 @@ android {
     buildConfigField("boolean", "LOOM_TRACE_SECTIONS", "$loomTraceSections")
     resValue("integer", "react_native_dev_server_port", reactNativeDevServerPort())
     resValue("string", "react_native_dev_server_ip", "localhost")
+    // Declared here so it is read by id; the app's `loom.js` setting overrides it.
+    resValue("bool", "loom_js_on_main", "false")
 
     testApplicationId = "com.facebook.react.tests.gradle"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

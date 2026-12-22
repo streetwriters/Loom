@@ -24,6 +24,7 @@ import android.os.Looper
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.view.Choreographer
+import com.facebook.react.R
 import com.facebook.react.ReactApplication
 import com.facebook.react.fabric.LoomTextWarm
 import com.facebook.react.fabric.mounting.LoomPropApplier
@@ -65,9 +66,9 @@ public class LoomNativePreload : ContentProvider() {
     // it; the rest of SoLoader's init is serialized by SoLoader itself.
     NativeLoader.initIfUninitialized(NativeLoaderToSoLoaderDelegate())
     loadsDefaults = true
-    LoomPropApplier.attach(context)
     Thread(
             {
+              LoomPropApplier.attach(context)
               // First: the first surface's view pool prewarm reads these, and may start any moment.
               readLaunchViews(context)
               try {
@@ -122,10 +123,7 @@ public class LoomNativePreload : ContentProvider() {
   private fun startsHostEarly(context: Context): Boolean =
       context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0
 
-  private fun jsOnMain(context: Context): Boolean {
-    val id = context.resources.getIdentifier("loom_js_on_main", "bool", context.packageName)
-    return id != 0 && context.resources.getBoolean(id)
-  }
+  private fun jsOnMain(context: Context): Boolean = context.resources.getBoolean(R.bool.loom_js_on_main)
 
   /**
    * The first text laid out in a weight, or with emoji, sets up that font in the platform's text

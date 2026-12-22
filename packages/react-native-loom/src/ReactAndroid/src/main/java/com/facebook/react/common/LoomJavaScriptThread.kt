@@ -8,6 +8,7 @@
 package com.facebook.react.common
 
 import android.content.Context
+import com.facebook.react.R
 import com.facebook.proguard.annotations.DoNotStrip
 
 /**
@@ -37,8 +38,7 @@ public object LoomJavaScriptThread {
     if (fixed != null) {
       return
     }
-    val id = context.resources.getIdentifier("loom_js_on_main", "bool", context.packageName)
-    val onUIThread = id != 0 && context.resources.getBoolean(id)
+    val onUIThread = context.resources.getBoolean(R.bool.loom_js_on_main)
     fixed = onUIThread
     nativeSet(onUIThread)
   }
