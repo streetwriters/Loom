@@ -807,6 +807,19 @@ function writeStyleLayers(style, own) {
   return 1;
 }
 
+/** Whether `style` (or a style in it) sets `key`. */
+function styleHolds(style, key) {
+  if (Array.isArray(style)) {
+    for (let i = 0; i < style.length; i++) {
+      if (styleHolds(style[i], key)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  return style != null && typeof style === 'object' && style[key] != null;
+}
+
 /** A style section: the entry count, then the entries. */
 function writeStyle(style, type) {
   const countSlot = len;
@@ -914,8 +927,11 @@ function writeInstantiate(templateId, baseTag, parentTag, rootHandle) {
   buf[len++] = rootHandle;
 }
 
-/** The props block of a `CREATE`. Returns the number of keys in `props`. */
-function writeProps(type, props) {
+/**
+ * The props block of a `CREATE`. Returns the number of keys in `props`. `ordered`: the props are in the order they were
+ * written in, so one that comes after `style` wins over the style's, as in Fabric. (A folded block's are not.)
+ */
+function writeProps(type, props, ordered) {
   const countSlot = len;
   put(0);
   if (props == null) {
@@ -926,11 +942,20 @@ function writeProps(type, props) {
   const processes = type.process;
   let written = 0;
   let total = 0;
+  let afterStyle = false;
+  let later = null;
   for (const key in props) {
     total++;
     let value = unwrapSignal(props[key]);
     if (value == null || key === 'children' || key === 'style') {
+      if (key === 'style') {
+        afterStyle = ordered === true;
+      }
       continue;
+    }
+    if (afterStyle && (styleTable.attrs[key] ?? resolveStyleKey(key)) !== 0 && styleHolds(props.style, key)) {
+      later ??= {};
+      later[key] = value;
     }
     let keyId = attrs[key];
     if (keyId === undefined) {
@@ -948,7 +973,8 @@ function writeProps(type, props) {
     }
   }
   buf[countSlot] = written;
-  writeStyle(styleOf(type, props), type);
+  const style = styleOf(type, props);
+  writeStyle(later === null ? style : [style, later], type);
   return total;
 }
 

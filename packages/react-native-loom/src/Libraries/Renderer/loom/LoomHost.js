@@ -58,7 +58,7 @@ function createNode(name, props) {
   const tag = allocateTags(1);
   const node = new HostNode(tag, type, props, undefined);
   writeCreate(tag, type.id, sideIndex(node), 0, -1);
-  node.propCount = writeProps(type, props);
+  node.propCount = writeProps(type, props, true);
   endOp();
   return node;
 }

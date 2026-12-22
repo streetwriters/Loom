@@ -49,6 +49,22 @@ describe('LoomBuffer nested attribute sets', () => {
     expect(ops.slice(5, 7)).toEqual([opacity * 8 + K_NUMBER, 0.5]);
   });
 
+  it('lets a prop after `style` win over a style that sets it, and the style over a prop before it', () => {
+    const reader = require('../../../../../tests/helpers/wireModel').createReader();
+    global.nativeFabricUIManager.loomCommit = (...args) => reader.commit(...args);
+    const type = {...makeType(), valid: {opacity: true}, attrs: Object.create(null)};
+    Buffer.addStyleSource({opacity: true});
+    const create = (tag, props) => {
+      Buffer.writeCreate(tag, type.id, 0, 1, -1);
+      Buffer.writeProps(type, props, true);
+      Buffer.endOp();
+    };
+    create(2, {style: [{opacity: 0.2}], opacity: 0.5});
+    create(4, {opacity: 0.5, style: [{opacity: 0.2}]});
+    Buffer.commit(1);
+    expect(reader.snapshot(1).map(view => view.style.opacity)).toEqual([0.5, 0.2]);
+  });
+
   it('sends only changed keys of a nested set and resets the removed ones', () => {
     const type = makeType();
     const instance = {nativeTag: 7, type, propCount: 1};
