@@ -28,6 +28,7 @@ import com.facebook.react.views.text.PreparedLayout
 import java.util.LinkedHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.BiConsumer
+import kotlin.math.floor
 import kotlin.math.round
 
 /**
@@ -68,6 +69,10 @@ internal class LoomViewApplier(
 
   /** Matches FabricMountingManager::writeUpdateLayoutMountItem's round(scale()). */
   private fun dipToPixel(value: Float): Int = round(PixelUtil.toPixelFromDIP(value)).toInt()
+
+  /** Matches FabricMountingManager: padding is floored, overflow insets are rounded. */
+  private fun insetToPixel(op: Int, value: Float): Int =
+      if (op == OP_PADDING) floor(PixelUtil.toPixelFromDIP(value)).toInt() else dipToPixel(value)
 
   private val directTags = HashMap<Int, MutableSet<Int>>()
   /** Direct ownership is a surface property; tags below track Java view state. */
@@ -896,10 +901,10 @@ internal class LoomViewApplier(
         }
         OP_PADDING, OP_OVERFLOW_INSET -> {
           val tag = instructions[index++]
-          val left = dipToPixel(Float.fromBits(instructions[index++]))
-          val top = dipToPixel(Float.fromBits(instructions[index++]))
-          val right = dipToPixel(Float.fromBits(instructions[index++]))
-          val bottom = dipToPixel(Float.fromBits(instructions[index++]))
+          val left = insetToPixel(op, Float.fromBits(instructions[index++]))
+          val top = insetToPixel(op, Float.fromBits(instructions[index++]))
+          val right = insetToPixel(op, Float.fromBits(instructions[index++]))
+          val bottom = insetToPixel(op, Float.fromBits(instructions[index++]))
           if (op == OP_PADDING) {
             profileTimed(profile, "padding") { manager.updatePadding(tag, left, top, right, bottom) }
           } else {
@@ -956,10 +961,10 @@ internal class LoomViewApplier(
         val tag = instructions[index++]
         failingTag = tag
         check(op == OP_PADDING || op == OP_OVERFLOW_INSET) { "Expected padding in padding phase" }
-        val left = dipToPixel(Float.fromBits(instructions[index++]))
-        val top = dipToPixel(Float.fromBits(instructions[index++]))
-        val right = dipToPixel(Float.fromBits(instructions[index++]))
-        val bottom = dipToPixel(Float.fromBits(instructions[index++]))
+        val left = insetToPixel(op, Float.fromBits(instructions[index++]))
+        val top = insetToPixel(op, Float.fromBits(instructions[index++]))
+        val right = insetToPixel(op, Float.fromBits(instructions[index++]))
+        val bottom = insetToPixel(op, Float.fromBits(instructions[index++]))
         if (op == OP_PADDING) {
           profileTimed(profile, "padding") { manager.updatePadding(tag, left, top, right, bottom) }
         } else {
