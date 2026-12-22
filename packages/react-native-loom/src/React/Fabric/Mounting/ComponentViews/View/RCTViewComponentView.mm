@@ -137,6 +137,7 @@ void RCTLoomNoteClippingOf(UIView *view)
   CALayer *_filterLayer;
   NSMutableArray<CALayer *> *_backgroundImageLayers;
   BOOL _needsInvalidateLayer;
+  std::shared_ptr<ViewProps> _loomFrameProps;
   BOOL _isJSResponder;
   BOOL _removeClippedSubviews;
   NSMutableArray<UIView *> *_reactSubviews;
@@ -371,6 +372,31 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
       [view removeFromSuperview];
     }
   }
+}
+
+// Loom: an animation frame's opacity and transform. They are written into a props copy nobody else holds, then to the
+// layer: the same result as `updateProps` without a copy of every prop in each frame. NO where that does not hold.
+- (BOOL)loomSetOpacity:(const Float *)opacity transform:(const Transform *)transform
+{
+  if ([self class] != [RCTViewComponentView class] || !_props->filter.empty()) {
+    return NO;
+  }
+  // Held by `_props` and `_loomFrameProps` alone, or the copy is made again.
+  if (_loomFrameProps != _props || _loomFrameProps.use_count() > 2) {
+    _loomFrameProps = std::make_shared<ViewProps>(*_props);
+    _props = _loomFrameProps;
+  }
+  if (opacity != nullptr && _loomFrameProps->opacity != *opacity) {
+    _loomFrameProps->opacity = *opacity;
+    self.layer.opacity = (float)*opacity;
+  }
+  if (transform != nullptr && _loomFrameProps->transform != *transform) {
+    _loomFrameProps->transform = *transform;
+    CATransform3D caTransform = RCTCATransform3DFromTransformMatrix(_props->resolveTransform(_layoutMetrics));
+    self.layer.transform = caTransform;
+    self.layer.allowsEdgeAntialiasing = caTransform.m12 != 0.0f || caTransform.m21 != 0.0f || caTransform.m34 != 0.0f;
+  }
+  return YES;
 }
 
 - (void)updateProps:(const Props::Shared &)props oldProps:(const Props::Shared &)oldProps

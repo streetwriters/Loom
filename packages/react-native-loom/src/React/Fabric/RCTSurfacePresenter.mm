@@ -992,6 +992,10 @@ struct DirectInsets {
 };
 } // namespace
 
+@interface RCTViewComponentView (LoomFrameProps)
+- (BOOL)loomSetOpacity:(const Float *)opacity transform:(const Transform *)transform;
+@end
+
 @implementation RCTSurfacePresenter {
   RCTMountingManager *_mountingManager; // Thread-safe.
   RCTSurfaceRegistry *_surfaceRegistry; // Thread-safe.
@@ -1373,6 +1377,37 @@ static Props::Shared LoomCloneTypedProps(
   return LoomCloneTypedProps(descriptor, context, oldProps, patch);
 }
 
+/** Loom: writes a patch of opacity and transform alone without cloning the view's props; NO for any other. */
+static BOOL LoomSetFrameProps(
+    UIView<RCTComponentViewProtocol> *view,
+    const LoomProps &patch,
+    const ContextContainer &contextContainer)
+{
+  if (![view isMemberOfClass:[RCTViewComponentView class]]) {
+    return NO;
+  }
+  Float opacity = 1.0;
+  Transform transform{};
+  bool hasOpacity = false;
+  bool hasTransform = false;
+  for (const auto &entry : patch) {
+    if (entry.key == LoomKey::Opacity) {
+      opacity = entry.value.isNumber() ? static_cast<Float>(entry.value.asDouble()) : 1.0;
+      hasOpacity = true;
+    } else if (entry.key == LoomKey::Transform) {
+      if (!entry.value.isNull()) {
+        const PropsParserContext context{-1, contextContainer};
+        fromRawValue(context, RawValue(entry.value.toDynamic()), transform);
+      }
+      hasTransform = true;
+    } else {
+      return NO;
+    }
+  }
+  return [(RCTViewComponentView *)view loomSetOpacity:hasOpacity ? &opacity : nullptr
+                                            transform:hasTransform ? &transform : nullptr];
+}
+
 /**
  * Loom: typed props written to mounted views now (an animation frame's paint, a native props
  * write). The renderer already recorded them, so this only writes the views.
@@ -1387,7 +1422,7 @@ static Props::Shared LoomCloneTypedProps(
   auto *registry = _mountingManager.componentViewRegistry;
   for (const auto &[tag, props] : updates) {
     UIView<RCTComponentViewProtocol> *view = [registry findComponentViewWithTag:tag];
-    if (view == nil) {
+    if (view == nil || LoomSetFrameProps(view, props, *_contextContainer)) {
       continue;
     }
     const auto handle = [[view class] componentDescriptorProvider].handle;
