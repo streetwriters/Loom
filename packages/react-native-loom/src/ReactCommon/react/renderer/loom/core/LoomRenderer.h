@@ -224,15 +224,6 @@ struct LoomTagHash {
   }
 };
 
-/**
- * `std::unordered_map<Tag, V>` with `LoomTagHash` and a power-of-two initial
- * bucket count, so libc++ keeps indexing by mask as the table grows (see
- * LoomTagHash). Use it for any map keyed by a React tag on a commit path.
- *
- * Its nodes come from the map's own `LoomNodeArena` rather than one allocation
- * per insert; everything else, references and iterators included, behaves as
- * `std::unordered_map`.
- */
 struct LoomEdgeHash {
   size_t operator()(uint64_t key) const noexcept {
     const uint64_t h = key * 0x9E3779B97F4A7C15ull;
@@ -254,6 +245,15 @@ class EdgeSet
   }
 };
 
+/**
+ * `std::unordered_map<Tag, V>` with `LoomTagHash` and a power-of-two initial
+ * bucket count, so libc++ keeps indexing by mask as the table grows (see
+ * LoomTagHash). Use it for any map keyed by a React tag on a commit path.
+ *
+ * Its nodes come from the map's own `LoomNodeArena` rather than one allocation
+ * per insert; everything else, references and iterators included, behaves as
+ * `std::unordered_map`.
+ */
 template <class V>
 class TagMap : public std::unordered_map<
                    Tag,
