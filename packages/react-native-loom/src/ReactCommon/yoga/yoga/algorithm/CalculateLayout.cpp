@@ -2955,21 +2955,25 @@ void calculateLayout(
           ExperimentalFeature::FixFlexBasisFitContent)
       ? currentGenerationCount
       : gCurrentGenerationCount.load(std::memory_order_relaxed);
-  if (calculateLayoutInternal(
-          node,
-          width,
-          height,
-          ownerDirection,
-          widthSizingMode,
-          heightSizingMode,
-          ownerWidth,
-          ownerHeight,
-          true,
-          LayoutPassReason::kInitial,
-          markerData,
-          0, // tree root
-          generationCount)) {
+  const bool computed = calculateLayoutInternal(
+      node,
+      width,
+      height,
+      ownerDirection,
+      widthSizingMode,
+      heightSizingMode,
+      ownerWidth,
+      ownerHeight,
+      true,
+      LayoutPassReason::kInitial,
+      markerData,
+      0, // tree root
+      generationCount);
+  if (computed) {
     node->setPosition(node->getLayout().direction(), ownerWidth, ownerHeight);
+  }
+  // A root restored from its cache got its unrounded size back: a live tree, which is laid out again and again, rounds it.
+  if (computed || node->getConfig()->liveTree()) {
     roundLayoutResultsToPixelGrid(node, 0.0f, 0.0f);
   }
 
