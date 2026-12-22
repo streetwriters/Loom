@@ -67,6 +67,7 @@ void SurfaceHandlerBinding::setLayoutConstraints(
   context.fontSizeMultiplier = fontScale;
 
 #if LOOM_RENDERER
+  LoomBinding::setFontSizeMultiplier(fontScale);
   // The Loom renderer keeps its own Yoga tree and does not read what
   // `SurfaceHandler` publishes, so the viewport has to be handed to it
   // directly. Everything here is already in DIP: the Kotlin caller divides the

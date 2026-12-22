@@ -16,6 +16,7 @@
 #include <android/log.h>
 #include <fbjni/fbjni.h>
 #include <react/renderer/runtimescheduler/LoomSettings.h>
+#include <react/renderer/loom/binding/LoomBinding.h>
 #include <react/renderer/loom/host/LoomViewManagerNames.h>
 #include <sys/syscall.h>
 #include <sys/system_properties.h>
@@ -248,6 +249,18 @@ LoomAndroidTextServices::LoomAndroidTextServices(
 
 void LoomAndroidTextServices::invalidate() {
   binding_.store(nullptr);
+}
+
+TextAttributes LoomAndroidTextServices::parseTextAttributes(
+    SurfaceId surfaceId,
+    const std::string& componentName,
+    const LoomProps& props,
+    const TextAttributes& inherited,
+    ParagraphAttributes& outParagraphAttributes) {
+  auto adjusted = inherited;
+  adjusted.fontSizeMultiplier = LoomBinding::fontSizeMultiplier();
+  return LoomTextLayoutManagerServices::parseTextAttributes(
+      surfaceId, componentName, props, adjusted, outParagraphAttributes);
 }
 
 std::optional<Size> LoomAndroidTextServices::measureText(

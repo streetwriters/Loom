@@ -32,6 +32,13 @@ class LoomAndroidTextServices final : public LoomTextLayoutManagerServices {
 
   void invalidate();
 
+  /** The system's text size is part of the attributes, as on Fabric, so that no cache returns a size measured at another. */
+  TextAttributes parseTextAttributes(
+      SurfaceId,
+      const std::string& componentName,
+      const LoomProps&,
+      const TextAttributes& inherited,
+      ParagraphAttributes& outParagraphAttributes) override;
   std::optional<Size> measureText(
       SurfaceId,
       const AttributedString&,
