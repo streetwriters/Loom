@@ -12,6 +12,7 @@
 'use strict';
 
 const {signal} = require('./LoomSignals');
+const {STYLE_ID_KEY} = require('./LoomStyleIds');
 
 let AnimatedNode = null;
 let AnimatedProps = null;
@@ -102,6 +103,9 @@ function proven(element) {
   return element;
 }
 
+// Registered styles (`StyleSheet.create`) already walked and found to hold no Animated node, by ID.
+const stillStyles = [];
+
 function holds(value, depth) {
   if (Array.isArray(value)) {
     if (depth > 4) {
@@ -121,6 +125,10 @@ function holds(value, depth) {
   if (depth > 4 || Object.getPrototypeOf(value) !== Object.prototype) {
     return false;
   }
+  const id = value[STYLE_ID_KEY];
+  if (id !== undefined && stillStyles[id] === true) {
+    return false;
+  }
   for (const key in value) {
     if (key === 'children') {
       continue;
@@ -129,6 +137,9 @@ function holds(value, depth) {
     if (item !== null && typeof item === 'object' && holds(item, depth + 1)) {
       return true;
     }
+  }
+  if (id !== undefined) {
+    stillStyles[id] = true;
   }
   return false;
 }

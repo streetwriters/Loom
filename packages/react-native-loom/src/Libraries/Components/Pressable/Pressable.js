@@ -48,9 +48,15 @@ function isPrimitive(value: unknown): boolean {
 function pressedStyle(
   style: ({pressed: boolean}) => ViewStyleProp,
   pressed: $FlowFixMe,
+  last: $FlowFixMe,
 ): ?{...} {
   const idle: $FlowFixMe = flattenStyle(style({pressed: false})) ?? {};
   const active: $FlowFixMe = flattenStyle(style({pressed: true})) ?? {};
+  // A render that changes neither style keeps the bound one, so the view's bindings stay as they are.
+  const previous = last.current;
+  if (previous !== null && sameFields(previous.idle, idle) && sameFields(previous.active, active)) {
+    return previous.out;
+  }
   const out: {[string]: unknown} = {};
   const bind = (key: string): boolean => {
     const a = idle[key];
@@ -75,7 +81,22 @@ function pressedStyle(
       return null;
     }
   }
+  last.current = {idle, active, out};
   return out;
+}
+
+function sameFields(a: $FlowFixMe, b: $FlowFixMe): boolean {
+  let count = 0;
+  for (const key in a) {
+    if (!(key in b) || !Object.is(a[key], b[key])) {
+      return false;
+    }
+    count++;
+  }
+  for (const _ in b) {
+    count--;
+  }
+  return count === 0;
 }
 
 export type PressableInstance = HostInstance;
@@ -297,6 +318,7 @@ function Pressable({
 
   // Loom: a function style (and plain children) under the Loom JS renderer follows a pressed signal.
   const pressedSignalRef = useRef<$FlowFixMe>(null);
+  const boundStyleRef = useRef<$FlowFixMe>(null);
   let boundStyle: ?{...} = null;
   if (
     typeof style === 'function' &&
@@ -307,7 +329,7 @@ function Pressable({
     if (pressedSignalRef.current === null) {
       pressedSignalRef.current = LoomSignals.signal(false);
     }
-    boundStyle = pressedStyle(style, pressedSignalRef.current);
+    boundStyle = pressedStyle(style, pressedSignalRef.current, boundStyleRef);
   }
   const pressedSignal = boundStyle !== null ? pressedSignalRef.current : null;
 

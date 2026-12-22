@@ -7,6 +7,8 @@
 
 #import "RCTAttributedTextUtils.h"
 
+#import <CoreText/CoreText.h>
+
 #include <react/featureflags/ReactNativeFeatureFlags.h>
 #include <react/renderer/components/view/accessibilityPropsConversions.h>
 #include <react/renderer/core/LayoutableShadowNode.h>
@@ -471,6 +473,22 @@ static NSDictionary<NSAttributedStringKey, id> *RCTSharedTextAttributes(const Te
 {
   static std::mutex mutex;
   static auto *cache = new std::unordered_map<TextAttributes, NSDictionary<NSAttributedStringKey, id> *>();
+  // A font registered later, or the Bold Text setting, resolves the same attributes to another font.
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    for (NSNotificationName name in @[
+           (__bridge NSNotificationName)kCTFontManagerRegisteredFontsChangedNotification,
+           UIAccessibilityBoldTextStatusDidChangeNotification
+         ]) {
+      [NSNotificationCenter.defaultCenter addObserverForName:name
+                                                      object:nil
+                                                       queue:nil
+                                                  usingBlock:^(__unused NSNotification *note) {
+                                                    std::lock_guard<std::mutex> lock(mutex);
+                                                    cache->clear();
+                                                  }];
+    }
+  });
   {
     std::lock_guard<std::mutex> lock(mutex);
     auto it = cache->find(textAttributes);
@@ -559,15 +577,18 @@ NSAttributedString *RCTNSAttributedStringFromAttributedString(const AttributedSt
     placeholderImage = [UIImage new];
   });
 
-  NSMutableAttributedString *nsAttributedString = [NSMutableAttributedString new];
+  // One fragment, the common case, is the string itself: appending it to an empty one would copy it.
+  const auto &fragments = attributedString.getFragments();
+  NSMutableAttributedString *nsAttributedString = fragments.size() == 1
+      ? RCTNSAttributedStringFragmentFromFragment(fragments.front(), placeholderImage)
+      : [NSMutableAttributedString new];
 
   [nsAttributedString beginEditing];
 
-  for (auto fragment : attributedString.getFragments()) {
-    NSMutableAttributedString *nsAttributedStringFragment =
-        RCTNSAttributedStringFragmentWithAttributesFromFragment(fragment, placeholderImage);
-
-    [nsAttributedString appendAttributedString:nsAttributedStringFragment];
+  if (fragments.size() != 1) {
+    for (const auto &fragment : fragments) {
+      [nsAttributedString appendAttributedString:RCTNSAttributedStringFragmentFromFragment(fragment, placeholderImage)];
+    }
   }
 
   // Reserve horizontal advance around a bordered / inline-code span (internal padding of borderWidth + the border, on each side)

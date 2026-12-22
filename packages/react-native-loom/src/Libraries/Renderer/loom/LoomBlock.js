@@ -560,6 +560,9 @@ function resolveFoldedNodeProps(node, values, block, created) {
   return node.isText ? textNodeProps(node, props) : props;
 }
 
+// The holes of a block without any, and the inner instances of a block that is one node.
+const NONE = Object.freeze([]);
+
 /**
  * The host instance of a block element: an `Instance` for the root node plus the block state. `desc` is the
  * block's description and `values` its slot values (`props.v`).
@@ -571,11 +574,11 @@ function createBlockInstance(desc, values, props, container, fiber) {
   const instance = new Instance(allocateTags(desc.nodes.length), desc.nodes[0].type, props, fiber, container);
   instance.block = desc;
   instance.values = values;
-  instance.holes = [];
-  instance.propCounts = [];
-  instance.props = []; // the committed props of every element node, by index: what the next update compares against
+  instance.holes = desc.holeNodes.length > 0 ? [] : NONE;
+  instance.propCounts = new Array(desc.nodes.length);
+  instance.props = new Array(desc.nodes.length); // the committed props of every element node, by index: what the next update compares against
   instance.pseudo = null;
-  instance.instances = []; // inner nodes that have an instance handle (events, refs): the Instance of each
+  instance.instances = desc.nodes.length > 1 ? [] : NONE; // inner nodes that have an instance handle (events, refs): the Instance of each
   instance.refs = null;
   instance.hosts = null; // the result of each node's host function, by node index (`runHost`)
   instance.hostSubs = null; // the subscriptions those results asked for, by node index
