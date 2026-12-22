@@ -207,6 +207,13 @@ internal constructor(
     }
   }
 
+  /** Whether the Loom renderer created this tag's view. UI thread to write; any thread to read. */
+  internal fun isDirect(tag: Int): Boolean = getNullableViewState(tag)?.direct == true
+
+  internal fun setDirect(tag: Int, direct: Boolean) {
+    getNullableViewState(tag)?.direct = direct
+  }
+
   public fun getViewExists(tag: Int): Boolean {
     // If Surface stopped, check if tag *was* associated with this Surface, even though it's been
     // deleted. This helps distinguish between scenarios where an invalid tag is referenced, vs
@@ -1747,6 +1754,7 @@ internal constructor(
   ) {
     var currentProps: ReactStylesDiffMap? = null
     var stateWrapper: StateWrapper? = null
+    @Volatile var direct = false
     /** `LoomPropApplier.of(viewManager)`, once looked up. UI thread. */
     var applier: LoomPropApplier? = null
     @Volatile var eventEmitter: EventEmitterWrapper? = null

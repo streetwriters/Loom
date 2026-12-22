@@ -76,11 +76,8 @@ internal class LoomViewApplier(
   /** Matches FabricMountingManager::writeUpdateLayoutMountItem's round(scale()). */
   private fun dipToPixel(value: Float): Int = round(PixelUtil.toPixelFromDIP(value)).toInt()
 
-  /** Matches FabricMountingManager: padding is floored, overflow insets are rounded. */
-  private fun insetToPixel(op: Int, value: Float): Int =
-      if (op == OP_PADDING) floor(PixelUtil.toPixelFromDIP(value)).toInt() else dipToPixel(value)
-
-  private val directTags = HashMap<Int, MutableSet<Int>>()
+  /** Surfaces with a direct batch; which of their tags are direct is a flag of each view state. */
+  private val directBatchSurfaces = HashSet<Int>()
   /** Direct ownership is a surface property; tags below track Java view state. */
   private val directSurfaces = HashSet<Int>()
   private val pendingBatches = HashMap<Int, ArrayDeque<PendingBatch>>()
@@ -160,10 +157,9 @@ internal class LoomViewApplier(
    * routed to the JSI event manager instead of the Fabric event emitter, and
    * this is how that boundary is recognized.
    */
-  fun isDirectTag(surfaceId: Int, reactTag: Int): Boolean = synchronized(ownershipLock) {
-    val result = directTags[surfaceId]?.contains(reactTag) == true
-    result
-  }
+  fun isDirectTag(surfaceId: Int, reactTag: Int): Boolean =
+      synchronized(ownershipLock) { directBatchSurfaces.contains(surfaceId) } &&
+          mountingManager.getSurfaceManager(surfaceId)?.isDirect(reactTag) == true
 
   /**
    * Typed props for mounted views, applied now (an animation frame's paint, a native props write):
@@ -232,15 +228,16 @@ internal class LoomViewApplier(
   }
 
   /** Resolves legacy event calls that do not carry a surface id. */
-  fun surfaceIdForDirectTag(reactTag: Int): Int? = synchronized(ownershipLock) {
-    directTags.entries.firstOrNull { it.value.contains(reactTag) }?.key
+  fun surfaceIdForDirectTag(reactTag: Int): Int? {
+    val surfaceId = mountingManager.getSurfaceManagerForView(reactTag)?.surfaceId ?: return null
+    return surfaceId.takeIf { isDirectTag(it, reactTag) }
   }
 
   fun clearSurface(surfaceId: Int) {
     synchronized(ownershipLock) {
       surfaceGeneration[surfaceId] = (surfaceGeneration[surfaceId] ?: 0L) + 1L
       directSurfaces.remove(surfaceId)
-      directTags.remove(surfaceId)
+      directBatchSurfaces.remove(surfaceId)
       pendingBatches.remove(surfaceId)
       pendingImperative.remove(surfaceId)
       drainScheduled.remove(surfaceId)
@@ -387,7 +384,7 @@ internal class LoomViewApplier(
           manager.isRootViewAttached &&
               pendingBatches[surfaceId].isNullOrEmpty() &&
               (!requiresMountedTarget(operation) ||
-                  directTags[surfaceId]?.contains(operation.reactTag) == true)
+                  isDirectTag(surfaceId, operation.reactTag))
       if (canRunNow) {
         runNow = true
       } else {
@@ -506,7 +503,7 @@ internal class LoomViewApplier(
         }
         val operation = operations.removeFirst()
         val shouldDrop = requiresMountedTarget(operation) &&
-            directTags[surfaceId]?.contains(operation.reactTag) != true
+            !isDirectTag(surfaceId, operation.reactTag)
         if (operations.isEmpty()) pendingImperative.remove(surfaceId)
         operation to shouldDrop
       }
@@ -706,7 +703,7 @@ internal class LoomViewApplier(
       }
     }
     synchronized(ownershipLock) {
-      directTags.getOrPut(surfaceId) { HashSet() }
+      directBatchSurfaces.add(surfaceId)
     }
     val statesByTag = LinkedHashMap<Int, StateWrapper>(stateTags.size)
     if (stateMapBuffer != null) {
@@ -928,7 +925,7 @@ internal class LoomViewApplier(
           if (phaseOffsets != null) {
             // Only a retire reaches this loop: the core puts the delete of a view replaced under
             // the same tag before the create that reuses the tag. It is applied here, in order.
-            synchronized(ownershipLock) { directTags[surfaceId]?.remove(tag) }
+            manager.setDirect(tag, false)
             if (manager.getViewExists(tag)) {
               profileTimed(profile, "delete") { manager.deleteView(tag) }
               check(!manager.getViewExists(tag)) {
@@ -945,10 +942,7 @@ internal class LoomViewApplier(
     }
     } finally {
       if (createdCount > 0) {
-        synchronized(ownershipLock) {
-          val set = directTags.getOrPut(surfaceId) { HashSet() }
-          for (i in 0 until createdCount) set.add(createdTags[i])
-        }
+        for (i in 0 until createdCount) manager.setDirect(createdTags[i], true)
       }
     }
     for ((reactTag, stateWrapper) in statesByTag) {
@@ -1013,7 +1007,7 @@ internal class LoomViewApplier(
         failingTag = tag
         check(instructions[index++] == OP_DELETE) { "Expected delete in delete phase" }
         index++
-        synchronized(ownershipLock) { directTags[surfaceId]?.remove(tag) }
+        manager.setDirect(tag, false)
         if (manager.getViewExists(tag)) {
           profileTimed(profile, "delete") { manager.deleteView(tag) }
         }
@@ -1080,7 +1074,7 @@ internal class LoomViewApplier(
         }
         OP_DELETE -> {
           val tag = instructions[index++]
-          synchronized(ownershipLock) { directTags[surfaceId]?.remove(tag) }
+          manager.setDirect(tag, false)
           if (manager.getViewExists(tag)) {
             manager.deleteView(tag)
           }
@@ -1109,7 +1103,7 @@ internal class LoomViewApplier(
       synchronized(ownershipLock) {
         surfaceGeneration[surfaceId] = (surfaceGeneration[surfaceId] ?: 0L) + 1L
         directSurfaces.remove(surfaceId)
-        directTags.remove(surfaceId)
+        directBatchSurfaces.remove(surfaceId)
         pendingBatches.remove(surfaceId)
         pendingImperative.remove(surfaceId)
         drainScheduled.remove(surfaceId)
