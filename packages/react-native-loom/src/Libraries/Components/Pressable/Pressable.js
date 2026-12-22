@@ -28,76 +28,6 @@ import useAndroidRippleForView, {
 } from './useAndroidRippleForView';
 import * as React from 'react';
 import {memo, useMemo, useRef, useState} from 'react';
-import flattenStyle from '../../StyleSheet/flattenStyle';
-
-// Loom: with the Loom JS renderer, a pressed style is a binding, not a render (see `pressedStyle`).
-const LoomSelect = require('../../Renderer/loom/LoomSelect');
-const LoomSignals = require('../../Renderer/loom/LoomSignals');
-
-function isPrimitive(value: unknown): boolean {
-  return value == null || typeof value !== 'object';
-}
-
-/**
- * Loom: the style for both pressed states as one flat style whose keys that differ are computed values
- * of `pressed`, which the renderer binds to the view: a press then updates those keys with no render.
- * A key one state does not have is unset in it (`pressed && {opacity: 0.5}`), as React's own diff
- * resets a removed key. Null when a value that differs is an object (a transform, a shadow offset):
- * the press renders as it does upstream.
- */
-function pressedStyle(
-  style: ({pressed: boolean}) => ViewStyleProp,
-  pressed: $FlowFixMe,
-  last: $FlowFixMe,
-): ?{...} {
-  const idle: $FlowFixMe = flattenStyle(style({pressed: false})) ?? {};
-  const active: $FlowFixMe = flattenStyle(style({pressed: true})) ?? {};
-  // A render that changes neither style keeps the bound one, so the view's bindings stay as they are.
-  const previous = last.current;
-  if (previous !== null && sameFields(previous.idle, idle) && sameFields(previous.active, active)) {
-    return previous.out;
-  }
-  const out: {[string]: unknown} = {};
-  const bind = (key: string): boolean => {
-    const a = idle[key];
-    const b = active[key];
-    if (Object.is(a, b)) {
-      out[key] = a;
-      return true;
-    }
-    if (!isPrimitive(a) || !isPrimitive(b)) {
-      return false;
-    }
-    out[key] = LoomSignals.computed(() => (pressed.value === true ? b : a));
-    return true;
-  };
-  for (const key in idle) {
-    if (!bind(key)) {
-      return null;
-    }
-  }
-  for (const key in active) {
-    if (!(key in idle) && !bind(key)) {
-      return null;
-    }
-  }
-  last.current = {idle, active, out};
-  return out;
-}
-
-function sameFields(a: $FlowFixMe, b: $FlowFixMe): boolean {
-  let count = 0;
-  for (const key in a) {
-    if (!(key in b) || !Object.is(a[key], b[key])) {
-      return false;
-    }
-    count++;
-  }
-  for (const _ in b) {
-    count--;
-  }
-  return count === 0;
-}
 
 export type PressableInstance = HostInstance;
 
@@ -316,26 +246,8 @@ function Pressable({
 
   const [pressed, setPressed] = usePressState(testOnly_pressed === true);
 
-  // Loom: a function style (and plain children) under the Loom JS renderer follows a pressed signal.
-  const pressedSignalRef = useRef<$FlowFixMe>(null);
-  const boundStyleRef = useRef<$FlowFixMe>(null);
-  let boundStyle: ?{...} = null;
-  if (
-    typeof style === 'function' &&
-    typeof children !== 'function' &&
-    testOnly_pressed !== true &&
-    LoomSelect.isEnabled()
-  ) {
-    if (pressedSignalRef.current === null) {
-      pressedSignalRef.current = LoomSignals.signal(false);
-    }
-    boundStyle = pressedStyle(style, pressedSignalRef.current, boundStyleRef);
-  }
-  const pressedSignal = boundStyle !== null ? pressedSignalRef.current : null;
-
   const shouldUpdatePressed =
-    pressedSignal === null &&
-    (typeof children === 'function' || typeof style === 'function');
+    typeof children === 'function' || typeof style === 'function';
 
   let _accessibilityState = {
     busy: ariaBusy ?? accessibilityState?.busy,
@@ -395,9 +307,6 @@ function Pressable({
           android_rippleConfig.onPressIn(event);
         }
         shouldUpdatePressed && setPressed(true);
-        if (pressedSignal !== null) {
-          pressedSignal.value = true;
-        }
         if (onPressIn != null) {
           onPressIn(event);
         }
@@ -413,9 +322,6 @@ function Pressable({
           android_rippleConfig.onPressOut(event);
         }
         shouldUpdatePressed && setPressed(false);
-        if (pressedSignal !== null) {
-          pressedSignal.value = false;
-        }
         if (onPressOut != null) {
           onPressOut(event);
         }
@@ -442,7 +348,6 @@ function Pressable({
       onPressMove,
       onPressOut,
       pressRetentionOffset,
-      pressedSignal,
       setPressed,
       shouldUpdatePressed,
       unstable_pressDelay,
@@ -456,13 +361,7 @@ function Pressable({
       {...restPropsWithDefaults}
       {...eventHandlers}
       ref={mergedRef}
-      style={
-        boundStyle !== null
-          ? boundStyle
-          : typeof style === 'function'
-            ? style({pressed})
-            : style
-      }
+      style={typeof style === 'function' ? style({pressed}) : style}
       collapsable={false}>
       {typeof children === 'function' ? children({pressed}) : children}
       {__DEV__ ? <PressabilityDebugView color="red" hitSlop={hitSlop} /> : null}
