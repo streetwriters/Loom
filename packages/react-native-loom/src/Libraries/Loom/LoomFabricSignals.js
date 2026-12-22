@@ -4,8 +4,52 @@
  */
 'use strict';
 
-const {isSignal} = require('../Renderer/loom/LoomSignals');
-const {useLoomTrack} = require('../Renderer/loom/LoomHooks');
+const {useRef, useSyncExternalStore} = require('react');
+const {isSignal, isSignalsUsed, beginTrack} = require('../Renderer/loom/LoomSignals');
+const {createRenderTracker} = require('../Renderer/loom/LoomHooks');
+
+const noSubscribe = () => () => {};
+// A tracker starts at version 0 too, so a view that starts tracking later has not "changed".
+const noVersion = () => 0;
+
+function holds(value) {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      if (holds(value[i])) {
+        return true;
+      }
+    }
+    return false;
+  }
+  return isSignal(value);
+}
+
+function styleHolds(style) {
+  if (Array.isArray(style)) {
+    for (let i = 0; i < style.length; i++) {
+      if (styleHolds(style[i])) {
+        return true;
+      }
+    }
+  } else if (style != null && typeof style === 'object') {
+    for (const key in style) {
+      if (isSignal(style[key])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function holdsSignal(props) {
+  for (const key in props) {
+    const value = props[key];
+    if (key === 'style' ? styleHolds(value) : key === 'children' ? holds(value) : isSignal(value)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function plain(value) {
   if (isSignal(value)) {
@@ -58,9 +102,22 @@ function plainStyle(style) {
   return copy ?? style;
 }
 
-/** `props` with every signal in a prop, a style leaf or the children replaced by its value; the same object when none is. */
+/**
+ * `props` with every signal in a prop, a style leaf or the children replaced by its value; the same object when none is.
+ * The hooks are the same on every render; a view that has not held a signal tracks nothing.
+ */
 function useSignalValues(props) {
-  const tracker = useLoomTrack('View/Text', '');
+  const ref = useRef(null);
+  if (ref.current === null && (!isSignalsUsed() || !holdsSignal(props))) {
+    useSyncExternalStore(noSubscribe, noVersion);
+    return props;
+  }
+  if (ref.current === null) {
+    ref.current = createRenderTracker('View/Text', '');
+  }
+  const tracker = ref.current;
+  useSyncExternalStore(tracker.subscribe, tracker.getVersion);
+  beginTrack(tracker);
   let out = props;
   for (const key in props) {
     const value = props[key];

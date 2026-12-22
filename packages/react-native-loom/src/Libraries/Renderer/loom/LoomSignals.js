@@ -559,6 +559,7 @@ function computed(fn, options) {
 }
 
 function makeComputed(fn, options, derived) {
+  signalsUsed = true;
   const name = options != null && options.name != null ? options.name : __DEV__ && !derived ? callSite() : undefined;
   const node = {
     fn,

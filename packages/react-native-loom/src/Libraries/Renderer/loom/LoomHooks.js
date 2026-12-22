@@ -230,6 +230,36 @@ function useLoomStore(initial, options) {
   return ref.current;
 }
 
+/** A component's tracker with the `subscribe` and `getVersion` React's external store reads. */
+function createRenderTracker(component, place) {
+  const tracker = renderTracker();
+  if (__DEV__ && Devtools !== null) {
+    tracker.name = component;
+    tracker.place = place;
+    Devtools.renderTracked(component, place);
+  }
+  tracker.subscribe = notify => {
+    tracker.notify = __DEV__ && Devtools !== null
+      ? () => {
+          Devtools.signalRendered(component, place, tracker.cause);
+          notify();
+        }
+      : notify;
+    if (tracker.unlinked === true) {
+      // StrictMode's second mount, after an unsubscribe dropped the reads: render again to record them.
+      tracker.unlinked = false;
+      tracker.version++;
+      notify();
+    }
+    return () => {
+      stopTrack(tracker);
+      tracker.unlinked = true;
+    };
+  };
+  tracker.getVersion = () => tracker.version;
+  return tracker;
+}
+
 /**
  * The compiler's render subscription (react-native-loom/babel injects it at the top of a component or a hook that
  * reads a signal, and calls `end()` in a `finally`): every signal read while the body runs subscribes this component,
@@ -238,32 +268,7 @@ function useLoomStore(initial, options) {
 function useLoomTrack(component, place) {
   const ref = useRef(null);
   if (ref.current === null) {
-    const tracker = renderTracker();
-    if (__DEV__ && Devtools !== null) {
-      tracker.name = component;
-      tracker.place = place;
-      Devtools.renderTracked(component, place);
-    }
-    tracker.subscribe = notify => {
-      tracker.notify = __DEV__ && Devtools !== null
-        ? () => {
-            Devtools.signalRendered(component, place, tracker.cause);
-            notify();
-          }
-        : notify;
-      if (tracker.unlinked === true) {
-        // StrictMode's second mount, after an unsubscribe dropped the reads: render again to record them.
-        tracker.unlinked = false;
-        tracker.version++;
-        notify();
-      }
-      return () => {
-        stopTrack(tracker);
-        tracker.unlinked = true;
-      };
-    };
-    tracker.getVersion = () => tracker.version;
-    ref.current = tracker;
+    ref.current = createRenderTracker(component, place);
   }
   const tracker = ref.current;
   useSyncExternalStore(tracker.subscribe, tracker.getVersion);
@@ -311,5 +316,6 @@ module.exports = {
   useLoomLayoutEffect,
   useLoomMount,
   useLoomStore,
+  createRenderTracker,
   useLoomTrack,
 };
