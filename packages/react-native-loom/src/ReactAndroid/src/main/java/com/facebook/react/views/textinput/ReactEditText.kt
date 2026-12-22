@@ -152,7 +152,9 @@ public open class ReactEditText public constructor(context: Context) :
   private var contextMenuHidden = false
   private var didAttachToWindow = false
   private var selectTextOnFocus = false
-  private var hasSelectedTextOnFocus = false;
+  // Focused before its first layout, which is when `selectTextOnFocus` can select the text. Never later: a layout while
+  // the user types must not select what they typed.
+  private var selectOnFirstLayout = false
   private var placeholder: String? = null
   internal var overflow = Overflow.VISIBLE
     private set
@@ -313,11 +315,11 @@ public open class ReactEditText public constructor(context: Context) :
 
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
     onContentSizeChange()
-    if (selectTextOnFocus && isFocused && !hasSelectedTextOnFocus) {
-      // Explicitly call this method to select text when layout is drawn
-      selectAll()
-      // Prevent text on being selected for next layout pass
-      hasSelectedTextOnFocus = false
+    if (selectOnFirstLayout) {
+      selectOnFirstLayout = false
+      if (selectTextOnFocus && isFocused) {
+        selectAll()
+      }
     }
   }
 
@@ -431,12 +433,12 @@ public open class ReactEditText public constructor(context: Context) :
   // requestFocus() because it will not pop up the soft keyboard, only clicking the input will do
   // that. This method will eventually replace requestFocusInternal()
   private fun requestFocusProgrammatically(): Boolean {
+    selectOnFirstLayout = width == 0 && height == 0
     val focused = super.requestFocus(FOCUS_DOWN, null)
     if (isInTouchMode && showSoftInputOnFocus) {
       showSoftKeyboard()
     }
 
-    hasSelectedTextOnFocus = true
     return focused
   }
 

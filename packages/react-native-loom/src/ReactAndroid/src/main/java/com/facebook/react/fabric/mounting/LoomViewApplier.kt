@@ -842,6 +842,13 @@ internal class LoomViewApplier(
           // commit sends its creates ahead in a batch of their own (emitEarlyCreates) while it lays out.
           if (tag >= 1_000_000_000) replayBatchApplied = true
           val attachStart = if (sampleCost) System.nanoTime() else 0L
+          // A view created ahead of this batch gets its state here, before it is attached, as one created in it does: a
+          // field that takes focus when attached must already hold its text.
+          if (statesByTag.isNotEmpty()) {
+            statesByTag.remove(tag)?.let { state ->
+              profileTimed(profile, "state") { manager.updateState(tag, state) }
+            }
+          }
           profileTimed(profile, "insert") { manager.addViewAt(parentTag, tag, position) }
           if (sampleCost) {
             costAttachUs = noteCost(costAttachUs, attachStart)
@@ -854,6 +861,13 @@ internal class LoomViewApplier(
           val position = instructions[index++]
           if (tag >= 1_000_000_000) replayBatchApplied = true
           val attachStart = if (sampleCost) System.nanoTime() else 0L
+          // A view created ahead of this batch gets its state here, before it is attached, as one created in it does: a
+          // field that takes focus when attached must already hold its text.
+          if (statesByTag.isNotEmpty()) {
+            statesByTag.remove(tag)?.let { state ->
+              profileTimed(profile, "state") { manager.updateState(tag, state) }
+            }
+          }
           profileTimed(profile, "insert") { manager.addViewAt(parentTag, tag, position) }
           if (sampleCost) {
             costAttachUs = noteCost(costAttachUs, attachStart)
