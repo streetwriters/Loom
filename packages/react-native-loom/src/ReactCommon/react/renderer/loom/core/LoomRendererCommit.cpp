@@ -743,6 +743,8 @@ void LoomRenderer::finishCommitAfterLayout() {
     childCounts.assign(commitTraversal_.size(), 0);
     childOrderUnchanged.assign(commitTraversal_.size(), 1);
     stationaryChildren.clear();
+    auto& childEnds = scratchChildEnds_;
+    childEnds.assign(commitTraversal_.size(), {0, 0});
     // Fabric's slicer puts a `position: static` child before every positioned one, and
     // the children a flattened static child hoists join that static run; a flattened
     // positioned child's hoisted children follow it. `startOfStatic` is the offset, from
@@ -883,9 +885,26 @@ void LoomRenderer::finishCommitAfterLayout() {
       }
       childOrderUnchanged[traversalIndex] = 0;
 
+      // The children both lists start and end with stay; only what lies between is compared.
+      size_t first = 0;
+      const size_t common = std::min(mounted.size(), nextCount);
+      while (first < common && mounted[first] == next[first]) {
+        ++first;
+      }
+      size_t last = 0;
+      while (last < common - first && mounted[mounted.size() - 1 - last] == next[nextCount - 1 - last]) {
+        ++last;
+      }
+      childEnds[traversalIndex] = {first, last};
+      const size_t oldEnd = mounted.size() - last;
+      const size_t nextEnd = nextCount - last;
+      if (first == oldEnd || first == nextEnd) {
+        continue;
+      }
+
       TagMap<size_t> oldIndices;
-      oldIndices.reserve(mounted.size());
-      for (size_t index = 0; index < mounted.size(); ++index) {
+      oldIndices.reserve(oldEnd - first);
+      for (size_t index = first; index < oldEnd; ++index) {
         oldIndices.emplace(mounted[index], index);
       }
       // Retain the longest increasing subsequence of the children already in
@@ -896,7 +915,7 @@ void LoomRenderer::finishCommitAfterLayout() {
       size_t lastStationaryIndex = 0;
       bool hasStationaryChild = false;
       bool anyMoved = false;
-      for (size_t index = 0; index < nextCount; ++index) {
+      for (size_t index = first; index < nextEnd; ++index) {
         const auto old = oldIndices.find(next[index]);
         if (old == oldIndices.end()) {
           continue;
@@ -911,7 +930,7 @@ void LoomRenderer::finishCommitAfterLayout() {
         }
       }
       if (!anyMoved) {
-        for (size_t index = 0; index < nextCount; ++index) {
+        for (size_t index = first; index < nextEnd; ++index) {
           if (oldIndices.find(next[index]) != oldIndices.end()) {
             stationaryChildren.insert(childPairKey(node->tag, next[index]));
           }
@@ -919,7 +938,7 @@ void LoomRenderer::finishCommitAfterLayout() {
       } else {
         std::vector<size_t> positions;
         std::vector<size_t> oldOrder;
-        for (size_t index = 0; index < nextCount; ++index) {
+        for (size_t index = first; index < nextEnd; ++index) {
           const auto old = oldIndices.find(next[index]);
           if (old != oldIndices.end()) {
             positions.push_back(index);
@@ -981,7 +1000,7 @@ void LoomRenderer::finishCommitAfterLayout() {
       if (childOrderUnchanged[index] != 0) {
         continue;
       }
-      emitRemovals(*commitNodes_[index], stationaryChildren);
+      emitRemovals(*commitNodes_[index], childEnds[index], stationaryChildren);
     }
     // Children first, then their parent: a node is attached to its own parent
     // only after its subtree is assembled, as Fabric's differ orders a new
@@ -1000,11 +1019,12 @@ void LoomRenderer::finishCommitAfterLayout() {
       const auto* next = count == 0
           ? nullptr
           : nextMountedChildren.data() + childStarts[traversalIndex];
-      emitInsertions(*node, next, count, stationaryChildren);
+      emitInsertions(*node, next, count, childEnds[traversalIndex], stationaryChildren);
     }
     trimScratch(scratchChildStarts_);
     trimScratch(scratchChildCounts_);
     trimScratch(scratchChildUnchanged_);
+    trimScratch(scratchChildEnds_);
     // Overflow bounds are a post-layout, bottom-up property. Cache one result
     // per node so nested subtrees are not rescanned once for every ancestor. The
     // memo lives on the node rather than in a tag-keyed map: the map cost an

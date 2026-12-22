@@ -2198,13 +2198,16 @@ class LoomRenderer final {
   static std::shared_ptr<const Props> currentCompatProps(const Node& node);
   /** The real ShadowNode of a childless child of a `LeafYogaNode` component, which reads its props from it. */
   std::shared_ptr<const ShadowNode> hostedShadowOf(Node& child);
+  /** `ends`: how many children the old and new lists share at the start and at the end. */
   void emitRemovals(
       Node& node,
+      std::pair<size_t, size_t> ends,
       const std::unordered_set<uint64_t>& stationaryChildren);
   void emitInsertions(
       Node& node,
       const Tag* next,
       size_t nextCount,
+      std::pair<size_t, size_t> ends,
       const std::unordered_set<uint64_t>& stationaryChildren);
   void emitLayout(
       Node& node,
@@ -2367,6 +2370,7 @@ class LoomRenderer final {
   std::vector<size_t> scratchChildStarts_;
   std::vector<size_t> scratchChildCounts_;
   std::vector<uint8_t> scratchChildUnchanged_;
+  std::vector<std::pair<size_t, size_t>> scratchChildEnds_;
   std::unordered_set<uint64_t> scratchStationary_;
   template <class V>
   static void trimScratch(V& v) {
