@@ -4,13 +4,15 @@
  * text) plus where its holes' nodes end, so a capture hydrates a folded launch and an unfolded one alike. A launch
  * that replays a snapshot folds its first render: each block adopts its replayed nodes as one unit.
  */
-import {View, Text} from 'react-native';
+import {Pressable, View, Text} from 'react-native';
 
 global.__DEV__ = false;
 global.RN$Bridgeless = true;
 global.__fbBatchedBridgeConfig = {remoteModuleConfig: [], localModulesConfig: []};
 
-jest.mock('react-native', () => ({View: 'RCTView', Text: 'LoomText'}));
+jest.mock('react-native', () => ({View: 'RCTView', Text: 'LoomText', Pressable: require('../../../Components/Pressable/Pressable').default}));
+jest.mock('../../../Components/Pressable/Pressable', () => ({__esModule: true, default: (global.testPressable ??= function Pressable() {}), loomHost: (props, env) => ({props: {opacity: env.state === undefined ? 0 : 1}})}));
+// One function across the module registries `build` resets: the block runtime folds only React Native's own Pressable.
 jest.mock('../LoomBuffer', () => ({
   OP_CREATE: 5, OP_CREATE_TEXT: 6, OP_TEXT: 8, OP_APPEND: 9, OP_INSERT: 10, OP_REMOVE: 11, OP_HIDE: 12, OP_UNHIDE: 13, OP_ADOPT: 14,
   sideIndex: value => value, writeProps: jest.fn(() => 0), writeUpdate: jest.fn(), writeOp: jest.fn(), writeCreate: jest.fn(),
@@ -183,6 +185,17 @@ const screen = (text, n, items) => (
   </View>
 );
 
+/** A row with a Pressable, a node whose props come from its host function. */
+function PressRow({title}) {
+  return (
+    <View nativeID="row">
+      <Pressable nativeID={title} onPress={() => {}}>
+        <Text>plain</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /**
  * Mounts `make()` with capture armed and returns what the capture sent plus the native tree the ops built. Elements
  * are made after `build`: a block element belongs to the module registry it was made in.
@@ -233,6 +246,16 @@ describe('a launch that replays a snapshot', () => {
   /** The elements and texts of a replayed tree. */
   const count = tree => tree.reduce((sum, entry) => sum + 1 + count(entry[5]), 0);
   const elements = tree => tree.reduce((sum, entry) => sum + (entry[4] === null ? 1 : 0) + elements(entry[5]), 0);
+
+  it('adopts a block with a Pressable, whose props its host function makes', () => {
+    const {tree} = captureOf(() => PressRow({title: 'hello'}), true);
+    const h = build({replay: tree});
+    const element = PressRow({title: 'hello'});
+    expect(element.type.startsWith('LoomBlock')).toBe(true);
+    h.mount(element);
+    expect(h.calls.mismatch).toEqual([]);
+    expect(h.Buffer.writeCreate).not.toHaveBeenCalled();
+  });
 
   it('folds its first render: every block adopts its replayed nodes and nothing is created', () => {
     const {tree} = captureOf(() => screen('hello', 1, ['a', 'b']), true);

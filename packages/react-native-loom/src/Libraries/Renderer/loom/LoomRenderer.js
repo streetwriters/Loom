@@ -115,7 +115,9 @@ function recoverableFor(options) {
     options != null && options.onRecoverableError !== undefined ? options.onRecoverableError : reportGlobalError;
   return (error, errorInfo) => {
     if (Snapshot.tracing()) {
-      Snapshot.trace('recoverable error: ' + String(error && error.message ? error.message : error).slice(0, 200));
+      // React wraps what a component threw (`Minified React error #423`); the cause is the error itself.
+      const cause = error != null && error.cause != null ? ' cause=' + String(error.cause.message || error.cause) : '';
+      Snapshot.trace('recoverable error: ' + (String(error && error.message ? error.message : error).slice(0, 200) + cause).slice(0, 500));
     }
     user(error, errorInfo);
   };
