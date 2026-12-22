@@ -252,6 +252,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
       }
     }
     for (const auto& [parentTag, list] : native.children) {
+      // Fabric learns that a child is `position: static`, which sorts first, when it lays it out: below a hidden view, once shown.
+      if (!list.empty() && belowHidden.count(list.front()) != 0) continue;
       if (!list.empty() && mounted.views.at(parentTag).children != list) fail("children of " + std::to_string(parentTag) + " are ordered differently", plain(root));
     }
     const auto count = [](const std::map<int, int>& counts, int type) { return counts.count(type) != 0 ? counts.at(type) : 0; };
