@@ -204,15 +204,32 @@ using OracleMeasureDescriptor = ConcreteComponentDescriptor<OracleMeasureShadowN
  * A View as Fabric's Android build slices it: `isHiddenWhenSlicing` ignores the Hidden trait while `useTraitHiddenOnAndroid`
  * is off (its default), so a `display: none` view is mounted like any other. That check is the only Android-specific branch
  * of the differentiator's inputs; clearing the trait on the node gives the same slicing without a second build of it.
+ * `ViewShadowNode` is final, so the traits that decide flattening are read from one made with the same props.
  */
 inline constexpr char kOracleAndroidViewName[] = "OracleAndroidView";
 class OracleAndroidViewShadowNode final : public ConcreteViewShadowNode<kOracleAndroidViewName, ViewProps, ViewEventEmitter> {
  public:
   OracleAndroidViewShadowNode(const ShadowNodeFragment& fragment, const ShadowNodeFamily::Shared& family, ShadowNodeTraits traits)
       : ConcreteViewShadowNode(fragment, family, traits) {
-    traits_.unset(ShadowNodeTraits::Trait::Hidden);
+    sliceAsAndroidView();
   }
   OracleAndroidViewShadowNode(const ShadowNode& source, const ShadowNodeFragment& fragment) : ConcreteViewShadowNode(source, fragment) {
+    sliceAsAndroidView();
+  }
+
+ private:
+  void sliceAsAndroidView() {
+    const ViewShadowNode view(ShadowNodeFragment{.props = getProps()}, getFamilyShared(), ViewShadowNode::BaseTraits());
+    for (const auto trait :
+         {ShadowNodeTraits::Trait::FormsView,
+          ShadowNodeTraits::Trait::FormsStackingContext,
+          ShadowNodeTraits::Trait::ChildrenFormStackingContext}) {
+      if (view.getTraits().check(trait)) {
+        traits_.set(trait);
+      } else {
+        traits_.unset(trait);
+      }
+    }
     traits_.unset(ShadowNodeTraits::Trait::Hidden);
   }
 };
