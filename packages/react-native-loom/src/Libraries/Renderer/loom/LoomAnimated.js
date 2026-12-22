@@ -138,7 +138,8 @@ function holds(value, depth) {
       return true;
     }
   }
-  if (id !== undefined) {
+  // A deeper walk can stop at the depth limit short of a `transform` entry: not remembered then.
+  if (id !== undefined && depth <= 1) {
     stillStyles[id] = true;
   }
   return false;

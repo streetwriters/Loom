@@ -737,6 +737,7 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
   _needsInvalidateLayer = _needsInvalidateLayer || needsInvalidateLayer;
 
   _props = std::static_pointer_cast<const ViewProps>(props);
+  _loomFrameProps = nullptr;
 }
 
 - (void)updateEventEmitter:(const EventEmitter::Shared &)eventEmitter
