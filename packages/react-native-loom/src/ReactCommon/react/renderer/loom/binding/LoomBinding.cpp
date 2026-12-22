@@ -457,6 +457,55 @@ void LoomBinding::applyPointScaleFactor(float pointScaleFactor) {
   }
 }
 
+void LoomBinding::setFontSizeMultiplier(float fontSizeMultiplier) {
+  {
+    std::lock_guard lock(registryMutex());
+    directFontSizeMultiplierStorage() =
+        fontSizeMultiplier > 0 ? fontSizeMultiplier : 1.0f;
+  }
+  for (const auto& lifetime : bindingSnapshot()) {
+    std::shared_lock lock(lifetime->gate);
+    auto* binding = lifetime->binding;
+    if (binding == nullptr) {
+      continue;
+    }
+    auto uiExecutor = binding->host()->uiExecutor();
+    if (!uiExecutor) {
+      binding->applyFontSizeMultiplier(fontSizeMultiplier);
+      continue;
+    }
+    uiExecutor([lifetime, fontSizeMultiplier] {
+      std::shared_lock held(lifetime->gate);
+      if (auto* binding = lifetime->binding; binding != nullptr) {
+        binding->applyFontSizeMultiplier(fontSizeMultiplier);
+      }
+    });
+  }
+}
+
+float LoomBinding::fontSizeMultiplier() {
+  return directFontSizeMultiplierValue();
+}
+
+void LoomBinding::applyFontSizeMultiplier(float fontSizeMultiplier) {
+  // First, so that the host has read the new size before the worker parses.
+  refreshCanMeasureTextOnWorker();
+  std::vector<std::pair<SurfaceId, std::shared_ptr<LoomRenderer>>> owners;
+  {
+    std::lock_guard state(stateMutex_);
+    owners.assign(renderers_.begin(), renderers_.end());
+  }
+  for (auto& entry : owners) {
+    auto owner = entry.second;
+    submitWorkerOperation(
+        tokenFor(entry.first), [owner, fontSizeMultiplier] {
+          if (owner->setFontSizeMultiplier(fontSizeMultiplier)) {
+            owner->reflow();
+          }
+        });
+  }
+}
+
 void LoomBinding::submitOrderedUIEffect(
     SurfaceId surfaceId,
     std::function<void()> effect) {
@@ -1348,6 +1397,7 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
   auto created =
       std::make_shared<LoomRenderer>(surfaceId, std::move(operations));
   created->setPointScaleFactor(directPointScaleFactorValue());
+  created->setFontSizeMultiplier(directFontSizeMultiplierValue());
   {
     std::lock_guard state(stateMutex_);
     if (compat_ == nullptr) {

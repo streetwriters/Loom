@@ -183,6 +183,9 @@ class LoomBinding final : public UIManagerBinding {
   static void reportModalSize(SurfaceId surfaceId, Tag tag, float width, float height);
 
   static void setPointScaleFactor(float pointScaleFactor);
+  /** The system's text size changed: every surface's text is parsed and measured again. */
+  static void setFontSizeMultiplier(float fontSizeMultiplier);
+  static float fontSizeMultiplier();
 
   /** Drops a surface's renderer and everything it mounted on the host. */
   static void releaseSurface(SurfaceId surfaceId);
@@ -1342,6 +1345,7 @@ class LoomBinding final : public UIManagerBinding {
       const SurfaceConstraints& constraints);
   /** Propagates the host point scale factor to every renderer. UI thread only. */
   void applyPointScaleFactor(float pointScaleFactor);
+  void applyFontSizeMultiplier(float fontSizeMultiplier);
 
   /**
    * Runs `effect` on the UI thread after every commit the worker already owns,

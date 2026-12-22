@@ -613,6 +613,8 @@ class LoomRenderer final {
    * whole tree.
    */
   bool setPointScaleFactor(float pointScaleFactor);
+  /** The system's text size. Returns false when unchanged; otherwise every text has to be parsed and measured again. */
+  bool setFontSizeMultiplier(float fontSizeMultiplier);
   /** Re-runs layout and publishes whatever the host does not have yet. */
   void reflow();
   /**
@@ -2298,6 +2300,7 @@ class LoomRenderer final {
   /** Strict `experimental_LayoutConformance` subtrees (Fabric's resolveErrata). */
   YGConfigRef strictYogaConfig_{nullptr};
   float pointScaleFactor_{1.0f};
+  float fontSizeMultiplier_{1.0f};
   TagMap<std::unique_ptr<Node>> nodes_;
   /**
    * The text roots, readable from any thread: animation and native-props paths ask whether a tag is text while

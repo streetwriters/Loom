@@ -259,6 +259,7 @@ using namespace facebook::react;
   _surfaceHandler->constraintLayout(layoutConstraints, layoutContext);
 #if LOOM_RENDERER
   LoomBinding::setPointScaleFactor(layoutContext.pointScaleFactor);
+  LoomBinding::setFontSizeMultiplier(layoutContext.fontSizeMultiplier);
   LoomBinding::setSurfaceConstraints(
       _surfaceHandler->getSurfaceId(),
       layoutConstraints.minimumSize.width,

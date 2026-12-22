@@ -1575,6 +1575,31 @@ bool LoomRenderer::setPointScaleFactor(float pointScaleFactor) {
   return true;
 }
 
+bool LoomRenderer::setFontSizeMultiplier(float fontSizeMultiplier) {
+  fontSizeMultiplier = fontSizeMultiplier > 0 ? fontSizeMultiplier : 1.0f;
+  if (std::abs(fontSizeMultiplier_ - fontSizeMultiplier) <= 0.0001f) {
+    return false;
+  }
+  fontSizeMultiplier_ = fontSizeMultiplier;
+  laidOutMinWidth_ = -1;
+  laidOutMinHeight_ = -1;
+  laidOutMaxWidth_ = -1;
+  laidOutMaxHeight_ = -1;
+  // Not in the attributes cache key, which every text would pay for.
+  for (auto& entry : nodes_) {
+    auto& node = *entry.second;
+    if (node.text) {
+      node.text->parsedTextAttributes.valid = false;
+      node.text->hasTextMeasurementCache = false;
+    }
+    if (node.textRoot) {
+      node.textDirty = true;
+    }
+  }
+  fullPrepare_ = true;
+  return true;
+}
+
 void LoomRenderer::reflow() {
   commit();
 }
