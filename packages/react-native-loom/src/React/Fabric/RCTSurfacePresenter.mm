@@ -8,6 +8,7 @@
 #import "RCTLoomViewLookup.h"
 #import "RCTSurfacePresenter.h"
 #import "RCTSurfacePresenter+Loom.h"
+#include <array>
 #include <stdexcept>
 #include <chrono>
 #import <UIKit/UIKit.h>
@@ -996,6 +997,54 @@ struct DirectInsets {
 - (BOOL)loomSetOpacity:(const Float *)opacity transform:(const Transform *)transform;
 @end
 
+#if LOOM_RENDERER
+/** A platform colour in the values: its object must be parsed again when the traits change. */
+static bool LoomHasPlatformColor(const LoomValue &value)
+{
+  if (const auto *object = value.object()) {
+    for (const auto &item : object->items) {
+      if (item.first == "semantic" || item.first == "dynamic" || LoomHasPlatformColor(item.second)) {
+        return true;
+      }
+    }
+  } else if (const auto *array = value.array()) {
+    for (const auto &item : array->items) {
+      if (LoomHasPlatformColor(item)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** The last props objects made at creates of one component, so that views with equal props hold one. */
+struct LoomRecentProps {
+  std::array<std::pair<LoomProps, Props::Shared>, 8> entries;
+  size_t next{0};
+
+  Props::Shared find(const LoomProps &props) const
+  {
+    for (const auto &[key, value] : entries) {
+      if (value != nullptr && key == props) {
+        return value;
+      }
+    }
+    return nullptr;
+  }
+
+  void add(const LoomProps &props, const Props::Shared &value)
+  {
+    for (const auto &entry : props) {
+      if (LoomHasPlatformColor(entry.value)) {
+        return;
+      }
+    }
+    entries[next] = {props, value};
+    next = (next + 1) % entries.size();
+  }
+};
+#endif
+
 @implementation RCTSurfacePresenter {
   RCTMountingManager *_mountingManager; // Thread-safe.
   RCTSurfaceRegistry *_surfaceRegistry; // Thread-safe.
@@ -1040,6 +1089,7 @@ struct DirectInsets {
   std::unordered_set<Tag> _directImageTags;
   // Props last applied to a view whose own descriptor parsed them; such a view may not implement `props`.
   std::unordered_map<Tag, Props::Shared> _directParsedProps;
+  std::unordered_map<SurfaceId, std::unordered_map<ComponentHandle, LoomRecentProps>> _directSharedProps;
   // As Fabric: a created view gets its props, event emitter, state and first frame at its insert.
   std::unordered_map<Tag, DirectCreateOperation> _directPendingInitial;
   std::unordered_map<Tag, std::vector<DirectMountOperation>> _directPendingFrames;
@@ -1161,6 +1211,10 @@ struct DirectInsets {
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(loomContentSizeDidChange)
                                                  name:UIContentSizeCategoryDidChangeNotification
+                                               object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(loomDropSharedProps)
+                                                 name:UIApplicationDidReceiveMemoryWarningNotification
                                                object:nil];
     LoomHost::registerIn(*_contextContainer, std::make_shared<LoomIOSHost>(self, _contextContainer));
 #endif
@@ -1835,9 +1889,15 @@ static void RCTLoomNoteFirstMount()
             const auto &viewDescriptor = [registry componentViewDescriptorWithTag:operation.tag];
             // A component with its own descriptor arrives with the props that descriptor parsed
             // from the JSI value; re-parsing the folly copy would lose JS-only values.
-            Props::Shared props = operation.parsedProps != nullptr
-                ? operation.parsedProps
-                : LoomCloneTypedProps(componentDescriptor, context, nullptr, operation.props);
+            Props::Shared props = operation.parsedProps;
+            if (props == nullptr) {
+              auto &recent = _directSharedProps[surfaceId][componentDescriptor.getComponentHandle()];
+              props = recent.find(operation.props);
+              if (props == nullptr) {
+                props = LoomCloneTypedProps(componentDescriptor, context, nullptr, operation.props);
+                recent.add(operation.props, props);
+              }
+            }
             if (_directImageTags.count(operation.tag) != 0) {
               _directImageProps[operation.tag] = props;
               _directImageStates.erase(operation.tag);
@@ -2665,6 +2725,12 @@ static void RCTLoomNoteFirstMount()
 - (void)loomContentSizeDidChange
 {
   _contentSizeMultiplier = 0;
+  _directSharedProps.clear();
+}
+
+- (void)loomDropSharedProps
+{
+  _directSharedProps.clear();
 }
 
 - (float)loomFontSizeMultiplier
@@ -3098,6 +3164,7 @@ static void RCTLoomNoteFirstMount()
     self->_directSurfaceByTag.erase(tag);
   }
   self->_directTransactionObservers.erase(surfaceId);
+  self->_directSharedProps.erase(surfaceId);
   LoomBinding::releaseSurface(surfaceId);
 #endif
 }
