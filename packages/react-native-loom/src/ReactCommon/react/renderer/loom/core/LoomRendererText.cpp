@@ -262,7 +262,7 @@ void LoomRenderer::appendTextContent(
     fragment.parentShadowView = shadowView(child->tag);
     out.appendFragment(std::move(fragment));
     buildingAttachmentTags_.push_back(childTag);
-    buildingAttachmentFragments_.push_back(static_cast<uint32_t>(out.getFragments().size() - 1));
+    buildingAttachmentFragments_.push_back(static_cast<uint32_t>(std::as_const(out).getFragments().size() - 1));
   }
 }
 
@@ -424,7 +424,7 @@ bool LoomRenderer::measureAttachments(
   }
   auto& text = *paragraph.text;
   auto& attached = *text.attachments;
-  ++text.attachmentMeasureStamp;
+  ++attached.measureStamp;
   const float scale = pointScaleFactor_ > 0 ? pointScaleFactor_ : 1.0f;
   // Fabric's rounding: bias by 0.01 so a size that landed a hair below the pixel grid still fills its line, then
   // round up to the nearest pixel.

@@ -86,6 +86,8 @@ AttributedString::Content& AttributedString::writable() {
     copy->baseAttributes = content_->baseAttributes;
     content_ = std::move(copy);
   } else {
+    // Another thread may just have dropped its reference: see its writes before writing in place.
+    std::atomic_thread_fence(std::memory_order_acquire);
     content_->hash.store(0, std::memory_order_relaxed);
   }
   return *content_;

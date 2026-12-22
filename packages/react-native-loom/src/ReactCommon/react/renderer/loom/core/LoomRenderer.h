@@ -1280,6 +1280,8 @@ class LoomRenderer final {
     bool clipsOverflow{false};
     /** A configured Yoga node whose style is copied into new nodes. */
     mutable YGNodeRef yogaTemplate{nullptr};
+    /** A shape used once configures its node directly: the template is worth building from the second use. */
+    mutable bool used{false};
     LayoutShape() = default;
     LayoutShape(const LayoutShape&) = delete;
     LayoutShape& operator=(const LayoutShape&) = delete;
@@ -1294,9 +1296,16 @@ class LoomRenderer final {
     Tag tag{0};
     Tag parent{0};
     uint64_t identity{0};
+    /**
+     * Bumped whenever `props` changes. Two funnels mutate props — `mergeProps`
+     * for a patch and `createNode` for the initial set — so this is a reliable
+     * key for anything derived from them.
+     */
+    uint32_t propsGeneration{0};
+    uint32_t shapeGeneration{0};
+    mutable uint32_t eventBitsGeneration{0};
     /** Valid only while `shapeGeneration == propsGeneration`. */
     std::shared_ptr<const LayoutShape> shape;
-    uint32_t shapeGeneration{0};
     /** Component name as JS sent it (`RCTText`, `RCTView`, ...), interned. */
     LoomComponentName componentName;
     /** Resolved from `componentName` once, in `createNode`. */
@@ -1309,15 +1318,8 @@ class LoomRenderer final {
     LoomProps props;
     /** The `when` style: its entries and the keys they override now. Null without one. */
     std::unique_ptr<LoomQueryState> query;
-    /**
-     * Bumped whenever `props` changes. Two funnels mutate props — `mergeProps`
-     * for a patch and `createNode` for the initial set — so this is a reliable
-     * key for anything derived from them.
-     */
-    uint32_t propsGeneration{0};
     /** `viewEventBitsOf`, valid while `eventBitsGeneration == propsGeneration + 1`. */
     mutable uint64_t eventBits{0};
-    mutable uint32_t eventBitsGeneration{0};
     /**
      * Everything only text needs. A View, an Image or a ScrollView carries none
      * of this (about 3.5 KB), so `Node::text` is allocated by the first write
@@ -1362,14 +1364,6 @@ class LoomRenderer final {
       uint64_t measurementContentGeneration{1};
       uint64_t measuredContentGeneration{0};
       /**
-       * Bumped each time the attachments are measured; `layoutAttachments` skips a paragraph whose final content size,
-       * content generation and measurement stamp are the ones it last laid out at.
-       */
-      uint64_t attachmentMeasureStamp{0};
-      uint64_t attachmentLaidOutStamp{0};
-      uint64_t attachmentLaidOutGeneration{0};
-      Size attachmentLaidOutSize{-1, -1};
-      /**
        * Text attributes with the inherited chain already applied. Interned:
        * identically styled paragraphs share one object. Never null.
        */
@@ -1403,6 +1397,14 @@ class LoomRenderer final {
         std::vector<Tag> tags;
         std::vector<uint32_t> fragments;
         std::vector<Size> sizes;
+        /**
+         * Bumped each time the attachments are measured; `layoutAttachments` skips a paragraph whose final content
+         * size, content generation and measurement stamp are the ones it last laid out at.
+         */
+        uint64_t measureStamp{0};
+        uint64_t laidOutStamp{0};
+        uint64_t laidOutGeneration{0};
+        Size laidOutSize{-1, -1};
       };
       std::unique_ptr<AttachmentData> attachments;
       /** Frames the platform text layout reported for those attachments; null for plain text. */
@@ -1562,8 +1564,6 @@ class LoomRenderer final {
      * the first parse. Replaced, never mutated in place.
      */
     std::shared_ptr<const LayoutStyle> style{emptyLayoutStyle()};
-    YGDirection direction{YGDirectionInherit};
-    YGBoxSizing boxSizing{YGBoxSizingBorderBox};
 
     YGNodeRef yogaNode{nullptr};
     std::vector<Tag> children;
@@ -1635,6 +1635,8 @@ class LoomRenderer final {
      * prop that a patch removed is reset instead of lingering.
      */
     bool propsDirty : 1 {false};
+    YGDirection direction : 3 {YGDirectionInherit};
+    YGBoxSizing boxSizing : 2 {YGBoxSizingBorderBox};
     /** `componentSendsPropDiffs(componentName)`: whether `mergeProps` records a delta in `propsDeltas_`. */
     bool collectPropsDelta : 1 {false};
     bool textLike : 1 {false};
@@ -2295,6 +2297,13 @@ class LoomRenderer final {
   bool paintPatchMayFlatten(const Node& node, const LoomProps& patch) const;
   /** [LoomPerf item 2] `refreshStyle` through the layout shape cache. */
   void refreshStyleCached(Node& node);
+  /** `style`, or the one equal to it among the last few made: nodes updated alike keep one copy. */
+  std::shared_ptr<const LayoutStyle> sharedStyle(LayoutStyle&& style);
+  std::array<std::shared_ptr<const LayoutStyle>, 4> recentStyles_;
+  /** The hashes of `shapeCache_`, in insertion order once full. */
+  std::vector<uint64_t> shapeOrder_;
+  uint32_t nextEvictedShape_{0};
+  uint32_t nextRecentStyle_{0};
   /** `refreshStyleCached`'s list of layout props, kept so that a create does not allocate one. */
   std::vector<const LoomPropEntry*> scratchPicked_;
   static bool shapeValid(const Node& node) {

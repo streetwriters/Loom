@@ -1036,6 +1036,17 @@ void LoomRenderer::applySourceLayout(const std::vector<std::pair<Tag, LoomProps>
   }
 }
 
+std::shared_ptr<const LoomRenderer::LayoutStyle> LoomRenderer::sharedStyle(LayoutStyle&& style) {
+  for (const auto& recent : recentStyles_) {
+    if (recent != nullptr && *recent == style) {
+      return recent;
+    }
+  }
+  auto& slot = recentStyles_[nextRecentStyle_++ % recentStyles_.size()];
+  slot = std::make_shared<const LayoutStyle>(std::move(style));
+  return slot;
+}
+
 void LoomRenderer::refreshStyle(Node& node) {
   static_assert(
       size_t(LoomStyleKey::Count) == 50,
@@ -1098,9 +1109,7 @@ void LoomRenderer::refreshStyle(Node& node) {
     node.shape.reset(); // a shape's cached Yoga style holds values resolved for another viewport or env
   }
   if (*node.style != next) {
-    node.style = next == *emptyLayoutStyle()
-        ? emptyLayoutStyle()
-        : std::make_shared<const LayoutStyle>(std::move(next));
+    node.style = next == *emptyLayoutStyle() ? emptyLayoutStyle() : sharedStyle(std::move(next));
     node.styleDirty = true;
   }
   auto nextDirection = YGDirectionInherit;
@@ -1264,8 +1273,13 @@ void LoomRenderer::refreshStyleCached(Node& node) {
     shape->clipsOverflow = value == "hidden" || value == "scroll";
   }
   if (cached == shapeCache_.end()) {
-    if (shapeCache_.size() >= kLayoutShapeCacheLimit) {
-      shapeCache_.clear();
+    // The oldest shape makes room.
+    if (shapeOrder_.size() < kLayoutShapeCacheLimit) {
+      shapeOrder_.push_back(hash);
+    } else {
+      auto& oldest = shapeOrder_[nextEvictedShape_++ % kLayoutShapeCacheLimit];
+      shapeCache_.erase(oldest);
+      oldest = hash;
     }
     shapeCache_.emplace(hash, shape);
   }

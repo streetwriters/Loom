@@ -267,7 +267,7 @@ class YG_EXPORT Node : public ::YGNode {
   }
 
   void setLineIndex(size_t lineIndex) {
-    lineIndex_ = lineIndex;
+    lineIndex_ = static_cast<uint32_t>(lineIndex);
   }
 
   void setIsReferenceBaseline(bool isReferenceBaseline) {
@@ -354,8 +354,8 @@ class YG_EXPORT Node : public ::YGNode {
   YGDirtiedFunc dirtiedFunc_ = nullptr;
   Style style_;
   LayoutResults layout_;
-  size_t lineIndex_ = 0;
-  size_t contentsChildrenCount_ = 0;
+  uint32_t lineIndex_ = 0;
+  uint32_t contentsChildrenCount_ = 0;
   Node* owner_ = nullptr;
   std::vector<Node*> children_;
   const Config* config_;

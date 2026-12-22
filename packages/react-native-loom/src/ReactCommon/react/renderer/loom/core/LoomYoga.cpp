@@ -48,7 +48,7 @@ void LoomRenderer::syncYogaNode(Node& node) {
           ->setDirty(false);
     }
   } else if (node.styleDirty) {
-    if (shapeValid(node) && !node.hostOwned) {
+    if (shapeValid(node) && !node.hostOwned && std::exchange(node.shape->used, true)) {
       // [LoomPerf item 2] Copy the style of a configured template instead of
       // setting it key by key. The template is built once per shape by the
       // same `applyYogaProps`, so the result is identical.
@@ -392,15 +392,15 @@ void LoomRenderer::layoutAttachments() {
           std::max(0.0f, YGNodeLayoutGetWidth(paragraph->yogaNode) - edge(YGEdgeLeft) - edge(YGEdgeRight)),
           std::max(0.0f, YGNodeLayoutGetHeight(paragraph->yogaNode) - edge(YGEdgeTop) - edge(YGEdgeBottom))};
       // The same content size, content and measurement as the last pass: the measurement below would repeat it.
-      auto& laidOut = *paragraph->text;
-      if (laidOut.attachmentLaidOutStamp != laidOut.attachmentMeasureStamp ||
-          laidOut.attachmentLaidOutGeneration != laidOut.measurementContentGeneration ||
-          !(laidOut.attachmentLaidOutSize == size)) {
+      auto& laidOut = *paragraph->text->attachments;
+      const auto generation = paragraph->text->measurementContentGeneration;
+      if (laidOut.laidOutStamp != laidOut.measureStamp || laidOut.laidOutGeneration != generation ||
+          !(laidOut.laidOutSize == size)) {
         measureAttachments(*paragraph, size);
         measureTextNode(*paragraph, size, size);
-        laidOut.attachmentLaidOutStamp = laidOut.attachmentMeasureStamp;
-        laidOut.attachmentLaidOutGeneration = laidOut.measurementContentGeneration;
-        laidOut.attachmentLaidOutSize = size;
+        laidOut.laidOutStamp = laidOut.measureStamp;
+        laidOut.laidOutGeneration = paragraph->text->measurementContentGeneration;
+        laidOut.laidOutSize = size;
       }
     }
     const auto& text = *paragraph->text;

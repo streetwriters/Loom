@@ -46,11 +46,10 @@ SharedTouchEventEmitter LoomEventManager::touchEmitter(SurfaceId surfaceId, Tag 
   SharedEventTarget target;
   {
     std::lock_guard targets(instance_->targetsMutex_);
-    const auto entry = instance_->targets_.find(key(surfaceId, tag));
-    if (entry == instance_->targets_.end()) {
-      return nullptr;
-    }
-    target = entry->second;
+    target = instance_->targetLocked(surfaceId, tag);
+  }
+  if (target == nullptr) {
+    return nullptr;
   }
   return std::make_shared<const TouchEventEmitter>(std::move(target), instance_->eventDispatcher_);
 }
@@ -77,11 +76,26 @@ LoomEventManager::~LoomEventManager() {
 std::unordered_map<uint64_t, std::vector<LoomEventManager::DeferredEvent>>
     LoomEventManager::deferred_;
 std::mutex LoomEventManager::deferredMutex_;
+std::atomic<size_t> LoomEventManager::parked_{0};
 std::unordered_map<uint64_t, LoomEventManager::PendingTap> LoomEventManager::taps_;
 
 uint64_t LoomEventManager::key(SurfaceId surfaceId, Tag tag) {
   return (static_cast<uint64_t>(static_cast<uint32_t>(surfaceId)) << 32) |
       static_cast<uint32_t>(tag);
+}
+
+SharedEventTarget LoomEventManager::targetLocked(SurfaceId surfaceId, Tag tag) {
+  const auto entry = targets_.find(key(surfaceId, tag));
+  if (entry == targets_.end()) {
+    return nullptr;
+  }
+  auto& registered = entry->second;
+  if (registered.target == nullptr) {
+    auto target = std::make_shared<EventTarget>(registered.handle, surfaceId);
+    target->setEnabled(true);
+    registered.target = std::move(target);
+  }
+  return registered.target;
 }
 
 void LoomEventManager::registerTarget(
@@ -91,12 +105,13 @@ void LoomEventManager::registerTarget(
   if (instanceHandle == nullptr) {
     return;
   }
-  auto target = std::make_shared<EventTarget>(instanceHandle, surfaceId);
-  target->setEnabled(true);
   const auto targetKey = key(surfaceId, tag);
   {
     std::lock_guard lock(targetsMutex_);
-    targets_[targetKey] = target;
+    targets_[targetKey] = Target{std::move(instanceHandle), nullptr};
+  }
+  if (parked_.load() == 0) {
+    return;
   }
   // A replayed node may have emitted an event before JS adopted it: replay what was kept once the
   // target exists (outside the targets lock; `dispatch` takes it).
@@ -118,6 +133,12 @@ void LoomEventManager::registerTarget(
       }
       taps_.erase(tap);
     }
+    parked_ = deferred_.size() + taps_.size();
+  }
+  SharedEventTarget target;
+  {
+    std::lock_guard lock(targetsMutex_);
+    target = targetLocked(surfaceId, tag);
   }
   for (auto& event : pending) {
     if (LoomMarks::traceEnabled()) {
@@ -147,6 +168,7 @@ bool LoomEventManager::hasPendingTap(SurfaceId surfaceId, Tag tag) {
 
 void LoomEventManager::parkTouch(uint64_t targetKey, DeferredEvent event) {
   std::lock_guard lock(deferredMutex_);
+  parked_ = 1;
   if (event.type == "topTouchStart") {
     PendingTap tap;
     tap.start = event.timestamp;
@@ -222,6 +244,7 @@ EventDispatcher::Shared LoomEventManager::replayDispatcher(RuntimeScheduler& run
 
 void LoomEventManager::park(uint64_t targetKey, DeferredEvent deferred) {
   std::lock_guard lock(deferredMutex_);
+  parked_ = 1;
   auto& list = deferred_[targetKey];
   const auto existing = std::find_if(list.begin(), list.end(), [&deferred](const DeferredEvent& event) {
     return event.type == deferred.type;
@@ -277,9 +300,9 @@ void LoomEventManager::enqueue(
   }
 }
 
-std::vector<SharedEventTarget> LoomEventManager::takeSurfaceTargets(SurfaceId surfaceId) {
+std::vector<LoomEventManager::Target> LoomEventManager::takeSurfaceTargets(SurfaceId surfaceId) {
   const auto prefix = static_cast<uint64_t>(static_cast<uint32_t>(surfaceId)) << 32;
-  std::vector<SharedEventTarget> taken;
+  std::vector<Target> taken;
   std::unordered_set<uint64_t> keys;
   {
     std::lock_guard lock(targetsMutex_);
@@ -307,6 +330,7 @@ void LoomEventManager::unregisterTarget(SurfaceId surfaceId, Tag tag) {
     std::lock_guard lock(deferredMutex_);
     deferred_.erase(targetKey);
     taps_.erase(targetKey);
+    parked_ = deferred_.size() + taps_.size();
   }
   LoomPointerEvents::forgetTargets({targetKey});
 }
@@ -329,6 +353,7 @@ void LoomEventManager::clearSurface(SurfaceId surfaceId) {
         ++it;
       }
     }
+    parked_ = deferred_.size() + taps_.size();
   }
   LoomPointerEvents::clearSurface(surfaceId);
 }
@@ -339,8 +364,7 @@ SharedEventTarget LoomEventManager::targetOf(SurfaceId surfaceId, Tag tag) {
     return nullptr;
   }
   std::lock_guard lock(instance_->targetsMutex_);
-  const auto it = instance_->targets_.find(key(surfaceId, tag));
-  return it == instance_->targets_.end() ? nullptr : it->second;
+  return instance_->targetLocked(surfaceId, tag);
 }
 
 void LoomEventManager::dispatch(
@@ -371,10 +395,7 @@ void LoomEventManager::dispatchPayload(
   SharedEventTarget target;
   {
     std::lock_guard lock(targetsMutex_);
-    const auto iterator = targets_.find(key(surfaceId, tag));
-    if (iterator != targets_.end()) {
-      target = iterator->second;
-    }
+    target = targetLocked(surfaceId, tag);
   }
   if (target == nullptr) {
     if (isReplayTag(tag)) {
@@ -401,8 +422,8 @@ void LoomEventManager::deliver(
   SharedEventTarget target;
   {
     std::lock_guard lock(targetsMutex_);
-    auto iterator = targets_.find(key(surfaceId, tag));
-    if (iterator == targets_.end()) {
+    target = targetLocked(surfaceId, tag);
+    if (target == nullptr) {
 #if LOOM_PROFILE
       if (LoomWorkerProfile::enabled() &&
           (type == "topTouchStart" || type == "topTouchEnd" ||
@@ -430,7 +451,6 @@ void LoomEventManager::deliver(
       }
       return;
     }
-    target = iterator->second;
   }
   if (eventDispatcher_ == nullptr) {
     return;

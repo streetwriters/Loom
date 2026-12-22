@@ -28,8 +28,13 @@ class LoomEventManager final {
   void unregisterTarget(SurfaceId, Tag);
   /** A touch emitter for a registered node that has no component view (a text span), or null. */
   static SharedTouchEventEmitter touchEmitter(SurfaceId, Tag);
+  /** A registered node. Its `EventTarget` is made when the first event needs it. */
+  struct Target {
+    InstanceHandle::Shared handle;
+    SharedEventTarget target;
+  };
   /** Removes every target of the surface and returns them: they hold JS references, so the caller frees them on the JS thread. */
-  std::vector<SharedEventTarget> takeSurfaceTargets(SurfaceId);
+  std::vector<Target> takeSurfaceTargets(SurfaceId);
   static void clearSurface(SurfaceId);
   /** The event target registered for (surface, tag), or null. */
   static SharedEventTarget targetOf(SurfaceId, Tag);
@@ -107,7 +112,11 @@ class LoomEventManager final {
   static LoomEventManager* instance_;
   EventDispatcher::Shared replayDispatcher_;
   std::mutex targetsMutex_;
-  std::unordered_map<uint64_t, SharedEventTarget> targets_;
+  std::unordered_map<uint64_t, Target> targets_;
+  /** The target of a registered node, or null. With `targetsMutex_` held. */
+  SharedEventTarget targetLocked(SurfaceId, Tag);
+  /** How many nodes have parked events or taps: registering a node takes `deferredMutex_` only when there are any. */
+  static std::atomic<size_t> parked_;
   void deliver(
       SurfaceId,
       Tag,

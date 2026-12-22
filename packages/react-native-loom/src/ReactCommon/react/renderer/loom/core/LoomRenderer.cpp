@@ -88,6 +88,7 @@ LoomRenderer::~LoomRenderer() {
   }
   // Shapes own Yoga template nodes; release them while the config is alive.
   shapeCache_.clear();
+  shapeOrder_.clear();
   for (auto& entry : nodes_) {
     entry.second->shape.reset();
   }
