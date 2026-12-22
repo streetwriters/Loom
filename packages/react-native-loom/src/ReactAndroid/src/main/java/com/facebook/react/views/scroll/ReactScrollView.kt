@@ -514,6 +514,13 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     return super.requestChildRectangleOnScreen(child, rectangle, immediate)
   }
 
+  /**
+   * Loom attaches a view with its frame, so a field can take focus on attach while this view has none yet: without a
+   * viewport nothing is scrolled into it. In Fabric nothing has a frame then.
+   */
+  override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int =
+      if (height == 0) 0 else super.computeScrollDeltaToGetChildRectOnScreen(rect)
+
   private fun getScrollDelta(descendent: View): Int {
     descendent.getDrawingRect(tempRect)
     offsetDescendantRectToMyCoords(descendent, tempRect)
