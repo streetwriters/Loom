@@ -8,6 +8,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 
 #include <yoga/debug/AssertFatal.h>
 #include <yoga/enums/Dimension.h>
@@ -18,6 +19,51 @@
 #include <yoga/numeric/FloatOptional.h>
 
 namespace facebook::yoga {
+
+// The measurement cache of a node: the first InlineCount entries live in the node, the rest are allocated the first time
+// a node needs them. Most nodes record fewer than InlineCount distinct measurements.
+template <int32_t Max, int32_t InlineCount>
+class MeasurementCache {
+ public:
+  MeasurementCache() = default;
+  MeasurementCache(const MeasurementCache& other) : inline_(other.inline_) {
+    if (other.overflow_) {
+      overflow_ = std::make_unique<Overflow>(*other.overflow_);
+    }
+  }
+  MeasurementCache& operator=(const MeasurementCache& other) {
+    if (this != &other) {
+      inline_ = other.inline_;
+      overflow_ = other.overflow_ ? std::make_unique<Overflow>(*other.overflow_) : nullptr;
+    }
+    return *this;
+  }
+  MeasurementCache(MeasurementCache&&) noexcept = default;
+  MeasurementCache& operator=(MeasurementCache&&) noexcept = default;
+
+  const CachedMeasurement& operator[](size_t i) const {
+    if (i < InlineCount) {
+      return inline_[i];
+    }
+    static const CachedMeasurement kEmpty{};
+    return overflow_ ? (*overflow_)[i - InlineCount] : kEmpty;
+  }
+
+  CachedMeasurement& operator[](size_t i) {
+    if (i < InlineCount) {
+      return inline_[i];
+    }
+    if (!overflow_) {
+      overflow_ = std::make_unique<Overflow>();
+    }
+    return (*overflow_)[i - InlineCount];
+  }
+
+ private:
+  using Overflow = std::array<CachedMeasurement, Max - InlineCount>;
+  std::array<CachedMeasurement, InlineCount> inline_ = {};
+  std::unique_ptr<Overflow> overflow_;
+};
 
 struct LayoutResults {
   // This value was chosen based on empirical data:
@@ -58,7 +104,7 @@ struct LayoutResults {
   Direction lastOwnerDirection = Direction::Inherit;
 
   uint32_t nextCachedMeasurementsIndex = 0;
-  std::array<CachedMeasurement, MaxCachedMeasurements> cachedMeasurements = {};
+  MeasurementCache<MaxCachedMeasurements, 3> cachedMeasurements;
 
   CachedMeasurement cachedLayout{};
 

@@ -25,6 +25,7 @@
 
 #include <folly/json.h>
 #include <gtest/gtest.h>
+#include <yoga/node/LayoutResults.h>
 
 #include <react/renderer/componentregistry/ComponentDescriptorProviderRegistry.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
@@ -1526,6 +1527,25 @@ TEST(LoomLayoutOracleTest, AnAnimationFrameCarryingAFilterMergesOnce) {
   ASSERT_NE(animated, nullptr);
   ASSERT_NE(created, nullptr);
   EXPECT_EQ(animated->toDynamic(), created->toDynamic());
+}
+
+TEST(LoomLayoutOracleTest, LayoutResultsCompareWithAndWithoutOverflowMeasurements) {
+  yoga::LayoutResults a;
+  yoga::LayoutResults b;
+  EXPECT_TRUE(a == b);
+  for (size_t i = 0; i < 5; ++i) {
+    a.cachedMeasurements[i].availableWidth = static_cast<float>(i + 1);
+  }
+  a.nextCachedMeasurementsIndex = 5;
+  EXPECT_FALSE(a == b);
+  b.nextCachedMeasurementsIndex = 5;
+  EXPECT_FALSE(a == b);
+  for (size_t i = 0; i < 5; ++i) {
+    b.cachedMeasurements[i].availableWidth = static_cast<float>(i + 1);
+  }
+  EXPECT_TRUE(a == b);
+  yoga::LayoutResults copy = a;
+  EXPECT_TRUE(copy == a);
 }
 
 } // namespace facebook::react
