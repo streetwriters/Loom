@@ -345,10 +345,17 @@ TextLayoutManager::PreparedTextLayout TextLayoutManager::prepareLayout(
       cacheKey,
       [&]() {
         createdPreparedLayout = true;
-        auto paragraphAttributesBuffer = toMapBuffer(paragraphAttributes);
-        const auto& fabricUIManager =
-            contextContainer_->at<jni::global_ref<jobject>>("FabricUIManager");
-        if (auto replayed = LoomTextWarm::take(cacheKey, paragraphAttributesBuffer); replayed.layout) {
+        // Serialised only where it is read: a plain template needs neither.
+        std::optional<MapBuffer> paragraphAttributesBuffer;
+        if (LoomTextWarm::active()) {
+          paragraphAttributesBuffer.emplace(toMapBuffer(paragraphAttributes));
+        }
+        auto fabricUIManager =
+            contextContainer_->at<jni::alias_ref<jobject>>("FabricUIManager");
+        if (auto replayed = paragraphAttributesBuffer
+                ? LoomTextWarm::take(cacheKey, *paragraphAttributesBuffer)
+                : LoomTextWarm::Taken{};
+            replayed.layout) {
           PreparedTextLayout layout;
           if (!replayed.hasReactTags) {
             layout = PreparedTextLayout{std::move(replayed.layout), false};
@@ -414,12 +421,15 @@ TextLayoutManager::PreparedTextLayout TextLayoutManager::prepareLayout(
           }
         }
         auto attributedStringBuffer = toMapBuffer(attributedString);
+        if (!paragraphAttributesBuffer) {
+          paragraphAttributesBuffer.emplace(toMapBuffer(paragraphAttributes));
+        }
         auto recording =
-            LoomTextWarm::begin(cacheKey, attributedStringBuffer, paragraphAttributesBuffer);
+            LoomTextWarm::begin(cacheKey, attributedStringBuffer, *paragraphAttributesBuffer);
         auto attributedStringMB = JReadableMapBuffer::createWithContents(
             std::move(attributedStringBuffer));
         auto paragraphAttributesMB = JReadableMapBuffer::createWithContents(
-            std::move(paragraphAttributesBuffer));
+            std::move(*paragraphAttributesBuffer));
 
         auto minimumSize = layoutConstraints.minimumSize;
         auto maximumSize = layoutConstraints.maximumSize;

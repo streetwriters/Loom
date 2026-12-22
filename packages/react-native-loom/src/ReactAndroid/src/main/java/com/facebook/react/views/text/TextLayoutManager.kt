@@ -290,7 +290,7 @@ internal object TextLayoutManager {
   }
 
   private fun getTextAlignment(
-      attributedString: MapBuffer,
+      isParagraphRTL: Boolean,
       spanned: Spannable,
       alignmentAttr: String?,
   ): Layout.Alignment {
@@ -298,7 +298,6 @@ internal object TextLayoutManager {
     // swapped when the directions of paragraph and script don't match.
     // I.e. paragraph is LTR but script is RTL, text needs to be aligned to the left, which means
     // ALIGN_OPPOSITE needs to be used to align RTL script to the left
-    val isParagraphRTL = isRTL(attributedString)
     val isScriptRTL = TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(spanned, 0, spanned.length)
     val swapNormalAndOpposite = isParagraphRTL != isScriptRTL
 
@@ -324,7 +323,7 @@ internal object TextLayoutManager {
   @JvmStatic
   fun getTextGravity(attributedString: MapBuffer, spanned: Spannable): Int {
     val alignmentAttr = getTextAlignmentAttr(attributedString)
-    val alignment = getTextAlignment(attributedString, spanned, alignmentAttr)
+    val alignment = getTextAlignment(isRTL(attributedString), spanned, alignmentAttr)
 
     // depending on whether the script is LTR or RTL, ALIGN_NORMAL and ALIGN_OPPOSITE may mean
     // different things
@@ -1338,56 +1337,101 @@ internal object TextLayoutManager {
       height: Float,
       heightYogaMeasureMode: YogaMeasureMode,
       profile: PreparedLayoutProfile? = null,
+  ): CreateLayoutResult =
+      createLayout(
+          text,
+          paint,
+          paragraphLayoutParams(attributedString, paragraphAttributes),
+          width,
+          widthYogaMeasureMode,
+          height,
+          heightYogaMeasureMode,
+          profile,
+      )
+
+  private fun paragraphLayoutParams(
+      attributedString: MapBuffer,
+      paragraphAttributes: MapBuffer,
+  ): ParagraphLayoutParams {
+    fun string(key: Int): String? =
+        if (paragraphAttributes.contains(key)) paragraphAttributes.getString(key) else null
+    fun float(key: Int): Float =
+        if (paragraphAttributes.contains(key)) paragraphAttributes.getDouble(key).toFloat()
+        else Float.NaN
+    // T226571629: textAlign should be moved to ParagraphAttributes
+    val alignmentAttr = getTextAlignmentAttr(attributedString)
+    return ParagraphLayoutParams(
+        textBreakStrategy =
+            TextAttributeProps.getTextBreakStrategy(
+                paragraphAttributes.getString(PA_KEY_TEXT_BREAK_STRATEGY),
+            ),
+        includeFontPadding =
+            if (paragraphAttributes.contains(PA_KEY_INCLUDE_FONT_PADDING))
+                paragraphAttributes.getBoolean(PA_KEY_INCLUDE_FONT_PADDING)
+            else DEFAULT_INCLUDE_FONT_PADDING,
+        hyphenationFrequency =
+            TextAttributeProps.getHyphenationFrequency(
+                paragraphAttributes.getString(PA_KEY_HYPHENATION_FREQUENCY),
+            ),
+        lineBreakStyle = TextAttributeProps.getLineBreakStyle(string(PA_KEY_LINE_BREAK)),
+        lineBreakWordStyle = TextAttributeProps.getLineBreakWordStyle(string(PA_KEY_WORD_BREAK)),
+        adjustFontSizeToFit =
+            if (paragraphAttributes.contains(PA_KEY_ADJUST_FONT_SIZE_TO_FIT))
+                paragraphAttributes.getBoolean(PA_KEY_ADJUST_FONT_SIZE_TO_FIT)
+            else DEFAULT_ADJUST_FONT_SIZE_TO_FIT,
+        minimumFontSize = float(PA_KEY_MINIMUM_FONT_SIZE),
+        minimumFontScale = float(PA_KEY_MINIMUM_FONT_SCALE),
+        maximumNumberOfLines =
+            if (paragraphAttributes.contains(PA_KEY_MAX_NUMBER_OF_LINES))
+                paragraphAttributes.getInt(PA_KEY_MAX_NUMBER_OF_LINES)
+            else ReactConstants.UNSET,
+        ellipsizeMode =
+            if (paragraphAttributes.contains(PA_KEY_ELLIPSIZE_MODE))
+                TextAttributeProps.getEllipsizeMode(
+                    paragraphAttributes.getString(PA_KEY_ELLIPSIZE_MODE),
+                )
+            else null,
+        widthOfLongestLine = string(PA_KEY_TEXT_WIDTH_MODE) == TEXT_WIDTH_MODE_LONGEST_LINE,
+        textAlignVertical = string(PA_KEY_TEXT_ALIGN_VERTICAL),
+        alignmentAttr = alignmentAttr,
+        isParagraphRTL = isRTL(attributedString),
+        justificationMode = getTextJustificationMode(alignmentAttr),
+    )
+  }
+
+  private fun createLayout(
+      text: Spannable,
+      paint: TextPaint,
+      paragraph: ParagraphLayoutParams,
+      width: Float,
+      widthYogaMeasureMode: YogaMeasureMode,
+      height: Float,
+      heightYogaMeasureMode: YogaMeasureMode,
+      profile: PreparedLayoutProfile? = null,
   ): CreateLayoutResult {
     val isBoringStart = if (profile != null) System.nanoTime() else 0L
     val boring = isBoring(text, paint)
     profile?.isBoringNanos = System.nanoTime() - isBoringStart
 
-    val textBreakStrategy =
-        TextAttributeProps.getTextBreakStrategy(
-            paragraphAttributes.getString(PA_KEY_TEXT_BREAK_STRATEGY),
-        )
-    val includeFontPadding =
-        if (paragraphAttributes.contains(PA_KEY_INCLUDE_FONT_PADDING))
-            paragraphAttributes.getBoolean(PA_KEY_INCLUDE_FONT_PADDING)
-        else DEFAULT_INCLUDE_FONT_PADDING
-    val hyphenationFrequency =
-        TextAttributeProps.getHyphenationFrequency(
-            paragraphAttributes.getString(PA_KEY_HYPHENATION_FREQUENCY),
-        )
-    val adjustFontSizeToFit =
-        if (paragraphAttributes.contains(PA_KEY_ADJUST_FONT_SIZE_TO_FIT))
-            paragraphAttributes.getBoolean(PA_KEY_ADJUST_FONT_SIZE_TO_FIT)
-        else DEFAULT_ADJUST_FONT_SIZE_TO_FIT
-    val maximumNumberOfLines =
-        if (paragraphAttributes.contains(PA_KEY_MAX_NUMBER_OF_LINES))
-            paragraphAttributes.getInt(PA_KEY_MAX_NUMBER_OF_LINES)
-        else ReactConstants.UNSET
-    val ellipsizeMode =
-        if (paragraphAttributes.contains(PA_KEY_ELLIPSIZE_MODE))
-            TextAttributeProps.getEllipsizeMode(
-                paragraphAttributes.getString(PA_KEY_ELLIPSIZE_MODE),
-            )
-        else null
+    val textBreakStrategy = paragraph.textBreakStrategy
+    val includeFontPadding = paragraph.includeFontPadding
+    val hyphenationFrequency = paragraph.hyphenationFrequency
+    val lineBreakStyle = paragraph.lineBreakStyle
+    val lineBreakWordStyle = paragraph.lineBreakWordStyle
+    val maximumNumberOfLines = paragraph.maximumNumberOfLines
+    val ellipsizeMode = paragraph.ellipsizeMode
+    val alignment = getTextAlignment(paragraph.isParagraphRTL, text, paragraph.alignmentAttr)
+    val justificationMode = paragraph.justificationMode
 
-    // T226571629: textAlign should be moved to ParagraphAttributes
-    val alignmentAttr = getTextAlignmentAttr(attributedString)
-    val alignment = getTextAlignment(attributedString, text, alignmentAttr)
-    val justificationMode = getTextJustificationMode(alignmentAttr)
-
-    if (adjustFontSizeToFit) {
-      val minimumFontSize =
-          if (paragraphAttributes.contains(PA_KEY_MINIMUM_FONT_SIZE))
-              paragraphAttributes.getDouble(PA_KEY_MINIMUM_FONT_SIZE).toFloat()
-          else Float.NaN
-
+    if (paragraph.adjustFontSizeToFit) {
       adjustSpannableFontToFit(
           text,
           width,
           YogaMeasureMode.EXACTLY,
           height,
           heightYogaMeasureMode,
-          minimumFontSize,
+          paragraph.minimumFontSize,
+          paragraph.minimumFontScale,
           maximumNumberOfLines,
           includeFontPadding,
           textBreakStrategy,
@@ -1413,7 +1457,37 @@ internal object TextLayoutManager {
             maximumNumberOfLines,
             paint,
             profile,
-        ),
+        )
+
+    if (widthYogaMeasureMode == YogaMeasureMode.AT_MOST && paragraph.widthOfLongestLine) {
+      val lineCount = calculateLineCount(layout, maximumNumberOfLines)
+      val longestLineWidth = longestLineWidth(layout, lineCount)
+      val tightenedWidth = max(1, ceil(longestLineWidth).toInt())
+      if (tightenedWidth < layout.width) {
+        val tightenedLayout =
+            buildLayout(
+                text,
+                tightenedWidth,
+                includeFontPadding,
+                textBreakStrategy,
+                hyphenationFrequency,
+                lineBreakStyle,
+                lineBreakWordStyle,
+                alignment,
+                justificationMode,
+                ellipsizeMode,
+                maximumNumberOfLines,
+                paint,
+                /* enableStartOverhang = */ false,
+            )
+        if (calculateLineCount(tightenedLayout, maximumNumberOfLines) == lineCount) {
+          layout = tightenedLayout
+        }
+      }
+    }
+
+    return CreateLayoutResult(
+        layout,
         textBreakStrategy,
         justificationMode,
     )
@@ -1492,12 +1566,12 @@ internal object TextLayoutManager {
     }
     profile?.paintSetupNanos = System.nanoTime() - paintSetupStart
     val layoutCreateStart = if (profile != null) System.nanoTime() else 0L
+    val paragraph = paragraphLayoutParams(attributedString, paragraphAttributes)
     val result =
         createLayout(
             text,
             paint,
-            attributedString,
-            paragraphAttributes,
+            paragraph,
             width,
             widthYogaMeasureMode,
             height,
@@ -1506,18 +1580,16 @@ internal object TextLayoutManager {
         )
     profile?.layoutCreateNanos = System.nanoTime() - layoutCreateStart
 
-    val maximumNumberOfLines =
-        if (paragraphAttributes.contains(PA_KEY_MAX_NUMBER_OF_LINES))
-            paragraphAttributes.getInt(PA_KEY_MAX_NUMBER_OF_LINES)
-        else ReactConstants.UNSET
+    val maximumNumberOfLines = paragraph.maximumNumberOfLines
 
-    val verticalOffset = getVerticalOffset(
-        result.layout,
-        paragraphAttributes,
-        height,
-        heightYogaMeasureMode,
-        maximumNumberOfLines,
-    )
+    val verticalOffset =
+        getVerticalOffset(
+            result.layout,
+            paragraph.textAlignVertical,
+            height,
+            heightYogaMeasureMode,
+            maximumNumberOfLines,
+        )
 
     return PreparedLayout(
         result.layout,
@@ -1538,8 +1610,7 @@ internal object TextLayoutManager {
         it.plainSource =
             PlainTextSource(
                 paint,
-                attributedString,
-                paragraphAttributes,
+                paragraph,
                 spans,
                 IntArray(spans.size) { i -> text.getSpanFlags(spans[i]) },
             )
@@ -1619,8 +1690,7 @@ internal object TextLayoutManager {
         createLayout(
             text,
             source.paint,
-            source.attributedString,
-            source.paragraphAttributes,
+            source.paragraph,
             width,
             widthYogaMeasureMode,
             height,
@@ -1629,7 +1699,7 @@ internal object TextLayoutManager {
     val verticalOffset =
         getVerticalOffset(
             result.layout,
-            source.paragraphAttributes,
+            source.paragraph.textAlignVertical,
             height,
             heightYogaMeasureMode,
             template.maximumNumberOfLines,
@@ -1962,16 +2032,11 @@ internal object TextLayoutManager {
 
   private fun getVerticalOffset(
       layout: Layout,
-      paragraphAttributes: ReadableMapBuffer,
+      textAlignVertical: String?,
       height: Float,
       heightMeasureMode: YogaMeasureMode,
       maximumNumberOfLines: Int,
   ): Float {
-    val textAlignVertical =
-        if (paragraphAttributes.contains(PA_KEY_TEXT_ALIGN_VERTICAL))
-            paragraphAttributes.getString(PA_KEY_TEXT_ALIGN_VERTICAL)
-        else null
-
     if (textAlignVertical == null) {
       return 0f
     }

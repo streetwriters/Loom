@@ -463,6 +463,10 @@ bool hasReactTags(JPreparedLayout::javaobject layout) {
   return layoutHasReactTags(layout);
 }
 
+bool active() {
+  return gActive.load(std::memory_order_acquire) || gRecording.load(std::memory_order_acquire);
+}
+
 Taken take(const PreparedTextCacheKey& key, const MapBuffer& paragraphAttributes) {
   if (!gActive.load(std::memory_order_acquire) || !replayable(key.attributedString)) {
     return {};

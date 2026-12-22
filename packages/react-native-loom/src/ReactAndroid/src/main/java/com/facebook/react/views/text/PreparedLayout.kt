@@ -50,8 +50,26 @@ internal class PreparedLayoutTimings {
 
 internal class PlainTextSource(
     val paint: android.text.TextPaint,
-    val attributedString: com.facebook.react.common.mapbuffer.ReadableMapBuffer,
-    val paragraphAttributes: com.facebook.react.common.mapbuffer.ReadableMapBuffer,
+    val paragraph: ParagraphLayoutParams,
     val spans: Array<Any>,
     val spanFlags: IntArray,
+)
+
+/** What a layout reads from the paragraph attributes and the first fragment besides its text, decoded once. */
+internal class ParagraphLayoutParams(
+    val textBreakStrategy: Int,
+    val includeFontPadding: Boolean,
+    val hyphenationFrequency: Int,
+    val lineBreakStyle: Int,
+    val lineBreakWordStyle: Int,
+    val adjustFontSizeToFit: Boolean,
+    val minimumFontSize: Float,
+    val minimumFontScale: Float,
+    val maximumNumberOfLines: Int,
+    val ellipsizeMode: android.text.TextUtils.TruncateAt?,
+    val widthOfLongestLine: Boolean,
+    val textAlignVertical: String?,
+    val alignmentAttr: String?,
+    val isParagraphRTL: Boolean,
+    val justificationMode: Int,
 )

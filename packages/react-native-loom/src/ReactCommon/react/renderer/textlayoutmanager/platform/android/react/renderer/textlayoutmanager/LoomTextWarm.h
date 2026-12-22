@@ -42,6 +42,9 @@ struct Taken {
 };
 Taken take(const PreparedTextCacheKey& key, const MapBuffer& paragraphAttributes);
 
+/** Whether a replayed set waits to be taken or layouts are being recorded: otherwise `take` and `begin` do nothing. */
+bool active();
+
 /** The inputs of a layout being prepared while the active set is recorded. */
 struct Recording {
   bool active{false};
