@@ -636,6 +636,13 @@ internal constructor(
         null
       }
 
+  internal fun recycledCount(name: String): Int =
+      try {
+        viewManagerRegistry?.get(name)?.loomRecycledCount(surfaceId) ?: 0
+      } catch (ignored: RuntimeException) {
+        0
+      }
+
   /** The prop names `RCTView`'s plain manager has setters for, or null when a plugin replaced it. */
   internal val rctViewNativeKeys: LoomNameFilter? by lazy { rctViewNativeProps?.let { LoomNameFilter(it) } }
 

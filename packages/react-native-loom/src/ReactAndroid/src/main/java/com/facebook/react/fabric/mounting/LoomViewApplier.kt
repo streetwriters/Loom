@@ -1015,8 +1015,12 @@ internal class LoomViewApplier(
       // A scrolling list mounts batches of similar size: build the next one's views now, off the UI thread.
       if (viewPoolEnabled && plainViews + textViews >= VIEW_RESERVE_MINIMUM) {
         manager.context?.let {
+          // Recycled views serve the next creates first.
           LoomViewPool.prewarm(
-              surfaceId, it, minOf(plainViews, VIEW_RESERVE_MAXIMUM), minOf(textViews, VIEW_RESERVE_MAXIMUM))
+              surfaceId,
+              it,
+              maxOf(0, minOf(plainViews, VIEW_RESERVE_MAXIMUM) - manager.recycledCount("RCTView")),
+              maxOf(0, minOf(textViews, VIEW_RESERVE_MAXIMUM) - manager.recycledCount("RCTText")))
         }
       }
     } else {

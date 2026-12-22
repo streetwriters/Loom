@@ -17,6 +17,8 @@ import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -53,6 +55,7 @@ internal object LoomViewPool {
     /** Other managers' views (`LoomPrebuiltViews`), per component name. */
     val built = ConcurrentHashMap<String, Built>()
     @Volatile var released = false
+    @Volatile var trim: ScheduledFuture<*>? = null
   }
 
   private class Built(val manager: LoomPrebuiltViews) {
@@ -63,7 +66,19 @@ internal object LoomViewPool {
   }
 
   private val pools = ConcurrentHashMap<Int, Pool>()
-  private val builder = Executors.newSingleThreadExecutor { r -> Thread(r, "loom-view-pool").also { it.isDaemon = true } }
+  private val builder =
+      Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "loom-view-pool").also { it.isDaemon = true } }
+  /** Views built ahead that no batch has asked for in this long are dropped, as the iOS pool drops them. */
+  private const val IDLE_TRIM_MS = 4_000L
+
+  /** On the builder's thread, so nothing is being built meanwhile. */
+  private fun trim(pool: Pool) {
+    pool.wanted.set(0)
+    pool.wantedText.set(0)
+    while (pool.ready.poll() != null) pool.readyCount.decrementAndGet()
+    while (pool.readyText.poll() != null) pool.readyTextCount.decrementAndGet()
+    pool.built.clear()
+  }
 
   /** UI thread: `views` plain views and `texts` text views are about to be created for the surface. */
   fun prewarm(
@@ -81,6 +96,8 @@ internal object LoomViewPool {
     for ((name, entry) in others) {
       pool.built.getOrPut(name) { Built(entry.first) }.wanted.updateAndGet { maxOf(it, entry.second) }
     }
+    pool.trim?.cancel(false)
+    pool.trim = builder.schedule({ trim(pool) }, IDLE_TRIM_MS, TimeUnit.MILLISECONDS)
     builder.execute {
       // Alternate the two kinds: a batch interleaves them (a row and its labels), so the UI thread
       // finds both kinds ready from its first creates on.

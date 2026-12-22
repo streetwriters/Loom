@@ -135,6 +135,12 @@ public abstract class ViewManager<T extends View, C extends ReactShadowNode>
     return mRecyclableViews.get(surfaceId);
   }
 
+  /** Loom: views of the surface waiting to be used again. */
+  public int loomRecycledCount(int surfaceId) {
+    Stack<T> stack = getRecyclableViewStack(surfaceId, false);
+    return stack == null ? 0 : stack.size();
+  }
+
   /**
    * For the vast majority of ViewManagers, you will not need to override this. Only override this
    * if you really know what you're doing and have a very unique use-case.
