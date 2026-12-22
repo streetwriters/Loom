@@ -402,6 +402,7 @@ static BOOL RCTLoomLaunchRecordMatches(NSDictionary<NSString *, NSArray *> *save
 
 - (RCTComponentViewDescriptor)_dequeueComponentViewWithComponentHandle:(ComponentHandle)componentHandle
 {
+  extern void RCTLoomNoteClippingOf(UIView *view);
   RCTAssertMainQueue();
   auto &recycledViews = _recyclePool[componentHandle];
 
@@ -411,6 +412,7 @@ static BOOL RCTLoomLaunchRecordMatches(NSDictionary<NSString *, NSArray *> *save
     if (_recordingLaunch) {
       [self _recordLaunchView:descriptor componentHandle:componentHandle];
     }
+    RCTLoomNoteClippingOf(descriptor.view);
     return descriptor;
   }
 

@@ -1092,7 +1092,9 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 
 - (void)_remountChildren
 {
-  if (ReactNativeFeatureFlags::enableViewCulling()) {
+  extern NSInteger RCTLoomClippingViews;
+  extern BOOL RCTLoomClippingOverridden;
+  if (ReactNativeFeatureFlags::enableViewCulling() || (RCTLoomClippingViews == 0 && !RCTLoomClippingOverridden)) {
     return;
   }
 
