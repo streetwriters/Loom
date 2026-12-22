@@ -226,12 +226,26 @@ module Loom
     projects.each do |project|
       target = project.targets.find { |t| t.name == 'RNReanimated' }
       next unless target
+      avoid_taken_uuids(project)
       group = project.main_group.find_subpath('LoomReanimatedAdapter', true)
       sources.each do |path|
         file = group.files.find { |f| f.real_path.to_s == path } || group.new_reference(path)
         next if target.source_build_phase.files_references.include?(file)
         target.source_build_phase.add_file_reference(file).settings = {'COMPILER_FLAGS' => flags}
       end
+    end
+  end
+
+  # CocoaPods' UUID generator drains the same list it counts from, so the counter restarts at 0 once the leftover batch of
+  # ids runs out, and the root object and the groups already hold those ids: an object added in a hook replaces them and
+  # Xcode cannot open the project. Check each id as it is handed out.
+  def self.avoid_taken_uuids(project)
+    return if project.singleton_class.method_defined?(:loom_checked_uuids)
+    project.define_singleton_method(:loom_checked_uuids) { true }
+    project.define_singleton_method(:generate_uuid) do
+      uuid = super()
+      uuid = super() while objects_by_uuid.key?(uuid)
+      uuid
     end
   end
 
