@@ -1705,6 +1705,15 @@ TEST(LoomRendererTest, HasNativelyPositionedAncestorSaysWhetherAScrollViewOrNati
   EXPECT_TRUE(renderer.hasNativelyPositionedAncestor(7)) << "a header item";
   EXPECT_TRUE(renderer.hasNativelyPositionedAncestor(8)) << "inside a header item";
   EXPECT_TRUE(renderer.hasNativelyPositionedAncestor(10)) << "inside a Modal";
+  EXPECT_FALSE(renderer.readsLivePosition(10, false)) << "a platform that measures from the layout";
+
+  // A row of a LoomList reads its view on every platform; the list itself is placed by the layout.
+  renderer.createNode(11, "LoomListView", folly::dynamic::object("width", 100.0)("height", 100.0));
+  renderer.createNode(12, "RCTView", folly::dynamic::object("width", 10.0)("height", 10.0)("collapsable", false));
+  renderer.setChildren(11, {12});
+  renderer.completeRoot(1, {2, 3, 7, 9, 11});
+  EXPECT_TRUE(renderer.readsLivePosition(12, false)) << "a row of a LoomList";
+  EXPECT_FALSE(renderer.readsLivePosition(11, false)) << "the list itself";
 }
 
 TEST(LoomRendererTest, LiveReadsAskNothingOfAViewThatIsNotMountedYet) {

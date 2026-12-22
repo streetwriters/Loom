@@ -413,7 +413,7 @@ jsi::Value LoomBinding::getDirectDOM(
           true,
           &layoutIsMounted,
           &computedReadGate,
-          !LoomPlatformTraits::current().measureReadsLivePosition || !owner->hasNativelyPositionedAncestor(tag));
+          !owner->readsLivePosition(tag, LoomPlatformTraits::current().measureReadsLivePosition));
     }
     LoomRenderer::Metrics metrics;
     const bool includeTransform =
@@ -550,7 +550,7 @@ jsi::Value LoomBinding::getDirectDOM(
           // inside those needs the host's live position (Android hosts list cells in separate scroll
           // content views that are not layout ancestors).
           computedOnly &&
-              (!LoomPlatformTraits::current().measureReadsLivePosition || !owner->hasNativelyPositionedAncestor(ref->tag)));
+              (!owner->readsLivePosition(ref->tag, LoomPlatformTraits::current().measureReadsLivePosition)));
     }
     const auto measureLive = timeMeasure ? LoomWorkerProfile::Clock::now() : LoomWorkerProfile::Clock::time_point{};
     const Tag relativeTag = relativeRef == nullptr ? 0 : tagFor(relativeRef);

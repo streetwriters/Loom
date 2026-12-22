@@ -28,6 +28,12 @@ const at = (key: string) =>
     view.measureInWindow((x: number, _y: number, w: number) => resolve([Math.round(x), Math.round(x + w)]));
   });
 
+/** Where the shown cells of a LoomList are, from the right: a ref points at a cell, whichever item it shows. */
+const cells = async (tag: string) => {
+  const spans = await Promise.all([...refs.keys()].filter(key => key.startsWith(`${tag}:`)).map(at));
+  return spans.filter(([from, to]) => to > from && to > 0 && from < Dimensions.get('window').width).sort((a, b) => b[0] - a[0]);
+};
+
 function Cell({tag, id, style}: {tag: string; id: string; style?: any}) {
   return (
     <View ref={v => { refs.set(`${tag}:${id}`, v); }} style={[styles.cell, style]} collapsable={false}>
@@ -57,15 +63,14 @@ export function RtlLayoutsScreen() {
             step,
             screen: frame,
             padFlat: await at('pf:0'),
-            padLoom: await at('pl:0'),
+            padLoom: await cells('pl'),
             invFlat: await at('if:0'),
-            invLoom: await at('il:0'),
+            invLoom: await cells('il'),
             grid0: await at('g:0'),
             grid1: await at('g:1'),
             mas0: await at('m:0'),
             mas1: await at('m:1'),
-            sticky0: await at('s:0'),
-            sticky1: await at('s:1'),
+            sticky: await cells('s'),
           })}`,
         );
       await snap('initial');

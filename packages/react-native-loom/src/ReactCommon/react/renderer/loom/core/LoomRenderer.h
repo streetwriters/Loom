@@ -996,6 +996,8 @@ class LoomRenderer final {
    * UI thread read of its position; one inside them still asks the host where it really is.
    */
   bool hasNativelyPositionedAncestor(Tag tag) const;
+  /** Whether a measure of `tag` reads the mounted view: on a platform that does (`measureReadsLivePosition`), and in a LoomList. */
+  bool readsLivePosition(Tag tag, bool platformReadsLive) const;
 
   bool metricsRelativeTo(
       Tag tag,

@@ -1050,6 +1050,17 @@ bool positionsChildrenNatively(const std::string& name) {
 }
 } // namespace
 
+bool LoomRenderer::readsLivePosition(Tag tag, bool platformReadsLive) const {
+  // LoomList places and scrolls its rows natively and has no Fabric counterpart to agree with: always the live view.
+  for (const auto* node = find(tag); node != nullptr && node->parent != 0;) {
+    node = find(node->parent);
+    if (node != nullptr && node->componentName.str() == "LoomListView") {
+      return true;
+    }
+  }
+  return platformReadsLive && hasNativelyPositionedAncestor(tag);
+}
+
 bool LoomRenderer::hasNativelyPositionedAncestor(Tag tag) const {
   const auto* node = find(tag);
   // The view itself counts: a header item is the subview, not only what is inside it.
