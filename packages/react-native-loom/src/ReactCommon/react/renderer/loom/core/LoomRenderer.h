@@ -1983,6 +1983,8 @@ class LoomRenderer final {
   bool extendProps(Node& node, const LoomProps& patch, LoomProps& add);
   /** The color a paragraph's patch should commit while `transition` animates its `color`, or nothing. */
   void refreshStyle(Node& node);
+  /** Set by a merge that changed a key the layout style derives from. */
+  bool mergedLayoutShape_{false};
   /** `display: contents` drops the node's own box; text, paragraphs and inputs keep theirs, as in Fabric. */
   static bool givesUpItsBox(const Node& node) {
     const auto& roles = node.componentRoles;

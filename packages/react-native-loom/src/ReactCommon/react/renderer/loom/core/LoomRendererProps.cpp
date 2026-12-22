@@ -869,6 +869,7 @@ void LoomRenderer::mergePropsNow(Node& node, const LoomProps& incoming) {
         // Copies props still shared with the version that created the node.
         LoomProps cleared = node.props;
         cleared.resetYogaStyleKeys();
+        mergedLayoutShape_ = true;
         node.props = std::move(cleared);
         node.enums.assign(node.props);
         if (delta != nullptr) {
@@ -901,6 +902,7 @@ void LoomRenderer::mergePropsNow(Node& node, const LoomProps& incoming) {
     // is dirty, and `refreshStyle` compares lengths alone: a change to one of them has to mark it here.
     if (LoomPropKeys::has(key, kLoomKeyLayoutShape)) {
       node.styleDirty = true;
+      mergedLayoutShape_ = true;
     }
     ++node.propsGeneration;
   }

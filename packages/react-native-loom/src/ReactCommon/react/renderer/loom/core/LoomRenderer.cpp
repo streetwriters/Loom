@@ -740,9 +740,13 @@ void LoomRenderer::patchProps(
       return;
     }
   }
+  mergedLayoutShape_ = false;
   mergeProps(node, hoisted);
   if (!paintOnly) {
-    refreshStyle(node);
+    // The style is derived from the layout keys alone; `display: contents` also reads the other props.
+    if (mergedLayoutShape_ || node.enums.display == loom_enum::Display_Contents) {
+      refreshStyle(node);
+    }
     markTextDirty(node.tag);
   }
 }
