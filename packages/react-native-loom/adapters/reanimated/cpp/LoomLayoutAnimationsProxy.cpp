@@ -604,6 +604,8 @@ void LoomLayoutAnimationsProxy::processBatch(
         view.layout = DirectLayoutOperation{};
         view.layout.tag = tag;
         view.layout.parentTag = insert->parentTag;
+        view.layout.displayType = insert->displayType;
+        view.layout.layoutDirection = insert->layoutDirection;
         view.layout.x = insert->x;
         view.layout.y = insert->y;
         view.layout.width = insert->width;
