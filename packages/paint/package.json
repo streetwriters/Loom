@@ -13,9 +13,7 @@
     "src",
     "!src/**/__tests__",
     "!src/**/tests",
-    "babel",
-    "index.js",
-    "index.d.ts"
+    "babel"
   ],
   "loomFeature": {
     "name": "paint",
