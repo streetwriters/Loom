@@ -14,7 +14,7 @@
 #include <react/renderer/loom/core/LoomInteraction.h>
 #include <chrono>
 #include <cstdint>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <initializer_list>
 #include <memory>
 #include <mutex>
@@ -456,37 +456,37 @@ class LoomRenderer final {
    */
   struct NativeOperations {
     /** True only while this renderer's surface generation is still current. */
-    std::function<bool(SurfaceId)> isSurfaceActive;
+    LoomFunction<bool(SurfaceId)> isSurfaceActive;
     /**
      * The size a library wants a node of this component to start with, asked when the node is created
      * (before its first layout). Null, or an empty result, means the style decides.
      */
-    std::function<std::optional<LoomMeasuredSize>(Tag, const std::string&, const LoomProps&)>
+    LoomFunction<std::optional<LoomMeasuredSize>(Tag, const std::string&, const LoomProps&)>
         initialMeasuredSize;
     /** Invalidates a surface whose synchronous commit failed part-way through.
      */
-    std::function<void(SurfaceId, const std::string&)> failSurface;
+    LoomFunction<void(SurfaceId, const std::string&)> failSurface;
     /** Applies one flat, ordered operation batch to the host view hierarchy. */
-    std::function<void(SurfaceId, LoomMountBatch)> applyBatch;
+    LoomFunction<void(SurfaceId, LoomMountBatch)> applyBatch;
     /**
      * Optional. Sees a paragraph's props patch (with the props it has) before it commits: returns the patch to commit
      * instead, or nothing to commit it as is.
      */
-    std::function<std::optional<LoomProps>(Tag, const LoomProps& current, const LoomProps& patch)> rewriteTextProps;
+    LoomFunction<std::optional<LoomProps>(Tag, const LoomProps& current, const LoomProps& patch)> rewriteTextProps;
     /**
      * Optional. Like `applyBatch`, but may reach the UI thread while this
      * commit is still computing; always before the commit's own batch.
      */
-    std::function<void(SurfaceId, LoomMountBatch)> applyBatchEarly;
-    std::function<void(SurfaceId, Tag, InstanceHandle::Shared)>
+    LoomFunction<void(SurfaceId, LoomMountBatch)> applyBatchEarly;
+    LoomFunction<void(SurfaceId, Tag, InstanceHandle::Shared)>
         registerEventTarget;
-    std::function<void(SurfaceId, Tag)> unregisterEventTarget;
+    LoomFunction<void(SurfaceId, Tag)> unregisterEventTarget;
     /**
      * Optional. Every event target an unmount releases, in one call. Without
      * it the renderer calls `unregisterEventTarget` once per tag.
      */
-    std::function<void(SurfaceId, std::vector<Tag>)> unregisterEventTargets;
-    std::function<void(
+    LoomFunction<void(SurfaceId, std::vector<Tag>)> unregisterEventTargets;
+    LoomFunction<void(
         SurfaceId,
         Tag,
         const std::string&,
@@ -495,13 +495,13 @@ class LoomRenderer final {
         bool)>
         dispatchEvent;
     /** An event whose payload the core built (layout events): delivered without a map in between. Unset on a host with only `dispatchEvent`. */
-    std::function<void(SurfaceId, Tag, const std::string&, SharedEventPayload, RawEvent::Category, bool)> dispatchPayload;
+    LoomFunction<void(SurfaceId, Tag, const std::string&, SharedEventPayload, RawEvent::Category, bool)> dispatchPayload;
     /**
      * Parses a node's text props through React Native's own props parser,
      * applying them on top of `inherited`. `outParagraphAttributes` is only
      * filled for paragraph components.
      */
-    std::function<TextAttributes(
+    LoomFunction<TextAttributes(
         SurfaceId,
         const std::string& componentName,
         const LoomProps& props,
@@ -513,7 +513,7 @@ class LoomRenderer final {
      * Absent or failing means the renderer falls back to an estimate that is
      * only good enough to bootstrap.
      */
-    std::function<TextMeasurement(
+    LoomFunction<TextMeasurement(
         SurfaceId,
         const AttributedString&,
         const ParagraphAttributes&,
@@ -521,11 +521,11 @@ class LoomRenderer final {
         const Size& maximumSize)>
         measureText;
     /** The platform's default TextInput padding (start, end, top, bottom), for inputs that set none; empty when none. */
-    std::function<std::optional<std::array<float, 4>>(SurfaceId)> textInputThemePadding;
+    LoomFunction<std::optional<std::array<float, 4>>(SurfaceId)> textInputThemePadding;
     /** The platform colour of a `PlatformColor` value's resource paths; unset on a host that has none. */
-    std::function<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)> resolvePlatformColor;
+    LoomFunction<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)> resolvePlatformColor;
     /** Measures the text a native input holds itself, named by the id the view reported; empty on hosts without it. */
-    std::function<TextMeasurement(
+    LoomFunction<TextMeasurement(
         SurfaceId,
         int64_t contentId,
         const AttributedStringBox*,
@@ -533,7 +533,7 @@ class LoomRenderer final {
         const Size& minimumSize,
         const Size& maximumSize)>
         measureNativeContent;
-    std::function<LoomTextMeasurement(
+    LoomFunction<LoomTextMeasurement(
         SurfaceId,
         const AttributedString&,
         const ParagraphAttributes&,
@@ -542,7 +542,7 @@ class LoomRenderer final {
         prepareText;
     /** Builds current visual text state for mounting without measuring it for
      * Yoga. */
-    std::function<LoomTextMeasurement(
+    LoomFunction<LoomTextMeasurement(
         SurfaceId,
         const AttributedString&,
         const ParagraphAttributes&,
@@ -550,7 +550,7 @@ class LoomRenderer final {
         const Size& maximumSize)>
         prepareTextForMount;
     /** The lines of a paragraph in a content box of exactly that size, for `onTextLayout`. */
-    std::function<std::optional<LoomTextLines>(
+    LoomFunction<std::optional<LoomTextLines>(
         SurfaceId,
         const AttributedString&,
         const ParagraphAttributes&,
@@ -560,19 +560,19 @@ class LoomRenderer final {
      * an opaque prepared-layout object returned by mount preparation. */
     bool prepareTextForMountProvidesLayout{true};
     /** Reads the host view's current scroll position, not just its props. */
-    std::function<std::pair<float, float>(SurfaceId, Tag)> getScrollOffset;
+    LoomFunction<std::pair<float, float>(SurfaceId, Tag)> getScrollOffset;
     /**
      * The live scroll positions of `scrollTags` and the origin of
      * `locationTag` (when not zero), read together.
      */
-    std::function<
+    LoomFunction<
         LoomLiveReads(SurfaceId, const std::vector<Tag>&, Tag)>
         readLive;
     /** Reads a mounted view's live origin relative to its surface root. */
-    std::function<std::optional<std::pair<float, float>>(SurfaceId, Tag)>
+    LoomFunction<std::optional<std::pair<float, float>>(SurfaceId, Tag)>
         getViewLocationInSurface;
-    std::function<void(SurfaceId, Tag)> reportUnsupportedTransform;
-    std::function<void(SurfaceId, Tag, const std::string&)>
+    LoomFunction<void(SurfaceId, Tag)> reportUnsupportedTransform;
+    LoomFunction<void(SurfaceId, Tag, const std::string&)>
         reportUnsupportedIntrinsicMeasurement;
     /**
      * Publishes the paragraph state (attributed string + paragraph
@@ -586,29 +586,29 @@ class LoomRenderer final {
      * the component-specific StateData while preserving the normal
      * ViewManager.updateState contract.
      */
-    std::function<void(LoomTextStateUpdate)> updateState;
+    LoomFunction<void(LoomTextStateUpdate)> updateState;
     /**
      * Fabric compatibility layer: hands a compat node's own state object to
      * its host view (Fabric's UpdateState mutation).
      */
-    std::function<void(SurfaceId, Tag, State::Shared)> updateComponentState;
-    std::function<void(SurfaceId, Tag, const LoomProps&, const Rect&)>
+    LoomFunction<void(SurfaceId, Tag, State::Shared)> updateComponentState;
+    LoomFunction<void(SurfaceId, Tag, const LoomProps&, const Rect&)>
         updateScrollContentBounds;
     /** `UIManager`-level host operations that need this renderer's tags only.
      */
-    std::function<void(
+    LoomFunction<void(
         SurfaceId,
         Tag,
         const std::string& commandName,
         const folly::dynamic& args)>
         dispatchCommand;
-    std::function<void(SurfaceId, Tag, const std::string& eventType)>
+    LoomFunction<void(SurfaceId, Tag, const std::string& eventType)>
         sendAccessibilityEvent;
-    std::function<
+    LoomFunction<
         void(SurfaceId, Tag, bool isJSResponder, bool blockNativeResponder)>
         setIsJSResponder;
     /** Called after a complete commit and any renderer-local reentrant work. */
-    std::function<void(SurfaceId)> commitFinished;
+    LoomFunction<void(SurfaceId)> commitFinished;
   };
 
   LoomRenderer(SurfaceId surfaceId, NativeOperations operations);
@@ -848,15 +848,15 @@ class LoomRenderer final {
   bool layoutSizeOf(Tag tag, float& width, float& height) const;
   bool layoutIsRtl(Tag tag) const;
   /** Called after each commit's layout is applied (a library re-plans what depends on a size). Worker thread. */
-  void setAfterCommit(std::function<void()> callback) {
+  void setAfterCommit(LoomFunction<void()> callback) {
     afterCommit_ = std::move(callback);
   }
   /** The same moment, for libraries (`CommitPhase::LayoutDone`): a slot of its own, so it never replaces another's. */
-  void setLibraryAfterCommit(std::function<void()> callback) {
+  void setLibraryAfterCommit(LoomFunction<void()> callback) {
     libraryAfterCommit_ = std::move(callback);
   }
   /** Runs at the start of each commit, before its prepare walk (`CommitPhase::BeforeLayout`). */
-  void setLibraryBeforeLayout(std::function<void()> callback) {
+  void setLibraryBeforeLayout(LoomFunction<void()> callback) {
     libraryBeforeLayout_ = std::move(callback);
   }
   /** Records what each commit creates, updates, moves and deletes, for the libraries' change sets. */
@@ -961,7 +961,7 @@ class LoomRenderer final {
         const LoomRenderer& renderer,
         Tag tag,
         bool withLocation,
-        const std::function<bool(Tag)>* isMounted = nullptr,
+        const LoomFunction<bool(Tag)>* isMounted = nullptr,
         LoomComputeGateLock* computeGate = nullptr,
         bool scrollContainersOnly = false);
     ~LiveReadScope();
@@ -2593,9 +2593,9 @@ class LoomRenderer final {
   std::vector<Node*> commitNodes_;
   std::vector<LayoutParent> commitLayoutParents_;
   bool commitPrepared_{false};
-  std::function<void()> afterCommit_;
-  std::function<void()> libraryAfterCommit_;
-  std::function<void()> libraryBeforeLayout_;
+  LoomFunction<void()> afterCommit_;
+  LoomFunction<void()> libraryAfterCommit_;
+  LoomFunction<void()> libraryBeforeLayout_;
   bool inLibraryBeforeLayout_{false};
   std::unique_ptr<LoomCommitChanges> libraryChanges_;
   /** Tags `instantiateSubtree` hands out: odd, above the replay offset, so they never meet React's or a snapshot's. */

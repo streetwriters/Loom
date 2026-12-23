@@ -3,6 +3,7 @@
 // The mount pipeline of the Loom API (react/loom/LoomMount.h) over Loom's own batch.
 
 #include <react/loom/LoomMount.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 
 #include <react/renderer/loom/core/LoomMountHooks.h>
 #include <react/renderer/loom/mounting/LoomLayoutAnimations.h>

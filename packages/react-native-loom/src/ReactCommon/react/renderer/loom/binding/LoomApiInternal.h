@@ -14,7 +14,7 @@
 #if defined(LOOM_RENDERER) && LOOM_RENDERER
 
 #include <atomic>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -49,7 +49,7 @@ struct Instance {
    * Runs `body` with the attached binding, which cannot be destroyed while it runs. False when no
    * binding is attached (before JavaScript starts, or after teardown).
    */
-  bool withBinding(const std::function<void(LoomBinding&)>& body) const;
+  bool withBinding(const LoomFunction<void(LoomBinding&)>& body) const;
 
   /** The binding of this instance attaches when it is created and detaches when it is destroyed. */
   void attach(std::weak_ptr<LoomBinding::Lifetime> lifetime);
@@ -62,7 +62,7 @@ struct Instance {
    */
   std::atomic<uint64_t> epoch{1};
   /** Registers `release`, run by `disown` or when the instance ends; 0 when `epoch` is not current. */
-  uint64_t own(uint64_t atEpoch, std::function<void()> release);
+  uint64_t own(uint64_t atEpoch, LoomFunction<void()> release);
   void disown(uint64_t atEpoch, uint64_t token);
   /** The binding ended: releases everything owned, starts a new epoch and lets the sources table go. */
   void end();
@@ -73,7 +73,7 @@ struct Instance {
   std::unordered_map<uint64_t, Renderer::CommitListener> commit;
   std::unordered_map<uint64_t, Renderer::FrameListener> frame;
   std::unordered_map<SurfaceId, std::unordered_set<Tag>> changedSinceFrame;
-  std::unordered_map<SurfaceId, std::vector<std::function<void()>>> beforeFrame;
+  std::unordered_map<SurfaceId, std::vector<LoomFunction<void()>>> beforeFrame;
   std::unordered_map<std::string, Renderer::TypedMeasuredSizeProvider> measuredSizeProviders;
   std::atomic<int> measuredSizeProviderCount{0};
   std::atomic<int> commitCount{0};
@@ -82,7 +82,7 @@ struct Instance {
 
  private:
   std::mutex ownedMutex_;
-  std::unordered_map<uint64_t, std::function<void()>> owned_;
+  std::unordered_map<uint64_t, LoomFunction<void()>> owned_;
   uint64_t nextOwned_{1};
   mutable std::mutex bindingMutex_;
   // Weak: the binding's lifetime gate keeps it alive (and its pointer valid) for the duration of

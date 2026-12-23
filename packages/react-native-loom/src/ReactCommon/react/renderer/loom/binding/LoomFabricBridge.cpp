@@ -13,7 +13,7 @@
 #include <react/renderer/core/RawProps.h>
 #include <react/renderer/core/ShadowNodeFragment.h>
 
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <unordered_set>
 #include <vector>
 
@@ -213,8 +213,8 @@ struct LoomBinding::PublishedFabricSource final : FabricSource {
 
 void LoomBinding::readForFabric(
     const std::shared_ptr<LoomRenderer>& renderer,
-    const std::function<void()>& live,
-    const std::function<void(const LoomRenderer::PublishedView&)>& published) {
+    const LoomFunction<void()>& live,
+    const LoomFunction<void(const LoomRenderer::PublishedView&)>& published) {
   if (!worker_->onUIThread() || LoomWorker::javaScriptOnUIThread()) {
     worker_->readBetweenComputes(live);
     return;
@@ -660,7 +660,7 @@ std::optional<LayoutMetrics> LoomBinding::relativeLayoutMetrics(
 bool LoomBinding::apiRead(
     SurfaceId surfaceId,
     bool synced,
-    const std::function<void(const LoomRenderer&, const SurfaceConstraints&)>&
+    const LoomFunction<void(const LoomRenderer&, const SurfaceConstraints&)>&
         read) {
   auto liveRenderer = findRenderer(surfaceId);
   if (liveRenderer == nullptr) {
@@ -842,7 +842,7 @@ std::optional<ShadowTreeCommitStatus> LoomBinding::commitOnDemandImpl(
   // Built bottom-up, children in the renderer's order.
   std::unordered_map<Tag, std::shared_ptr<const ShadowNode>> built;
   TagMap<uint64_t> identities;
-  std::function<std::shared_ptr<const ShadowNode>(Tag)> build =
+  LoomFunction<std::shared_ptr<const ShadowNode>(Tag)> build =
       [&](Tag tag) -> std::shared_ptr<const ShadowNode> {
     auto children =
         std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>();
@@ -901,7 +901,7 @@ std::optional<ShadowTreeCommitStatus> LoomBinding::commitOnDemandImpl(
 
   // The props the transaction changed, as the raw props it applied.
   std::vector<std::pair<Tag, folly::dynamic>> patches;
-  std::function<void(const ShadowNode&)> collect = [&](const ShadowNode& node) {
+  LoomFunction<void(const ShadowNode&)> collect = [&](const ShadowNode& node) {
     for (const auto& child : node.getChildren()) {
       auto previous = built.find(child->getTag());
       if (previous == built.end()) {

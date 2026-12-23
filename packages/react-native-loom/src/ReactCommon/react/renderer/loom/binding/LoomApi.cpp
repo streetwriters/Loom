@@ -12,6 +12,7 @@
 #if LOOM_RENDERER
 
 #include "../../../loom/Loom.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 
 #include <cmath>
 
@@ -67,7 +68,7 @@ void Instance::detach(const LoomBinding::Lifetime* lifetime) {
   }
 }
 
-uint64_t Instance::own(uint64_t atEpoch, std::function<void()> release) {
+uint64_t Instance::own(uint64_t atEpoch, LoomFunction<void()> release) {
   std::lock_guard lock(ownedMutex_);
   if (atEpoch != epoch.load(std::memory_order_acquire)) {
     return 0;
@@ -78,7 +79,7 @@ uint64_t Instance::own(uint64_t atEpoch, std::function<void()> release) {
 }
 
 void Instance::disown(uint64_t atEpoch, uint64_t token) {
-  std::function<void()> release;
+  LoomFunction<void()> release;
   {
     std::lock_guard lock(ownedMutex_);
     if (atEpoch != epoch.load(std::memory_order_acquire)) {
@@ -95,7 +96,7 @@ void Instance::disown(uint64_t atEpoch, uint64_t token) {
 }
 
 void Instance::end() {
-  std::unordered_map<uint64_t, std::function<void()>> owned;
+  std::unordered_map<uint64_t, LoomFunction<void()>> owned;
   {
     std::lock_guard lock(ownedMutex_);
     owned = std::move(owned_);
@@ -137,7 +138,7 @@ std::optional<LoomMeasuredSize> initialMeasuredSize(
   return measured;
 }
 
-bool Instance::withBinding(const std::function<void(LoomBinding&)>& body) const {
+bool Instance::withBinding(const LoomFunction<void(LoomBinding&)>& body) const {
   std::shared_ptr<LoomBinding::Lifetime> lifetime;
   {
     std::lock_guard lock(bindingMutex_);
@@ -429,7 +430,7 @@ void runBeforeFrame(Instance& instance, SurfaceId surfaceId) {
   if (instance.beforeCount.load(std::memory_order_relaxed) == 0) {
     return;
   }
-  std::vector<std::function<void()>> due;
+  std::vector<LoomFunction<void()>> due;
   {
     std::lock_guard lock(instance.mutex);
     auto entry = instance.beforeFrame.find(surfaceId);
@@ -500,7 +501,7 @@ bool readSurface(
     const internal::Instance& instance,
     bool synced,
     SurfaceId surfaceId,
-    const std::function<void(const LoomRenderer&, const LoomBinding::SurfaceConstraints&)>& read) {
+    const LoomFunction<void(const LoomRenderer&, const LoomBinding::SurfaceConstraints&)>& read) {
   bool ran = false;
   instance.withBinding([&](LoomBinding& binding) { ran = binding.apiRead(surfaceId, synced, read); });
   return ran;

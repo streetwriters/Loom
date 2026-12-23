@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <array>
 #include <optional>
@@ -156,7 +156,7 @@ class LoomHost {
    * Called once per use site, not per node. The returned function must stay
    * valid for the life of the host.
    */
-  virtual std::function<void(std::function<void()>)> uiExecutor() = 0;
+  virtual LoomFunction<void(LoomFunction<void()>)> uiExecutor() = 0;
 
   /**
    * The platform theme's default TextInput padding (start, end, top, bottom in DIP), which Fabric gives a TextInput

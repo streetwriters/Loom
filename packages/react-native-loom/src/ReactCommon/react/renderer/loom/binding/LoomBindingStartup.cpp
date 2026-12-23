@@ -9,6 +9,7 @@
 // hydration mirror and the JavaScript functions of them.
 
 #include "LoomBindingInternals.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomCommitFormat.h"
 
 #include "../core/LoomMarks.h"
@@ -40,7 +41,7 @@ folly::dynamic mirrorToDynamic(const SnapshotMirror& mirror) {
   for (const auto& node : mirror.nodes) {
     byTag[node.tag] = &node;
   }
-  std::function<folly::dynamic(Tag)> build = [&](Tag tag) -> folly::dynamic {
+  LoomFunction<folly::dynamic(Tag)> build = [&](Tag tag) -> folly::dynamic {
     const auto found = byTag.find(tag);
     if (found == byTag.end()) {
       return nullptr;

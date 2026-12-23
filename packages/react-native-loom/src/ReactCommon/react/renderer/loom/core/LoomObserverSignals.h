@@ -6,7 +6,7 @@
 #include <react/renderer/core/ReactPrimitives.h>
 
 #include <atomic>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -22,7 +22,7 @@ namespace facebook::react {
  */
 class LoomObserverSignals {
  public:
-  using SurfaceListener = std::function<void(SurfaceId)>;
+  using SurfaceListener = LoomFunction<void(SurfaceId)>;
 
   /** A batch of the surface has mounted, or one of its scroll views moved. UI thread. */
   void setMounted(SurfaceListener listener) {
@@ -42,8 +42,8 @@ class LoomObserverSignals {
 
   /** Around the submission of a React commit; `parents` are the nodes whose children it edits. JavaScript thread. */
   struct CommitListener {
-    std::function<void(SurfaceId, const std::vector<Tag>& parents)> before;
-    std::function<void(jsi::Runtime&, SurfaceId)> after;
+    LoomFunction<void(SurfaceId, const std::vector<Tag>& parents)> before;
+    LoomFunction<void(jsi::Runtime&, SurfaceId)> after;
   };
   CommitListener commit;
 
@@ -52,7 +52,7 @@ class LoomObserverSignals {
     return scrollUsers_.load(std::memory_order_relaxed) != 0;
   }
   static void scrolled(Tag scrollTag);
-  static void addScrollListener(const void* owner, std::function<void(Tag)> listener);
+  static void addScrollListener(const void* owner, LoomFunction<void(Tag)> listener);
   static void removeScrollListener(const void* owner);
 
  private:

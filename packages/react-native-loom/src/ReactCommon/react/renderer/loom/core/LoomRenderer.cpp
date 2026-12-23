@@ -9,6 +9,7 @@
 //   LoomRendererText.cpp, LoomRendererTree.cpp, LoomRendererDOM.cpp, LoomRendererMetrics.cpp
 
 #include "LoomRendererShared.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomSources.h"
 #include <yoga/config/Config.h>
 
@@ -482,7 +483,7 @@ void LoomRenderer::setIdentity(Tag tag, uint64_t identity) {
 void LoomRenderer::captureRemovedMountedEdges(
     const TagMap<uint64_t>& selectedIdentities) {
   TagHashSet visited;
-  std::function<void(Tag)> visit = [&](Tag parentTag) {
+  LoomFunction<void(Tag)> visit = [&](Tag parentTag) {
     if (!visited.insert(parentTag).second) {
       return;
     }

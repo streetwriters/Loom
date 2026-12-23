@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomObserverSignals.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 
 #if LOOM_RENDERER
 namespace facebook::react {
@@ -11,7 +12,7 @@ namespace {
 
 struct ScrollListeners {
   std::mutex mutex;
-  std::unordered_map<const void*, std::function<void(Tag)>> byOwner;
+  std::unordered_map<const void*, LoomFunction<void(Tag)>> byOwner;
   static ScrollListeners& shared() {
     static auto* listeners = new ScrollListeners();
     return *listeners;
@@ -28,7 +29,7 @@ void LoomObserverSignals::scrolled(Tag scrollTag) {
   }
 }
 
-void LoomObserverSignals::addScrollListener(const void* owner, std::function<void(Tag)> listener) {
+void LoomObserverSignals::addScrollListener(const void* owner, LoomFunction<void(Tag)> listener) {
   auto& listeners = ScrollListeners::shared();
   std::lock_guard lock(listeners.mutex);
   listeners.byOwner[owner] = std::move(listener);

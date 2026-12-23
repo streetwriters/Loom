@@ -52,10 +52,10 @@ struct ScopedJavaScriptThread {
 namespace {
 struct UIQueue {
   std::mutex mutex;
-  std::deque<std::function<void()>> work;
+  std::deque<LoomFunction<void()>> work;
 };
 
-void needsUIThread(UIQueue& queue, const std::function<void()>& work) {
+void needsUIThread(UIQueue& queue, const LoomFunction<void()>& work) {
   if (LoomWorker::isPlatformUIThread()) {
     work();
     return;
@@ -74,7 +74,7 @@ void needsUIThread(UIQueue& queue, const std::function<void()>& work) {
 // Runs the work `needsUIThread` handed to the UI thread, as the main run loop would.
 void runUIQueue(UIQueue& queue) {
   for (;;) {
-    std::function<void()> work;
+    LoomFunction<void()> work;
     {
       std::lock_guard lock(queue.mutex);
       if (queue.work.empty()) {
@@ -87,7 +87,7 @@ void runUIQueue(UIQueue& queue) {
   }
 }
 
-std::unique_ptr<LoomWorker::Job> jobComputing(std::function<void()> compute) {
+std::unique_ptr<LoomWorker::Job> jobComputing(LoomFunction<void()> compute) {
   auto job = std::make_unique<LoomWorker::Job>();
   job->compute = std::move(compute);
   return job;
@@ -98,7 +98,7 @@ TEST(LoomWorkerTest, TransfersPacketAndResultInFIFOOrder) {
   LoomWorker worker([] { return true; });
   const auto ui = std::this_thread::get_id();
   std::vector<int> mounted;
-  auto effect = worker.defer(std::function<void(int)>([&](int index) {
+  auto effect = worker.defer(LoomFunction<void(int)>([&](int index) {
     EXPECT_EQ(std::this_thread::get_id(), ui);
     mounted.push_back(index);
   }));
@@ -156,8 +156,8 @@ TEST(LoomWorkerTest, AResultArrivingWhileAnApplyDrainsIsNotifiedAgain) {
     return changed.wait_for(lock, std::chrono::seconds(10), [&] { return notified >= count; });
   };
   bool secondApplied = false;
-  auto second = worker.defer(std::function<void()>([&] { secondApplied = true; }));
-  auto first = worker.defer(std::function<void()>([&] {
+  auto second = worker.defer(LoomFunction<void()>([&] { secondApplied = true; }));
+  auto first = worker.defer(LoomFunction<void()>([&] {
     worker.submit(jobComputing([&] { second(); }));
     EXPECT_TRUE(awaitNotified(2));
   }));
@@ -217,7 +217,7 @@ TEST(LoomWorkerTest, DiscardsInflightStaleGenerationAndQueuedWork) {
   std::promise<void> resume;
   auto continuation = resume.get_future();
   int mounted = 0;
-  auto effect = worker.defer(std::function<void()>([&] { ++mounted; }));
+  auto effect = worker.defer(LoomFunction<void()>([&] { ++mounted; }));
   auto job = std::make_unique<LoomWorker::Job>();
   job->active = [active] { return active->load(); };
   job->compute = [&] {
@@ -245,7 +245,7 @@ TEST(
   auto ui = std::this_thread::get_id();
   std::vector<int> steps;
   auto effect = worker.defer(
-      std::function<void(int)>([&](int step) { steps.push_back(step); }));
+      LoomFunction<void(int)>([&](int step) { steps.push_back(step); }));
   auto prior = std::make_unique<LoomWorker::Job>();
   prior->compute = [effect] { effect(1); };
   worker.submit(std::move(prior));
@@ -264,7 +264,7 @@ TEST(
 TEST(LoomWorkerTest, ReentrantUIReadsAndSubmissionsCannotDeadlock) {
   LoomWorker worker([] { return true; });
   std::vector<int> steps;
-  auto effect = worker.defer(std::function<void()>([&] {
+  auto effect = worker.defer(LoomFunction<void()>([&] {
     steps.push_back(1);
     worker.synchronize();
     auto nested = std::make_unique<LoomWorker::Job>();
@@ -288,7 +288,7 @@ TEST(LoomWorkerTest, MountFailureInvalidatesBeforeNextJobRuns) {
   std::atomic<bool> active{true};
   bool computedNext = false;
   auto effect = worker.defer(
-      std::function<void()>([] { throw std::runtime_error("partial mount"); }));
+      LoomFunction<void()>([] { throw std::runtime_error("partial mount"); }));
   auto job = std::make_unique<LoomWorker::Job>();
   job->active = [&] { return active.load(); };
   job->failed = [&](std::exception_ptr) { active = false; };
@@ -317,7 +317,7 @@ TEST(LoomWorkerTest, MountFailureKeepsAJobComputedAheadFromBeingApplied) {
   std::atomic<bool> appliedNext{false};
   std::atomic<bool> effectOfNext{false};
   auto failing = worker.defer(
-      std::function<void()>([] { throw std::runtime_error("partial mount"); }));
+      LoomFunction<void()>([] { throw std::runtime_error("partial mount"); }));
   auto job = std::make_unique<LoomWorker::Job>();
   job->active = [&] { return active.load(); };
   job->failed = [&](std::exception_ptr) { active = false; };
@@ -327,7 +327,7 @@ TEST(LoomWorkerTest, MountFailureKeepsAJobComputedAheadFromBeingApplied) {
   next->active = [&] { return active.load(); };
   next->applied = [&] { appliedNext = true; };
   next->compute = [&] {
-    worker.defer(std::function<void()>([&] { effectOfNext = true; }))();
+    worker.defer(LoomFunction<void()>([&] { effectOfNext = true; }))();
   };
   worker.submit(std::move(next));
   EXPECT_NO_THROW(worker.synchronize());
@@ -395,7 +395,7 @@ TEST(LoomWorkerTest, PublicationBookkeepingIsOrderedAndRunsOnUI) {
   std::vector<std::string> order;
 
   auto effect = worker.defer(
-      std::function<void()>([&] { order.push_back("commit-effect"); }));
+      LoomFunction<void()>([&] { order.push_back("commit-effect"); }));
   auto commit = std::make_unique<LoomWorker::Job>();
   commit->compute = [effect] { effect(); };
   worker.submit(std::move(commit));
@@ -446,7 +446,7 @@ TEST(LoomWorkerTest, ShutdownJoinsAndNeverAppliesPendingEffects) {
     LoomWorker worker([] { return true; });
     auto packet = std::make_shared<int>(42);
     lifetime = packet;
-    auto effect = worker.defer(std::function<void()>([&] { ++mounted; }));
+    auto effect = worker.defer(LoomFunction<void()>([&] { ++mounted; }));
     auto job = std::make_unique<LoomWorker::Job>();
     job->compute = [packet = std::move(packet), effect] { effect(); };
     worker.submit(std::move(job));
@@ -479,7 +479,7 @@ class FakeUIThread {
   bool isUIThread() const {
     return std::this_thread::get_id() == uiId_;
   }
-  void post(std::function<void()> task) {
+  void post(LoomFunction<void()> task) {
     {
       std::lock_guard lock(mutex_);
       tasks_.push_back(std::move(task));
@@ -509,7 +509,7 @@ class FakeUIThread {
 
   std::mutex mutex_;
   std::condition_variable ready_;
-  std::deque<std::function<void()>> tasks_;
+  std::deque<LoomFunction<void()>> tasks_;
   bool started_{false};
   bool stopping_{false};
   std::thread::id uiId_;
@@ -665,7 +665,7 @@ TEST(LoomWorkerTest, CommitAndForgetComputesAheadAndAppliesInOrderInOnePass) {
   const auto ui = std::this_thread::get_id();
   std::vector<int> mounted;
   std::atomic<int> computed{0};
-  auto effect = worker.defer(std::function<void(int)>([&](int index) {
+  auto effect = worker.defer(LoomFunction<void(int)>([&](int index) {
     EXPECT_EQ(std::this_thread::get_id(), ui);
     mounted.push_back(index);
   }));
@@ -698,7 +698,7 @@ TEST(LoomWorkerTest, CommitAndForgetHandsAnEarlyEffectToTheUIThreadWhileTheFirst
   std::vector<int> mounted;
   std::atomic<bool> posted{false};
   std::atomic<bool> release{false};
-  auto early = worker.early(std::function<void(int)>([&](int value) {
+  auto early = worker.early(LoomFunction<void(int)>([&](int value) {
     EXPECT_EQ(std::this_thread::get_id(), ui);
     EXPECT_TRUE(worker.applyingEarly()) << "an early effect must know it must not wait for the compute gate";
     mounted.push_back(value);
@@ -731,13 +731,13 @@ TEST(LoomWorkerTest, AnApplyThatReadsTheRendererWaitsForAComputeWhoseLibraryCode
   int rendererValue = 0;
   // As a batch apply reads the renderer: parks when the gate is busy. With JavaScript on the UI thread
   // `synchronize` waits for that compute and resumes, so it returns with everything applied.
-  std::function<void(int)> apply = [&](int value) {
+  LoomFunction<void(int)> apply = [&](int value) {
     if (!worker.tryReadBetweenComputes([&] { order.push_back(value * 10 + rendererValue); })) {
       worker.park([&, value] { apply(value); });
     }
   };
   auto effect = worker.defer(apply);
-  auto plain = worker.defer(std::function<void(int)>([&](int value) { order.push_back(value * 10); }));
+  auto plain = worker.defer(LoomFunction<void(int)>([&](int value) { order.push_back(value * 10); }));
 
   worker.submit(jobComputing([&] {
     rendererValue = 0;
@@ -769,8 +769,8 @@ TEST(LoomWorkerTest, CommitAndForgetKeepsAnEarlyEffectBehindAnEarlierResultThatI
   LoomWorker worker([] { return true; });
   std::vector<int> mounted;
   std::atomic<int> computed{0};
-  auto effect = worker.defer(std::function<void(int)>([&](int value) { mounted.push_back(value); }));
-  auto early = worker.early(std::function<void(int)>([&](int value) { mounted.push_back(value); }));
+  auto effect = worker.defer(LoomFunction<void(int)>([&](int value) { mounted.push_back(value); }));
+  auto early = worker.early(LoomFunction<void(int)>([&](int value) { mounted.push_back(value); }));
   auto first = std::make_unique<LoomWorker::Job>();
   first->compute = [&computed, effect] {
     effect(1);
@@ -804,7 +804,7 @@ TEST(LoomWorkerTest, CommitAndForgetRunsAnInlineJobOnTheCallingThreadWhileResult
   std::vector<int> mounted;
   std::atomic<int> computedOnWorker{0};
   std::thread::id inlineThread;
-  auto effect = worker.defer(std::function<void(int)>([&](int index) { mounted.push_back(index); }));
+  auto effect = worker.defer(LoomFunction<void(int)>([&](int index) { mounted.push_back(index); }));
 
   // The first job computes on the worker; nothing applies it (this thread does not pump).
   auto first = std::make_unique<LoomWorker::Job>();
@@ -900,7 +900,7 @@ TEST(LoomWorkerTest, SynchronizingOnTheUIThreadFinishesAComputeWhoseLibraryCodeN
   LoomWorker worker([] { return true; });
   UIQueue queue;
   bool applied = false;
-  auto effect = worker.defer(std::function<void()>([&] { applied = true; }));
+  auto effect = worker.defer(LoomFunction<void()>([&] { applied = true; }));
   worker.submit(jobComputing([&] {
     LoomWorker::library([&] { needsUIThread(queue, [] {}); });
     effect();
@@ -914,7 +914,7 @@ TEST(LoomWorkerTest, AFrameBoundedWaitRunsTheLibraryCallsOfTheComputeItWaitsFor)
   LoomWorker worker([] { return true; });
   UIQueue queue;
   bool applied = false;
-  auto effect = worker.defer(std::function<void()>([&] { applied = true; }));
+  auto effect = worker.defer(LoomFunction<void()>([&] { applied = true; }));
   std::atomic<bool> inCompute{false};
   worker.submit(jobComputing([&] {
     inCompute = true;
@@ -984,7 +984,7 @@ TEST(LoomWorkerTest, AnEffectDeferredByLibraryCodeOnTheUIThreadAppliesWithItsCom
   ScopedJavaScriptThread javaScript(true);
   LoomWorker worker([] { return true; });
   std::vector<int> order;
-  auto effect = worker.defer(std::function<void(int)>([&](int step) { order.push_back(step); }));
+  auto effect = worker.defer(LoomFunction<void(int)>([&](int step) { order.push_back(step); }));
   worker.submit(jobComputing([&] {
     LoomWorker::library([&] {
       effect(1);
@@ -1098,15 +1098,15 @@ TEST(LoomWorkerTest, AnApplyThatNeedsTheRendererParksWhileAComputeRunsAndResumes
     return true;
   });
   std::vector<int> order;
-  std::function<void(int)> apply = [&](int value) {
+  LoomFunction<void(int)> apply = [&](int value) {
     if (!worker.tryReadBetweenComputes([&] { order.push_back(value); })) {
       worker.park([&, value] { apply(value); });
     }
   };
   auto effect = worker.defer(apply);
-  auto plain = worker.defer(std::function<void(int)>([&](int value) { order.push_back(value); }));
+  auto plain = worker.defer(LoomFunction<void(int)>([&](int value) { order.push_back(value); }));
   std::atomic<int> computed{0};
-  auto job = [&](std::function<void()> compute) {
+  auto job = [&](LoomFunction<void()> compute) {
     auto made = std::make_unique<LoomWorker::Job>();
     made->compute = [&computed, compute = std::move(compute)] {
       compute();
@@ -1202,13 +1202,13 @@ TEST(LoomWorkerTest, ParkedWorkOfAJobNoLongerActiveNeverRuns) {
   ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
   LoomWorker worker([] { return true; });
   std::vector<int> order;
-  std::function<void(int)> apply = [&](int value) {
+  LoomFunction<void(int)> apply = [&](int value) {
     if (!worker.tryReadBetweenComputes([&] { order.push_back(value); })) {
       worker.park([&, value] { apply(value); });
     }
   };
   auto effect = worker.defer(apply);
-  auto plain = worker.defer(std::function<void(int)>([&](int value) { order.push_back(value); }));
+  auto plain = worker.defer(LoomFunction<void(int)>([&](int value) { order.push_back(value); }));
   std::atomic<bool> active{true};
   std::atomic<int> computed{0};
   auto stopped = std::make_unique<LoomWorker::Job>();

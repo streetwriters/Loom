@@ -5,7 +5,7 @@
 #include <react/renderer/loom/mounting/LoomLayoutAnimations.h>
 #include <react/renderer/loom/mounting/LoomMountBatch.h>
 
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -19,16 +19,16 @@ namespace facebook::react {
 /** What a hook can do to the views of the app instance it runs for. Valid for as long as the instance lives. */
 struct LoomMountHost {
   /** Mounts `batch` on the UI thread, as a batch of the renderer's own. */
-  std::function<void(SurfaceId, LoomMountBatch)> applyBatch;
+  LoomFunction<void(SurfaceId, LoomMountBatch)> applyBatch;
   /** Writes props straight to views, bypassing the renderer's commit. */
-  std::function<void(const std::vector<std::pair<Tag, LoomProps>>&)> applyViewProps;
+  LoomFunction<void(const std::vector<std::pair<Tag, LoomProps>>&)> applyViewProps;
   /** Writes a text node's props natively (a relayout of its text); false when the node is gone. */
-  std::function<bool(SurfaceId, Tag, LoomProps)> applyTextProps;
-  std::function<bool(SurfaceId)> isSurfaceActive;
+  LoomFunction<bool(SurfaceId, Tag, LoomProps)> applyTextProps;
+  LoomFunction<bool(SurfaceId)> isSurfaceActive;
 
   /** One object a hook keeps for this instance, made by `make` on first use. */
   template <typename T>
-  std::shared_ptr<T> slot(const std::string& name, const std::function<std::shared_ptr<T>()>& make) {
+  std::shared_ptr<T> slot(const std::string& name, const LoomFunction<std::shared_ptr<T>()>& make) {
     std::lock_guard lock(slotsMutex_);
     auto& entry = slots_[name];
     if (entry == nullptr) {
@@ -53,14 +53,14 @@ class LoomMountHooks {
      * Sees each batch before the platform applies it (where the renderer commits) and may rewrite it. The value it
      * returns is passed to `after` once the batch has mounted. `geometry` is null when the surface has no renderer.
      */
-    std::function<std::shared_ptr<void>(LoomMountHost&, SurfaceId, LoomMountBatch&, const LoomLayoutAnimationGeometry*)>
+    LoomFunction<std::shared_ptr<void>(LoomMountHost&, SurfaceId, LoomMountBatch&, const LoomLayoutAnimationGeometry*)>
         before;
-    std::function<void(const std::shared_ptr<void>&)> after;
+    LoomFunction<void(const std::shared_ptr<void>&)> after;
     /**
      * Sees a paragraph's props patch before it commits: returns the patch to commit instead (a color that animates
      * commits the color on screen), or nothing to commit it as is.
      */
-    std::function<std::optional<LoomProps>(LoomMountHost&, SurfaceId, Tag, const LoomProps& current, const LoomProps& patch)>
+    LoomFunction<std::optional<LoomProps>(LoomMountHost&, SurfaceId, Tag, const LoomProps& current, const LoomProps& patch)>
         rewriteTextProps;
   };
 

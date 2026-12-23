@@ -170,14 +170,14 @@ LoomPlatformTraits LoomHeadlessHost::traits() const {
   return traits;
 }
 
-std::function<void(std::function<void()>)> LoomHeadlessHost::uiExecutor() {
+LoomFunction<void(LoomFunction<void()>)> LoomHeadlessHost::uiExecutor() {
   if (executor_ == Executor::Inline) {
-    return [this](std::function<void()> work) {
+    return [this](LoomFunction<void()> work) {
       ++uiPosts_;
       work();
     };
   }
-  return [this](std::function<void()> work) {
+  return [this](LoomFunction<void()> work) {
     ++uiPosts_;
     std::lock_guard lock(queueMutex_);
     queue_.push_back(std::move(work));
@@ -186,7 +186,7 @@ std::function<void(std::function<void()>)> LoomHeadlessHost::uiExecutor() {
 
 void LoomHeadlessHost::drainUIQueue() {
   for (;;) {
-    std::function<void()> work;
+    LoomFunction<void()> work;
     {
       std::lock_guard lock(queueMutex_);
       if (queue_.empty()) {

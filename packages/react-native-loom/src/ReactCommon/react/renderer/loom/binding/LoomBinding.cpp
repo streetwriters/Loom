@@ -15,6 +15,7 @@
 //   LoomBindingNodes.cpp      node references, drafts and Fabric compat props
 
 #include <algorithm>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <mutex>
 #include <vector>
 #include <react/renderer/loom/core/LoomLibraries.h>
@@ -182,7 +183,7 @@ LoomBinding::LoomBinding(
   liveBindings().emplace(this, lifetime_);
 }
 
-std::function<void(std::function<void()>)> LoomBinding::platformUIExecutor() {
+LoomFunction<void(LoomFunction<void()>)> LoomBinding::platformUIExecutor() {
   std::lock_guard lock(uiExecutorMutex_);
   if (uiExecutor_) {
     return uiExecutor_;
@@ -507,7 +508,7 @@ void LoomBinding::applyFontSizeMultiplier(float fontSizeMultiplier) {
 
 void LoomBinding::submitOrderedUIEffect(
     SurfaceId surfaceId,
-    std::function<void()> effect) {
+    LoomFunction<void()> effect) {
   auto job = std::make_unique<LoomWorker::Job>();
   // No compute: the work belongs on the UI thread, after the in-flight result has been applied, which is where
   // `applied` runs.
@@ -539,7 +540,7 @@ void LoomBinding::shutdownWorkerForUIManager(UIManager& manager) {
 }
 
 bool LoomBinding::withAnyBinding(
-    const std::function<bool(LoomBinding&)>& body) {
+    const LoomFunction<bool(LoomBinding&)>& body) {
   for (const auto& lifetime : bindingSnapshot()) {
     std::shared_lock lock(lifetime->gate);
     if (lifetime->binding != nullptr && body(*lifetime->binding)) {
@@ -551,7 +552,7 @@ bool LoomBinding::withAnyBinding(
 
 bool LoomBinding::withSurfaceRenderer(
     SurfaceId surfaceId,
-    const std::function<
+    const LoomFunction<
         void(LoomBinding&, const std::shared_ptr<LoomRenderer>&)>& body) {
   for (const auto& lifetime : bindingSnapshot()) {
     std::shared_lock lock(lifetime->gate);
@@ -570,7 +571,7 @@ bool LoomBinding::withSurfaceRenderer(
 }
 
 void LoomBinding::apiForEachSurface(
-    const std::function<void(SurfaceId)>& visit) {
+    const LoomFunction<void(SurfaceId)>& visit) {
   std::vector<SurfaceId> surfaceIds;
   {
     std::lock_guard state(stateMutex_);
@@ -1354,7 +1355,7 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
   applyBatchOnUI_ = operations.applyBatch;
   // The commit's layout events were queued just before its batch: JavaScript gets them before the mount, not
   // after it.
-  operations.applyBatch = worker_->defer(std::function<void(SurfaceId, LoomMountBatch)>(
+  operations.applyBatch = worker_->defer(LoomFunction<void(SurfaceId, LoomMountBatch)>(
       [apply = std::move(operations.applyBatch)](SurfaceId surface, LoomMountBatch batch) {
         if (!LoomWorker::javaScriptOnUIThread()) {
           if (const auto& flush = LoomPlatformTraits::current().flushEvents) {
@@ -1423,7 +1424,7 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
     return created;
   }
   std::shared_ptr<LoomRenderer> result;
-  std::vector<std::function<void(LoomRenderer&)>> waiting;
+  std::vector<LoomFunction<void(LoomRenderer&)>> waiting;
   {
     std::lock_guard state(stateMutex_);
     auto inserted = renderers_.emplace(surfaceId, std::move(created));
@@ -1484,7 +1485,7 @@ void LoomBinding::refreshCanMeasureTextOnWorker() {
 
 template <typename T>
 std::optional<T> LoomBinding::readOnUIThread(
-    std::function<std::optional<T>(LoomHost&)> read,
+    LoomFunction<std::optional<T>(LoomHost&)> read,
     std::optional<T> fallback) {
   if (worker_->onUIThread())
     return read(*host_);
@@ -1544,7 +1545,7 @@ std::optional<T> LoomBinding::readOnUIThread(
 // The headless binding test calls this from another translation unit.
 template std::optional<std::pair<float, float>>
 LoomBinding::readOnUIThread<std::pair<float, float>>(
-    std::function<std::optional<std::pair<float, float>>(LoomHost&)>,
+    LoomFunction<std::optional<std::pair<float, float>>(LoomHost&)>,
     std::optional<std::pair<float, float>>);
 
 LoomMountHost& LoomBinding::mountHost() {

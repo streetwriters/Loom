@@ -1705,7 +1705,7 @@ TEST(LoomRendererTest, ScrollContainersOnlyAsksTheUIThreadAboutScrollViewsNotAbo
   renderer.setChildren(3, {4});
   renderer.completeRoot(1, {2, 3});
 
-  const std::function<bool(Tag)> mounted = [](Tag) { return true; };
+  const LoomFunction<bool(Tag)> mounted = [](Tag) { return true; };
   {
     LoomRenderer::LiveReadScope scope(renderer, 5, true, &mounted, nullptr, true);
     LoomRenderer::Metrics metrics;
@@ -1792,7 +1792,7 @@ TEST(LoomRendererTest, LiveReadsAskNothingOfAViewThatIsNotMountedYet) {
   renderer.setChildren(2, {3});
   renderer.completeRoot(1, {2});
 
-  const std::function<bool(Tag)> notMounted = [](Tag) { return false; };
+  const LoomFunction<bool(Tag)> notMounted = [](Tag) { return false; };
   {
     LoomRenderer::LiveReadScope scope(renderer, 3, true, &notMounted);
     LoomRenderer::Metrics metrics;
@@ -1802,7 +1802,7 @@ TEST(LoomRendererTest, LiveReadsAskNothingOfAViewThatIsNotMountedYet) {
   }
   EXPECT_EQ(reads, 0) << "the UI thread was asked about a view that does not exist";
 
-  const std::function<bool(Tag)> mounted = [](Tag) { return true; };
+  const LoomFunction<bool(Tag)> mounted = [](Tag) { return true; };
   {
     LoomRenderer::LiveReadScope scope(renderer, 3, true, &mounted);
     LoomRenderer::Metrics metrics;
@@ -4216,7 +4216,7 @@ TEST(LoomRendererTest, WorkerPreparesTextAndLayoutAndAppliesViewsOnUI) {
   std::vector<LoomMountBatch> batches;
   auto operations = testOperations();
   operations.applyBatch =
-      worker.defer(std::function<void(SurfaceId, LoomMountBatch)>(
+      worker.defer(LoomFunction<void(SurfaceId, LoomMountBatch)>(
           [&](SurfaceId, LoomMountBatch batch) {
             EXPECT_EQ(std::this_thread::get_id(), ui);
             batches.push_back(std::move(batch));
@@ -4255,12 +4255,12 @@ TEST(
   std::vector<folly::dynamic> batches;
   auto operations = testOperations();
   operations.applyBatch =
-      worker.defer(std::function<void(SurfaceId, LoomMountBatch)>(
+      worker.defer(LoomFunction<void(SurfaceId, LoomMountBatch)>(
           [&](SurfaceId, LoomMountBatch batch) {
             batches.push_back(encodeForTest(batch));
           }));
   LoomRenderer renderer(1, std::move(operations));
-  auto submit = [&](std::function<void()> compute, bool sync = false) {
+  auto submit = [&](LoomFunction<void()> compute, bool sync = false) {
     auto job = std::make_unique<LoomWorker::Job>();
     job->compute = std::move(compute);
     job->synchronous = sync;
@@ -4618,7 +4618,7 @@ class LoomRendererPublishTest : public ::testing::Test {
         concreteComponentDescriptorProvider<ViewComponentDescriptor>());
 
     RuntimeExecutor runtimeExecutor =
-        [](std::function<void(jsi::Runtime&)>&&) {};
+        [](LoomFunction<void(jsi::Runtime&)>&&) {};
     auto manager =
         std::make_shared<UIManager>(runtimeExecutor, contextContainer_);
     manager->setComponentDescriptorRegistry(std::move(registry));
@@ -4640,7 +4640,7 @@ class LoomRendererPublishTest : public ::testing::Test {
 
 TEST_F(LoomRendererPublishTest, TheSchedulerCanCreateTheBindingEarlyAndInstallTakesIt) {
   // A manager of its own, so the fixture's live binding is not the one found.
-  RuntimeExecutor runtimeExecutor = [](std::function<void(jsi::Runtime&)>&&) {};
+  RuntimeExecutor runtimeExecutor = [](LoomFunction<void(jsi::Runtime&)>&&) {};
   auto manager = std::make_shared<UIManager>(runtimeExecutor, contextContainer_);
   auto early = LoomBinding::createEarly(manager);
   ASSERT_NE(early, nullptr);

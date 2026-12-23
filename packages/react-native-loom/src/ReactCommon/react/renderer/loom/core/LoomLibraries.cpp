@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomLibraries.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 
 #include "LoomInteraction.h"
 #include "LoomMountHooks.h"
@@ -182,11 +183,11 @@ void installMountHooks(loom::internal::Definitions& definitions) {
       if (!after) {
         return nullptr;
       }
-      return std::make_shared<std::function<void()>>(std::move(after));
+      return std::make_shared<LoomFunction<void()>>(std::move(after));
     };
     hooks.after = [](const std::shared_ptr<void>& token) {
       if (token != nullptr) {
-        (*std::static_pointer_cast<std::function<void()>>(token))();
+        (*std::static_pointer_cast<LoomFunction<void()>>(token))();
       }
     };
     LoomMountHooks::add(std::move(hooks));
@@ -555,7 +556,7 @@ class RendererTreeAccess final : public loom::internal::NodeTreeAccess {
   }
   loom::CommitPoster poster() override {
     std::weak_ptr<LoomLibrarySurface> weak = surface_.weak_from_this();
-    return [weak](std::function<void(loom::NodeTree&)> task) {
+    return [weak](LoomFunction<void(loom::NodeTree&)> task) {
       const auto surface = weak.lock();
       if (surface == nullptr || !surface->submit) {
         return;
@@ -754,7 +755,7 @@ void LoomLibraries::deliverAll(
 void LoomLibraries::withTree(
     LoomLibrarySurface& surface,
     LoomRenderer& renderer,
-    const std::function<void(loom::NodeTree&)>& work) {
+    const LoomFunction<void(loom::NodeTree&)>& work) {
   std::lock_guard guard(surface.mutex);
   RendererTreeAccess access(surface, renderer);
   loom::NodeTree tree(access);

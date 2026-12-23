@@ -20,6 +20,7 @@
 #include <vector>
 
 #include <folly/dynamic.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <react/renderer/loom/host/LoomHost.h>
 #include <react/renderer/loom/text/LoomTextServices.h>
 
@@ -145,7 +146,7 @@ class LoomHeadlessHost final : public LoomHost {
 
   // LoomHost
   LoomPlatformTraits traits() const override;
-  std::function<void(std::function<void()>)> uiExecutor() override;
+  LoomFunction<void(LoomFunction<void()>)> uiExecutor() override;
   void applyBatch(SurfaceId, LoomMountBatch) override;
   void failSurface(SurfaceId, const std::string& reason) override;
   void updateViewProps(Tag, const LoomProps& props) override;
@@ -205,7 +206,7 @@ class LoomHeadlessHost final : public LoomHost {
 
   std::atomic<size_t> uiPosts_{0};
   std::mutex queueMutex_;
-  std::deque<std::function<void()>> queue_;
+  std::deque<LoomFunction<void()>> queue_;
 };
 
 } // namespace facebook::react

@@ -4,6 +4,7 @@
 // role flags, and the animated-prop classification.
 
 #include <react/renderer/css/CSSColor.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <react/renderer/css/CSSValueParser.h>
 #include <react/renderer/graphics/HostPlatformColor.h>
 #include "LoomRendererShared.h"
@@ -693,7 +694,7 @@ std::optional<int64_t> platformColorValue(
     Tag tag,
     const LoomObject& object,
     SurfaceId surfaceId,
-    const std::function<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)>& resolve) {
+    const LoomFunction<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)>& resolve) {
   const auto* paths = object.get("resource_paths");
   if (paths == nullptr || !paths->isArray()) {
     return std::nullopt;
@@ -732,7 +733,7 @@ std::optional<int64_t> platformColorValue(
 } // namespace
 
 namespace {
-using PlatformColorResolver = std::function<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)>;
+using PlatformColorResolver = LoomFunction<std::optional<int32_t>(SurfaceId, const std::vector<std::string>&)>;
 
 /** `value` with every platform colour object inside it (a shadow's colour, a gradient stop's) replaced; empty when it has none. */
 std::optional<LoomValue> withResolvedColors(Tag tag, const LoomValue& value, SurfaceId surfaceId, const PlatformColorResolver& resolve) {

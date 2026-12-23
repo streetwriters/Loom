@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomSources.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomValues.h"
 #include "LoomStyleMath.h"
 #include "LoomInteraction.h"
@@ -184,7 +185,7 @@ void LoomSources::setStuckReporter(StuckReporter reporter) {
 
 void LoomSources::attach(Tag tag, uint32_t sourceId, uint32_t kind) {
   used_.store(true, std::memory_order_relaxed);
-  std::vector<std::pair<std::function<void(Tag, uint32_t)>, bool>> hooks;
+  std::vector<std::pair<LoomFunction<void(Tag, uint32_t)>, bool>> hooks;
   {
     std::lock_guard lock(mutex_);
     auto& list = producers_[tag];
@@ -215,7 +216,7 @@ void LoomSources::attach(Tag tag, uint32_t sourceId, uint32_t kind) {
 }
 
 void LoomSources::detach(Tag tag, uint32_t kind) {
-  std::vector<std::pair<std::function<void(Tag, uint32_t)>, bool>> hooks;
+  std::vector<std::pair<LoomFunction<void(Tag, uint32_t)>, bool>> hooks;
   uint32_t sourceId = 0;
   {
     std::lock_guard lock(mutex_);
@@ -409,7 +410,7 @@ void LoomSources::releaseSources(const std::vector<uint64_t>& keys) {
   fireDemand(changes);
 }
 
-uint64_t LoomSources::addDemandHook(uint32_t sourceId, std::function<void(bool)> hook, bool onUIThread) {
+uint64_t LoomSources::addDemandHook(uint32_t sourceId, LoomFunction<void(bool)> hook, bool onUIThread) {
   bool wanted = false;
   uint64_t token = 0;
   {
@@ -1123,11 +1124,11 @@ LoomProps LoomSources::layoutOf(Tag tag) const {
 }
 
 thread_local const double* LoomSources::ext_ = nullptr;
-std::atomic<const std::function<void(uint64_t)>*> LoomSources::changeListener_{nullptr};
+std::atomic<const LoomFunction<void(uint64_t)>*> LoomSources::changeListener_{nullptr};
 
-void LoomSources::setChangeListener(std::function<void(uint64_t)> listener) {
+void LoomSources::setChangeListener(LoomFunction<void(uint64_t)> listener) {
   // Set once, before sources move; the function lives for the process.
-  changeListener_.store(new std::function<void(uint64_t)>(std::move(listener)), std::memory_order_release);
+  changeListener_.store(new LoomFunction<void(uint64_t)>(std::move(listener)), std::memory_order_release);
 }
 
 void LoomSources::update(const std::vector<uint64_t>& keys, Tag scrollTag, bool onUIThread) {
@@ -1138,7 +1139,7 @@ void LoomSources::update(const std::vector<uint64_t>& keys, Tag scrollTag, bool 
   }
   std::unordered_set<Tag> tags;
   std::vector<std::pair<Tag, bool>> stuckChanges;
-  std::vector<std::tuple<std::function<void(double)>, double, bool>> observed;
+  std::vector<std::tuple<LoomFunction<void(double)>, double, bool>> observed;
   bool notify = false;
   {
     std::lock_guard lock(mutex_);
@@ -1446,7 +1447,7 @@ const std::vector<uint64_t>& LoomSources::sourceKeysOf(const std::shared_ptr<Com
   return compiled->sources;
 }
 
-uint32_t LoomSources::observe(const std::shared_ptr<Compiled>& compiled, std::function<void(double)> callback, bool onUIThread) {
+uint32_t LoomSources::observe(const std::shared_ptr<Compiled>& compiled, LoomFunction<void(double)> callback, bool onUIThread) {
   used_.store(true, std::memory_order_relaxed);
   Watch watch;
   watch.nodes = compiled->nodes;
@@ -1506,7 +1507,7 @@ void LoomSources::setSpringDriver(SpringDriver driver) {
   springDriver() = std::move(driver);
 }
 
-void LoomSources::postToUI(std::function<void()> task) {
+void LoomSources::postToUI(LoomFunction<void()> task) {
   {
     std::lock_guard lock(mutex_);
     uiTasks_.push_back(std::move(task));
@@ -1548,7 +1549,7 @@ void LoomSources::settle(uint32_t sourceId, uint8_t channel, Settle spec) {
 }
 
 bool LoomSources::stepSprings(double dt) {
-  std::vector<std::function<void()>> tasks;
+  std::vector<LoomFunction<void()>> tasks;
   {
     std::lock_guard lock(mutex_);
     tasks.swap(uiTasks_);

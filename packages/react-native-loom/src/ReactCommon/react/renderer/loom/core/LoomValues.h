@@ -9,7 +9,7 @@
 
 #include <atomic>
 #include <cstdint>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -56,7 +56,7 @@ class LoomValues {
   LoomValue read(uint32_t sourceId, uint8_t channel);
   LoomValue valueOf(const std::shared_ptr<Compiled>& compiled);
 
-  using Callback = std::function<void(const LoomValue&)>;
+  using Callback = LoomFunction<void(const LoomValue&)>;
   /** `callback(value)` whenever the expression's value changes; with `onUIThread` in the UI thread's next frame. */
   uint32_t observe(const std::shared_ptr<Compiled>& compiled, Callback callback, bool onUIThread);
   void unobserve(uint32_t id);

@@ -10,7 +10,7 @@
 #include <folly/dynamic.h>
 #include <mutex>
 #include <optional>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <future>
 #include <string>
 #include <unordered_map>
@@ -226,7 +226,7 @@ class LoomSnapshotStore {
    * The snapshots the build ships: `manifestJson` lists them, `loader(file)` reads one (nullopt when
    * missing). A missing or corrupt manifest is a normal launch.
    */
-  using BundledLoader = std::function<std::optional<std::string>(const std::string& file)>;
+  using BundledLoader = LoomFunction<std::optional<std::string>(const std::string& file)>;
   void setBundledManifest(const std::string& manifestJson, BundledLoader loader);
 
   /**
@@ -269,7 +269,7 @@ class LoomSnapshotStore {
    * tracks, see LoomSnapshotSplash.js), to play over a replayed screen. Called on the JS thread; the platform
    * hops to its UI thread. A platform without the hook ignores it.
    */
-  using SplashCapturer = std::function<void(Tag tag, const folly::dynamic& animation)>;
+  using SplashCapturer = LoomFunction<void(Tag tag, const folly::dynamic& animation)>;
   void setSplashCapturer(SplashCapturer capturer);
   void captureSplash(Tag tag, const folly::dynamic& animation);
   /** `clearAll` for an app that knows its content changed (the reason is traced). */

@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomTransitions.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 
 
 #include <algorithm>
@@ -502,7 +503,7 @@ std::optional<LoomTransitions::NextAnimation> gNext;
 } // namespace
 
 void LoomTransitions::armNext(NextAnimation next) {
-  std::function<void()> previous;
+  LoomFunction<void()> previous;
   {
     std::lock_guard<std::mutex> lock(gNextMutex);
     if (gNext) {
@@ -1029,7 +1030,7 @@ void LoomTransitions::frame() {
   std::vector<std::pair<SurfaceId, loom::MountBatch>> frames;
   std::vector<std::tuple<SurfaceId, Tag, loom::Props>> texts;
   std::vector<HeldRemoval> dueRemovals;
-  std::vector<std::function<void()>> ends;
+  std::vector<LoomFunction<void()>> ends;
   loom::Subscription stopped;
   bool running = false;
   {

@@ -59,7 +59,7 @@ bool loomIsUIThread() {
   return static_cast<pid_t>(::syscall(SYS_gettid)) == ::getpid();
 }
 
-void loomWithWorkerScope(const std::function<void()>& body) {
+void loomWithWorkerScope(const facebook::react::LoomFunction<void()>& body) {
   facebook::jni::ThreadScope::WithClassLoader([&body] { body(); });
 }
 
@@ -75,7 +75,7 @@ class LoomTextPool {
     return *pool;
   }
 
-  void run(size_t count, const std::function<void(size_t)>& body) {
+  void run(size_t count, const facebook::react::LoomFunction<void(size_t)>& body) {
     std::lock_guard<std::mutex> serial(runMutex_);
     {
       std::lock_guard<std::mutex> lock(mutex_);
@@ -119,7 +119,7 @@ class LoomTextPool {
   void work() {
     for (;;) {
       size_t index;
-      const std::function<void(size_t)>* body;
+      const facebook::react::LoomFunction<void(size_t)>* body;
       {
         std::lock_guard<std::mutex> lock(mutex_);
         if (body_ == nullptr || next_ >= count_) {
@@ -144,7 +144,7 @@ class LoomTextPool {
   std::mutex mutex_;
   std::condition_variable wake_;
   std::condition_variable done_;
-  const std::function<void(size_t)>* body_{nullptr};
+  const facebook::react::LoomFunction<void(size_t)>* body_{nullptr};
   size_t count_{0};
   size_t next_{0};
   size_t pending_{0};
@@ -187,7 +187,7 @@ LoomPlatformTraits LoomAndroidHost::platformTraits() {
   traits.log = loomLogToLogcat;
   traits.isUIThread = loomIsUIThread;
   traits.withWorkerScope = loomWithWorkerScope;
-  traits.parallelFor = [](size_t count, const std::function<void(size_t)>& body) {
+  traits.parallelFor = [](size_t count, const LoomFunction<void(size_t)>& body) {
     LoomTextPool::shared().run(count, body);
   };
   return traits;
@@ -352,7 +352,7 @@ void LoomAndroidHost::invalidate() {
   text_.invalidate();
 }
 
-std::function<void(std::function<void()>)> LoomAndroidHost::uiExecutor() {
+LoomFunction<void(LoomFunction<void()>)> LoomAndroidHost::uiExecutor() {
   auto* binding = binding_.load();
   return binding == nullptr ? nullptr : binding->loomGetUIExecutor();
 }

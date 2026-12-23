@@ -3090,6 +3090,12 @@
       "file": "ReactAndroid/src/main/jni/loom.map",
       "area": "build",
       "layer": "android"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/core/LoomFunction.h",
+      "area": "renderer-core",
+      "layer": "core"
     }
   ]
 }

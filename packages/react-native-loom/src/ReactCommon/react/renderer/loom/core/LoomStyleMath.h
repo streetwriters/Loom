@@ -3,7 +3,7 @@
 #pragma once
 
 #include <cstdint>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <optional>
 #include <string>
@@ -39,9 +39,9 @@ struct Env {
   /** True once a style used `env()` or a viewport unit: until then the platform need not report changes. */
   static bool used();
   /** Told the changed dependency bits after a `set` that changed something a style reads (the binding re-lays out). */
-  static void setListener(std::function<void(uint8_t changed)> listener);
+  static void setListener(LoomFunction<void(uint8_t changed)> listener);
   /** Called once when a style first reads the keyboard, so the platform starts tracking it. */
-  static void setKeyboardRequester(std::function<void()> requester);
+  static void setKeyboardRequester(LoomFunction<void()> requester);
 };
 
 struct Expression;

@@ -11,6 +11,7 @@
 #if LOOM_RENDERER
 
 #include <react/renderer/loom/core/LoomObserverSignals.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <react/renderer/loom/worker/LoomWorker.h>
 #include <array>
 #include <atomic>
@@ -105,7 +106,7 @@ class LoomBinding final : public UIManagerBinding {
       const std::string& type,
       ReactEventPriority priority,
       const PointerEvent& event,
-      const std::function<void(EventTarget*, const std::string&, ReactEventPriority, const EventPayload&)>& toJS) const;
+      const LoomFunction<void(EventTarget*, const std::string&, ReactEventPriority, const EventPayload&)>& toJS) const;
 
   struct Lifetime;
   /**
@@ -168,7 +169,7 @@ class LoomBinding final : public UIManagerBinding {
    * thing so a Modal's first layout is close to its last. A platform that has such a size installs
    * a provider (empty result: unknown); the native size still replaces it when it arrives.
    */
-  using ModalSeedSizeProvider = std::function<std::optional<std::pair<float, float>>(
+  using ModalSeedSizeProvider = LoomFunction<std::optional<std::pair<float, float>>(
       SurfaceId surfaceId,
       Tag tag,
       bool statusBarTranslucent,
@@ -179,7 +180,7 @@ class LoomBinding final : public UIManagerBinding {
    * Told the size a Modal's dialog reported, so the platform can start the next Modal of the same
    * kind from it instead of from an estimate. `tag` is a tag the seed provider was asked about.
    */
-  using ModalSizeObserver = std::function<void(SurfaceId surfaceId, Tag tag, float width, float height)>;
+  using ModalSizeObserver = LoomFunction<void(SurfaceId surfaceId, Tag tag, float width, float height)>;
   static void setModalSizeObserver(ModalSizeObserver observer);
   static void reportModalSize(SurfaceId surfaceId, Tag tag, float width, float height);
 
@@ -264,7 +265,7 @@ class LoomBinding final : public UIManagerBinding {
   /** Env values changed (`loom_style_math::Dependency` bits): each live surface re-resolves the styles reading them. */
   static void recordEnv(uint8_t changed);
   /** Runs `work` with the surface's renderer on its worker, in order with commits (nothing when it is gone). */
-  void onSurfaceWorker(SurfaceId surface, std::function<void(LoomRenderer&)> work);
+  void onSurfaceWorker(SurfaceId surface, LoomFunction<void(LoomRenderer&)> work);
   /** Once per process: `LoomSources` writes its paint through the bindings and reports `:stuck` to them. */
   void installSourceHooks();
   /** `loom_diagnostics::reportViewProblem`: hands the problem to development JavaScript, which names the component. */
@@ -395,7 +396,7 @@ class LoomBinding final : public UIManagerBinding {
     return apiInstance_;
   }
   /** Calls `visit` for the id of every running surface of this binding. */
-  void apiForEachSurface(const std::function<void(SurfaceId)>& visit);
+  void apiForEachSurface(const LoomFunction<void(SurfaceId)>& visit);
   /** The surface of this binding with a mounted node `tag`. Never blocks. */
   std::optional<SurfaceId> apiSurfaceOf(Tag tag);
   /**
@@ -406,7 +407,7 @@ class LoomBinding final : public UIManagerBinding {
   bool apiRead(
       SurfaceId surfaceId,
       bool synced,
-      const std::function<void(const LoomRenderer&, const SurfaceConstraints&)>& read);
+      const LoomFunction<void(const LoomRenderer&, const SurfaceConstraints&)>& read);
   /** A JS-lane props write of a node of the surface (any thread). */
   void apiUpdateProps(SurfaceId surfaceId, Tag tag, LoomProps props);
   /** A native-lane (`viewApplied` false) or animation-lane write of a node of the surface. */
@@ -452,9 +453,9 @@ class LoomBinding final : public UIManagerBinding {
     return findRenderer(surface);
   }
   /** Runs `read` once every submitted commit is laid out, with no compute in progress. JavaScript thread. */
-  void readComputedLayout(const std::function<void()>& read);
+  void readComputedLayout(const LoomFunction<void()>& read);
   /** Runs `work` on the UI thread once every submitted commit has mounted. */
-  void afterMounted(SurfaceId surface, std::function<void()> work);
+  void afterMounted(SurfaceId surface, LoomFunction<void()> work);
   /** Where the surface sits in the window. */
   std::pair<float, float> viewportOffset(SurfaceId surface);
 
@@ -712,7 +713,7 @@ class LoomBinding final : public UIManagerBinding {
   void submitWorkerOperation(
       std::shared_ptr<SurfaceToken>,
       LoomWorker::Task,
-      std::function<void()> = {},
+      LoomFunction<void()> = {},
       bool synchronous = false,
       bool profileCommit = false,
       bool inlineEligible = false,
@@ -724,7 +725,7 @@ class LoomBinding final : public UIManagerBinding {
   /** Hover state of the pointers that sent events; touched only on the JavaScript thread. */
   mutable LoomPointerEvents pointerEvents_;
   // The UI-thread batch apply, for a batch parked on a compute in progress (`LoomWorker::park`).
-  std::function<void(SurfaceId, LoomMountBatch)> applyBatchOnUI_;
+  LoomFunction<void(SurfaceId, LoomMountBatch)> applyBatchOnUI_;
 
   /** UI thread. `presentFirst`: commits a surface's first content as soon as it is applied. */
   void presentIfAsked();
@@ -790,9 +791,9 @@ class LoomBinding final : public UIManagerBinding {
    * The platform's UI-thread executor, resolved on first use and cached. Null
    * until the UI manager's delegate is installed.
    */
-  std::function<void(std::function<void()>)> platformUIExecutor();
+  LoomFunction<void(LoomFunction<void()>)> platformUIExecutor();
   std::mutex uiExecutorMutex_;
-  std::function<void(std::function<void()>)> uiExecutor_;
+  LoomFunction<void(LoomFunction<void()>)> uiExecutor_;
   /**
    * Runs `read` on the UI thread and returns its answer. On the UI thread it is
    * a direct call; elsewhere the caller waits for the UI thread (JS to UI only),
@@ -801,7 +802,7 @@ class LoomBinding final : public UIManagerBinding {
    */
   template <typename T>
   std::optional<T> readOnUIThread(
-      std::function<std::optional<T>(LoomHost&)> read,
+      LoomFunction<std::optional<T>(LoomHost&)> read,
       std::optional<T> fallback);
   bool forceNextCommitSync_{false};
   Tag replayingNativePropsTag_{0};
@@ -817,7 +818,7 @@ class LoomBinding final : public UIManagerBinding {
    * Queues a native-signal operation on the renderer's thread, ordered with the commits: the
    * signal table is renderer state like the node tree.
    */
-  void submitSignalJob(SurfaceId, std::function<void(LoomRenderer&)>);
+  void submitSignalJob(SurfaceId, LoomFunction<void(LoomRenderer&)>);
 
   // ---- first-screen snapshots (see core/LoomSnapshot.h) ----
   /** The capture job: export the surface's tree, merge the JS records by tag, save the snapshot. */
@@ -1179,14 +1180,14 @@ class LoomBinding final : public UIManagerBinding {
    */
   std::unordered_map<const ComponentDescriptor*, Props::Shared> handleProps_;
   /** Calls `body` with each live binding until it returns true; false when none did. */
-  static bool withAnyBinding(const std::function<bool(LoomBinding&)>& body);
+  static bool withAnyBinding(const LoomFunction<bool(LoomBinding&)>& body);
   /**
    * Runs `body` with the binding and live renderer that own `surfaceId`; the
    * binding cannot be torn down meanwhile. False when no binding owns it.
    */
   static bool withSurfaceRenderer(
       SurfaceId surfaceId,
-      const std::function<
+      const LoomFunction<
           void(LoomBinding&, const std::shared_ptr<LoomRenderer>&)>& body);
   /**
    * The ShadowNode handed out for a JS node handle. The Fabric node of a Loom node handle. With `surfaceLive` false the surface is gone (stopped, or failed):
@@ -1241,8 +1242,8 @@ class LoomBinding final : public UIManagerBinding {
    */
   void readForFabric(
       const std::shared_ptr<LoomRenderer>& renderer,
-      const std::function<void()>& live,
-      const std::function<void(const LoomRenderer::PublishedView&)>& published);
+      const LoomFunction<void()>& live,
+      const LoomFunction<void(const LoomRenderer::PublishedView&)>& published);
   /**
    * The nodes libraries hold, and their ancestors, as the renderer has them now: what UI-thread reads use while
    * the next compute runs. The compute gate is held. Only with JavaScript off the UI thread, once a family exists.
@@ -1385,7 +1386,7 @@ class LoomBinding final : public UIManagerBinding {
    * and a surface that stops, or a job whose surface went stale, simply never
    * runs it, which is what the blocking version did as well.
    */
-  void submitOrderedUIEffect(SurfaceId surfaceId, std::function<void()> effect);
+  void submitOrderedUIEffect(SurfaceId surfaceId, LoomFunction<void()> effect);
   void releaseSurfaceInternal(SurfaceId surfaceId);
   void publishRootCommit(
       SurfaceId surfaceId,
@@ -1435,7 +1436,7 @@ class LoomBinding final : public UIManagerBinding {
   std::shared_ptr<LoomRenderer> findRenderer(SurfaceId surfaceId) const;
   std::unordered_map<SurfaceId, std::shared_ptr<LoomRenderer>> renderers_;
   /** Signal binds and writes that arrived before the surface's renderer existed (`stateMutex_`). */
-  std::unordered_map<SurfaceId, std::vector<std::function<void(LoomRenderer&)>>> pendingSignalJobs_;
+  std::unordered_map<SurfaceId, std::vector<LoomFunction<void(LoomRenderer&)>>> pendingSignalJobs_;
   std::unordered_map<SurfaceId, std::shared_ptr<SurfaceToken>> surfaceTokens_;
   /** Released surfaces: `tokenFor` hands them an inactive token until the UIManager runs them again. */
   std::unordered_set<SurfaceId> releasedSurfaces_;

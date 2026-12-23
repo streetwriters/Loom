@@ -18,7 +18,7 @@
 #include <cstring>
 #include <deque>
 #include <exception>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -194,9 +194,9 @@ class LoomWorker final {
 
   struct Job {
     Task compute;
-    std::function<bool()> active;
-    std::function<void()> applied;
-    std::function<void(std::exception_ptr)> failed;
+    LoomFunction<bool()> active;
+    LoomFunction<void()> applied;
+    LoomFunction<void(std::exception_ptr)> failed;
     bool synchronous{false};
     // A synchronous job that may run inside an apply in progress (`runInsideApply`).
     bool insideApply{false};
@@ -239,7 +239,7 @@ class LoomWorker final {
    * `notify` asks the UI thread to call `applyReady` and returns whether it queued that; when it did not, the next
    * result notifies again.
    */
-  explicit LoomWorker(std::function<bool()> notify, std::function<bool()> isUIThread = {})
+  explicit LoomWorker(LoomFunction<bool()> notify, LoomFunction<bool()> isUIThread = {})
       : isUIThread_(isUIThread ? std::move(isUIThread) : isPlatformUIThread),
         notify_(std::move(notify)) {
     // A UI-thread apply parked on the gate retries once it is released.
@@ -403,7 +403,7 @@ class LoomWorker final {
    * Runs at the end of every compute, on its thread, before readers can see the renderer. Set before the
    * worker is used.
    */
-  void setComputeEnd(std::function<void()> computeEnd) {
+  void setComputeEnd(LoomFunction<void()> computeEnd) {
     computeEnd_ = std::move(computeEnd);
   }
 
@@ -1339,12 +1339,12 @@ class LoomWorker final {
    * (inline on the UI thread, or outside a job) this is exactly `defer`.
    */
   template <typename... Args>
-  std::function<void(Args...)> early(std::function<void(Args...)> operation) {
+  LoomFunction<void(Args...)> early(LoomFunction<void(Args...)> operation) {
     if (!operation)
       return {};
     // One shared copy of the operation serves the deferred path, every early
     // effect and the wrapper itself; effects hold a pointer, never a copy.
-    auto shared = std::make_shared<std::function<void(Args...)>>(
+    auto shared = std::make_shared<LoomFunction<void(Args...)>>(
         std::move(operation));
     auto deferred = deferShared(shared);
     return [this, shared, deferred = std::move(deferred)](Args... args) {
@@ -1428,17 +1428,17 @@ class LoomWorker final {
    * Arguments the caller passes as temporaries are moved into the effect.
    */
   template <typename... Args>
-  std::function<void(Args...)> defer(std::function<void(Args...)> operation) {
+  LoomFunction<void(Args...)> defer(LoomFunction<void(Args...)> operation) {
     if (!operation)
       return {};
-    return deferShared(std::make_shared<std::function<void(Args...)>>(
+    return deferShared(std::make_shared<LoomFunction<void(Args...)>>(
         std::move(operation)));
   }
 
  private:
   template <typename... Args>
-  std::function<void(Args...)> deferShared(
-      std::shared_ptr<std::function<void(Args...)>> shared) {
+  LoomFunction<void(Args...)> deferShared(
+      std::shared_ptr<LoomFunction<void(Args...)>> shared) {
     return [shared = std::move(shared)](Args... args) {
       if (!building_) {
         (*shared)(std::forward<Args>(args)...);
@@ -1693,7 +1693,7 @@ class LoomWorker final {
     }
     std::lock_guard order(handedOffMutex_);
     for (;;) {
-      std::function<void()> next;
+      LoomFunction<void()> next;
       {
         std::lock_guard lock(mutex_);
         if (handedOff_.empty()) {
@@ -1713,7 +1713,7 @@ class LoomWorker final {
   mutable std::mutex mutex_;
   // Taken before `mutex_`: keeps the calls `handOffLater` kept in call order while they are run.
   std::mutex handedOffMutex_;
-  std::deque<std::pair<uint64_t, std::function<void()>>> handedOff_; // (jobs submitted before it, dispatch)
+  std::deque<std::pair<uint64_t, LoomFunction<void()>>> handedOff_; // (jobs submitted before it, dispatch)
   std::atomic<bool> hasHandedOff_{false};
   std::condition_variable wake_;
   std::deque<std::unique_ptr<Job>> jobs_;
@@ -1759,9 +1759,9 @@ class LoomWorker final {
   // order, so `acknowledged_ >= n` means the first n jobs are on screen.
   uint64_t submitted_{0};
   uint64_t acknowledged_{0};
-  std::function<bool()> isUIThread_;
+  LoomFunction<bool()> isUIThread_;
   unsigned profileSequence_{0};
-  std::function<bool()> notify_;
+  LoomFunction<bool()> notify_;
   // A notification is on its way and no `applyReady` has started since.
   std::atomic<bool> posted_{false};
 
@@ -1786,7 +1786,7 @@ class LoomWorker final {
       post();
     }
   }
-  std::function<void()> computeEnd_;
+  LoomFunction<void()> computeEnd_;
   // `computeAhead`: the worker never waits for the UI thread to apply a result before it computes
   // the next job, and the UI thread applies everything ready in one pass. Decided on first use, not
   // at construction: on Android the host reads its settings after the JavaScript thread has created

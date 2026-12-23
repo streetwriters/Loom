@@ -8,7 +8,7 @@
 #pragma once
 
 #include <atomic>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <shared_mutex>
 
 namespace facebook::react {
@@ -21,7 +21,7 @@ namespace facebook::react {
 class LoomComputeGate final {
  public:
   /** Set before the gate is used. Called on the releasing thread. */
-  void setRetry(std::function<void()> retry) {
+  void setRetry(LoomFunction<void()> retry) {
     retry_ = std::move(retry);
   }
 
@@ -64,7 +64,7 @@ class LoomComputeGate final {
 
   std::shared_mutex mutex_;
   std::atomic<bool> retryWanted_{false};
-  std::function<void()> retry_;
+  LoomFunction<void()> retry_;
 };
 
 using LoomComputeGateLock = std::shared_lock<LoomComputeGate>;

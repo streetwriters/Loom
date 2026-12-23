@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -297,24 +297,24 @@ struct LoomPlatformTraits {
    * has. Null: text is not measured speculatively, and the `parallelText`
    * setting has no effect. Required for `parallelText`.
    */
-  std::function<void(size_t, const std::function<void(size_t)>&)> parallelFor;
+  LoomFunction<void(size_t, const LoomFunction<void(size_t)>&)> parallelFor;
 
   /**
    * UI thread. Commits the pending view changes to the render server now, instead of when the run
    * loop turn ends (`presentFirst`). Null: the setting has no effect.
    */
-  std::function<void()> presentNow;
+  LoomFunction<void()> presentNow;
   /**
    * UI thread, JavaScript on its own thread. Hands the events queued so far (the layout events of the
    * results just applied) to JavaScript now, instead of when the run loop turn ends, so JavaScript does
    * not wait on whatever else the turn runs. Null: events go at the end of the turn.
    */
-  std::function<void()> flushEvents;
+  LoomFunction<void()> flushEvents;
   /**
    * Called on the worker, ahead of an early-create batch's hand-off to the UI thread, with the plain and text views the
    * batch creates: a host that builds views off the UI thread starts doing so before the UI thread reaches the batch.
    */
-  std::function<void(int32_t surfaceId, uint32_t views, uint32_t texts)> hintViewCreates;
+  LoomFunction<void(int32_t surfaceId, uint32_t views, uint32_t texts)> hintViewCreates;
 
   /**
    * Receives every log and profile line, already formatted. Null: stderr as
@@ -337,7 +337,7 @@ struct LoomPlatformTraits {
    * Wraps one job's computation on the worker thread, for hosts that must
    * attach the thread to a managed runtime. Null: the job runs as is.
    */
-  void (*withWorkerScope)(const std::function<void()>&){nullptr};
+  void (*withWorkerScope)(const LoomFunction<void()>&){nullptr};
 
   static const LoomPlatformTraits& current() {
     const auto* installed = installed_.load(std::memory_order_acquire);

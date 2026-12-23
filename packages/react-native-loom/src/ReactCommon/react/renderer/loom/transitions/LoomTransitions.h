@@ -4,7 +4,7 @@
 
 #include <folly/dynamic.h>
 
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -33,11 +33,11 @@ namespace facebook::react {
 class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
  public:
   struct Host {
-    std::function<void(SurfaceId, loom::MountBatch)> applyBatch;
-    std::function<void(const std::vector<std::pair<Tag, loom::Props>>&)> applyPaint;
-    std::function<bool(SurfaceId)> isSurfaceActive;
+    LoomFunction<void(SurfaceId, loom::MountBatch)> applyBatch;
+    LoomFunction<void(const std::vector<std::pair<Tag, loom::Props>>&)> applyPaint;
+    LoomFunction<bool(SurfaceId)> isSurfaceActive;
     /** Writes a text node's props natively (a relayout of its text); false when the node is gone. */
-    std::function<bool(SurfaceId, Tag, loom::Props)> applyText;
+    LoomFunction<bool(SurfaceId, Tag, loom::Props)> applyText;
   };
 
   /** A view's frame in a batch: the view, its mounted parent and the frame. */
@@ -71,7 +71,7 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
     NextPart update;
     NextPart remove;
     /** Runs (on any thread) once everything it started has ended, or at once when nothing started. */
-    std::function<void()> onEnd;
+    LoomFunction<void()> onEnd;
   };
 
   /** Reads the config JavaScript passes; false when it is not an object. */
@@ -127,7 +127,7 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
   /** The callbacks waiting for animations to end. */
   struct PendingEnd {
     double at;
-    std::function<void()> run;
+    LoomFunction<void()> run;
   };
   std::vector<PendingEnd> pendingEnds_;
   /** Removals held until a delete animation has run: `SurfaceId`, the batch to mount, and when. */

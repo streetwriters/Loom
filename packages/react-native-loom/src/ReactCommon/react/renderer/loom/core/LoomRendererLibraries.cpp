@@ -3,6 +3,7 @@
 // LoomRenderer: what the Loom API adds to the tree: frames, detached measurement, native nodes and custom layouts.
 
 #include "LoomRenderer.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomRendererInternals.h"
 
 #include <yoga/node/Node.h>
@@ -109,9 +110,9 @@ namespace {
 class CustomLayoutContext final : public loom::LayoutContext {
  public:
   CustomLayoutContext(Tag node, std::vector<Tag> children, bool rtl,
-                      std::function<loom::Measurement(Tag, const loom::Constraints&)> measure,
-                      std::function<void(Tag, const loom::Frame&)> place,
-                      std::function<const LoomProps*(Tag)> props)
+                      LoomFunction<loom::Measurement(Tag, const loom::Constraints&)> measure,
+                      LoomFunction<void(Tag, const loom::Frame&)> place,
+                      LoomFunction<const LoomProps*(Tag)> props)
       : node_(node),
         children_(std::move(children)),
         rtl_(rtl),
@@ -142,9 +143,9 @@ class CustomLayoutContext final : public loom::LayoutContext {
   Tag node_;
   std::vector<Tag> children_;
   bool rtl_;
-  std::function<loom::Measurement(Tag, const loom::Constraints&)> measure_;
-  std::function<void(Tag, const loom::Frame&)> place_;
-  std::function<const LoomProps*(Tag)> props_;
+  LoomFunction<loom::Measurement(Tag, const loom::Constraints&)> measure_;
+  LoomFunction<void(Tag, const loom::Frame&)> place_;
+  LoomFunction<const LoomProps*(Tag)> props_;
 };
 
 } // namespace

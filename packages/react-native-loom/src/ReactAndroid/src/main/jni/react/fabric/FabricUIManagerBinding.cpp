@@ -946,8 +946,8 @@ FabricUIManagerBinding::getMountingManager(const char* locationHint) {
 }
 
 #if LOOM_RENDERER
-std::function<void(std::function<void()>)> FabricUIManagerBinding::loomGetUIExecutor() {
-  return [](std::function<void()> callback) {
+LoomFunction<void(LoomFunction<void()>)> FabricUIManagerBinding::loomGetUIExecutor() {
+  return [](LoomFunction<void()> callback) {
     jni::ThreadScope::WithClassLoader([callback = std::move(callback)]() mutable {
       static auto schedule = JFabricUIManager::javaClassStatic()->getStaticMethod<
           void(jni::alias_ref<jni::JRunnable::javaobject>)>("loomDirectScheduleResult");

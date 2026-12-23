@@ -6,7 +6,7 @@
 
 #if LOOM_RENDERER
 
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -190,7 +190,7 @@ class LoomCompatNode {
     std::shared_ptr<const ShadowNode> content;
   };
   /** Lays the child's subtree out within the constraints, as Fabric's `measure` does, and returns its size. */
-  using HostedLayout = std::function<Size(Tag, const LayoutConstraints&)>;
+  using HostedLayout = LoomFunction<Size(Tag, const LayoutConstraints&)>;
   /**
    * Gives the ShadowNode one stand-in child per hosted child, whose `measure` calls `layout`.
    * Nothing is rebuilt while the children and their min/max style stay the same. True when they

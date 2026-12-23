@@ -4,6 +4,7 @@
 // (finishCommitAfterLayout, flush), surface failure, and constraints.
 
 #include <react/renderer/runtimescheduler/LoomFrameMonitor.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomRendererShared.h"
 #include "LoomStyleMath.h"
 #include "../binding/LoomCommitProfile.h"
@@ -1038,7 +1039,7 @@ void LoomRenderer::finishCommitAfterLayout() {
     // O(tree) bucket array plus one allocated entry per node per commit, to hold
     // a value the node can carry itself. `commitStamp_` is what makes a cached
     // value distinguishable from the previous commit's.
-    std::function<std::array<float, 4>(Tag)> calculateOverflow =
+    LoomFunction<std::array<float, 4>(Tag)> calculateOverflow =
         [&](Tag tag) -> std::array<float, 4> {
       auto* owner = find(tag);
       if (owner == nullptr) {

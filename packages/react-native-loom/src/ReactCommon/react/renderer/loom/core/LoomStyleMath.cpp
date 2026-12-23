@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomStyleMath.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -31,8 +32,8 @@ std::atomic<double> gEnv[5];
 std::atomic<bool> gUsed{false};
 std::atomic<bool> gKeyboardRequested{false};
 std::mutex gHookMutex;
-std::function<void(uint8_t)> gListener;
-std::function<void()> gKeyboardRequester;
+LoomFunction<void(uint8_t)> gListener;
+LoomFunction<void()> gKeyboardRequester;
 
 constexpr const char* kEnvNames[5] = {
     "safe-area-inset-top", "safe-area-inset-right", "safe-area-inset-bottom", "safe-area-inset-left",
@@ -288,7 +289,7 @@ uint8_t Env::set(const Env& env) {
     }
   }
   if (changed != 0 && used()) {
-    std::function<void(uint8_t)> listener;
+    LoomFunction<void(uint8_t)> listener;
     {
       std::lock_guard lock(gHookMutex);
       listener = gListener;
@@ -300,12 +301,12 @@ uint8_t Env::set(const Env& env) {
   return changed;
 }
 
-void Env::setListener(std::function<void(uint8_t)> listener) {
+void Env::setListener(LoomFunction<void(uint8_t)> listener) {
   std::lock_guard lock(gHookMutex);
   gListener = std::move(listener);
 }
 
-void Env::setKeyboardRequester(std::function<void()> requester) {
+void Env::setKeyboardRequester(LoomFunction<void()> requester) {
   std::lock_guard lock(gHookMutex);
   gKeyboardRequester = std::move(requester);
 }
@@ -339,7 +340,7 @@ std::shared_ptr<const Parsed> parse(const std::string& text) {
     auto expression = parser.parseAll();
     parsed->dependencies = parser.dependencies;
     if ((parser.dependencies & kKeyboard) != 0 && !gKeyboardRequested.exchange(true)) {
-      std::function<void()> requester;
+      LoomFunction<void()> requester;
       {
         std::lock_guard lock(gHookMutex);
         requester = gKeyboardRequester;

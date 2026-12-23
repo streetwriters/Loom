@@ -5,6 +5,7 @@
 // (KeyboardAvoidingView) call it, so it is always installed. A batch pays one atomic load while nothing is armed.
 
 #include <react/loom/LoomApi.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 
 #include <ReactCommon/CxxTurboModuleUtils.h>
 #include <ReactCommon/TurboModule.h>

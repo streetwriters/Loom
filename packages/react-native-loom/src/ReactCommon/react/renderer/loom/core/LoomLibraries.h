@@ -4,7 +4,7 @@
 
 // The registry behind react/loom/LoomApi.h: what libraries defined, and how a renderer runs it.
 
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -29,7 +29,7 @@ struct LoomLibrarySurface : std::enable_shared_from_this<LoomLibrarySurface> {
   SurfaceId surface{0};
   LoomRenderer* renderer{nullptr};
   /** Queues work on the surface's commit thread, in order with its commits (the binding supplies it). */
-  std::function<void(std::function<void()>)> submit;
+  LoomFunction<void(LoomFunction<void()>)> submit;
   std::unordered_map<std::string, std::shared_ptr<void>> state;
   LoomRenderer* hookedRenderer{nullptr};
   bool started{false};
@@ -117,7 +117,7 @@ class LoomLibraries {
   static void attach(LoomLibrarySurface& surface, LoomRenderer& renderer);
   /** The surface stopped: `SurfaceStopped`, then its state goes. */
   static void detach(LoomLibrarySurface& surface);
-  static void withTree(LoomLibrarySurface& surface, LoomRenderer& renderer, const std::function<void(loom::NodeTree&)>& work);
+  static void withTree(LoomLibrarySurface& surface, LoomRenderer& renderer, const LoomFunction<void(loom::NodeTree&)>& work);
   /** True when a library asked for change sets (the renderer records them). */
   static bool wantsChanges();
 

@@ -9,6 +9,7 @@
 // LoomBinding: worker jobs, and publishing and reconciling React commits.
 
 #include "LoomBindingInternals.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "../core/LoomMarks.h"
 #include "../core/LoomSnapshot.h"
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
@@ -20,7 +21,7 @@ namespace facebook::react {
 void LoomBinding::submitWorkerOperation(
     std::shared_ptr<SurfaceToken> token,
     LoomWorker::Task compute,
-    std::function<void()> applied,
+    LoomFunction<void()> applied,
     bool synchronous,
     bool profileCommit,
     bool inlineEligible,
@@ -116,7 +117,7 @@ std::optional<LoomBinding::ObservedNode> LoomBinding::observedNode(jsi::Runtime&
   return node.handle == nullptr ? std::nullopt : std::optional<ObservedNode>(std::move(node));
 }
 
-void LoomBinding::readComputedLayout(const std::function<void()>& read) {
+void LoomBinding::readComputedLayout(const LoomFunction<void()>& read) {
   LoomComputeGateLock gate;
   if (worker_->computesAhead() && !worker_->onUIThread() && worker_->awaitComputed()) {
     gate = worker_->readLock();
@@ -126,7 +127,7 @@ void LoomBinding::readComputedLayout(const std::function<void()>& read) {
   read();
 }
 
-void LoomBinding::afterMounted(SurfaceId surface, std::function<void()> work) {
+void LoomBinding::afterMounted(SurfaceId surface, LoomFunction<void()> work) {
   submitOrderedUIEffect(surface, std::move(work));
 }
 
@@ -222,7 +223,7 @@ void LoomBinding::publishWorkerCommit(
   bool retainsLiveSnapshot = false;
   // Size of the changed part of the tree, the cost estimate for inlining.
   size_t changedTexts = 0;
-  std::function<DraftNode::FreezeFacts(const std::shared_ptr<DraftNode>&)> freeze =
+  LoomFunction<DraftNode::FreezeFacts(const std::shared_ptr<DraftNode>&)> freeze =
       [&](const auto& draft) -> DraftNode::FreezeFacts {
         if (!draft)
           return {};
@@ -388,7 +389,7 @@ void LoomBinding::publishWorkerCommit(
     // Include children retained through compatibility/native DOM snapshots.
     // This metadata is result-owned and is never read concurrently by UI.
     identities->clear();
-    std::function<void(Tag)> collect = [&](Tag tag) {
+    LoomFunction<void(Tag)> collect = [&](Tag tag) {
       if (identities->count(tag))
         return;
       (*identities)[tag] = owner->identityOf(tag);
@@ -419,7 +420,7 @@ void LoomBinding::publishWorkerCommit(
   submitWorkerOperation(
       token,
       std::move(compute),
-      forceSync ? std::function<void()>{} : std::move(applied),
+      forceSync ? LoomFunction<void()>{} : std::move(applied),
       forceSync,
       true,
       inlineEligible);
@@ -644,8 +645,8 @@ LoomBinding::selectCommitDrafts(
   selected.reserve(expectedDrafts);
   selectionByTag.reserve(expectedDrafts + rootDrafts.size() + 1);
 
-  std::function<void(const std::shared_ptr<DraftNode>&)> selectDraft;
-  std::function<void(Tag)> retainLiveSubtree;
+  LoomFunction<void(const std::shared_ptr<DraftNode>&)> selectDraft;
+  LoomFunction<void(Tag)> retainLiveSubtree;
   // Set by the root loop for the draft it is about to select: root children
   // stay selected even when unchanged; only a changed parent's unchanged
   // children are skipped.

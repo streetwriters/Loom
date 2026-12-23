@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomBinding.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 
 #include <react/renderer/loom/binding/LoomEventManager.h>
 
@@ -44,7 +45,7 @@ void LoomBinding::interceptPointerEvent(
     const std::string& type,
     ReactEventPriority priority,
     const PointerEvent& event,
-    const std::function<void(EventTarget*, const std::string&, ReactEventPriority, const EventPayload&)>& toJS) const {
+    const LoomFunction<void(EventTarget*, const std::string&, ReactEventPriority, const EventPayload&)>& toJS) const {
   if (target == nullptr) {
     return;
   }

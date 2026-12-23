@@ -1,7 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 #pragma once
 
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <mutex>
 #include <unordered_set>
 #include <unordered_map>
@@ -35,7 +35,7 @@ class LoomPointerTree {
  */
 class LoomPointerEvents {
  public:
-  using Dispatch = std::function<void(Tag, const std::string&, ReactEventPriority, const PointerEvent&)>;
+  using Dispatch = LoomFunction<void(Tag, const std::string&, ReactEventPriority, const PointerEvent&)>;
 
   /**
    * Pointer capture, as the processor keeps it: a node asks for a pointer that is down with a button pressed, the request takes

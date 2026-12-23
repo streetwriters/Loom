@@ -6,6 +6,7 @@
  */
 
 #include "../binding/LoomBinding.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomRendererInternals.h"
 
 #include <algorithm>
@@ -184,7 +185,7 @@ jsi::Value LoomBinding::getDirectDOM(
     struct Answer {
       std::shared_ptr<Callbacks> callbacks;
       RuntimeExecutor executor;
-      std::function<void(jsi::Runtime&, Callbacks&, const Result&)> deliver;
+      LoomFunction<void(jsi::Runtime&, Callbacks&, const Result&)> deliver;
       void send(const Result& result) {
         if (callbacks == nullptr) {
           return;
@@ -400,7 +401,7 @@ jsi::Value LoomBinding::getDirectDOM(
     // one UI thread round trip made through a scope, which releases the gate while it waits (the UI
     // thread may be waiting for that gate to apply a job), exactly as `measure` does. Without the
     // scope each scroll ancestor would be its own round trip made with the gate held.
-    const std::function<bool(Tag)> layoutIsMounted = [this](Tag candidate) {
+    const LoomFunction<bool(Tag)> layoutIsMounted = [this](Tag candidate) {
       std::lock_guard state(stateMutex_);
       const auto found = mounted_.find(candidate);
       return found != mounted_.end() && found->second.token->active;
@@ -532,7 +533,7 @@ jsi::Value LoomBinding::getDirectDOM(
     // Pressability measures on every press-in. The metrics below all read the
     // same live view state; read it from the UI thread once, not once each.
     // A view that is not mounted yet has no scroll offset and no position to read.
-    const std::function<bool(Tag)> isMounted = [this](Tag candidate) {
+    const LoomFunction<bool(Tag)> isMounted = [this](Tag candidate) {
       std::lock_guard state(stateMutex_);
       const auto found = mounted_.find(candidate);
       return found != mounted_.end() && found->second.token->active;

@@ -10,6 +10,7 @@
 // animation frames.
 
 #include <react/renderer/loom/core/LoomStyleMath.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomBindingInternals.h"
 #include <react/renderer/loom/core/LoomSources.h>
 
@@ -204,7 +205,7 @@ void LoomBinding::recordEnv(uint8_t changed) {
   }
 }
 
-void LoomBinding::onSurfaceWorker(SurfaceId surface, std::function<void(LoomRenderer&)> work) {
+void LoomBinding::onSurfaceWorker(SurfaceId surface, LoomFunction<void(LoomRenderer&)> work) {
   std::shared_ptr<SurfaceToken> token;
   std::shared_ptr<LoomRenderer> renderer;
   {

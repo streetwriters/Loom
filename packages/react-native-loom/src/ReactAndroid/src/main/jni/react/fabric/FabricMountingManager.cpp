@@ -84,7 +84,7 @@ namespace {
 class DirectGenericStateData final {
  public:
   /** Told every state a view reports through `StateWrapper.updateState`. */
-  using Report = std::function<void(const folly::dynamic&)>;
+  using Report = LoomFunction<void(const folly::dynamic&)>;
 
   DirectGenericStateData() = default;
   explicit DirectGenericStateData(Report report) : report_(std::move(report)) {}

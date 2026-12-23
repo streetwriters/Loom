@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomCompat.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "../host/LoomPlatformTraits.h"
 
 #if LOOM_RENDERER
@@ -64,7 +65,7 @@ class LoomHostedChildProps final : public ViewProps {
       const RawProps& rawProps)
       : ViewProps(context, sourceProps, rawProps), layout(sourceProps.layout) {}
 
-  std::function<Size(const LayoutConstraints&)> layout;
+  LoomFunction<Size(const LayoutConstraints&)> layout;
 };
 
 /**

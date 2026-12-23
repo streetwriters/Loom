@@ -14,6 +14,7 @@
 #include <unordered_map>
 
 #include <fbjni/fbjni.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <react/jni/JRuntimeExecutor.h>
 #include <react/jni/JRuntimeScheduler.h>
 #include <react/jni/ReadableNativeMap.h>
@@ -106,7 +107,7 @@ class FabricUIManagerBinding : public jni::HybridClass<FabricUIManagerBinding>,
   void schedulerShouldRenderTransactions(
       const std::shared_ptr<const MountingCoordinator> &mountingCoordinator) override;
 #if LOOM_RENDERER
-  std::function<void(std::function<void()>)> loomGetUIExecutor();
+  LoomFunction<void(LoomFunction<void()>)> loomGetUIExecutor();
   bool loomCanMeasureTextOnWorker();
   std::optional<std::array<float, 4>> loomTextInputThemePadding(SurfaceId surfaceId);
   std::optional<int32_t> loomPlatformColor(SurfaceId surfaceId, const std::vector<std::string>& resourcePaths);

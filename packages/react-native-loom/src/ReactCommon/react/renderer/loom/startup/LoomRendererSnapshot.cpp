@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <cstring>
 #include <stdexcept>
 #if defined(__ANDROID__)
@@ -380,7 +380,7 @@ Snapshot LoomRenderer::exportSnapshot(
   // or fully covered by a later opaque rect (the swipe actions behind a row). Nested layout is not
   // reproduced, so the replay is a few dozen cheap views whatever the screen's structure.
   const auto round2 = [](float value) { return std::round(value * 100.0f) / 100.0f; };
-  std::function<void(Tag, float, float, float, float, const folly::dynamic&, const RoundedClip&, std::vector<PlaceholderRect>&)>
+  LoomFunction<void(Tag, float, float, float, float, const folly::dynamic&, const RoundedClip&, std::vector<PlaceholderRect>&)>
       collect = [&](Tag tag,
                     float offsetX,
                     float offsetY,

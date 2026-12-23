@@ -8,7 +8,7 @@
 
 #include <array>
 #include <deque>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <unordered_map>
 #include <cstdint>
 #include <memory>
@@ -196,7 +196,7 @@ class Tables {
 
 struct CompatContext {
   LoomCompat* compat{nullptr};
-  std::function<const ComponentDescriptor*(const std::shared_ptr<const std::string>&)> descriptorFor;
+  LoomFunction<const ComponentDescriptor*(const std::shared_ptr<const std::string>&)> descriptorFor;
   /** JS thread only. */
   std::unordered_map<Tag, CompatNode>* nodes{nullptr};
 };

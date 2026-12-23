@@ -10,7 +10,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <initializer_list>
 #include <memory>
 #include <mutex>
@@ -81,16 +81,16 @@ class LoomSources {
 
   using Frame = std::vector<std::pair<Tag, LoomProps>>;
   /** Writes a frame of paint. `onUIThread` false: the caller is not the UI thread and the platform must hop. */
-  using Applier = std::function<void(Frame frame, bool onUIThread)>;
+  using Applier = LoomFunction<void(Frame frame, bool onUIThread)>;
   /** Patches bound non-paint keys (layout lengths, other props) into the renderer's nodes and commits (worker). */
-  using LayoutApplier = std::function<void(Frame frame)>;
+  using LayoutApplier = LoomFunction<void(Frame frame)>;
   /** A view crossed into or out of its pinned position (`:stuck`). */
-  using StuckReporter = std::function<void(Tag tag, bool stuck)>;
+  using StuckReporter = LoomFunction<void(Tag tag, bool stuck)>;
 
   static LoomSources& shared();
   /** True once anything was attached, bound or made sticky. */
   /** Calls `listener` with each source key a producer changed (a feature that follows sources, once, at registration). */
-  static void setChangeListener(std::function<void(uint64_t)> listener);
+  static void setChangeListener(LoomFunction<void(uint64_t)> listener);
   static bool used() {
     return used_.load(std::memory_order_relaxed);
   }
@@ -114,8 +114,8 @@ class LoomSources {
    * the same: the platform's pan, gesture and pointer recognizers are hooks of the built-in kinds.
    */
   struct KindHooks {
-    std::function<void(Tag tag, uint32_t sourceId)> attach;
-    std::function<void(Tag tag, uint32_t sourceId)> detach;
+    LoomFunction<void(Tag tag, uint32_t sourceId)> attach;
+    LoomFunction<void(Tag tag, uint32_t sourceId)> detach;
     /** Run the hooks on the UI thread (in its next frame) instead of the thread that attached the view. */
     bool onUIThread{false};
   };
@@ -133,7 +133,7 @@ class LoomSources {
    * nothing reads it any more: a producer that is expensive (a sensor, the keyboard) runs only while it is wanted.
    * Called at once with true when the source is already read. Any thread, outside the lock.
    */
-  uint64_t addDemandHook(uint32_t sourceId, std::function<void(bool wanted)> hook, bool onUIThread = false);
+  uint64_t addDemandHook(uint32_t sourceId, LoomFunction<void(bool wanted)> hook, bool onUIThread = false);
   void removeDemandHook(uint64_t token);
   /** True while something reads `sourceId`. */
   bool demanded(uint32_t sourceId);
@@ -157,12 +157,12 @@ class LoomSources {
    * Runs `task` on the UI thread in its next frame (the platform's frame loop, `SpringDriver`, runs it from
    * `stepSprings`). Tasks keep their order. Any thread.
    */
-  void postToUI(std::function<void()> task);
+  void postToUI(LoomFunction<void()> task);
   /**
    * Native observers: `callback` runs with the expression's value whenever it changes, on the thread that changed
    * it. Returns an id for `unobserve`.
    */
-  uint32_t observe(const std::shared_ptr<Compiled>& compiled, std::function<void(double)> callback, bool onUIThread = false);
+  uint32_t observe(const std::shared_ptr<Compiled>& compiled, LoomFunction<void(double)> callback, bool onUIThread = false);
   void unobserve(uint32_t id);
   /**
    * Binds `tag`'s props to expressions: `{props: {opacity: expr, height: expr, progress: expr}, transform:
@@ -264,7 +264,7 @@ class LoomSources {
   /** UI thread, every frame while a settle or a follower runs; false when everything rests. */
   bool stepSprings(double dt);
   /** Starts the platform's frame loop, which calls `stepSprings` until it returns false. */
-  using SpringDriver = std::function<void()>;
+  using SpringDriver = LoomFunction<void()>;
   static void setSpringDriver(SpringDriver driver);
   // Reads and listeners (JavaScript, any thread).
   /** The current value of a source channel (0 before it reports). */
@@ -277,7 +277,7 @@ class LoomSources {
   void watch(uint32_t watchId, const folly::dynamic& expression);
   void unwatch(uint32_t watchId);
   std::vector<std::pair<uint32_t, double>> takeWatchChanges();
-  using WatchNotifier = std::function<void()>;
+  using WatchNotifier = LoomFunction<void()>;
   static void setWatchNotifier(WatchNotifier notifier);
 
   /** True when native sources write `key` of `tag` (a sticky view's transform, a bound key): no style transition animates it. */
@@ -340,7 +340,7 @@ class LoomSources {
     std::vector<uint64_t> sources;
     double last{0};
     /** Set for a native observer; JavaScript's watches are queued instead. */
-    std::function<void(double)> callback;
+    LoomFunction<void(double)> callback;
     bool onUIThread{false};
   };
   struct KindInfo {
@@ -350,7 +350,7 @@ class LoomSources {
   };
   struct DemandHook {
     uint64_t token{0};
-    std::function<void(bool)> hook;
+    LoomFunction<void(bool)> hook;
     bool onUIThread{false};
   };
   struct Motion {
@@ -399,7 +399,7 @@ class LoomSources {
 
   /** The values `Op::Ext` leaves read (`['ext', index]`), set by the feature that evaluates around an evaluation. */
   static thread_local const double* ext_;
-  static std::atomic<const std::function<void(uint64_t)>*> changeListener_;
+  static std::atomic<const LoomFunction<void(uint64_t)>*> changeListener_;
   static std::atomic<bool> used_;
   mutable std::mutex mutex_;
   std::unordered_map<uint64_t, double> values_;
@@ -427,7 +427,7 @@ class LoomSources {
   /** How many readers each source has, and who wants to hear when that goes from or to none. */
   std::unordered_map<uint32_t, int> demand_;
   std::unordered_map<uint32_t, std::vector<DemandHook>> demandHooks_;
-  std::vector<std::function<void()>> uiTasks_;
+  std::vector<LoomFunction<void()>> uiTasks_;
   uint32_t nextObserver_{0xC0000000u};
   bool keyboardPinned_{false};
   std::unordered_map<Tag, Sticky> stickies_;

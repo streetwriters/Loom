@@ -11,6 +11,7 @@
 #include <atomic>
 #include <memory>
 
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <react/renderer/loom/host/LoomHost.h>
 #include <react/renderer/runtimescheduler/LoomSettings.h>
 #include <react/renderer/loom/text/LoomTextLayoutManagerServices.h>
@@ -125,7 +126,7 @@ class LoomAndroidHost final : public LoomHost {
   LoomPlatformTraits traits() const override {
     return platformTraits();
   }
-  std::function<void(std::function<void()>)> uiExecutor() override;
+  LoomFunction<void(LoomFunction<void()>)> uiExecutor() override;
   std::optional<std::array<float, 4>> textInputThemePadding(SurfaceId) override;
   bool resolvesPlatformColors() const override {
     return true;

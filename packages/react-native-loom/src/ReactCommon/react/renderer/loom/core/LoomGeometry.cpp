@@ -14,7 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <functional>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <limits>
 #include <string>
 #include <utility>
@@ -487,7 +487,7 @@ std::pair<float, float> LoomRenderer::scrollContentSize(Tag tag) const {
   float minY = 0;
   float maxX = ownWidth;
   float maxY = ownHeight;
-  std::function<void(Tag)> visit = [&](Tag parentTag) {
+  LoomFunction<void(Tag)> visit = [&](Tag parentTag) {
     for (const auto childTag : childrenOf(parentTag)) {
       Metrics childMetrics;
       if (metricsRelativeTo(childTag, tag, childMetrics, false, false)) {
@@ -1206,7 +1206,7 @@ LoomRenderer::LiveReadScope::LiveReadScope(
     const LoomRenderer& renderer,
     Tag tag,
     bool withLocation,
-    const std::function<bool(Tag)>* isMounted,
+    const LoomFunction<bool(Tag)>* isMounted,
     LoomComputeGateLock* computeGate,
     bool scrollContainersOnly)
     : renderer_(&renderer), previous_(activeLiveReads_) {

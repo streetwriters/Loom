@@ -23,16 +23,16 @@ namespace facebook::react {
  * a test cares about.
  */
 struct TestLoomHost : public LoomHost {
-  std::function<void(std::function<void()>)> uiExecutor_ = [](std::function<void()> work) {
+  LoomFunction<void(LoomFunction<void()>)> uiExecutor_ = [](LoomFunction<void()> work) {
     work();
   };
-  std::function<void(SurfaceId, const std::string&)> failSurface_;
+  LoomFunction<void(SurfaceId, const std::string&)> failSurface_;
 
   /** The traits the test binary installed; registering the host keeps them. */
   LoomPlatformTraits traits() const override {
     return LoomPlatformTraits::current();
   }
-  std::function<void(std::function<void()>)> uiExecutor() override {
+  LoomFunction<void(LoomFunction<void()>)> uiExecutor() override {
     return uiExecutor_;
   }
   void applyBatch(SurfaceId, LoomMountBatch) override {}

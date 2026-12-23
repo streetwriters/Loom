@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomObservers.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 
 #if LOOM_RENDERER
 #include <react/renderer/loom/binding/LoomBinding.h>
@@ -619,7 +620,7 @@ class IntersectionObserverModule final : public ObserverModule {
   std::vector<Record> records_;
   std::shared_ptr<jsi::Function> notify_;
   std::shared_ptr<Shared> shared_{std::make_shared<Shared>()};
-  std::function<void(HighResTimeStamp)> post_{[](HighResTimeStamp) {}};
+  LoomFunction<void(HighResTimeStamp)> post_{[](HighResTimeStamp) {}};
 };
 
 #pragma mark - MutationObserver

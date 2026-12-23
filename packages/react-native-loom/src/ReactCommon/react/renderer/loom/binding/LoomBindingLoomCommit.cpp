@@ -12,6 +12,7 @@
 // `completeRoot` is today. Nothing here touches JSI off the JS thread.
 
 #include "LoomBindingInternals.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "../core/LoomMarks.h"
 
 #include <algorithm>
@@ -128,8 +129,8 @@ void LoomBinding::loomCommit(
   if (surfaceState->libraries == nullptr) {
     surfaceState->libraries = std::make_shared<LoomLibrarySurface>();
     surfaceState->libraries->surface = surface;
-    surfaceState->libraries->submit = [this, token](std::function<void()> work) {
-      submitWorkerOperation(token, LoomWorker::Task(std::move(work)), std::function<void()>{}, false, true, false);
+    surfaceState->libraries->submit = [this, token](LoomFunction<void()> work) {
+      submitWorkerOperation(token, LoomWorker::Task(std::move(work)), LoomFunction<void()>{}, false, true, false);
     };
     std::lock_guard state(stateMutex_);
     librarySurfaces_[surface] = surfaceState->libraries;
@@ -329,7 +330,7 @@ void LoomBinding::loomCommit(
       *fullIdentities = true;
       removedTags->clear();
       identities->clear();
-      std::function<void(Tag)> collect = [&](Tag tag) {
+      LoomFunction<void(Tag)> collect = [&](Tag tag) {
         if (identities->count(tag)) {
           return;
         }
@@ -363,7 +364,7 @@ void LoomBinding::loomCommit(
   submitWorkerOperation(
       token,
       std::move(compute),
-      forceSync ? std::function<void()>{} : std::move(applied),
+      forceSync ? LoomFunction<void()>{} : std::move(applied),
       forceSync,
       true,
       inlineEligible,

@@ -9,6 +9,7 @@
 // LoomBinding: the JavaScript host object (`nativeFabricUIManager`).
 
 #include <react/renderer/runtimescheduler/LoomMainThreadCalls.h>
+#include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomBindingInternals.h"
 #include "LoomCommitFormat.h"
 
@@ -74,7 +75,7 @@ void LoomBinding::awaitLayoutRead(LoomComputeGateLock& lock) {
 
 void LoomBinding::submitSignalJob(
     SurfaceId surfaceId,
-    std::function<void(LoomRenderer&)> work) {
+    LoomFunction<void(LoomRenderer&)> work) {
   std::shared_ptr<LoomRenderer> owner;
   std::shared_ptr<SurfaceToken> token;
   {

@@ -8,6 +8,7 @@
 #import "RCTLoomViewLookup.h"
 #import "RCTSurfacePresenter.h"
 #import "RCTSurfacePresenter+Loom.h"
+#include <react/renderer/loom/core/LoomFunction.h>
 #include <array>
 #include <stdexcept>
 #include <chrono>
@@ -287,7 +288,7 @@ static LoomPlatformTraits LoomIOSTraits()
   // ParagraphComponentView draws attributed-string state through TextLayoutManager; the
   // measurement API has no renderable prepared-layout handle to publish.
   traits.hasPreparedTextLayout = false;
-  traits.parallelFor = [](size_t count, const std::function<void(size_t)> &body) {
+  traits.parallelFor = [](size_t count, const LoomFunction<void(size_t)> &body) {
     const auto *work = &body;
     dispatch_apply(count, dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^(size_t index) {
       (*work)(index);
@@ -470,9 +471,9 @@ class LoomIOSHost final : public LoomHost {
     return LoomIOSTraits();
   }
 
-  std::function<void(std::function<void()>)> uiExecutor() override
+  LoomFunction<void(LoomFunction<void()>)> uiExecutor() override
   {
-    return [](std::function<void()> callback) {
+    return [](LoomFunction<void()> callback) {
       dispatch_async(dispatch_get_main_queue(), ^{ callback(); });
     };
   }
