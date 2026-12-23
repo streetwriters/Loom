@@ -228,24 +228,31 @@ function withLoomIosSwitches(config, options) {
 }
 
 // metro.config.js lives in the project, not in a platform folder; either platform's prebuild patches it.
-let warnedNoMetroConfig = false;
+let warnedMetroConfig = false;
+const OTHER_METRO_CONFIGS = ['metro.config.cjs', 'metro.config.mjs', 'metro.config.ts', 'metro.config.json'];
+const EXPO_METRO_CONFIG = `const {getDefaultConfig} = require('expo/metro-config');
+
+const config = getDefaultConfig(__dirname);
+
+module.exports = config;
+`;
 function withLoomMetro(config, options) {
   const patch = (cfg, platform) =>
     withDangerousMod(cfg, [
       platform,
       async c => {
         const file = path.join(c.modRequest.projectRoot, 'metro.config.js');
-        if (!fs.existsSync(file)) {
-          if (warnedNoMetroConfig) return c;
-          warnedNoMetroConfig = true;
-          console.warn(
-            'react-native-loom: no metro.config.js. Create one with `npx expo customize metro.config.js` and wrap it with withLoom from react-native-loom/integration/metro.',
-          );
+        const exists = fs.existsSync(file);
+        if (!exists && OTHER_METRO_CONFIGS.some(name => fs.existsSync(path.join(c.modRequest.projectRoot, name)))) {
+          if (warnedMetroConfig) return c;
+          warnedMetroConfig = true;
+          console.warn('react-native-loom: wrap the Metro config with withLoom from react-native-loom/integration/metro.');
           return c;
         }
-        const before = fs.readFileSync(file, 'utf8');
+        // A new Expo app has no Metro config: it gets Expo's default one, with Loom.
+        const before = exists ? fs.readFileSync(file, 'utf8') : EXPO_METRO_CONFIG;
         const after = apply(contents => transforms.metroConfig(contents, options.jsRenderer), before, 'metro.config.js');
-        if (after !== before) {
+        if (!exists || after !== before) {
           fs.writeFileSync(file, after);
         }
         return c;
