@@ -234,7 +234,11 @@ function babelConfig(text) {
     return {...done(), contents: `${text.slice(0, at)}${plugin}, ${text.slice(at).replace(/^\s*(?=\])/, '')}`};
   }
   const presets = /^([ \t]*)presets\s*:/m.exec(text);
-  if (!presets) return skipped('no presets: or plugins: key', manual);
+  if (!presets) {
+    const inline = /\{\s*presets\s*:/.exec(text);
+    if (!inline) return skipped('no presets: or plugins: key', manual);
+    return {...done(), contents: `${text.slice(0, inline.index + 1)}plugins: [${plugin}], ${text.slice(inline.index + 1).trimStart()}`};
+  }
   return {...done(), contents: `${text.slice(0, presets.index)}${presets[1]}plugins: [${plugin}],\n${text.slice(presets.index)}`};
 }
 
