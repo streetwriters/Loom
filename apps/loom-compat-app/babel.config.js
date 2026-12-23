@@ -11,6 +11,6 @@ module.exports = {
     ['react-native-loom/babel', {fold: process.env.COMPAT_FOLD !== '0', signals: true}],
     // Unistyles links styled components to their native nodes; only files under `screens/`.
     ...(kit === 'unistyles' ? [['react-native-unistyles/plugin', {root: 'screens'}]] : []),
-    'react-native-worklets/plugin',
+    ['react-native-worklets/plugin', {bundleMode: true}],
   ],
 };

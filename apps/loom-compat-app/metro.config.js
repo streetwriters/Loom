@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
+const {getBundleModeMetroConfig} = require('react-native-worklets/bundleMode');
 const {withLoom} = require('react-native-loom/integration/metro');
 
 // The compat screens post their results to /compat-report on this dev server (the same origin as
@@ -57,6 +58,7 @@ const withKit = resolved => {
       return (previous || context.resolveRequest)(context, moduleName, platform);
     },
   };
+  resolved = getBundleModeMetroConfig(resolved);
   // Loom wraps last: it resolves React Native's own files itself, before the kit's resolver sees them.
   return loom ? withLoom(resolved, __dirname) : resolved;
 };

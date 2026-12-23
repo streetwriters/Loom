@@ -3,7 +3,7 @@
 #pragma once
 
 #include <react/renderer/loom/mounting/LoomLayoutAnimations.h>
-#include <reanimated/LayoutAnimations/LayoutAnimationsProxyCommon.h>
+#include "LoomLayoutAnimationsBase.h"
 #include <reanimated/Tools/FeatureFlags.h>
 
 #include <folly/dynamic.h>

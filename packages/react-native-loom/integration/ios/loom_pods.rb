@@ -187,7 +187,7 @@ end
 ReanimatedUtils.singleton_class.prepend(Loom::ReanimatedStaticFlags)
 
 # Reanimated adapter (adapters/reanimated): for a supported Reanimated, the RNReanimated target leaves out its
-# ReanimatedModuleProxy.cpp and compiles the adapter and the adapted file in its place, as Android does in CMake.
+# files the adapter has a copy of and compiles the adapter and those copies in their place, as Android does in CMake.
 # Everything is in Reanimated's own target, so it links the same as static libraries and as dynamic frameworks.
 # node_modules is not modified.
 module Loom
@@ -216,22 +216,32 @@ module Loom
     end
   end
 
+  # The adapter's copies of Reanimated's own files for the installed version.
+  def self.reanimated_patched_files
+    Dir[File.expand_path("../../adapters/reanimated/patched/#{reanimated_version}/*.cpp", __dir__)].sort
+  end
+
   def self.add_reanimated_adapter(projects)
     adapter = File.expand_path('../../adapters/reanimated', __dir__)
     sources = Dir[File.join(adapter, 'cpp', '*.cpp')].sort +
-      [File.join(adapter, 'patched', reanimated_version, 'ReanimatedModuleProxy.cpp')]
-    # Reanimated 4.8.0+ changed internal APIs the adapter uses (see the LOOM_REANIMATED_GE_4_8 blocks in the sources).
+      reanimated_patched_files
+    # Reanimated 4.8.0 and 4.9.0 changed internal APIs the adapter uses (see the LOOM_REANIMATED_GE_ blocks in the sources).
     flags = "-I\"#{adapter}/cpp\" -Wno-documentation"
-    flags += ' -DLOOM_REANIMATED_GE_4_8=1' if Gem::Version.new(reanimated_version) >= Gem::Version.new('4.8.0')
+    ['4.8', '4.9'].each do |minor|
+      flags += " -DLOOM_REANIMATED_GE_#{minor.tr('.', '_')}=1" if Gem::Version.new(reanimated_version) >= Gem::Version.new("#{minor}.0")
+    end
     projects.each do |project|
       target = project.targets.find { |t| t.name == 'RNReanimated' }
       next unless target
       avoid_taken_uuids(project)
       group = project.main_group.find_subpath('LoomReanimatedAdapter', true)
+      # A podspec's compiler_flags are set on each of its files, so the added ones take them too.
+      own = target.source_build_phase.files.find { |f| f.file_ref&.path.to_s.end_with?('.cpp') && f.settings && f.settings['COMPILER_FLAGS'] }
+      pod_flags = own ? "#{own.settings['COMPILER_FLAGS']} " : ''
       sources.each do |path|
         file = group.files.find { |f| f.real_path.to_s == path } || group.new_reference(path)
         next if target.source_build_phase.files_references.include?(file)
-        target.source_build_phase.add_file_reference(file).settings = {'COMPILER_FLAGS' => flags}
+        target.source_build_phase.add_file_reference(file).settings = {'COMPILER_FLAGS' => pod_flags + flags}
       end
     end
   end
@@ -253,7 +263,7 @@ module Loom
     def initialize(parent = nil, name = nil, *args, **kwargs, &block)
       super
       if parent && parent.name == 'RNReanimated' && name == 'common' && Loom.reanimated_adapter_supported?
-        self.exclude_files = 'Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp'
+        self.exclude_files = Loom.reanimated_patched_files.map { |file| "Common/cpp/reanimated/**/#{File.basename(file)}" }
       end
     end
   end

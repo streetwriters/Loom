@@ -443,6 +443,9 @@ module.exports = function reactiveFeature(api) {
       if (filename !== null && filename.indexOf(nodePath.sep + 'node_modules' + nodePath.sep) !== -1 && !mentionsLoom) {
         return; // a dependency gets only snapshots: plain values
       }
+      if (!mentionsLoom && program.node.directives.some(directive => directive.value.value === 'worklet-module')) {
+        return; // a worklet's own module (Worklets' Bundle Mode): no file, so nothing to index
+      }
       const dir = process.env.LOOM_FLOW_DIR;
       const index = dir ? flowIndex.load(dir) : null;
       const root = index !== null ? index.root : packageRoot(filename);

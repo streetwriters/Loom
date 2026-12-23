@@ -42,22 +42,39 @@ function usesWorkletsBundleMode(config) {
 }
 
 /**
+ * The folder Worklets' Bundle Mode writes a module per worklet into, or null: without Worklets, and from 0.15, whose
+ * modules are inline (`metro:inline`) and which Metro resolves without a file.
+ */
+function workletFilesDir(projectRoot) {
+  try {
+    const manifest = require.resolve('react-native-worklets/package.json', {paths: [path.resolve(projectRoot)]});
+    const [major, minor] = require(manifest).version.split('.').map(Number);
+    return major === 0 && minor < 15 ? path.join(path.dirname(manifest), '.worklets') : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Worklets' Bundle Mode writes `react-native-worklets/.worklets/<hash>.js` while Babel transforms a file, and Metro then
  * asks for the new file's SHA-1. A one-shot bundle (a release build) has no file watcher, so Metro never learns of it and
  * fails the first build after the folder was cleaned. The SHA-1 of a generated file is read from disk instead. The
  * Babel plugin does not create the folder, so it is created here. Returns 'empty' or 'files' for the folder, or '' when
- * Worklets is not installed: a cached transform of a file with worklets does not run the plugin, so it would point at
+ * Worklets writes no files: a cached transform of a file with worklets does not run the plugin, so it would point at
  * files an emptied folder no longer has, and `withLoom` gives the transforms a fresh cache key then.
  */
 function allowGeneratedWorkletFiles(projectRoot) {
   const fs = require('fs');
+  const workletsDir = workletFilesDir(projectRoot);
+  if (workletsDir === null) {
+    return '';
+  }
   let generated = '';
   try {
-    const workletsDir = path.join(path.dirname(require.resolve('react-native-worklets/package.json', {paths: [path.resolve(projectRoot)]})), '.worklets');
     fs.mkdirSync(workletsDir, {recursive: true});
     generated = fs.readdirSync(workletsDir).length > 0 ? 'files' : 'empty';
   } catch {
-    // Worklets is not installed.
+    // A read-only install.
   }
   let DependencyGraph;
   try {
@@ -494,17 +511,20 @@ function withDevtoolsPanel(config, projectRoot) {
 
 const DIRECT_MARKER = require('../lib/directImports').MARKER;
 
-/** react-native-worklets' generated-module folder (as found and real, with trailing separators), when the app has it and Metro can read it as virtual modules. */
+/** `workletFilesDir` (as found and real, with trailing separators), when the app has it and Metro can read it as virtual modules. */
 function generatedWorkletsDir(projectRoot) {
+  const dir = workletFilesDir(projectRoot);
+  if (dir === null) {
+    return null;
+  }
   try {
     const metro = path.dirname(require.resolve('metro/package.json', {paths: [projectRoot]}));
     if (typeof require(path.join(metro, 'src', 'lib', 'modulePath')).deriveVirtualModulePath !== 'function') {
       return null;
     }
-    const worklets = path.dirname(require.resolve('react-native-worklets/package.json', {paths: [projectRoot]}));
     // The Babel plugin writes there without creating it.
-    require('fs').mkdirSync(path.join(worklets, '.worklets'), {recursive: true});
-    return [worklets, require('fs').realpathSync(worklets)].map(dir => path.join(dir, '.worklets') + path.sep);
+    require('fs').mkdirSync(dir, {recursive: true});
+    return [dir, require('fs').realpathSync(dir)].map(name => name + path.sep);
   } catch {
     return null;
   }

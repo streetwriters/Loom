@@ -6,6 +6,9 @@
 #include <react/renderer/core/PropsParserContext.h>
 #include <react/renderer/core/RawProps.h>
 #include <reanimated/LayoutAnimations/LayoutAnimationsUtils.h>
+#if defined(LOOM_REANIMATED_GE_4_9)
+#include <reanimated/Tools/ReanimatedTags.h>
+#endif
 
 #include <algorithm>
 #include <unistd.h>
@@ -71,10 +74,15 @@ folly::dynamic rawPropsOf([[maybe_unused]] const Props::Shared &props) {
 
 std::shared_ptr<LayoutAnimationsProxyRegistry> createLayoutAnimationsProxyRegistry(
     const LayoutAnimationsProxyDependencies &dependencies) {
+#if defined(LOOM_REANIMATED_GE_4_9)
+  // The adapter's LayoutAnimationsProxyRegistry.cpp makes the proxies.
+  auto registry = std::make_shared<LayoutAnimationsProxyRegistry>(dependencies);
+#else
   auto registry = std::make_shared<LayoutAnimationsProxyRegistry>(
       [dependencies](const SurfaceId surfaceId) -> std::shared_ptr<LayoutAnimationsProxyCommon> {
         return std::make_shared<LoomLayoutAnimationsProxy>(surfaceId, dependencies);
       });
+#endif
   // Reanimated registers a surface from its commit hook, on the surface's first
   // shadow-tree commit. A Loom surface does not commit there, so its proxy is
   // registered when the surface starts (and now, for surfaces already running).
@@ -1121,6 +1129,9 @@ Tag LoomLayoutAnimationsProxy::createContainer(
     const ReactRect &frame,
     const bool progress,
     LoomMountBatch &out) {
+#if defined(LOOM_REANIMATED_GE_4_9)
+  const Tag tag = reserveTagBlocks(1);
+#else
   Tag tag = 0;
   {
     const auto manager = layoutAnimationsManager_->getSharedTransitionManager();
@@ -1133,6 +1144,7 @@ Tag LoomLayoutAnimationsProxy::createContainer(
     manager->nextContainerTag_ += 2;
 #endif
   }
+#endif
   auto view = followed_.at(source);
   if (view.props.isObject()) {
     view.props.erase("nativeID");

@@ -1,8 +1,9 @@
 {
-  "comment": "Reanimated versions this adapter has a patched/<version>/ReanimatedModuleProxy.cpp for.",
+  "comment": "Reanimated versions this adapter has a patched/<version>/ folder for.",
   "versions": [
     "4.7.1",
     "4.8.0",
-    "4.8.1"
+    "4.8.1",
+    "4.9.0"
   ]
 }
