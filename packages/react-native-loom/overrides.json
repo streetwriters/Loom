@@ -3109,6 +3109,12 @@
       "file": "ReactCommon/react/renderer/loom/compat/LoomNamedComponentDescriptor.h",
       "area": "compat",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/loom-exports.txt",
+      "area": "build",
+      "layer": "ios"
     }
   ]
 }

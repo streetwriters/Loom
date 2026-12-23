@@ -38,6 +38,8 @@ let LOOM_PROFILING = ProcessInfo.processInfo.environment["RCT_LOOM_PROFILING_IOS
 // Release flavors only (set by tools/prebuild/ios.sh): `.when(configuration:)` is not honored for linker
 // unsafeFlags of a package product, which stripped the Debug core's local symbols too.
 let LOOM_STRIP_LOCALS = ProcessInfo.processInfo.environment["RCT_LOOM_STRIP_LOCALS_IOS"] == "1"
+let LOOM_EXPORTS = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+  .appendingPathComponent("scripts/ios-prebuild/loom-exports.txt").path
 let LOOM_STUBS_PATH = "loom-stubs"  // written by tools/prebuild/ios.sh: loom_export_stubs.S, stub.c, include/
 
 /// The .cpp/.mm files directly in `dir` (relative to the package root) that are not in `keep`.
@@ -555,7 +557,7 @@ let reactFabric = RNTarget(
     "scheduler/tests",
   ],
   dependencies: [.reactNativeDependencies, .reactJsiExecutor, .rctTypesafety, .reactTurboModuleCore, .jsi, .logger, .reactDebug, .reactFeatureFlags, .reactUtils, .reactRuntimeScheduler, .reactCxxReact, .reactRendererDebug, .reactGraphics, .reactRendererCss, .yoga, .reactJsInspectorTracing],
-  sources: ["animated", "animationbackend", "animations", "attributedstring", "core", "componentregistry", "componentregistry/native", "components/root", "components/view", "components/view/platform/cxx", "components/scrollview", "components/scrollview/platform/cxx", "components/scrollview/platform/ios", "components/legacyviewmanagerinterop", "components/legacyviewmanagerinterop/platform/ios", "dom", "scheduler", "mounting", "observers/events", "observers/intersection", "observers/mutation", "observers/resize", "telemetry", "consistency", "leakchecker", "uimanager", "uimanager/consistency", "loom/binding", "loom/core", "loom/props", "loom/mounting", "loom/worker", "loom/text", "loom/host", "loom/compat", "loom/startup", "viewtransition"]
+  sources: ["animated", "animationbackend", "animations", "attributedstring", "core", "componentregistry", "componentregistry/native", "components/root", "components/view", "components/view/platform/cxx", "components/scrollview", "components/scrollview/platform/cxx", "components/scrollview/platform/ios", "components/legacyviewmanagerinterop", "components/legacyviewmanagerinterop/platform/ios", "dom", "scheduler", "mounting", "observers/events", "observers/intersection", "observers/mutation", "observers/resize", "telemetry", "consistency", "leakchecker", "uimanager", "uimanager/consistency", "loom/binding", "loom/core", "loom/props", "loom/mounting", "loom/worker", "loom/text", "loom/host", "loom/compat", "loom/startup", "loom/transitions", "viewtransition"]
 )
 
 let reactFabricInputAccessory = RNTarget(
@@ -821,8 +823,12 @@ let loomStubTargets: [Target] =
       publicHeadersPath: "include",
       linkerSettings:
         (LOOM_STUBS_PASS1 ? [.unsafeFlags(["-Xlinker", "-undefined", "-Xlinker", "dynamic_lookup"])] : [])
-        // Size, no behaviour: drop the local (non-exported) symbols of a Release binary; every exported name stays.
+        // Size, no behaviour: drop the local (non-exported) symbols of a Release binary.
         + (LOOM_STRIP_LOCALS ? [.unsafeFlags(["-Xlinker", "-x"])] : [])
+        // Release: only the C++ classes libraries use are exported (every C, Objective-C and Swift name is), so what
+        // nothing uses is dropped. Pass 1 looks for exports without code, so it exports everything.
+        + (LOOM_STRIP_LOCALS && !LOOM_STUBS_PASS1
+          ? [.unsafeFlags(["-Xlinker", "-exported_symbols_list", "-Xlinker", LOOM_EXPORTS])] : [])
     )
   ]
   : []
