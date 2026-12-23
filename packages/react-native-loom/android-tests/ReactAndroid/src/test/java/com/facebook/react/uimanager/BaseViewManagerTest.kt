@@ -50,8 +50,8 @@ class BaseViewManagerTest {
   @Test
   fun recyclableViewPoolHasAFixedCapacity() {
     Assertions.assertThat(ViewManager.canRetainRecycledView(0)).isTrue()
-    Assertions.assertThat(ViewManager.canRetainRecycledView(31)).isTrue()
-    Assertions.assertThat(ViewManager.canRetainRecycledView(32)).isFalse()
+    Assertions.assertThat(ViewManager.canRetainRecycledView(63)).isTrue()
+    Assertions.assertThat(ViewManager.canRetainRecycledView(64)).isFalse()
   }
 
   @Test

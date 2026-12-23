@@ -12,7 +12,6 @@ import android.text.BoringLayout
 import android.text.Layout
 import android.text.SpannableString
 import android.text.TextPaint
-import android.text.TextUtils
 import com.facebook.yoga.YogaMeasureMode
 import kotlin.math.ceil
 import org.assertj.core.api.Assertions.assertThat
@@ -54,7 +53,7 @@ class TextLayoutManagerAbsoluteLayoutWithFractionalPixelTest {
     // fractional width upstream, so flooring shaves 1px and triggers the wrap bug.
     val fractionalWidth = ceilDesired - 0.5f
 
-    val layout = invokeCreateLayout(text, fractionalWidth, paint)
+    val layout = createLayout(text, fractionalWidth, paint)
     val renderedLineWidth = layout.getLineWidth(0)
 
     assertThat(layout.width.toFloat())
@@ -77,59 +76,23 @@ class TextLayoutManagerAbsoluteLayoutWithFractionalPixelTest {
         .isGreaterThanOrEqualTo(renderedLineWidth)
   }
 
-  /**
-   * Invokes the private TextLayoutManager.createLayout via reflection. We can't call it directly
-   * because it's `private` (friend_paths only opens up `internal`). Default values mirror what
-   * measureText() passes in the production path for a plain single-paragraph label.
-   *
-   * BREAK_STRATEGY_HIGH_QUALITY and HYPHENATION_FREQUENCY_NONE are API 23+ constants. The test runs
-   * only on Robolectric (JVM), never on a device, so the inlined integer values are safe.
-   */
+  // BREAK_STRATEGY_HIGH_QUALITY and HYPHENATION_FREQUENCY_NONE are API 23+ constants; the test runs only on the JVM.
   @SuppressLint("InlinedApi")
-  private fun invokeCreateLayout(
-      text: SpannableString,
-      width: Float,
-      paint: TextPaint,
-  ): Layout {
-    val boring: BoringLayout.Metrics? = BoringLayout.isBoring(text, paint)
-    val method =
-        TextLayoutManager::class
-            .java
-            .getDeclaredMethod(
-                "createLayout",
-                android.text.Spannable::class.java,
-                BoringLayout.Metrics::class.java,
-                java.lang.Float.TYPE,
-                YogaMeasureMode::class.java,
-                java.lang.Boolean.TYPE,
-                java.lang.Integer.TYPE,
-                java.lang.Integer.TYPE,
-                Layout.Alignment::class.java,
-                java.lang.Integer.TYPE,
-                TextUtils.TruncateAt::class.java,
-                java.lang.Integer.TYPE,
-                TextPaint::class.java,
-                Class.forName(
-                    "com.facebook.react.views.text.TextLayoutManager\$PreparedLayoutProfile"
-                ),
-            )
-            .apply { isAccessible = true }
-
-    return method.invoke(
-        TextLayoutManager,
-        text,
-        boring,
-        width,
-        YogaMeasureMode.EXACTLY,
-        /* includeFontPadding = */ false,
-        /* textBreakStrategy = */ Layout.BREAK_STRATEGY_HIGH_QUALITY,
-        /* hyphenationFrequency = */ Layout.HYPHENATION_FREQUENCY_NONE,
-        Layout.Alignment.ALIGN_NORMAL,
-        /* justificationMode = */ 0,
-        /* ellipsizeMode = */ null,
-        /* maxNumberOfLines = */ 2,
-        paint,
-        null,
-    ) as Layout
-  }
+  private fun createLayout(text: SpannableString, width: Float, paint: TextPaint): Layout =
+      TextLayoutManager.createLayout(
+          text,
+          BoringLayout.isBoring(text, paint),
+          width,
+          YogaMeasureMode.EXACTLY,
+          includeFontPadding = false,
+          textBreakStrategy = Layout.BREAK_STRATEGY_HIGH_QUALITY,
+          hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE,
+          lineBreakStyle = 0,
+          lineBreakWordStyle = 0,
+          alignment = Layout.Alignment.ALIGN_NORMAL,
+          justificationMode = 0,
+          ellipsizeMode = null,
+          maxNumberOfLines = 2,
+          paint = paint,
+      )
 }

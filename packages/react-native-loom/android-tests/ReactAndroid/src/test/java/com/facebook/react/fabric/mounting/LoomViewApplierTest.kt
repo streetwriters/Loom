@@ -5,6 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+@file:OptIn(UnstableReactNativeAPI::class)
+
 package com.facebook.react.fabric.mounting
 
 import com.facebook.react.ReactRootView
@@ -18,6 +20,7 @@ import com.facebook.react.fabric.mounting.MountingManager.MountItemExecutor
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsForTests
 import com.facebook.react.common.mapbuffer.ReadableMapBuffer
 import com.facebook.react.bridge.WritableMap
+import com.facebook.react.uimanager.DisplayMetricsHolder
 import com.facebook.react.uimanager.ReactStylesDiffMap
 import com.facebook.react.uimanager.StateWrapper
 import com.facebook.react.uimanager.ThemedReactContext
@@ -27,6 +30,9 @@ import com.facebook.react.views.view.ReactViewManager
 import com.facebook.react.views.text.PreparedLayout
 import com.facebook.react.views.text.PreparedLayoutTextView
 import com.facebook.react.views.text.PreparedLayoutTextViewManager
+import com.facebook.react.views.text.TextAttributeProps
+import com.facebook.react.common.annotations.UnstableReactNativeAPI
+import com.facebook.testutils.shadows.ShadowSoLoader
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -35,6 +41,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implements
 
 /**
  * Regression coverage for the Java boundary of the direct UI-thread renderer.
@@ -44,7 +53,12 @@ import org.robolectric.RobolectricTestRunner
  * create → insert → layout → replay → delete. It must not exercise
  * MountItemDispatcher or the legacy Fabric transaction queue.
  */
+/** No native library on the JVM: Robolectric gives the native methods of a shadowed class empty bodies. */
+@Implements(className = "com.facebook.react.fabric.LoomPlatform", isInAndroidSdk = false)
+class ShadowLoomPlatform
+
 @RunWith(RobolectricTestRunner::class)
+@Config(shadows = [ShadowSoLoader::class, ShadowLoomPlatform::class])
 class LoomViewApplierTest {
   private val surfaceId = 1
   private val childTag = 42
@@ -58,7 +72,8 @@ class LoomViewApplierTest {
   @Before
   fun setUp() {
     ReactNativeFeatureFlagsForTests.setUp()
-    val reactContext = ReactTestHelper.createCatalystContextForTest()
+    DisplayMetricsHolder.initDisplayMetricsIfNotInitialized(RuntimeEnvironment.getApplication())
+    val reactContext = ReactTestHelper.createTestReactApplicationContext()
     val themedContext = ThemedReactContext(reactContext, reactContext, null, -1)
     operationOrder.clear()
     stateManager = StateRecordingViewManager(operationOrder)
@@ -89,11 +104,11 @@ class LoomViewApplierTest {
   fun viewManagerFailure_invalidatesSurfaceAndDoesNotReplayBatch() {
     val failureMessages = mutableListOf<String>()
     applier =
-        LoomViewApplier(mountingManager) { failedSurfaceId, message ->
+        LoomViewApplier(mountingManager, { failedSurfaceId, message ->
           failureMessages.add(message)
           mountingManager.stopSurface(failedSurfaceId)
           applier.clearSurface(failedSurfaceId)
-        }
+        })
     stateManager.onCreateView = { throw IllegalStateException("injected create failure") }
     applier.dispatchCommand(surfaceId, childTag, "mustNotRun", JavaOnlyArray.of())
 
@@ -159,11 +174,11 @@ class LoomViewApplierTest {
   }
 
   private fun failingApplier(messages: MutableList<String>) =
-      LoomViewApplier(mountingManager) { failedSurfaceId, message ->
+      LoomViewApplier(mountingManager, { failedSurfaceId, message ->
         messages.add(message)
         mountingManager.stopSurface(failedSurfaceId)
         applier.clearSurface(failedSurfaceId)
-      }
+      })
 
   @Test
   fun deferredBatch_keepsStateForTheCreateBeingReplayed() {
@@ -372,7 +387,7 @@ class LoomViewApplierTest {
 
   @Test
   fun preparedTextStateUsesThePreparedLayoutReferenceDirectly() {
-    val reactContext = ReactTestHelper.createCatalystContextForTest()
+    val reactContext = ReactTestHelper.createTestReactApplicationContext()
     val themedContext = ThemedReactContext(reactContext, reactContext, null, -1)
     val preparedManager = PreparedLayoutTextViewManager()
     val preparedMountingManager =
@@ -388,7 +403,7 @@ class LoomViewApplierTest {
         .setAlignment(Layout.Alignment.ALIGN_NORMAL)
         .setIncludePad(true)
         .build()
-    val preparedLayout = PreparedLayout(layout, 0, 0f, intArrayOf(childTag), 0, 0, TextAttributeProps.fromReadableMap(ReactStylesDiffMap(JavaOnlyMap())), layout.text)
+    val preparedLayout = PreparedLayout(layout, 0, 0f, intArrayOf(childTag), 0, 0, TextAttributeProps.fromReadableMap(ReactStylesDiffMap(JavaOnlyMap())), text)
 
     preparedApplier.applyBatch(
         surfaceId,
@@ -475,6 +490,7 @@ class LoomViewApplierTest {
         ),
         arrayOf("RCTView", JavaOnlyMap.of()),
     )
+    val oldView = surfaceManager.getView(childTag)
     applier.applyBatch(
         surfaceId,
         intArrayOf(
@@ -482,6 +498,8 @@ class LoomViewApplierTest {
             surfaceId,
             childTag,
             0,
+            OP_DELETE,
+            childTag,
             OP_CREATE,
             childTag,
             1,
@@ -498,14 +516,13 @@ class LoomViewApplierTest {
             0f.toRawBits(),
             60f.toRawBits(),
             30f.toRawBits(),
-            OP_DELETE,
-            childTag,
         ),
         arrayOf("RCTView", JavaOnlyMap.of()),
-        requiresTagReplacement = true,
+        phaseOffsets = intArrayOf(0, 9, 9, 13, 13, 22, 22),
     )
 
     assertThat(surfaceManager.getViewExists(childTag)).isTrue()
+    assertThat(surfaceManager.getView(childTag)).isNotSameAs(oldView)
     assertThat(applier.isDirectTag(surfaceId, childTag)).isTrue()
     assertThat(surfaceManager.getView(childTag)!!.width).isEqualTo(60)
   }
@@ -666,6 +683,7 @@ class LoomViewApplierTest {
     override val stateDataMapBuffer: ReadableMapBuffer? = null
     override val stateData: ReadableNativeMap? = null
     override fun updateState(map: WritableMap) = Unit
+    override fun updateState(map: WritableMap, updateMode: StateWrapper.UpdateMode) = Unit
     override fun destroyState() = Unit
   }
 }

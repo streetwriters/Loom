@@ -15,7 +15,11 @@ import android.text.SpannableString
 import android.text.TextPaint
 import android.text.BoringLayout
 import android.view.accessibility.AccessibilityNodeInfo
+import com.facebook.react.bridge.JavaOnlyMap
+import com.facebook.react.uimanager.DisplayMetricsHolder
+import com.facebook.react.uimanager.ReactStylesDiffMap
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,6 +27,11 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class PreparedLayoutTextViewTest {
+
+  @Before
+  fun setUp() {
+    DisplayMetricsHolder.initDisplayMetricsIfNotInitialized(RuntimeEnvironment.getApplication())
+  }
 
   @Test
   fun exposesPreparedTextThroughAccessibilityNode() {
@@ -41,7 +50,7 @@ class PreparedLayoutTextViewTest {
             true,
         )
     val view = PreparedLayoutTextView(RuntimeEnvironment.getApplication())
-    view.preparedLayout = PreparedLayout(layout, 0, 0f, intArrayOf(), 0, 0, TextAttributeProps.fromReadableMap(ReactStylesDiffMap(JavaOnlyMap())), layout.text)
+    view.preparedLayout = PreparedLayout(layout, 0, 0f, intArrayOf(), 0, 0, TextAttributeProps.fromReadableMap(ReactStylesDiffMap(JavaOnlyMap())), text)
     val node = AccessibilityNodeInfo.obtain()
 
     view.onInitializeAccessibilityNodeInfo(node)
@@ -68,7 +77,7 @@ class PreparedLayoutTextViewTest {
         )
     val view = PreparedLayoutTextView(RuntimeEnvironment.getApplication()).apply {
       id = 4207
-      preparedLayout = PreparedLayout(layout, 0, 0f, intArrayOf(), 0, 0, TextAttributeProps.fromReadableMap(ReactStylesDiffMap(JavaOnlyMap())), layout.text)
+      preparedLayout = PreparedLayout(layout, 0, 0f, intArrayOf(), 0, 0, TextAttributeProps.fromReadableMap(ReactStylesDiffMap(JavaOnlyMap())), text)
     }
 
     assertThat(view.reactTagForTouch(1f, 1f)).isEqualTo(4207)
