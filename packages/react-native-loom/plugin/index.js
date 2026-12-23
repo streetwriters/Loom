@@ -19,7 +19,7 @@ function loadConfigPlugins() {
 const {withSettingsGradle, withAppBuildGradle, withGradleProperties, withPodfile, withPodfileProperties, withDangerousMod, withFinalizedMod, withAndroidManifest, withInfoPlist, withXcodeProject, AndroidConfig} =
   loadConfigPlugins();
 
-const DEFAULTS = {renderer: true, js: 'background', jsRenderer: 'loom', jsFold: true, snapshot: false, snapshotTrace: false, snapshotIgnoreSystemScheme: false, snapshots: null, compileFromSource: null, releaseProfiling: false};
+const DEFAULTS = {renderer: true, js: 'background', jsRenderer: 'loom', jsFold: true, snapshot: false, snapshotTrace: false, snapshotIgnoreSystemScheme: false, snapshots: null, compileFromSource: null, releaseProfiling: false, initialHermesHeapSize: null};
 
 function resolveOptions(props) {
   const options = {...DEFAULTS, ...(props || {})};
@@ -33,6 +33,10 @@ function resolveOptions(props) {
     if (typeof options.snapshots !== 'object' || typeof dir !== 'string' || dir === '') {
       throw new Error(`react-native-loom: "snapshots" must be {bundledDir: "<directory>"}, got ${JSON.stringify(options.snapshots)}`);
     }
+  }
+  const heap = options.initialHermesHeapSize;
+  if (heap != null && !(Number.isInteger(heap) && heap > 0)) {
+    throw new Error(`react-native-loom: "initialHermesHeapSize" must be a positive whole number of megabytes, got ${JSON.stringify(heap)}`);
   }
   if (options.js !== 'main' && options.js !== 'background') {
     throw new Error(`react-native-loom: "js" must be "main" or "background", got ${JSON.stringify(options.js)}`);
@@ -78,19 +82,31 @@ function runtimeSettings(options) {
   };
 }
 
+// Read before the runtime is built, by the Hermes setup rather than LoomSettings; unset writes nothing.
+const HEAP = 'initialHermesHeapSize';
+
 function withLoomRuntimeSettings(config, options) {
   const values = runtimeSettings(options);
+  const heap = options.initialHermesHeapSize;
   config = withAndroidManifest(config, c => {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(c.modResults);
-    const names = Object.keys(values).map(name => `loom.${name}`);
+    const names = [...Object.keys(values), HEAP].map(name => `loom.${name}`);
     app['meta-data'] = (app['meta-data'] || []).filter(item => !names.includes(item.$['android:name']));
     for (const [name, value] of Object.entries(values)) {
       app['meta-data'].push({$: {'android:name': `loom.${name}`, 'android:value': value ? '1' : '0'}});
     }
+    if (heap != null) {
+      app['meta-data'].push({$: {'android:name': `loom.${HEAP}`, 'android:value': String(heap)}});
+    }
     return c;
   });
   return withInfoPlist(config, c => {
-    c.modResults.Loom = {...(c.modResults.Loom || {}), ...values};
+    const loom = {...(c.modResults.Loom || {}), ...values};
+    delete loom[HEAP];
+    if (heap != null) {
+      loom[HEAP] = heap;
+    }
+    c.modResults.Loom = loom;
     return c;
   });
 }
@@ -277,6 +293,7 @@ function withLoomMetro(config, options) {
  *                               Android assets and the iOS app bundle (loom-snapshots) at prebuild
  *   compileFromSource  boolean  build Loom from source instead of the prebuilt (default: the prebuilt when one is published)
  *   releaseProfiling   boolean  Release builds keep DevTools and tracing (default false)
+ *   initialHermesHeapSize number  Hermes' initial heap in MB (default: Hermes' own, 32)
  *
  *   ["react-native-loom", {"js": "main"}]
  */
