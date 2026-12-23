@@ -10,16 +10,18 @@
     "directory": "packages/paint"
   },
   "files": [
+    "LoomPaint.podspec",
+    "Package.swift",
+    "android",
+    "!android/build",
+    "!android/.cxx",
     "src",
     "!src/**/__tests__",
     "!src/**/tests",
     "babel"
   ],
   "loomFeature": {
-    "name": "paint",
-    "cpp": "loomRegisterPaint",
-    "android": "com.facebook.react.views.view.paint.LoomPaintFeature",
-    "ios": "RCTLoomPaintRegister"
+    "name": "paint"
   },
   "peerDependencies": {
     "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"

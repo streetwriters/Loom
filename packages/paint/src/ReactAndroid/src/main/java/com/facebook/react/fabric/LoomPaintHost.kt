@@ -17,6 +17,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import com.facebook.proguard.annotations.DoNotStripAny
+import com.facebook.react.shell.LoomViews
 import com.facebook.react.views.view.paint.LoomPaintLayer
 import com.facebook.react.views.view.paint.LoomPaintExport
 import com.facebook.react.views.view.LoomDecoratedView
@@ -152,7 +153,7 @@ internal object LoomPaintHost {
       drainPosted = false
     }
     for (i in 0 until n) {
-      (LoomPlatform.viewFor(drained[i]) as? LoomDecoratedView)?.decoration?.propsChanged()
+      (LoomViews.viewFor(drained[i]) as? LoomDecoratedView)?.decoration?.propsChanged()
     }
     if (overflow) {
       // More changes than fit: every painted view redraws.
@@ -232,7 +233,7 @@ internal object LoomPaintHost {
           }
           val at = now()
           for (i in 0 until minOf(n, animating.size)) {
-            val view = LoomPlatform.viewFor(animating[i]) ?: continue
+            val view = LoomViews.viewFor(animating[i]) ?: continue
             // A view that is off screen, or that asked for fewer frames per second, is left alone this frame.
             if (!onScreen(view) || !nativeFrameDue(animating[i], at)) {
               continue

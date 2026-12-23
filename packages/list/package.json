@@ -10,15 +10,18 @@
     "directory": "packages/list"
   },
   "files": [
+    "LoomList.podspec",
+    "Package.swift",
+    "android",
+    "!android/build",
+    "!android/.cxx",
     "src",
     "!src/**/__tests__",
     "!src/**/tests",
     "babel"
   ],
   "loomFeature": {
-    "name": "lists",
-    "cpp": "loomRegisterLists",
-    "android": "com.facebook.react.views.loomlist.LoomListsFeature"
+    "name": "lists"
   },
   "peerDependencies": {
     "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"

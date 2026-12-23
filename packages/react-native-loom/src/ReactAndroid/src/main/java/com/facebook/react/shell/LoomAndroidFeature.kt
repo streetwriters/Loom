@@ -11,16 +11,17 @@ import android.content.Context
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import com.facebook.react.uimanager.ViewManager
 import com.facebook.react.views.view.LoomViewDecoration
+import com.facebook.soloader.SoLoader
 
 /**
- * What a feature package (a `@react-native-loom` package) adds on Android, named by its `package.json` (`loomFeature.android`)
- * and listed in the generated `LoomFeatures`. Everything is optional.
+ * What a library adds to Loom's views and host on Android. Its [com.facebook.react.ReactPackage] passes one to
+ * [LoomAndroidFeatures.register] when it is created. Everything is optional.
  */
 public interface LoomAndroidFeature {
-  /** View managers by name, each made on demand. */
-  public fun viewManagers(): Map<String, () -> ViewManager<*, *>> = emptyMap()
+  /** The native library that defines the C++ part (`loom::define`, in `JNI_OnLoad`): loaded before the first renderer. */
+  public val nativeLibrary: String?
+    get() = null
 
   /** The decoration of a new view, or null when the feature does not decorate it. */
   public fun decoration(view: View): LoomViewDecoration? = null
@@ -35,22 +36,42 @@ public interface LoomAndroidFeature {
   public fun scaleChanged(view: View) {}
 }
 
-/** The installed features, called by the core's views and host. */
-internal object LoomFeatureHooks {
-  fun viewManagers(): Map<String, () -> ViewManager<*, *>> {
-    val all = LoomFeatures.all
-    if (all.isEmpty()) {
-      return emptyMap()
+/** The registered features. */
+public object LoomAndroidFeatures {
+  @Volatile
+  internal var all: Array<LoomAndroidFeature> = emptyArray()
+    private set
+
+  private var librariesLoaded = false
+
+  /** Adds a feature; one registered already is kept once (a reload creates the packages again). */
+  @JvmStatic
+  @Synchronized
+  public fun register(feature: LoomAndroidFeature) {
+    if (feature in all) {
+      return
     }
-    val managers = LinkedHashMap<String, () -> ViewManager<*, *>>()
-    for (feature in all) {
-      managers.putAll(feature.viewManagers())
+    all = all + feature
+    if (librariesLoaded) {
+      feature.nativeLibrary?.let(SoLoader::loadLibrary)
     }
-    return managers
   }
 
+  /** Before the first renderer is made: what a library defines later is refused. */
+  @JvmStatic
+  @Synchronized
+  internal fun loadLibraries() {
+    if (!librariesLoaded) {
+      librariesLoaded = true
+      all.forEach { feature -> feature.nativeLibrary?.let(SoLoader::loadLibrary) }
+    }
+  }
+}
+
+/** The registered features, called by the core's views and host. */
+internal object LoomFeatureHooks {
   fun decoration(view: View): LoomViewDecoration? {
-    for (feature in LoomFeatures.all) {
+    for (feature in LoomAndroidFeatures.all) {
       feature.decoration(view)?.let {
         return it
       }
@@ -59,19 +80,19 @@ internal object LoomFeatureHooks {
   }
 
   fun hostResumed(context: Context?) {
-    for (feature in LoomFeatures.all) {
+    for (feature in LoomAndroidFeatures.all) {
       feature.hostResumed(context)
     }
   }
 
   fun rootTouch(root: ViewGroup, event: MotionEvent) {
-    for (feature in LoomFeatures.all) {
+    for (feature in LoomAndroidFeatures.all) {
       feature.rootTouch(root, event)
     }
   }
 
   fun scaleChanged(view: View) {
-    for (feature in LoomFeatures.all) {
+    for (feature in LoomAndroidFeatures.all) {
       feature.scaleChanged(view)
     }
   }

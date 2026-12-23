@@ -912,12 +912,6 @@
     },
     {
       "type": "platform",
-      "file": "ReactAndroid/src/main/java/com/facebook/react/fabric/LoomMotion.kt",
-      "area": "views",
-      "layer": "android"
-    },
-    {
-      "type": "platform",
       "file": "ReactAndroid/src/main/java/com/facebook/react/fabric/LoomPlatform.kt",
       "area": "sources",
       "layer": "android"
@@ -1069,12 +1063,6 @@
       "type": "platform",
       "file": "ReactAndroid/src/main/java/com/facebook/react/shell/LoomAndroidFeature.kt",
       "area": "features",
-      "layer": "android"
-    },
-    {
-      "type": "platform",
-      "file": "ReactAndroid/src/main/java/com/facebook/react/shell/LoomFeatures.kt",
-      "area": "android-host",
       "layer": "android"
     },
     {
@@ -1862,12 +1850,6 @@
       "type": "platform",
       "file": "ReactCommon/react/renderer/loom/compat/LoomCompat.h",
       "area": "compat",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/core/LoomFeatures.cpp",
-      "area": "renderer-core",
       "layer": "core"
     },
     {
@@ -3121,6 +3103,12 @@
       "file": "Libraries/Renderer/loom/LoomViewProps.js",
       "area": "js-renderer",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/shell/LoomViews.kt",
+      "area": "features",
+      "layer": "android"
     }
   ]
 }

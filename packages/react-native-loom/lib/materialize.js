@@ -333,15 +333,6 @@ function syncTree({manifest, upstream, dest, features}) {
       desired.set(key, path.join(feature.srcDir, rel));
     }
   }
-  const generated = path.join(path.dirname(dest), 'generated');
-  const generate = (rel, content) => {
-    const file = path.join(generated, rel);
-    placeContent(file, content);
-    desired.set(path.normalize(rel), file);
-  };
-  generate('ReactCommon/react/renderer/loom/core/LoomFeatures.cpp', featurePackages.cppRegistration(features));
-  generate('ReactAndroid/src/main/java/com/facebook/react/shell/LoomFeatures.kt', featurePackages.androidRegistration(features));
-
   // Owned by `writeSwitches` (React Native's file plus the app's switches).
   desired.delete('gradle.properties');
   for (const [rel, target] of Object.entries(dependencyLinks(upstream.dir, dest))) {

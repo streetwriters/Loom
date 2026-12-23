@@ -1,9 +1,7 @@
 'use strict';
 
 /**
- * Area tags group overrides by *why* they exist. They drive `loom status`
- * and the phase-2 plan: every area other than `renderer-core` is a seam we
- * want to shrink (move out of RN, or upstream).
+ * Area tags group overrides by why they exist, for `loom status`.
  */
 const RULES = [
   [/ReactCommon\/react\/renderer\/uimanager\/(UIThread|tests\/UIThread|tests\/TestUIManagerDelegate)/, 'renderer-core'],

@@ -12,6 +12,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import com.facebook.proguard.annotations.DoNotStripAny
+import com.facebook.react.shell.LoomViews
 import java.lang.ref.WeakReference
 
 /** The platform side of `<ViewTransition>`: pictures of the old views before a batch mounts, animation after it. */
@@ -75,7 +76,7 @@ internal object LoomTransitionsHost {
       if (classes[i] == "none") {
         continue
       }
-      val view = LoomPlatform.viewFor(tags[i]) ?: continue
+      val view = LoomViews.viewFor(tags[i]) ?: continue
       if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) {
         continue
       }
@@ -161,7 +162,7 @@ internal object LoomTransitionsHost {
       if (classes[i] == "none") {
         continue
       }
-      val view = LoomPlatform.viewFor(tags[i]) ?: continue
+      val view = LoomViews.viewFor(tags[i]) ?: continue
       if (!view.isAttachedToWindow) {
         continue
       }

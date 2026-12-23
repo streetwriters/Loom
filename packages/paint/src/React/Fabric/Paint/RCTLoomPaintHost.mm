@@ -36,6 +36,10 @@ static const float kWarpHiddenOpacity = 0.011f;
 
 @class RCTLoomPaintHost;
 
+namespace facebook::react {
+void loomRegisterPaint();
+}
+
 @interface RCTLoomPaintTouchObserver : UIGestureRecognizer <UIGestureRecognizerDelegate>
 @property (nonatomic, assign) Tag tag;
 @end
@@ -282,6 +286,8 @@ static UIWindow *RCTLoomPaintKeyWindow(void)
 
 + (void)load
 {
+  facebook::react::loomRegisterPaint();
+  RCTLoomPaintRegister();
   RCTLoomPaintHosts = [NSMapTable strongToWeakObjectsMapTable];
   RCTLoomPaintPending = [NSMutableSet new];
   LoomPaint::setInvalidator([](Tag tag) {

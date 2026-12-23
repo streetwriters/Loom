@@ -161,7 +161,7 @@ constructor(private val config: MainPackageConfig? = null) :
           ReactViewManager(),
           ReactVirtualViewManager(),
           ReactUnimplementedViewManager(),
-      ) + LoomFeatureHooks.viewManagers().values.map { it() }
+      )
 
   /**
    * A map of view managers that should be registered with
@@ -208,7 +208,7 @@ constructor(private val config: MainPackageConfig? = null) :
               ModuleSpec.viewManagerSpec { ReactVirtualViewManager() },
           ReactUnimplementedViewManager.REACT_CLASS to
               ModuleSpec.viewManagerSpec { ReactUnimplementedViewManager() },
-      ) + LoomFeatureHooks.viewManagers().mapValues { (_, make) -> ModuleSpec.viewManagerSpec { make() } }
+      )
 
   public override fun getViewManagers(reactContext: ReactApplicationContext): List<ModuleSpec> =
       viewManagersMap.values.toList()

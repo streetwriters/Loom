@@ -516,12 +516,6 @@ let reactCore = RNTarget(
   publicHeadersPath: publicHeadersPathForReactCore
 )
 
-// Loom: the C++ of the feature packages (@react-native-loom/list, /paint) that are in this tree.
-let loomFeatureSources = ["loom/list", "loom/paint"].filter {
-  FileManager.default.fileExists(
-    atPath: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("ReactCommon/react/renderer/\($0)").path)
-}
-
 /// React-Fabric.podspec
 let reactFabric = RNTarget(
   name: .reactFabric,
@@ -563,7 +557,7 @@ let reactFabric = RNTarget(
     "scheduler/tests",
   ],
   dependencies: [.reactNativeDependencies, .reactJsiExecutor, .rctTypesafety, .reactTurboModuleCore, .jsi, .logger, .reactDebug, .reactFeatureFlags, .reactUtils, .reactRuntimeScheduler, .reactCxxReact, .reactRendererDebug, .reactGraphics, .reactRendererCss, .yoga, .reactJsInspectorTracing],
-  sources: ["animated", "animationbackend", "animations", "attributedstring", "core", "componentregistry", "componentregistry/native", "components/root", "components/view", "components/view/platform/cxx", "components/scrollview", "components/scrollview/platform/cxx", "components/scrollview/platform/ios", "components/legacyviewmanagerinterop", "components/legacyviewmanagerinterop/platform/ios", "dom", "scheduler", "mounting", "observers/events", "observers/intersection", "observers/mutation", "observers/resize", "telemetry", "consistency", "leakchecker", "uimanager", "uimanager/consistency", "loom/binding", "loom/core", "loom/props", "loom/mounting", "loom/worker", "loom/text", "loom/host", "loom/compat", "loom/startup", "loom/transitions", "viewtransition"] + loomFeatureSources
+  sources: ["animated", "animationbackend", "animations", "attributedstring", "core", "componentregistry", "componentregistry/native", "components/root", "components/view", "components/view/platform/cxx", "components/scrollview", "components/scrollview/platform/cxx", "components/scrollview/platform/ios", "components/legacyviewmanagerinterop", "components/legacyviewmanagerinterop/platform/ios", "dom", "scheduler", "mounting", "observers/events", "observers/intersection", "observers/mutation", "observers/resize", "telemetry", "consistency", "leakchecker", "uimanager", "uimanager/consistency", "loom/binding", "loom/core", "loom/props", "loom/mounting", "loom/worker", "loom/text", "loom/host", "loom/compat", "loom/startup", "loom/transitions", "viewtransition"]
 )
 
 let reactFabricInputAccessory = RNTarget(

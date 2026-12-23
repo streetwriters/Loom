@@ -83,12 +83,18 @@ write_screen() {
   cat > "$1" <<'EOF'
 import React from 'react';
 import {Text, View} from 'react-native';
-import {Loom, LoomList, LoomShell, LoomSnapshot, signal} from 'react-native-loom';
+import {Loom, LoomList, LoomShell, LoomSnapshot, paint, roundRect, signal} from 'react-native-loom';
 
 const tick = signal(1);
+const card = paint(({w, h}) => [roundRect({w, h, radius: 20, fill: '#4f7cff'})]);
 const rows = [{id: 'a', title: 'LOOMSMOKE row'}];
 
 export default function App() {
+  const [wide, setWide] = React.useState(false);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setWide(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
   const label = `LOOMSMOKE renderer=${Loom.renderer} js=${Loom.jsRenderer} replayed=${LoomSnapshot.isReplayed()} tick=${tick.value}`;
   console.log(label);
   return (
@@ -96,6 +102,8 @@ export default function App() {
       <LoomShell id="smoke">
         <Text accessibilityLabel="smoke">{label}</Text>
       </LoomShell>
+      <View style={{width: 200, height: 80}} paint={card} />
+      <View style={{width: wide ? 300 : 40, height: 20, backgroundColor: '#e4572e', transition: 6000}} />
       <View style={{height: 80}}>
         <LoomList data={rows} keyExtractor={row => row.id} renderItem={({item}) => <Text>{item.title}</Text>} />
       </View>

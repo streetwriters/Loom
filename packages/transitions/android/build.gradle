@@ -1,0 +1,76 @@
+def reactNativeArchitectures() {
+  def value = rootProject.findProperty("reactNativeArchitectures")
+  return value ? value.split(",") : ["armeabi-v7a", "x86", "x86_64", "arm64-v8a"]
+}
+
+def reactNativeDir() {
+  def dir = project.findProperty("REACT_NATIVE_NODE_MODULES_DIR")
+  if (dir != null) return new File(dir.toString())
+  def main = ["node", "--print", "require.resolve('react-native/package.json')"].execute(null, rootDir).text.trim()
+  return new File(main).parentFile
+}
+
+/** The app's own value (`ext` of the root project), or the one React Native is built with. */
+def toolchain(String name, String catalogKey) {
+  if (rootProject.ext.has(name)) return rootProject.ext.get(name)
+  def match = new File(reactNativeDir(), "gradle/libs.versions.toml").text =~ /(?m)^${catalogKey}\s*=\s*"([^"]+)"/
+  return match.find() ? match.group(1) : null
+}
+
+apply plugin: "com.android.library"
+// Android Gradle Plugin 9 compiles Kotlin itself unless the app sets android.builtInKotlin=false.
+def agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize(".")[0].toInteger()
+if (agpMajor < 9 || findProperty("android.builtInKotlin")?.toString() == "false") {
+  apply plugin: "org.jetbrains.kotlin.android"
+}
+
+android {
+  namespace = "com.reactnativeloom.transitions"
+  compileSdk = toolchain("compileSdkVersion", "compileSdk") as Integer
+  ndkVersion = toolchain("ndkVersion", "ndkVersion")
+
+  defaultConfig {
+    minSdk = toolchain("minSdkVersion", "minSdk") as Integer
+    externalNativeBuild {
+      cmake {
+        arguments "-DANDROID_STL=c++_shared", "-DREACT_NATIVE_DIR=${reactNativeDir()}", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+        abiFilters(*reactNativeArchitectures())
+      }
+    }
+  }
+
+  externalNativeBuild {
+    cmake {
+      path = file("CMakeLists.txt")
+    }
+  }
+
+  buildFeatures {
+    prefab = true
+  }
+
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+
+  sourceSets {
+    main {
+      java.srcDirs = ["src/main/java", "../src/ReactAndroid/src/main/java"]
+      kotlin.srcDirs = ["src/main/java", "../src/ReactAndroid/src/main/java"]
+    }
+  }
+
+  packagingOptions {
+    // React Native's libraries come from its own artifact.
+    jniLibs.excludes += ["**/libc++_shared.so", "**/libfbjni.so", "**/libjsi.so", "**/libreactnative.so"]
+  }
+}
+
+kotlin {
+  jvmToolchain(17)
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+}

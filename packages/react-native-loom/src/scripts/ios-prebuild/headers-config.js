@@ -257,6 +257,11 @@ const PodspecExceptions /*: {[key: string]: PodSpecConfiguration} */ = {
         headerPatterns: ['react/renderer/loom/props/*.h'],
         headerDir: 'react/renderer/loom/props',
       },
+      {
+        name: 'loomTransitions',
+        headerPatterns: ['react/renderer/loom/transitions/*.h'],
+        headerDir: 'react/renderer/loom/transitions',
+      },
 
       // Loom: the library API (<react/loom/Loom.h>) and the build configuration header
       // (<react/renderer/LoomConfig.h>, kept in loom/config so it can be published at that path).

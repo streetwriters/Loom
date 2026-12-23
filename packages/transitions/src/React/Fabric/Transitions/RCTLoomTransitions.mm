@@ -13,7 +13,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <UIKit/UIKit.h>
 
-#import "RCTLoomViewLookup.h"
+#import <React/RCTLoomViewLookup.h>
 
 #if LOOM_RENDERER
 #import <react/renderer/loom/transitions/LoomViewTransitions.h>
@@ -166,8 +166,19 @@ static void RCTLoomAnimate(const std::shared_ptr<LoomViewTransitions::Pending> &
   }
 }
 
-extern "C" void RCTLoomTransitionsRegister(void)
+namespace facebook::react {
+void loomRegisterTransitions();
+}
+
+/** Defines the package's part of Loom when the app loads it. */
+@interface RCTLoomTransitions : NSObject
+@end
+
+@implementation RCTLoomTransitions
+
++ (void)load
 {
+  loomRegisterTransitions();
   LoomViewTransitions::Platform platform;
   platform.capture = [](const LoomViewTransitions::Pending &pending) { return RCTLoomCapture(pending); };
   platform.animate = [](std::shared_ptr<LoomViewTransitions::Pending> pending) {
@@ -182,6 +193,6 @@ extern "C" void RCTLoomTransitionsRegister(void)
   LoomViewTransitions::setPlatform(std::move(platform));
 }
 
-#else
-extern "C" void RCTLoomTransitionsRegister(void) {}
+@end
+
 #endif

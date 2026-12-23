@@ -10,6 +10,8 @@ import com.facebook.react.views.view.LoomViewDecoration
 
 /** What `@react-native-loom/paint` adds on Android (listed by `loom materialize` in `LoomFeatures`). */
 internal object LoomPaintFeature : LoomAndroidFeature {
+  override val nativeLibrary: String = "loompaint"
+
   override fun decoration(view: View): LoomViewDecoration = LoomPaintState(view)
 
   override fun hostResumed(context: Context?) {

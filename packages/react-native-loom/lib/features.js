@@ -26,12 +26,6 @@ function fail(message) {
 
 /** `{features, enableReleaseTooling}` from a "loom" entry (package.json) or the config plugin's options. */
 function resolve(loom, where, installed = []) {
-  if (loom != null && loom.features !== undefined) {
-    fail(
-      `${where}: "features" is gone. Install the feature's package instead (${featurePackages.ORG}list, ` +
-        `${featurePackages.ORG}paint, ${featurePackages.ORG}startup, ${featurePackages.ORG}transitions).`,
-    );
-  }
   const tooling = loom != null ? loom.enableReleaseTooling : undefined;
   if (tooling !== undefined && typeof tooling !== 'boolean') {
     fail(`${where}: "enableReleaseTooling" must be true or false.`);

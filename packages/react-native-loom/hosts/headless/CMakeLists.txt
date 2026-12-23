@@ -200,12 +200,18 @@ if(LOOM_HERMES_DIR)
       "${LOOM_HERMES_DIR}/Library/Frameworks/macosx/hermesvm.framework/hermesvm")
 endif()
 
-# Tests a feature package ships (react-native-loom/lib/featurePackages.js): built when the package is installed.
-foreach(feature_test LoomListControllerTest.cpp LoomPaintTest.cpp LoomSnapshotTest.cpp)
-  if(EXISTS "${REACT_COMMON_DIR}/react/renderer/loom/tests/${feature_test}")
-    target_sources(loom-core-tests PRIVATE "${REACT_COMMON_DIR}/react/renderer/loom/tests/${feature_test}")
-  endif()
+# The packages of the repository, next to react-native-loom: their C++ and their tests.
+set(LOOM_PACKAGES_DIR "${CMAKE_CURRENT_LIST_DIR}/../../.." CACHE PATH "The folder of the list and paint packages")
+foreach(package list paint)
+  set(package_loom "${LOOM_PACKAGES_DIR}/${package}/src/ReactCommon/react/renderer/loom")
+  file(GLOB package_sources CONFIGURE_DEPENDS "${package_loom}/${package}/*.cpp")
+  target_sources(loom-core-tests PRIVATE ${package_sources})
+  target_include_directories(loom-core-tests PRIVATE "${LOOM_PACKAGES_DIR}/${package}/src/ReactCommon")
 endforeach()
+target_sources(loom-core-tests PRIVATE
+    "${LOOM_PACKAGES_DIR}/list/src/ReactCommon/react/renderer/loom/tests/LoomListControllerTest.cpp"
+    "${LOOM_PACKAGES_DIR}/paint/src/ReactCommon/react/renderer/loom/tests/LoomPaintTest.cpp"
+    "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomSnapshotTest.cpp")
 target_compile_reactnative_options(loom-core-tests PRIVATE)
 target_link_libraries(loom-core-tests PRIVATE loom-core GTest::gtest_main)
 # Every suite runs once per mode: JavaScript on the UI thread (main) and on its own thread
@@ -250,14 +256,13 @@ foreach(mode main background)
 endforeach()
 
 # The LoomList core is platform-free (no React Native, no Yoga): its tests build from the core alone.
-if(EXISTS "${REACT_COMMON_DIR}/react/renderer/loom/list/LoomListCore.cpp")
-  add_executable(loom-list-tests
-      "${REACT_COMMON_DIR}/react/renderer/loom/list/LoomListCore.cpp"
-      "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomListCoreTest.cpp")
-  target_include_directories(loom-list-tests PRIVATE "${REACT_COMMON_DIR}")
-  target_link_libraries(loom-list-tests PRIVATE GTest::gtest_main)
-  add_test(NAME loom-list-tests COMMAND loom-list-tests)
-endif()
+set(LOOM_LIST_DIR "${LOOM_PACKAGES_DIR}/list/src/ReactCommon")
+add_executable(loom-list-tests
+    "${LOOM_LIST_DIR}/react/renderer/loom/list/LoomListCore.cpp"
+    "${LOOM_LIST_DIR}/react/renderer/loom/tests/LoomListCoreTest.cpp")
+target_include_directories(loom-list-tests PRIVATE "${LOOM_LIST_DIR}" "${REACT_COMMON_DIR}")
+target_link_libraries(loom-list-tests PRIVATE GTest::gtest_main)
+add_test(NAME loom-list-tests COMMAND loom-list-tests)
 
 if(LOOM_FUZZ)
   add_executable(loom-layout-fuzz tests/LoomLayoutFuzz.cpp)

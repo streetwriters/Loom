@@ -8,7 +8,7 @@
 package com.facebook.react.views.loomlist
 
 import com.facebook.proguard.annotations.DoNotStripAny
-import com.facebook.react.fabric.mounting.LoomViewApplier
+import com.facebook.react.shell.LoomViews
 
 /**
  * The host's way to the list core (jni/react/fabric/LoomListJni.cpp). Every call stores into the list's inbox and queues
@@ -53,7 +53,7 @@ internal object LoomListNative {
       return
     }
     listeningToCosts = true
-    LoomViewApplier.addApplyCostListener { create, patch, attach ->
+    LoomViews.addApplyCostListener { create, patch, attach ->
       for (tag in LoomListView.liveTags) {
         publishCosts(tag, create, patch, attach)
       }

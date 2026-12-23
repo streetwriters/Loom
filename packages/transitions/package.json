@@ -10,15 +10,17 @@
     "directory": "packages/transitions"
   },
   "files": [
+    "LoomTransitions.podspec",
+    "Package.swift",
+    "android",
+    "!android/build",
+    "!android/.cxx",
     "src",
     "!src/**/__tests__",
     "!src/**/tests"
   ],
   "loomFeature": {
-    "name": "transitions",
-    "cpp": "loomRegisterTransitions",
-    "android": "com.facebook.react.fabric.LoomTransitionsFeature",
-    "ios": "RCTLoomTransitionsRegister"
+    "name": "transitions"
   },
   "peerDependencies": {
     "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"

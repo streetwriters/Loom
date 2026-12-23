@@ -149,6 +149,7 @@ internal class FabricUIManagerBinding : HybridClassBase() {
   private companion object {
     init {
       FabricSoLoader.staticInit()
+      com.facebook.react.shell.LoomAndroidFeatures.loadLibraries()
     }
   }
 }

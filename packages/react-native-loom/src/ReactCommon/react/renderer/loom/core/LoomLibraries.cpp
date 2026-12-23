@@ -334,7 +334,6 @@ void LoomLibraries::registerInstalled() {
   static std::once_flag registered;
   std::call_once(registered, [] {
     loomRegisterLayoutAnimation();
-    loomRegisterFeatures();
   });
 }
 

@@ -29,6 +29,7 @@ import androidx.core.view.ViewCompat
 import com.facebook.react.bridge.ReactContext
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlags
+import com.facebook.react.shell.LoomViews
 import com.facebook.react.uimanager.PixelUtil
 import com.facebook.react.uimanager.UIManagerHelper
 import com.facebook.react.uimanager.events.NativeGestureUtil
@@ -367,7 +368,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   override fun onScrollChanged(x: Int, y: Int, oldX: Int, oldY: Int) {
     super.onScrollChanged(x, y, oldX, oldY)
     val offsetPx = appOffsetPx().toInt()
-    com.facebook.react.fabric.LoomPlatform.scrolled(this, if (horizontal) offsetPx else 0, if (horizontal) 0 else offsetPx)
+    LoomViews.scrolled(this, if (horizontal) offsetPx else 0, if (horizontal) 0 else offsetPx)
   }
 
   private fun onScrolled() {

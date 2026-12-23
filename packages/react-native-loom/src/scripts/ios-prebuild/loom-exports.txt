@@ -136,6 +136,7 @@ __ZN8facebook5react8toStringEdc
 __ZN8facebook5react9accessor_E
 __ZNKR8facebook5react19MountingTransaction12getMutationsEv
 __Z*8facebook5react4loom[0-9]*
+__ZN8facebook5react15LoomTransitions*
 __Z*8facebook5react[0-9]loom[A-Z]*
 __Z*8facebook5react[0-9][0-9]loom[A-Z]*
 __ZN8facebook5react18AccessibilityProps*
