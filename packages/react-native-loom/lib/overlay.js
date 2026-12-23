@@ -15,7 +15,7 @@ const RN_TESTER_PATCH = path.join(REPO_ROOT, 'examples', 'rn-tester', 'rn-tester
  * apply the rn-tester benchmark patch. Hack there with rn-tester, then bring the
  * work back with `loom import-fork --fork <checkout> --base v<version>`.
  */
-function overlay({monorepo, withRnTester = true, log = console.log}) {
+function overlay({monorepo, withRnTester = true, withFeatures = false, log = console.log}) {
   const manifest = loadManifest();
   const rnDir = path.join(monorepo, 'packages', 'react-native');
   if (!fs.existsSync(path.join(rnDir, 'package.json'))) {
@@ -36,9 +36,9 @@ function overlay({monorepo, withRnTester = true, log = console.log}) {
     n++;
   }
   log(`loom: wrote ${n} overrides into ${rnDir}`);
-  // Every feature package of the repository, with its Android unit tests and the registration
-  // `loom materialize` generates for an app that installs them all.
-  const features = featurePackages.repoPackages(path.dirname(PKG_ROOT));
+  // The published core has no feature package: an app builds the ones it installs. `withFeatures` adds every one of the
+  // repository, with its Android unit tests and the registration `loom materialize` generates for an app that has them all.
+  const features = withFeatures ? featurePackages.repoPackages(path.dirname(PKG_ROOT)) : [];
   const copyTree = (from, to) => {
     for (const rel of featurePackages.listFiles(from)) {
       fs.mkdirSync(path.dirname(path.join(to, rel)), {recursive: true});
