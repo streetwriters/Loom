@@ -290,7 +290,9 @@ function withLoom(config, projectRoot, options = {}) {
       // A plugin that redirects the app's `react-native` (a UI kit) still sees each read: it goes through a shim
       // that reads the export from what `react-native` resolves to for the app.
       if (upstream) {
-        const seen = upstream(context, 'react-native', platform);
+        // From the app for Loom's packages: a linked one has no react-native next to it.
+        const linked = packageRoots.some(root => context.originModulePath.startsWith(root));
+        const seen = upstream(linked ? {...context, originModulePath: path.join(projectRoot, 'index.js')} : context, 'react-native', platform);
         if (seen.type === 'sourceFile' && !stockRnDirs.some(dir => seen.filePath.startsWith(dir)) && !seen.filePath.startsWith(rnDir + path.sep)) {
           return {type: 'sourceFile', filePath: direct.shim(subpath)};
         }
