@@ -165,7 +165,7 @@ uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
       binding->worker_->endTask(task);
     }
   };
-  rt.queueMicrotask(jsi::Function::createFromHostFunction(
+  rt.queueMicrotask(loomHostFunction(
       rt,
       jsi::PropNameID::forAscii(rt, "loomEndTask"),
       0,

@@ -663,7 +663,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
     const jsi::PropNameID& name,
     const std::string& method) {
   if (method == "loomSnapshotTrace") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -678,7 +678,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotCapture") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         4,
@@ -697,7 +697,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotSplash") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -714,7 +714,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotDisable") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -730,7 +730,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
   }
   // Development tools: what the snapshot store holds, and deleting one route's file.
   if (method == "loomSnapshotList") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         0,
@@ -743,7 +743,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotDelete") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -757,7 +757,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotClearAll") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         0,
@@ -768,7 +768,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
   }
   // Modules JS evaluates ahead of the first render (integration/launchModules.js).
   if (method == "loomLaunchModules") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         0,
@@ -777,7 +777,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSetLaunchModules") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -791,7 +791,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotSetVariant") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -805,7 +805,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotInvalidate") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -819,7 +819,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomHydrationTree") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -838,7 +838,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotMismatch") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -853,7 +853,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotHydrated") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -868,7 +868,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotCaptures") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -882,7 +882,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomSnapshotReplayed") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -896,7 +896,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
         });
   }
   if (method == "loomScreenSnapshotHas") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 1, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 1 || !args[0].isString()) {
             throw jsi::JSError(rt, "loomScreenSnapshotHas: expected a screen id");
@@ -908,7 +908,7 @@ std::optional<jsi::Value> LoomBinding::startupHostMethod(
   }
   if (method == "loomScreenSnapshotShow" || method == "loomScreenSnapshotCapture") {
     const bool show = method == "loomScreenSnapshotShow";
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 3, [this, show](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 3 || !args[0].isNumber() || !args[1].isNumber() || !args[2].isString()) {
             throw jsi::JSError(rt, "loomScreenSnapshot: expected (surfaceId, tag, screen id)");

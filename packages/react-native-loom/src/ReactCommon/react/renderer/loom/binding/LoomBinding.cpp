@@ -1489,33 +1489,39 @@ std::optional<T> LoomBinding::readOnUIThread(
     std::optional<T> fallback) {
   if (worker_->onUIThread())
     return read(*host_);
+  // Shared with the read, which may still run after the wait gave up.
+  auto value = std::make_shared<std::optional<T>>();
+  const bool answered = askUIThread([value, read = std::move(read)](LoomHost& host) { *value = read(host); });
+  return answered ? std::move(*value) : std::move(fallback);
+}
+
+bool LoomBinding::askUIThread(LoomFunction<void(LoomHost&)> read) {
   // A host whose live state is thread-safe answers on the calling thread.
   if (LoomPlatformTraits::current().liveReadsOnAnyThread) {
     try {
-      return read(*host_);
+      read(*host_);
+      return true;
     } catch (...) {
-      return fallback;
+      return false;
     }
   }
   auto uiExecutor = host_->uiExecutor();
   if (!uiExecutor)
-    return fallback;
+    return false;
   struct Reply {
     std::mutex mutex;
     std::condition_variable ready;
     bool done{false};
-    std::optional<T> value;
   };
   auto reply = std::make_shared<Reply>();
   const std::weak_ptr<Lifetime> weakLifetime = lifetime_;
   uiExecutor([weakLifetime, reply, read = std::move(read)] {
-    std::optional<T> value;
     if (auto lifetime = weakLifetime.lock()) {
       std::shared_lock held(lifetime->gate);
       if (auto* binding = lifetime->binding) {
         if (auto* uiHost = binding->host()) {
           try {
-            value = read(*uiHost);
+            read(*uiHost);
           } catch (...) {
           }
         }
@@ -1523,7 +1529,6 @@ std::optional<T> LoomBinding::readOnUIThread(
     }
     {
       std::lock_guard lock(reply->mutex);
-      reply->value = value;
       reply->done = true;
     }
     reply->ready.notify_all();
@@ -1537,9 +1542,9 @@ std::optional<T> LoomBinding::readOnUIThread(
         LoomLogLevel::Warn,
         "LoomWorker",
         "live view read waited 5 s for the UI thread");
-    return fallback;
+    return false;
   }
-  return reply->value;
+  return true;
 }
 
 // The headless binding test calls this from another translation unit.

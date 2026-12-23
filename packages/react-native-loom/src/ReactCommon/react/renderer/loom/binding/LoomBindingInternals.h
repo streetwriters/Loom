@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <react/renderer/loom/core/LoomFunction.h>
+
 // Private to the LoomBinding*.cpp files: the shared includes, the host-call profiling
 // macro, the binding lifetime gate and the JS argument helpers they all use.
 
@@ -286,6 +288,16 @@ class NoGeometry final : public LoomLayoutAnimationGeometry {
 };
 
 } // namespace
+
+/**
+ * A JavaScript function for \p body. Every one goes through the same `std::function` class, so a host function costs
+ * its body only.
+ */
+jsi::Function loomHostFunction(
+    jsi::Runtime& runtime,
+    const jsi::PropNameID& name,
+    unsigned int paramCount,
+    LoomFunction<jsi::Value(jsi::Runtime&, const jsi::Value&, const jsi::Value*, size_t)> body);
 
 } // namespace facebook::react
 #endif // LOOM_RENDERER

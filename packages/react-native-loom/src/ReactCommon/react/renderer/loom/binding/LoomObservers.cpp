@@ -1,5 +1,6 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
+#include "LoomBindingInternals.h"
 #include "LoomObservers.h"
 #include <react/renderer/loom/core/LoomFunction.h>
 
@@ -52,7 +53,7 @@ class ObserverModule : public TurboModule, public std::enable_shared_from_this<O
     if (!has(method)) {
       return jsi::Value::undefined();
     }
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         rt, name, 2, [this, method](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* args, size_t count) {
           return call(runtime, method, args, count);
         });

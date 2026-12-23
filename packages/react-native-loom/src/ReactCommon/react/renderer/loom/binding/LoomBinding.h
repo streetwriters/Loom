@@ -804,6 +804,8 @@ class LoomBinding final : public UIManagerBinding {
   std::optional<T> readOnUIThread(
       LoomFunction<std::optional<T>(LoomHost&)> read,
       std::optional<T> fallback);
+  /** Runs \p read with the host on the UI thread and waits for it; false when it could not be answered. */
+  bool askUIThread(LoomFunction<void(LoomHost&)> read);
   bool forceNextCommitSync_{false};
   Tag replayingNativePropsTag_{0};
   const LoomProps* replayingNativeProps_{nullptr};

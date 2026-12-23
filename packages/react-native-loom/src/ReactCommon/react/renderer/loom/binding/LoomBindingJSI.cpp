@@ -101,6 +101,14 @@ void LoomBinding::submitSignalJob(
 
 #pragma mark - JS API
 
+jsi::Function loomHostFunction(
+    jsi::Runtime& runtime,
+    const jsi::PropNameID& name,
+    unsigned int paramCount,
+    LoomFunction<jsi::Value(jsi::Runtime&, const jsi::Value&, const jsi::Value*, size_t)> body) {
+  return jsi::Function::createFromHostFunction(runtime, name, paramCount, std::move(body));
+}
+
 jsi::Value LoomBinding::get(
     jsi::Runtime& runtime,
     const jsi::PropNameID& name) {
@@ -151,7 +159,7 @@ jsi::Value LoomBinding::get(
     return std::move(all);
   }
   if (method == "loomSignalBind") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         4,
@@ -174,7 +182,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSignalUnbind") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -195,7 +203,7 @@ jsi::Value LoomBinding::get(
   // `[signalId, value, signalId, value, ...]` for one surface: every signal written in a tick, applied
   // as one native commit (the JS side sends them together).
   if (method == "loomSignalSetMany") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -222,7 +230,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSignalSet") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         3,
@@ -252,7 +260,7 @@ jsi::Value LoomBinding::get(
   // regions drift out of alignment as soon as a ScrollView moves.
   if (method == "measure" || method == "measureInWindow" ||
       method == "measureLayout") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         method == "measureLayout" ? 4 : 2,
@@ -270,7 +278,7 @@ jsi::Value LoomBinding::get(
   // props (style flattened, colors processed). Returns `{width, height, truncated}`; throws with the reason when
   // the text cannot be measured.
   if (method == "loomMeasureText") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         5,
@@ -338,7 +346,7 @@ jsi::Value LoomBinding::get(
   // LoomPerformance (LoomPerformance.js): the release frame monitor and launch timings.
   // The worker's queues, for the example probe: tells commits that never apply from a slow first render.
   if (method == "loomWorkerState") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 0, [this](jsi::Runtime& rt, const jsi::Value&, const jsi::Value*, size_t) -> jsi::Value {
           auto result = jsi::Object(rt);
           if (worker_) {
@@ -355,7 +363,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomFrameMonitor") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -371,7 +379,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomTakeLongFrames") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         0,
@@ -403,7 +411,7 @@ jsi::Value LoomBinding::get(
   }
   // Native signal sources (LoomSources): a view that produces one, and a view whose paint is computed from them.
   if (method == "loomSourceAttach") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 3, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 3 || !args[0].isNumber() || !args[1].isNumber() || !args[2].isNumber()) {
             throw jsi::JSError(rt, "loomSourceAttach: expected (tag, sourceId, kind) numbers");
@@ -416,7 +424,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceDetach") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 1, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 1 || !args[0].isNumber()) {
             throw jsi::JSError(rt, "loomSourceDetach: expected a tag");
@@ -431,7 +439,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceBind") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 2 || !args[0].isNumber() || !args[1].isObject()) {
             throw jsi::JSError(rt, "loomSourceBind: expected (tag, {props, transform})");
@@ -445,7 +453,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceSignalSet") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 2 || !args[0].isNumber() || !args[1].isNumber()) {
             throw jsi::JSError(rt, "loomSourceSignalSet: expected (signalId, number)");
@@ -455,7 +463,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceRegister") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 2 || !args[0].isString() || !args[1].isNumber()) {
             throw jsi::JSError(rt, "loomSourceRegister: expected (name, channels)");
@@ -474,7 +482,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceSet") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 3, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 3 || !args[0].isNumber() || !args[1].isNumber() || !args[2].isNumber()) {
             throw jsi::JSError(rt, "loomSourceSet: expected (sourceId, channel, value)");
@@ -487,7 +495,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceRead") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 2 || !args[0].isNumber() || !args[1].isNumber()) {
             throw jsi::JSError(rt, "loomSourceRead: expected (sourceId, channel)");
@@ -497,7 +505,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceWatch") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 2 || !args[0].isNumber()) {
             throw jsi::JSError(rt, "loomSourceWatch: expected (watchId, expression)");
@@ -511,7 +519,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceUnwatch") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 1, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 1 || !args[0].isNumber()) {
             throw jsi::JSError(rt, "loomSourceUnwatch: expected a watch id");
@@ -521,7 +529,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomEnv") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 0, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value*, size_t) -> jsi::Value {
           const auto env = loom_style_math::Env::current();
           auto values = jsi::Array(rt, 5);
@@ -534,7 +542,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceKind") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 2 || !args[0].isString() || !args[1].isNumber()) {
             throw jsi::JSError(rt, "loomSourceKind: expected (name, channels)");
@@ -547,7 +555,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceSettle") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 3, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 3 || !args[0].isNumber() || !args[1].isNumber() || !args[2].isObject()) {
             throw jsi::JSError(rt, "loomSourceSettle: expected (sourceId, channel, {to, velocity, stiffness, damping, mass, snap})");
@@ -576,7 +584,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceHalt") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 2 || !args[0].isNumber() || !args[1].isNumber()) {
             throw jsi::JSError(rt, "loomSourceHalt: expected (sourceId, channel)");
@@ -586,7 +594,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceRelease") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 2 || !args[0].isNumber() || !args[1].isObject()) {
             throw jsi::JSError(rt, "loomSourceRelease: expected (sourceId, {stiffness, damping, mass, snapX, snapY})");
@@ -621,7 +629,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomSourceUnbind") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 1, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 1 || !args[0].isNumber()) {
             throw jsi::JSError(rt, "loomSourceUnbind: expected a tag");
@@ -631,14 +639,14 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomEnableProblemReports") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 0, [](jsi::Runtime&, const jsi::Value&, const jsi::Value*, size_t) -> jsi::Value {
           LoomBinding::problemReports_.store(true, std::memory_order_relaxed);
           return jsi::Value::undefined();
         });
   }
   if (method == "loomMemoryCounters") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 0, [this](jsi::Runtime& rt, const jsi::Value&, const jsi::Value*, size_t) -> jsi::Value {
           size_t views = 0;
           size_t nodes = 0;
@@ -663,7 +671,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomLaunchMark") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime, name, 1, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
           if (count < 1 || !args[0].isString()) {
             throw jsi::JSError(rt, "loomLaunchMark: expected (name: string)");
@@ -674,7 +682,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "loomLaunchTimings") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         0,
@@ -690,7 +698,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "unstable_forceNextCommitSync") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         0,
@@ -700,7 +708,7 @@ jsi::Value LoomBinding::get(
         });
   }
   if (method == "createNode") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         5,
@@ -756,7 +764,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "cloneNode") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -783,7 +791,7 @@ jsi::Value LoomBinding::get(
   // boundary. Not a props patch, so committing the source version again
   // restores it without undoing anything.
   if (method == "cloneNodeHidden") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -810,7 +818,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "cloneNodeWithNewProps") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -850,7 +858,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "cloneNodeWithNewChildren") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -888,7 +896,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "cloneNodeWithNewChildrenAndProps") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -953,7 +961,7 @@ jsi::Value LoomBinding::get(
   // React then takes the regular path.
   //   cloneNodeReplacingChildren(node, changedChildren, propsOrNull)
   if (method == "cloneNodeReplacingChildren") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         3,
@@ -1075,7 +1083,7 @@ jsi::Value LoomBinding::get(
   //   loomPatchNode(node, payload): payload is a props diff, or a string for
   //   a raw text node. Returns true when recorded.
   if (method == "loomPatchNode") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1106,7 +1114,7 @@ jsi::Value LoomBinding::get(
   }
   //   loomFlushPatches(surfaceId)
   if (method == "loomFlushPatches") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -1123,7 +1131,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "createChildSet") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         0,
@@ -1148,7 +1156,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "appendChildToSet") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1196,7 +1204,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "appendChild") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1252,7 +1260,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "completeRoot") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1393,7 +1401,7 @@ jsi::Value LoomBinding::get(
 
   // The JS renderer's commit buffer (see LoomBindingLoomCommit.cpp).
   if (method == "loomCommit") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         6,
@@ -1420,7 +1428,7 @@ jsi::Value LoomBinding::get(
   // Per-commit numbers of the recent loomCommit calls; only filled when the
   // worker is profiled (`Loom.profileWorker`), empty otherwise.
   if (method == "loomCommitStats") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         0,
@@ -1431,7 +1439,7 @@ jsi::Value LoomBinding::get(
   // `loomNode(tag)`: the JS renderer's lazy node handle. It never waits for the
   // worker: native consumers resolve the live node on their own thread.
   if (method == "loomNode") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         3,
@@ -1454,7 +1462,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "findShadowNodeByTag_DEPRECATED") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -1488,7 +1496,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "setNativeProps") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1507,7 +1515,7 @@ jsi::Value LoomBinding::get(
   }
 
   if (method == "dispatchCommand") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         3,
@@ -1543,7 +1551,7 @@ requireArguments(rt, "dispatchCommand", 3, count);
   }
 
   if (method == "sendAccessibilityEvent") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1573,7 +1581,7 @@ requireArguments(rt, "sendAccessibilityEvent", 2, count);
   }
 
   if (method == "setIsJSResponder") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         3,
@@ -1608,7 +1616,7 @@ requireArguments(rt, "setIsJSResponder", 3, count);
   }
 
   if (method == "getRelativeLayoutMetrics") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1642,7 +1650,7 @@ requireArguments(rt, "setIsJSResponder", 3, count);
   }
 
   if (method == "getBoundingClientRect") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1673,7 +1681,7 @@ requireArguments(rt, "setIsJSResponder", 3, count);
   }
 
   if (method == "measureInstance") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
@@ -1702,7 +1710,7 @@ requireArguments(rt, "setIsJSResponder", 3, count);
   }
 
   if (method == "compareDocumentPosition") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         2,
@@ -1731,7 +1739,7 @@ requireArguments(rt, "setIsJSResponder", 3, count);
   }
 
   if (method == "findNodeAtPoint") {
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         4,
@@ -1781,7 +1789,7 @@ requireArguments(rt, "setIsJSResponder", 3, count);
     // View transitions are driven from shadow nodes, which do not exist in
     // this mode. Answering with a no-op keeps a node-taking method from
     // throwing; there is nothing meaningful to apply.
-    return jsi::Function::createFromHostFunction(
+    return loomHostFunction(
         runtime,
         name,
         1,
