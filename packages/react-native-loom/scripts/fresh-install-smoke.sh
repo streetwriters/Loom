@@ -294,11 +294,17 @@ build_ios() {
   local udid; udid="$(simulator_udid)"
   [ -n "$udid" ] || { fail "$name ios: no simulator found"; return; }
   xcrun simctl boot "$udid" > /dev/null 2>&1
-  (cd "$dir/ios" && LOOM_COMPILE_FROM_SOURCE="$FROM_SOURCE" LOOM_RENDERER=true LOOM_JS=background pod install) > "$WORK/logs/$name-ios-pods.log" 2>&1 \
-    || { fail "$name ios: pod install failed (see logs/$name-ios-pods.log)"; return; }
-  local workspace; workspace="$(ls -d "$dir"/ios/*.xcworkspace | head -1)"
+  local project
+  if grep -qs '"useCocoaPods": false' "$dir/app.json"; then
+    # Swift Package Manager (Expo's default): the scheme links Loom's core before the build.
+    project=(-project "$(ls -d "$dir"/ios/*.xcodeproj | head -1)")
+  else
+    (cd "$dir/ios" && LOOM_COMPILE_FROM_SOURCE="$FROM_SOURCE" LOOM_RENDERER=true LOOM_JS=background pod install) > "$WORK/logs/$name-ios-pods.log" 2>&1 \
+      || { fail "$name ios: pod install failed (see logs/$name-ios-pods.log)"; return; }
+    project=(-workspace "$(ls -d "$dir"/ios/*.xcworkspace | head -1)")
+  fi
   CCACHE_CONFIGPATH="${CCACHE_CONFIGPATH:-$HOME/Library/Preferences/ccache/ccache.conf}" \
-  xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
+  xcodebuild "${project[@]}" -scheme "$scheme" -configuration Release \
     -destination "generic/platform=iOS Simulator" -derivedDataPath "$dir/ios/dd" \
     CODE_SIGNING_ALLOWED=NO build > "$WORK/logs/$name-ios-build.log" 2>&1 \
     || { fail "$name ios: xcodebuild failed (see logs/$name-ios-build.log)"; return; }
@@ -329,7 +335,7 @@ fi
 if want "$APPS" expo; then
   if create_expo; then
     want "$PLATFORMS" android && build_android expo com.loomsmoke.expo
-    want "$PLATFORMS" ios && build_ios expo "$(ls "$WORK/expo/ios" | grep '\.xcworkspace$' | sed 's/\.xcworkspace//' | head -1)" com.loomsmoke.expo
+    want "$PLATFORMS" ios && build_ios expo "$(ls "$WORK/expo/ios" | grep '\.xcodeproj$' | sed 's/\.xcodeproj//' | head -1)" com.loomsmoke.expo
   else
     fail "expo: creating or setting up the app failed (see logs/expo-*.log)"
   fi
