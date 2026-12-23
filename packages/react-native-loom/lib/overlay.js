@@ -3,7 +3,6 @@
 const {execFileSync} = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const featurePackages = require('./featurePackages');
 const {loadManifest, overridePath, PKG_ROOT} = require('./manifest');
 
 const REPO_ROOT = path.resolve(PKG_ROOT, '..', '..');
@@ -15,7 +14,7 @@ const RN_TESTER_PATCH = path.join(REPO_ROOT, 'examples', 'rn-tester', 'rn-tester
  * apply the rn-tester benchmark patch. Hack there with rn-tester, then bring the
  * work back with `loom import-fork --fork <checkout> --base v<version>`.
  */
-function overlay({monorepo, withRnTester = true, withFeatures = false, log = console.log}) {
+function overlay({monorepo, withRnTester = true, log = console.log}) {
   const manifest = loadManifest();
   const rnDir = path.join(monorepo, 'packages', 'react-native');
   if (!fs.existsSync(path.join(rnDir, 'package.json'))) {
@@ -36,29 +35,6 @@ function overlay({monorepo, withRnTester = true, withFeatures = false, log = con
     n++;
   }
   log(`loom: wrote ${n} overrides into ${rnDir}`);
-  // The published core has no feature package: an app builds the ones it installs. `withFeatures` adds every one of the
-  // repository, with its Android unit tests and the registration `loom materialize` generates for an app that has them all.
-  const features = withFeatures ? featurePackages.repoPackages(path.dirname(PKG_ROOT)) : [];
-  const copyTree = (from, to) => {
-    for (const rel of featurePackages.listFiles(from)) {
-      fs.mkdirSync(path.dirname(path.join(to, rel)), {recursive: true});
-      fs.copyFileSync(path.join(from, rel), path.join(to, rel));
-    }
-  };
-  for (const feature of features) {
-    if (fs.existsSync(feature.srcDir)) copyTree(feature.srcDir, rnDir);
-    const tests = path.join(feature.dir, 'android-tests');
-    if (fs.existsSync(tests)) copyTree(tests, rnDir);
-  }
-  const generated = {
-    'ReactCommon/react/renderer/loom/core/LoomFeatures.cpp': featurePackages.cppRegistration(features),
-    'ReactAndroid/src/main/java/com/facebook/react/shell/LoomFeatures.kt': featurePackages.androidRegistration(features),
-  };
-  for (const [rel, content] of Object.entries(generated)) {
-    fs.mkdirSync(path.dirname(path.join(rnDir, rel)), {recursive: true});
-    fs.writeFileSync(path.join(rnDir, rel), content);
-  }
-  log(`loom: wrote ${features.length} feature package(s) into ${rnDir}`);
   if (withRnTester && fs.existsSync(RN_TESTER_PATCH)) {
     execFileSync('git', ['-C', monorepo, 'apply', '--3way', RN_TESTER_PATCH], {stdio: 'inherit'});
     log('loom: applied examples/rn-tester/rn-tester.patch');

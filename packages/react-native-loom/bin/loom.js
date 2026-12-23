@@ -45,7 +45,7 @@ Maintainer commands (run inside the react-native-loom repo):
   add --platform <rn-relative-path>     register a new Loom-only file
   upgrade --to <version> [--dry-run]    3-way merge overrides onto a new RN
                                         (--dry-run: report only, write nothing)
-  overlay --monorepo <dir> [--no-rn-tester] [--with-features]
+  overlay --monorepo <dir> [--no-rn-tester]
                                         write overrides (+ Android tests, rn-tester
                                         benchmarks) into a facebook/react-native checkout
   import-fork --fork <dir> --base <sha> [--version v]
@@ -159,7 +159,7 @@ function main() {
       break;
     case 'overlay':
       if (!args.monorepo) throw new Error('overlay: --monorepo <dir> required');
-      overlay({monorepo: path.resolve(args.monorepo), withRnTester: !args['no-rn-tester'], withFeatures: !!args['with-features']});
+      overlay({monorepo: path.resolve(args.monorepo), withRnTester: !args['no-rn-tester']});
       break;
     case 'import-fork':
       if (!args.fork || !args.base) throw new Error('import-fork: --fork and --base required');
