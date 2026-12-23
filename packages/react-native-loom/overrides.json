@@ -3075,6 +3075,20 @@
       "file": "ReactCommon/react/renderer/loom/mounting/LoomTextContent.h",
       "area": "renderer-core",
       "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "React/Base/RCTUtils.mm",
+      "area": "misc",
+      "layer": "ios",
+      "baseHash": "f6214442bd03413c00eeea9c527b4c0968d6ee33b932e1df040630e9a279b0ca"
+    },
+    {
+      "type": "patch",
+      "file": "React/Fabric/Mounting/ComponentViews/Switch/RCTSwitchComponentView.mm",
+      "area": "misc",
+      "layer": "ios",
+      "baseHash": "5bebf1fb257f4bc8f00f6399342766d580a2391284c70a040dcfe76e1a094fac"
     }
   ]
 }
