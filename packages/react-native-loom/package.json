@@ -53,7 +53,8 @@
     "app.plugin.js",
     "overrides.json",
     "dist",
-    "react-native.config.js"
+    "react-native.config.js",
+    "!hosts/headless/fuzz"
   ],
   "scripts": {
     "test": "yarn test:js && yarn test:node",
