@@ -5,7 +5,7 @@
 #
 # For each app (a bare React Native app and an Expo app, both created from scratch) it
 #   1. `npm pack`s react-native-loom and the feature packages and installs the tarballs into the app,
-#   2. sets Loom up (the getting-started edits; for Expo the config plugin plus `expo prebuild`),
+#   2. sets Loom up (`loom setup`; for Expo the config plugin plus `expo prebuild`),
 #   3. builds a Release for Android (a device) and iOS (the simulator),
 #   4. launches each build and checks that the app renders its screen under the chosen JS renderer and
 #      that the log has no LOOM_MARK / LOOM_TRACE lines.
@@ -133,50 +133,9 @@ create_rn() {
   (cd "$WORK" && npx --yes @react-native-community/cli@latest init SmokeRn --version "$RN_VERSION" \
     --directory rn --skip-install --skip-git-init --install-pods false --pm npm) > "$WORK/logs/rn-create.log" 2>&1 || return 1
   (cd "$dir" && npm install --legacy-peer-deps && npm install --legacy-peer-deps "$TARBALL" "${FEATURES[@]}") > "$WORK/logs/rn-install.log" 2>&1 || return 1
-  log "setting up the bare app (getting-started edits)"
-  DIR="$dir" FROM_SOURCE="$FROM_SOURCE" node - > "$WORK/logs/rn-setup.log" 2>&1 <<'EOF' || return 1
-const fs = require('fs');
-const path = require('path');
-const dir = process.env.DIR;
-const read = f => fs.readFileSync(path.join(dir, f), 'utf8');
-const write = (f, s) => fs.writeFileSync(path.join(dir, f), s);
-const need = (ok, what) => { if (!ok) throw new Error('template changed: ' + what); };
-const transforms = require(path.join(dir, 'node_modules/react-native-loom/plugin/transforms'));
-
-// android/settings.gradle
-let r = transforms.settingsGradle(read('android/settings.gradle'));
-need(r.changed, r.warning);
-write('android/settings.gradle', r.contents);
-
-// android/app/build.gradle: point the React Native Gradle plugin at the materialized tree
-let gradle = read('android/app/build.gradle');
-const line = /^[ \t]*\/\/\s*reactNativeDir\s*=.*$/m;
-need(line.test(gradle), 'android/app/build.gradle has no reactNativeDir line');
-gradle = gradle.replace(line, '    reactNativeDir = file("../../node_modules/.loom/react-native")');
-write('android/app/build.gradle', gradle);
-
-// android/gradle.properties: the switches
-fs.appendFileSync(path.join(dir, 'android/gradle.properties'),
-  `\nloom.renderer=true\nloom.js=background\nloom.compileFromSource=${process.env.FROM_SOURCE}\n`);
-
-// ios/Podfile: React Native's pod scripts and path come from the materialized tree
-let pod = read('ios/Podfile');
-const requireLine = /^require Pod::Executable\.execute_command\('node'[\s\S]*?\.strip\s*$/m;
-need(requireLine.test(pod), 'ios/Podfile has no react_native_pods require');
-pod = pod.replace(requireLine,
-  "require_relative '../node_modules/react-native-loom/integration/ios/loom_pods'\nrequire File.join(Loom.react_native_path(__dir__), 'scripts/react_native_pods')");
-write('ios/Podfile', pod);
-
-// react-native.config.js: autolinking and the CLI read React Native from the materialized tree
-write('react-native.config.js', "module.exports = {reactNativePath: './node_modules/.loom/react-native'};\n");
-
-// metro.config.js
-let metro = read('metro.config.js');
-const exported = /^module\.exports = (.*);$/m;
-need(exported.test(metro), 'metro.config.js has no module.exports line');
-metro = metro.replace(exported, (_, value) => `const {withLoom} = require('react-native-loom/integration/metro');\n\nmodule.exports = withLoom(${value}, __dirname);`);
-write('metro.config.js', metro);
-EOF
+  log "setting up the bare app (loom setup)"
+  (cd "$dir" && npx loom setup --yes --skip-pods --js background --js-renderer "$JS_RENDERER") > "$WORK/logs/rn-setup.log" 2>&1 || return 1
+  printf '\nloom.compileFromSource=%s\n' "$FROM_SOURCE" >> "$dir/android/gradle.properties"
   write_screen "$dir/App.tsx"
 }
 
