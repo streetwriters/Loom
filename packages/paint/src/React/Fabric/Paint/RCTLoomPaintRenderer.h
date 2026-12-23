@@ -24,7 +24,7 @@ struct RCTLoomPaintHeader {
 };
 
 /** Validates the frame header; false for a malformed or truncated frame. */
-bool RCTLoomPaintReadHeader(const float *frame, size_t count, RCTLoomPaintHeader *header);
+bool RCTLoomPaintReadHeader(const float *frame, size_t count, struct RCTLoomPaintHeader *header);
 
 @interface RCTLoomPaintRenderer : NSObject
 
