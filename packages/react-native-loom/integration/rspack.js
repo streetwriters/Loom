@@ -230,10 +230,6 @@ class LoomRspackPlugin {
     const loom = this.loom;
     const {rnDir} = loom;
     const platform = compiler.options.name;
-    // A web build of the same config is left as it is.
-    if (platform === 'web') {
-      return;
-    }
     compiler.options.module.rules.unshift({
       test: SOURCE,
       enforce: 'pre',
@@ -413,6 +409,10 @@ function withLoom(config, projectRoot, options = {}) {
   }
   if (Array.isArray(config)) {
     return config.map(entry => withLoom(entry, projectRoot, options));
+  }
+  // Re.Pack names a config after its platform.
+  if (config != null && config.name === 'web') {
+    return config;
   }
   const loom = prepare(projectRoot, options);
   return apply(config, loom, options);
