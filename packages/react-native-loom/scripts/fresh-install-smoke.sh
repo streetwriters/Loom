@@ -4,11 +4,11 @@
 #   scripts/fresh-install-smoke.sh [options]
 #
 # For each app (a bare React Native app and an Expo app, both created from scratch) it
-#   1. `npm pack`s react-native-loom and installs the tarball into the app,
+#   1. `npm pack`s react-native-loom and the feature packages and installs the tarballs into the app,
 #   2. sets Loom up (the getting-started edits; for Expo the config plugin plus `expo prebuild`),
 #   3. builds a Release for Android (a device) and iOS (the simulator),
-#   4. launches each build twice, with jsRenderer = fabric and then = loom, and checks that the app
-#      renders its screen under that renderer and that the log has no LOOM_MARK / LOOM_TRACE lines.
+#   4. launches each build and checks that the app renders its screen under the chosen JS renderer and
+#      that the log has no LOOM_MARK / LOOM_TRACE lines.
 # The apps are created under --work (default: a scratch directory outside the repo) and never inside it.
 #
 # Options:
@@ -18,6 +18,8 @@
 #   --device SERIAL    Android device (adb serial)              (default: $ANDROID_SERIAL, else the only one)
 #   --simulator NAME   iOS simulator device name or UDID        (default: the first available iPhone)
 #   --rn-version V     React Native version for the bare app    (default: the package's upstream version)
+#   --expo TAG         npm tag of the Expo SDK to create from  (default: latest)
+#   --js-renderer R    loom or fabric, bundled into the apps    (default: loom)
 #   --prebuilt         use the published prebuilts instead of compiling Loom from source
 #   --clean            delete an app's native build output once it has been checked (disk is tight)
 #   --resume           reuse an app that already exists under --work (skips creation and install)
@@ -41,6 +43,8 @@ RN_VERSION=""
 FROM_SOURCE=true
 CLEAN=0
 RESUME=0
+JS_RENDERER=loom
+EXPO_TAG=latest
 while [ $# -gt 0 ]; do
   case "$1" in
     --work) WORK="$2"; shift 2 ;;
@@ -49,10 +53,12 @@ while [ $# -gt 0 ]; do
     --device) DEVICE="$2"; shift 2 ;;
     --simulator) SIM="$2"; shift 2 ;;
     --rn-version) RN_VERSION="$2"; shift 2 ;;
+    --expo) EXPO_TAG="$2"; shift 2 ;;
+    --js-renderer) JS_RENDERER="$2"; shift 2 ;;
     --prebuilt) FROM_SOURCE=false; shift ;;
     --clean) CLEAN=1; shift ;;
     --resume) RESUME=1; shift ;;
-    -h|--help) sed -n 2,28p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,30p "$0"; exit 0 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -63,7 +69,7 @@ case "$WORK" in "$PKG"/*|"$(cd "$PKG/../.." && pwd)"/*) echo "--work must be out
 RESULTS="$WORK/results.txt"
 : > "$RESULTS"
 RN_VERSION="${RN_VERSION:-$(node -p "require('$PKG/overrides.json').upstream.version")}"
-export CI=1 npm_config_update_notifier=false npm_config_fund=false npm_config_audit=false
+export LOOM_JS_RENDERER="$JS_RENDERER" CI=1 npm_config_update_notifier=false npm_config_fund=false npm_config_audit=false
 FAILED=0
 
 log() { printf '== %s\n' "$*"; }
@@ -77,9 +83,10 @@ write_screen() {
   cat > "$1" <<'EOF'
 import React from 'react';
 import {Text, View} from 'react-native';
-import {Loom, LoomShell, LoomSnapshot, signal} from 'react-native-loom';
+import {Loom, LoomList, LoomShell, LoomSnapshot, signal} from 'react-native-loom';
 
 const tick = signal(1);
+const rows = [{id: 'a', title: 'LOOMSMOKE row'}];
 
 export default function App() {
   const label = `LOOMSMOKE renderer=${Loom.renderer} js=${Loom.jsRenderer} replayed=${LoomSnapshot.isReplayed()} tick=${tick.value}`;
@@ -89,6 +96,9 @@ export default function App() {
       <LoomShell id="smoke">
         <Text accessibilityLabel="smoke">{label}</Text>
       </LoomShell>
+      <View style={{height: 80}}>
+        <LoomList data={rows} keyExtractor={row => row.id} renderItem={({item}) => <Text>{item.title}</Text>} />
+      </View>
     </View>
   );
 }
@@ -99,9 +109,13 @@ EOF
 # 1. Pack
 # ---------------------------------------------------------------------------------------------------
 log "npm pack"
-rm -f "$WORK"/react-native-loom-*.tgz
+rm -f "$WORK"/*.tgz "$WORK"/features/*.tgz; mkdir -p "$WORK/features"
 (cd "$PKG" && npm pack --pack-destination "$WORK" --silent) > "$WORK/logs/pack.log" 2>&1 || { cat "$WORK/logs/pack.log"; exit 1; }
 TARBALL="$(ls "$WORK"/react-native-loom-*.tgz | head -1)"
+for feature in list paint startup transitions; do
+  (cd "$PKG/../$feature" && npm pack --pack-destination "$WORK/features" --silent) >> "$WORK/logs/pack.log" 2>&1 || { cat "$WORK/logs/pack.log"; exit 1; }
+done
+FEATURES=("$WORK"/features/*.tgz)
 record "packed $(basename "$TARBALL") ($(tar -tzf "$TARBALL" | wc -l | tr -d ' ') files)"
 # The tarball must not carry dev-only test files.
 if tar -tzf "$TARBALL" | grep -Eq '/(__tests__|android-tests)/|hosts/headless/tests'; then
@@ -118,7 +132,7 @@ create_rn() {
   rm -rf "$dir"
   (cd "$WORK" && npx --yes @react-native-community/cli@latest init SmokeRn --version "$RN_VERSION" \
     --directory rn --skip-install --skip-git-init --install-pods false --pm npm) > "$WORK/logs/rn-create.log" 2>&1 || return 1
-  (cd "$dir" && npm install --legacy-peer-deps && npm install --legacy-peer-deps "$TARBALL") > "$WORK/logs/rn-install.log" 2>&1 || return 1
+  (cd "$dir" && npm install --legacy-peer-deps && npm install --legacy-peer-deps "$TARBALL" "${FEATURES[@]}") > "$WORK/logs/rn-install.log" 2>&1 || return 1
   log "setting up the bare app (getting-started edits)"
   DIR="$dir" FROM_SOURCE="$FROM_SOURCE" node - > "$WORK/logs/rn-setup.log" 2>&1 <<'EOF' || return 1
 const fs = require('fs');
@@ -171,22 +185,21 @@ create_expo() {
   if [ "$RESUME" = 1 ] && [ -d "$dir/node_modules/react-native-loom" ]; then return 0; fi
   log "creating the Expo app"
   rm -rf "$dir"
-  (cd "$WORK" && npx --yes create-expo-app@latest smoke-expo --template blank-typescript --no-install --yes && mv smoke-expo expo) > "$WORK/logs/expo-create.log" 2>&1 || return 1
+  (cd "$WORK" && npx --yes create-expo-app@latest smoke-expo --template "blank-typescript@$EXPO_TAG" --no-install --yes && mv smoke-expo expo) > "$WORK/logs/expo-create.log" 2>&1 || return 1
   # Loom 0.89 needs React Native 0.89, and the newest Expo SDK may still pin an older one: move the app to
   # the React Native Loom targets, as an app adopting Loom has to.
-  (cd "$dir" && npm install --legacy-peer-deps && npm install --legacy-peer-deps "react-native@$RN_VERSION" "$TARBALL") > "$WORK/logs/expo-install.log" 2>&1 || return 1
+  (cd "$dir" && npm install --legacy-peer-deps && npm install --legacy-peer-deps "react-native@$RN_VERSION" "$TARBALL" "${FEATURES[@]}") > "$WORK/logs/expo-install.log" 2>&1 || return 1
   log "setting up the Expo app (config plugin, prebuild)"
   (
     cd "$dir"
     node -e "
       const fs = require('fs');
       const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
-      app.expo.plugins = [...(app.expo.plugins || []), ['react-native-loom', {compileFromSource: $FROM_SOURCE, jsRenderer: 'fabric'}]];
+      app.expo.plugins = [...(app.expo.plugins || []), ['react-native-loom', {compileFromSource: $FROM_SOURCE, jsRenderer: '$JS_RENDERER'}]];
       app.expo.android = {...app.expo.android, package: 'com.loomsmoke.expo'};
       app.expo.ios = {...app.expo.ios, bundleIdentifier: 'com.loomsmoke.expo'};
       fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
     "
-    npx expo customize metro.config.js --yes
     npx expo prebuild --no-install --clean
   ) > "$WORK/logs/expo-setup.log" 2>&1 || return 1
   write_screen "$dir/App.tsx"
@@ -197,10 +210,9 @@ create_expo() {
 # ---------------------------------------------------------------------------------------------------
 adb_() { adb ${DEVICE:+-s "$DEVICE"} "$@"; }
 
-# Launches the installed app with the given jsRenderer ('fabric' or 'loom') and checks the screen.
+# Launches the installed app and checks the screen.
 check_android() {
   local name="$1" pkg="$2" renderer="$3" out="$WORK/logs/$1-android-$3"
-  adb_ shell setprop debug.loom.js_renderer "$renderer"
   adb_ shell am force-stop "$pkg"
   adb_ logcat -c
   adb_ shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
@@ -212,6 +224,7 @@ check_android() {
   local ok=1
   [ -n "$pid" ] || { fail "$name android $renderer: the app is not running"; ok=0; }
   grep -q "renderer=loom js=$renderer" "$out-ui.xml" 2>/dev/null || { fail "$name android $renderer: screen does not show 'renderer=loom js=$renderer'"; ok=0; }
+  [ "$renderer" != loom ] || grep -q "LOOMSMOKE row" "$out-ui.xml" 2>/dev/null || { fail "$name android $renderer: the LoomList row is missing"; ok=0; }
   if grep -E "LOOM_MARK|LOOM_TRACE" "$out-logcat.txt" > "$out-loomlines.txt"; then
     fail "$name android $renderer: $(wc -l < "$out-loomlines.txt" | tr -d ' ') LOOM_ log lines (see $out-loomlines.txt)"; ok=0
   fi
@@ -234,9 +247,8 @@ build_android() {
   local apk; apk="$(ls "$dir"/android/app/build/outputs/apk/release/*.apk | head -1)"
   adb_ uninstall "$pkg" > /dev/null 2>&1
   adb_ install -r "$apk" > "$WORK/logs/$name-android-install.log" 2>&1 || { fail "$name android: install failed"; return; }
-  check_android "$name" "$pkg" fabric
-  check_android "$name" "$pkg" loom
-  adb_ shell 'setprop debug.loom.js_renderer ""'
+  node "$PKG/bin/loom.js" check-apk "$apk" >> "$RESULTS" || fail "$name android: check-apk found missing native names"
+  check_android "$name" "$pkg" "$JS_RENDERER"
   adb_ uninstall "$pkg" > /dev/null 2>&1
   if [ "$CLEAN" = 1 ]; then rm -rf "$dir/android/app/build" "$dir/android/.gradle" "$dir/node_modules/.loom/react-native/ReactAndroid/build" 2>/dev/null; fi
 }
@@ -260,7 +272,7 @@ check_ios() {
   xcrun simctl spawn "$udid" log stream --style compact --predicate 'eventMessage CONTAINS "LOOM_"' > "$out-log.txt" 2>&1 &
   local logger=$!
   sleep 2
-  xcrun simctl launch "$udid" "$bundle" -LoomJsRenderer "$([ "$renderer" = loom ] && echo YES || echo NO)" > "$out-launch.txt" 2>&1
+  xcrun simctl launch "$udid" "$bundle" > "$out-launch.txt" 2>&1
   sleep 12
   xcrun simctl io "$udid" screenshot "$out.png" > /dev/null 2>&1
   local running=1
@@ -293,8 +305,7 @@ build_ios() {
   local app; app="$(ls -d "$dir"/ios/dd/Build/Products/Release-iphonesimulator/*.app | head -1)"
   xcrun simctl uninstall "$udid" "$bundle" > /dev/null 2>&1
   xcrun simctl install "$udid" "$app" || { fail "$name ios: install failed"; return; }
-  check_ios "$name" "$bundle" fabric "$udid"
-  check_ios "$name" "$bundle" loom "$udid"
+  check_ios "$name" "$bundle" "$JS_RENDERER" "$udid"
   xcrun simctl uninstall "$udid" "$bundle" > /dev/null 2>&1
   if [ "$CLEAN" = 1 ]; then rm -rf "$dir/ios/dd" "$dir/ios/Pods"; fi
 }
