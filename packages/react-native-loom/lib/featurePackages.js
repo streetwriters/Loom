@@ -144,8 +144,7 @@ function discover(projectRoot, coreVersion) {
       throw new Error(`react-native-loom: ${packageName} is a dependency of the app but is not installed.`);
     }
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
-    const feature = pkg.loomFeature;
-    if (feature == null || typeof feature.name !== 'string') {
+    if (pkg.loomFeature == null || typeof pkg.loomFeature.name !== 'string') {
       throw new Error(`react-native-loom: ${packageName} has no "loomFeature" entry in its package.json.`);
     }
     const range = pkg.peerDependencies && pkg.peerDependencies['react-native-loom'];
@@ -155,18 +154,41 @@ function discover(projectRoot, coreVersion) {
           `Install a ${packageName} release that supports react-native-loom ${coreVersion}, or the react-native-loom release it supports.`,
       );
     }
-    const srcDir = path.join(dir, 'src');
-    found.push({
-      packageName,
-      name: feature.name,
-      dir,
-      version: pkg.version,
-      srcDir,
-      files: fs.existsSync(srcDir) ? listFiles(srcDir) : [],
-      cpp: feature.cpp || null,
-      android: feature.android || null,
-      ios: feature.ios || null,
-    });
+    found.push(describe(dir, pkg));
+  }
+  return found;
+}
+
+/** A feature package at `dir`, from its `package.json` (`pkg`). */
+function describe(dir, pkg) {
+  const feature = pkg.loomFeature;
+  const srcDir = path.join(dir, 'src');
+  return {
+    packageName: pkg.name,
+    name: feature.name,
+    dir,
+    version: pkg.version,
+    srcDir,
+    files: fs.existsSync(srcDir) ? listFiles(srcDir) : [],
+    cpp: feature.cpp || null,
+    android: feature.android || null,
+    ios: feature.ios || null,
+  };
+}
+
+/** Every feature package of this repository (`packages/<name>`), for `loom overlay`. */
+function repoPackages(packagesDir) {
+  const found = [];
+  for (const entry of fs.readdirSync(packagesDir, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
+    const dir = path.join(packagesDir, entry.name);
+    const file = path.join(dir, 'package.json');
+    if (!entry.isDirectory() || !fs.existsSync(file)) {
+      continue;
+    }
+    const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (pkg.loomFeature != null && typeof pkg.loomFeature.name === 'string') {
+      found.push(describe(dir, pkg));
+    }
   }
   return found;
 }
@@ -248,4 +270,4 @@ function optional(name, projectRoot) {
   return require(file);
 }
 
-module.exports = {ORG, satisfies, optional, discover, cppRegistration, androidRegistration, resolvePackageDir};
+module.exports = {ORG, satisfies, optional, discover, repoPackages, listFiles, cppRegistration, androidRegistration, resolvePackageDir};

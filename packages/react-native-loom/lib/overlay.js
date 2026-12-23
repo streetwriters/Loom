@@ -3,6 +3,7 @@
 const {execFileSync} = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const featurePackages = require('./featurePackages');
 const {loadManifest, overridePath, PKG_ROOT} = require('./manifest');
 
 const REPO_ROOT = path.resolve(PKG_ROOT, '..', '..');
@@ -35,6 +36,29 @@ function overlay({monorepo, withRnTester = true, log = console.log}) {
     n++;
   }
   log(`loom: wrote ${n} overrides into ${rnDir}`);
+  // Every feature package of the repository, with its Android unit tests and the registration
+  // `loom materialize` generates for an app that installs them all.
+  const features = featurePackages.repoPackages(path.dirname(PKG_ROOT));
+  const copyTree = (from, to) => {
+    for (const rel of featurePackages.listFiles(from)) {
+      fs.mkdirSync(path.dirname(path.join(to, rel)), {recursive: true});
+      fs.copyFileSync(path.join(from, rel), path.join(to, rel));
+    }
+  };
+  for (const feature of features) {
+    if (fs.existsSync(feature.srcDir)) copyTree(feature.srcDir, rnDir);
+    const tests = path.join(feature.dir, 'android-tests');
+    if (fs.existsSync(tests)) copyTree(tests, rnDir);
+  }
+  const generated = {
+    'ReactCommon/react/renderer/loom/core/LoomFeatures.cpp': featurePackages.cppRegistration(features),
+    'ReactAndroid/src/main/java/com/facebook/react/shell/LoomFeatures.kt': featurePackages.androidRegistration(features),
+  };
+  for (const [rel, content] of Object.entries(generated)) {
+    fs.mkdirSync(path.dirname(path.join(rnDir, rel)), {recursive: true});
+    fs.writeFileSync(path.join(rnDir, rel), content);
+  }
+  log(`loom: wrote ${features.length} feature package(s) into ${rnDir}`);
   if (withRnTester && fs.existsSync(RN_TESTER_PATCH)) {
     execFileSync('git', ['-C', monorepo, 'apply', '--3way', RN_TESTER_PATCH], {stdio: 'inherit'});
     log('loom: applied examples/rn-tester/rn-tester.patch');
