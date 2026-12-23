@@ -12,10 +12,12 @@
 #include <memory>
 #include <string>
 #include <type_traits>
+#include <unordered_map>
 #include <utility>
 #include <variant>
 #include <vector>
 
+#include <react/renderer/loom/mounting/LoomTextContent.h>
 #include <react/renderer/loom/props/LoomProps.h>
 #include <react/renderer/core/Props.h>
 #include <react/renderer/core/State.h>
@@ -166,6 +168,16 @@ struct LoomMountBatch {
    * same frame; text resized by a commit can be drawn in the background.
    */
   bool animationFrame{false};
+  /**
+   * What paragraphs draw from this batch on, in place of what the renderer published for them (a text size that
+   * animates). The last entry of a tag holds.
+   */
+  std::vector<std::pair<Tag, LoomSharedTextContent>> texts;
+  /**
+   * What the paragraphs drew whose text sizes this commit changed (`loomTextSizesWatched`). With the batch, because
+   * the renderer may be computing a later commit by the time it mounts.
+   */
+  std::unordered_map<Tag, LoomSharedTextContent> previousTexts;
 
   /**
    * Appends to the operation's own phase, or to `phaseOverride`: the core puts the removes and
@@ -248,10 +260,13 @@ struct LoomMountBatch {
     for (size_t index = 0; index < other.operations.size(); ++index) {
       append(std::move(other.operations[index]), phases[index]);
     }
+    texts.insert(texts.end(), other.texts.begin(), other.texts.end());
   }
 
   void clear() {
     operations.clear();
+    texts.clear();
+    previousTexts.clear();
     for (auto& phase : phaseOperationIndexes)
       phase.clear();
     instructionCount = 0;

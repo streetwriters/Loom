@@ -567,6 +567,34 @@ void LoomRenderer::speculateTextMeasurements() {
   }
 }
 
+LoomSharedTextContent LoomRenderer::textContentOf(Tag tag) const {
+  const auto* node = find(tag);
+  if (node == nullptr || !node->textRoot || node->roleIsTextInput || !node->text || !node->text->attributedString ||
+      node->yogaNode == nullptr) {
+    return nullptr;
+  }
+  const auto& text = *node->text;
+  auto content = std::make_shared<LoomTextContent>();
+  content->kind = node->roleStateKind;
+  content->string = text.attributedString;
+  content->paragraphAttributes = text.paragraphAttributes;
+  const auto& insets = node->mountedInsets().content;
+  content->box = Size{
+      std::max(0.0f, YGNodeLayoutGetRawWidth(node->yogaNode) - insets[0] - insets[2]),
+      std::max(0.0f, YGNodeLayoutGetRawHeight(node->yogaNode) - insets[1] - insets[3])};
+  // The layout the commit mounted, when it still is of this content in this box.
+  constexpr float kEpsilon = 0.01f;
+  const auto prepared = text.latestMeasurement().prepared();
+  if (prepared.valid && prepared.preparedLayout &&
+      samePreparedTextContent(text.preparedAttributedString, text.attributedString) &&
+      text.preparedParagraphGeneration == text.paragraphGeneration &&
+      std::abs(prepared.size.width - content->box.width) <= kEpsilon &&
+      std::abs(prepared.size.height - content->box.height) <= kEpsilon) {
+    content->prepared = prepared;
+  }
+  return content;
+}
+
 bool LoomRenderer::beginCommitLayout() {
   if (insideCommit_) {
     commitPending_ = true;
@@ -1477,6 +1505,7 @@ void LoomRenderer::flush() {
       const auto applyBatchStart = std::chrono::steady_clock::now();
 #endif
       pendingOperations_.animationFrame = animationFrameCommit_;
+      pendingOperations_.previousTexts = std::exchange(previousTexts_, {});
       operations_.applyBatch(surfaceId_, std::move(pendingOperations_));
 #if LOOM_PROFILE
       profileApplyBatchNanoseconds_ += static_cast<uint64_t>(

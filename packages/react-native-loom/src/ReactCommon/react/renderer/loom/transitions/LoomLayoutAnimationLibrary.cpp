@@ -73,6 +73,8 @@ void loomRegisterLayoutAnimation() {
                    const loom::MountGeometry& geometry) -> std::function<void()> {
       if (geometry.available() && loom::keepsPreviousFrames() && !batch.isAnimationFrame()) {
         loomTransitionsOf(host)->applyNextBatch(surface, batch, geometry);
+      } else if (geometry.available() && LoomTransitions::followsTexts()) {
+        loomTransitionsOf(host)->continueTexts(surface, batch, geometry);
       }
       return nullptr;
     });

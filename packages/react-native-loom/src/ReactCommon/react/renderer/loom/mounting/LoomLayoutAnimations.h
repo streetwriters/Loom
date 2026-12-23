@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <folly/dynamic.h>
 
@@ -60,6 +61,27 @@ class LoomLayoutAnimationGeometry {
    */
   virtual std::optional<std::array<float, 4>> previousFrameOf(Tag /*tag*/) const {
     return std::nullopt;
+  }
+
+  /**
+   * What the paragraph `tag` draws after this commit, or already after a later one that has not mounted yet; null for
+   * any other view. Only in `processBatch`.
+   */
+  virtual LoomSharedTextContent textOf(Tag /*tag*/) const {
+    return nullptr;
+  }
+
+  /**
+   * What the paragraph `tag` drew before this batch, when the batch's commit changed a size in its text and
+   * `loomTextSizesWatched` is on; else null. Only in `processBatch`.
+   */
+  virtual LoomSharedTextContent previousTextOf(Tag /*tag*/) const {
+    return nullptr;
+  }
+
+  /** The paragraphs `previousTextOf` has. */
+  virtual std::vector<Tag> resizedTexts() const {
+    return {};
   }
 };
 

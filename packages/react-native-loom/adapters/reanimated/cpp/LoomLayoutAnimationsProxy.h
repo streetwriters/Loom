@@ -25,6 +25,7 @@ using facebook::react::LoomLayoutAnimationGeometry;
 using ReactRect = facebook::react::Rect;
 using ReactPoint = facebook::react::Point;
 using facebook::react::LoomMountBatch;
+using facebook::react::LoomSharedTextContent;
 
 /**
  * Reanimated's layout animations on one Loom surface.
@@ -88,6 +89,8 @@ class LoomLayoutAnimationsProxy : public LayoutAnimationsProxyCommon, public Loo
     Tag parentTag{0};
     DirectLayoutOperation layout{};
     bool hasLayout{false};
+    /** What a paragraph draws, for the copy a shared transition makes of it. Null for other views. */
+    LoomSharedTextContent text;
   };
 
   /**
@@ -166,6 +169,33 @@ class LoomLayoutAnimationsProxy : public LayoutAnimationsProxyCommon, public Loo
   bool startExiting(Tag tag, const FollowedView &view, Tag parentTag);
   void startLayout(Tag tag, const FollowedView &view, const DirectLayoutOperation &next);
 
+  // MARK: Text sizes. From 4.9.0 the sizes of a paragraph's text move with its layout or shared transition.
+#if defined(LOOM_REANIMATED_GE_4_9)
+  static constexpr bool kResizesText = true;
+#else
+  static constexpr bool kResizesText = false;
+#endif
+
+  /** A paragraph between two contents, and what it draws now. */
+  struct ResizedText {
+    LoomSharedTextContent from;
+    LoomSharedTextContent to;
+    LoomSharedTextContent shown;
+  };
+
+  void setResizedText(Tag tag, ResizedText text);
+  void dropResizedText(Tag tag);
+  /** Starts from what the view draws now, or drew before the commit. */
+  void startResizingText(Tag tag, const LoomLayoutAnimationGeometry &geometry, LoomMountBatch &out);
+  /** What `text` draws in a frame of `animation` that has `frame`. */
+  static LoomSharedTextContent textInFrame(const ResizedText &text, const LayoutAnimation &animation, const ReactRect &frame);
+  /** Ends the texts whose animation is over: they draw the committed content. */
+  void settleResizedTexts(LoomMountBatch &out);
+
+  std::unordered_map<Tag, ResizedText> resizedTexts_;
+  /** `!resizedTexts_.empty()`, read by the scan in `processBatch` without the lock. */
+  std::atomic<bool> resizingTexts_{false};
+
   std::unordered_map<Tag, FollowedView> followed_;
   std::unordered_map<Tag, HeldView> held_;
   std::unordered_map<Tag, std::vector<HeldInLiveParent>> heldInLiveParent_;
@@ -241,7 +271,13 @@ class LoomLayoutAnimationsProxy : public LayoutAnimationsProxyCommon, public Loo
   /** Restores the hidden views of the top boundary that no container is bringing in. */
   void restoreTopScreen(LoomMountBatch &out);
   /** Creates a container that looks like `source` at `frame`; returns its tag. */
-  Tag createContainer(Tag source, Tag target, const ReactRect &frame, bool progress, LoomMountBatch &out);
+  Tag createContainer(
+      Tag source,
+      Tag target,
+      const ReactRect &frame,
+      bool progress,
+      const LoomLayoutAnimationGeometry &geometry,
+      LoomMountBatch &out);
   /** `finished`: the transition arrived (true) or was cancelled (false): what its withCallback receives. */
   void removeContainer(Tag tag, LoomMountBatch &out, bool finished = false);
   size_t containerIndex(Tag tag) const;

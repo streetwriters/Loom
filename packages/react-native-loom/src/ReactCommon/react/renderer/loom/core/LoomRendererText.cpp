@@ -342,6 +342,18 @@ void LoomRenderer::buildTextContent(Node& root) {
   const auto previousReactContent = std::move(text.attributedString);
   const auto previousMeasurement = text.measurementAttributedString;
   text.attributedString = built;
+  if (loomTextSizesWatched().load(std::memory_order_relaxed) && !textInput && root.hasMountedLayout &&
+      previousReactContent && loomTextSizesDiffer(*previousReactContent, *built)) {
+    auto previous = std::make_shared<LoomTextContent>();
+    previous->kind = root.roleStateKind;
+    previous->string = previousReactContent;
+    previous->paragraphAttributes = text.paragraphAttributes;
+    const auto& insets = root.mountedInsets().content;
+    previous->box = Size{
+        std::max(0.0f, root.mountedWidth - insets[0] - insets[2]),
+        std::max(0.0f, root.mountedHeight - insets[1] - insets[3])};
+    previousTexts_.emplace(root.tag, std::move(previous));
+  }
   if (buildingAttachmentTags_.empty()) {
     text.attachments.reset();
   } else {

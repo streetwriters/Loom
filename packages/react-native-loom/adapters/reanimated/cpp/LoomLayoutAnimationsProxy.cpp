@@ -11,6 +11,7 @@
 #endif
 
 #include <algorithm>
+#include <cmath>
 #include <unistd.h>
 #include <chrono>
 #ifdef ANDROID
@@ -100,7 +101,11 @@ std::shared_ptr<LayoutAnimationsProxyRegistry> createLayoutAnimationsProxyRegist
 LoomLayoutAnimationsProxy::LoomLayoutAnimationsProxy(
     const SurfaceId surfaceId,
     const LayoutAnimationsProxyDependencies &dependencies)
-    : LayoutAnimationsProxyCommon(surfaceId, dependencies) {}
+    : LayoutAnimationsProxyCommon(surfaceId, dependencies) {
+  if constexpr (kResizesText) {
+    facebook::react::loomTextSizesWatched().store(true, std::memory_order_relaxed);
+  }
+}
 
 LoomLayoutAnimationsProxy::~LoomLayoutAnimationsProxy() {
   facebook::react::loomUnregisterLayoutAnimationDriver(surfaceId_, this);
@@ -149,6 +154,9 @@ void LoomLayoutAnimationsProxy::surfaceDidUnmount() {
     progress_.reset();
     pendingPop_.reset();
   }
+  const auto lock = std::unique_lock<std::recursive_mutex>(mutex);
+  resizedTexts_.clear();
+  resizingTexts_.store(false, std::memory_order_relaxed);
 }
 
 ShadowView LoomLayoutAnimationsProxy::shadowViewOf(const Tag tag, const FollowedView &view) const {
@@ -424,7 +432,7 @@ void LoomLayoutAnimationsProxy::processBatch(
   // While a copy flies, any batch can move its target (a pushed screen is laid
   // out again once it is mounted, and the screen's own frame is native).
   const bool flying = kSharedTransitions && flyingContainers_.load(std::memory_order_relaxed) > 0;
-  relevant = flying;
+  relevant = flying || resizingTexts_.load(std::memory_order_relaxed);
   for (const auto &operation : batch.operations) {
     if (relevant && (!kSharedTransitions || structure)) {
       break;
@@ -672,8 +680,23 @@ void LoomLayoutAnimationsProxy::processBatch(
     if (moved && layoutAnimationsManager_->getLayoutAnimationConfig(layout.tag, LayoutAnimationType::LAYOUT)) {
       startLayout(layout.tag, view, layout);
       skip[index] = true;
+      if constexpr (kResizesText) {
+        startResizingText(layout.tag, geometry, appended);
+      }
     }
     view.layout = layout;
+  }
+  // This commit may have published a text that is moving again: it goes on toward the new content.
+  for (auto &[tag, text] : resizedTexts_) {
+    if (containers_.contains(tag)) {
+      continue;
+    }
+    // Other sizes come with the batch of their own commit.
+    if (auto committed = geometry.textOf(tag);
+        committed && !facebook::react::loomTextSizesDiffer(*committed->string, *text.to->string)) {
+      text.to = std::move(committed);
+    }
+    appended.texts.emplace_back(tag, text.shown);
   }
 
   for (const auto tag : entering) {
@@ -684,6 +707,17 @@ void LoomLayoutAnimationsProxy::processBatch(
   }
 
   if constexpr (kSharedTransitions) {
+    // Kept for a copy made when the view itself is gone from the renderer.
+    for (const auto tag : entering) {
+      if (const auto it = followed_.find(tag); it != followed_.end()) {
+        it->second.text = geometry.textOf(tag);
+      }
+    }
+    for (const auto &change : layoutChanges) {
+      if (auto &view = followed_.at(change.second.tag); view.text) {
+        view.text = geometry.textOf(change.second.tag);
+      }
+    }
     rootChildren_ = geometry.mountedChildCount(surfaceId_);
     if (refreshBoundaries(geometry)) {
       structure = true;
@@ -732,6 +766,7 @@ void LoomLayoutAnimationsProxy::processBatch(
       layoutAnimations_.erase(tag);
       completedAnimations_.erase(tag);
       updateMap_.erase(tag);
+      dropResizedText(tag);
     }
   }
 
@@ -779,12 +814,13 @@ void LoomLayoutAnimationsProxy::processBatch(
     translate(LoomMountBatch::Inserts);
   }
 
-  const bool rewritten = !released.operations.empty() || !appended.operations.empty() ||
+  const bool rewritten = !released.operations.empty() || !appended.operations.empty() || !appended.texts.empty() ||
       std::find(skip.begin(), skip.end(), true) != skip.end();
   if (rewritten) {
     LoomMountBatch out;
     out.requiresTagReplacement = batch.requiresTagReplacement;
     out.animationFrame = batch.animationFrame;
+    out.texts = std::move(batch.texts);
     out.appendAll(std::move(released));
     // Each operation keeps its phase: a retired view's removes and delete stay ahead of the create
     // that reuses its tag.
@@ -866,6 +902,13 @@ void LoomLayoutAnimationsProxy::frame(
       layout.height = view.layoutMetrics.frame.size.height;
       batch.append(layout);
     }
+    if (const auto textIt = resizedTexts_.find(tag); textIt != resizedTexts_.end()) {
+      auto shown = textInFrame(textIt->second, animation, view.layoutMetrics.frame);
+      if (shown != textIt->second.shown) {
+        textIt->second.shown = std::move(shown);
+        batch.texts.emplace_back(tag, textIt->second.shown);
+      }
+    }
     animation.currentView = view;
     if (animation.opacity && isViewKind(view) && getViewProps(view).opacity == *animation.opacity) {
       animation.opacity.reset();
@@ -897,6 +940,90 @@ void LoomLayoutAnimationsProxy::frame(
     }
     it = completedAnimations_.erase(it);
   }
+  if (!resizedTexts_.empty()) {
+    settleResizedTexts(batch);
+  }
+}
+
+void LoomLayoutAnimationsProxy::setResizedText(const Tag tag, ResizedText text) {
+  resizedTexts_[tag] = std::move(text);
+  resizingTexts_.store(true, std::memory_order_relaxed);
+}
+
+void LoomLayoutAnimationsProxy::dropResizedText(const Tag tag) {
+  if (resizedTexts_.erase(tag) > 0) {
+    resizingTexts_.store(!resizedTexts_.empty(), std::memory_order_relaxed);
+  }
+}
+
+void LoomLayoutAnimationsProxy::startResizingText(
+    const Tag tag,
+    const LoomLayoutAnimationGeometry &geometry,
+    LoomMountBatch &out) {
+  const auto running = resizedTexts_.find(tag);
+  auto from = running != resizedTexts_.end() ? running->second.shown : geometry.previousTextOf(tag);
+  auto to = geometry.textOf(tag);
+  if (!from || !to) {
+    return;
+  }
+  out.texts.emplace_back(tag, from);
+  setResizedText(tag, ResizedText{.from = from, .to = std::move(to), .shown = from});
+}
+
+LoomSharedTextContent LoomLayoutAnimationsProxy::textInFrame(
+    [[maybe_unused]] const ResizedText &text,
+    [[maybe_unused]] const LayoutAnimation &animation,
+    [[maybe_unused]] const ReactRect &frame) {
+#if defined(LOOM_REANIMATED_GE_4_9)
+  using facebook::react::loomFontSizeOf;
+  // The rules of Reanimated's `textStateOf`: the size the animation sets, else the progress of the frame's size.
+  const auto &start = animation.startView.layoutMetrics.frame.size;
+  const auto &target = animation.finalView.layoutMetrics.frame.size;
+  const auto widthChange = target.width - start.width;
+  const auto heightChange = target.height - start.height;
+  const bool byWidth = std::abs(widthChange) >= std::abs(heightChange);
+  const auto change = byWidth ? widthChange : heightChange;
+  std::optional<double> progress;
+  if (std::abs(change) >= 0.5) {
+    progress = (byWidth ? frame.size.width - start.width : frame.size.height - start.height) / change;
+  }
+  const auto from = loomFontSizeOf(*text.from);
+  const auto to = loomFontSizeOf(*text.to);
+  if (animation.type == LayoutAnimationType::LAYOUT) {
+    if (!animation.fontSize) {
+      return progress ? loomTextBetween(text.from, text.to, *progress) : text.to;
+    }
+    if (from != to && loomHaveSameRuns(*text.from, *text.to)) {
+      return loomTextBetween(text.from, text.to, (*animation.fontSize - from) / (to - from));
+    }
+    return loomTextInFontSize(text.to, static_cast<float>(*animation.fontSize));
+  }
+  // A shared transition's copy draws the target's text.
+  if (animation.fontSize) {
+    return loomTextInFontSize(text.to, static_cast<float>(*animation.fontSize));
+  }
+  const double unmoved = animation.type == LayoutAnimationType::SHARED_ELEMENT_TRANSITION_PROGRESS ? 0 : 1;
+  const auto shared = animation.geometryProgress ? *animation.geometryProgress : progress.value_or(unmoved);
+  return loomTextInFontSize(text.to, static_cast<float>(from + (to - from) * shared));
+#else
+  return text.shown;
+#endif
+}
+
+void LoomLayoutAnimationsProxy::settleResizedTexts(LoomMountBatch &out) {
+  for (auto it = resizedTexts_.begin(); it != resizedTexts_.end();) {
+    const auto tag = it->first;
+    if (containers_.contains(tag) || layoutAnimations_.contains(tag) || completedAnimations_.contains(tag) ||
+        hasPendingLayoutAnimation(tag)) {
+      ++it;
+      continue;
+    }
+    if (followed_.contains(tag)) {
+      out.texts.emplace_back(tag, it->second.to);
+    }
+    it = resizedTexts_.erase(it);
+  }
+  resizingTexts_.store(!resizedTexts_.empty(), std::memory_order_relaxed);
 }
 
 // An animation that ends, finished or not, leaves the view where React laid it
@@ -1130,6 +1257,7 @@ Tag LoomLayoutAnimationsProxy::createContainer(
     const Tag target,
     const ReactRect &frame,
     const bool progress,
+    const LoomLayoutAnimationGeometry &geometry,
     LoomMountBatch &out) {
 #if defined(LOOM_REANIMATED_GE_4_9)
   const Tag tag = reserveTagBlocks(1);
@@ -1170,6 +1298,24 @@ Tag LoomLayoutAnimationsProxy::createContainer(
   flyingContainers_.store(containerOrder_.size(), std::memory_order_relaxed);
   out.append(DirectInsertOperation{.parentTag = surfaceId_, .tag = tag, .index = containerIndex(tag)});
   out.append(view.layout);
+  // The renderer knows no content for a copy: it draws what is given to it here.
+  const auto contentOf = [&](const Tag of) {
+    if (const auto running = resizedTexts_.find(of); running != resizedTexts_.end()) {
+      return running->second.shown;
+    }
+    const auto committed = geometry.textOf(of);
+    return committed ? committed : followed_.at(of).text;
+  };
+  if (auto text = contentOf(source)) {
+    auto targetText = contentOf(target);
+    if (kResizesText && targetText) {
+      auto shown = facebook::react::loomTextInFontSize(targetText, facebook::react::loomFontSizeOf(*text));
+      out.texts.emplace_back(tag, shown);
+      setResizedText(tag, ResizedText{.from = std::move(text), .to = std::move(targetText), .shown = std::move(shown)});
+    } else {
+      out.texts.emplace_back(tag, std::move(text));
+    }
+  }
   followed_[tag] = std::move(view);
   containers_[tag] = Container{.source = source, .target = target, .progress = progress};
   return tag;
@@ -1215,6 +1361,7 @@ void LoomLayoutAnimationsProxy::removeContainer(const Tag tag, LoomMountBatch &o
   containers_.erase(tag);
   followed_.erase(tag);
   updateMap_.erase(tag);
+  dropResizedText(tag);
 }
 
 void LoomLayoutAnimationsProxy::startSharedTransitions(
@@ -1281,7 +1428,7 @@ void LoomLayoutAnimationsProxy::startSharedTransitions(
 
     hide(sourceTag, out);
     hide(targetTag, out);
-    const auto containerTag = createContainer(sourceTag, targetTag, sourceFrame, false, out);
+    const auto containerTag = createContainer(sourceTag, targetTag, sourceFrame, false, geometry, out);
     containers_.at(containerTag).targetFrame = *targetFrame;
     containers_.at(containerTag).callback = sharedConfig.callback;
     auto targetView = target;
@@ -1323,6 +1470,11 @@ void LoomLayoutAnimationsProxy::retargetSharedTransitions(const LoomLayoutAnimat
       continue;
     }
     container.targetFrame = *frame;
+    if (const auto textIt = resizedTexts_.find(tag); textIt != resizedTexts_.end()) {
+      if (auto text = geometry.textOf(container.target)) {
+        textIt->second.to = std::move(text);
+      }
+    }
     auto targetView = followed_.at(container.target);
     targetView.layout.x = frame->origin.x;
     targetView.layout.y = frame->origin.y;
@@ -1390,7 +1542,7 @@ void LoomLayoutAnimationsProxy::handleProgressTransition(
         hide(sourceTag, out);
         hide(targetTag, out);
         const ReactRect sourceFrame{*sourceOrigin, {source.layout.width, source.layout.height}};
-        const auto containerTag = createContainer(sourceTag, targetTag, sourceFrame, true, out);
+        const auto containerTag = createContainer(sourceTag, targetTag, sourceFrame, true, geometry, out);
         auto targetView = target;
         targetView.layout.x = seenIt->second.native.x;
         targetView.layout.y = seenIt->second.native.y;

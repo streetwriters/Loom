@@ -85,6 +85,11 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
   /** The animation `armNext` armed, applied to the batch that creates, lays out or removes views (called while armed). */
   void applyNextBatch(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry);
 
+  /** Whether `armNext`'s animation still moves a text somewhere: later commits then go through `continueTexts`. */
+  static bool followsTexts();
+  /** A commit while it does: a moving text it published again keeps its size on screen, and goes on toward its content. */
+  void continueTexts(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry);
+
   /**
    * A paragraph's `color` changes from `from` to `to` under `transition` (`Api::onTextPatch`): returns
    * the color to commit now (the one on screen) and writes the following frames through `applyText`, or nothing
@@ -116,7 +121,17 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
       const std::vector<std::pair<Tag, Config>>& triggers,
       const loom::MountGeometry& geometry,
       double now);
+  /** Text sizes this commit changed under a `transition` start to move; those moving keep the size on screen. */
+  static bool resizeTexts(
+      Surface& surface,
+      loom::MountBatch& batch,
+      const loom::MountGeometry& geometry,
+      const std::unordered_set<Tag>& fresh,
+      double now);
+  static void stopFollowing(Surface& surface, Tag tag, loom::MountBatch& batch, const loom::MountGeometry& geometry);
   static bool stepFrame(ViewState& state, loom::MountBatch& batch, double now);
+  static bool stepText(Tag tag, ViewState& state, loom::MountBatch& batch, double now);
+  void countFollowingTexts();
   void frame();
   void ensureRunning();
 
@@ -139,6 +154,7 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
   std::vector<HeldRemoval> heldRemovals_;
   loom::Subscription subscription_;
   bool running_{false};
+  int followingTexts_{0};
 };
 
 /** The transitions engine of `host`'s runtime, shared by LayoutAnimation (core) and the `transition` style. */

@@ -204,8 +204,11 @@ namespace {
  */
 class RendererGeometry final : public LoomLayoutAnimationGeometry {
  public:
-  RendererGeometry(const LoomRenderer& renderer, bool inCommit)
-      : renderer_(renderer), inCommit_(inCommit) {}
+  using PreviousTexts = std::unordered_map<Tag, LoomSharedTextContent>;
+
+  /** `previousTexts` are the batch's own, taken from it: null outside a commit. */
+  RendererGeometry(const LoomRenderer& renderer, bool inCommit, const PreviousTexts* previousTexts = nullptr)
+      : renderer_(renderer), inCommit_(inCommit), previousTexts_(previousTexts) {}
 
   std::optional<Rect> layoutFrameInSurface(Tag tag) const override {
     LoomRenderer::Metrics metrics;
@@ -250,6 +253,29 @@ class RendererGeometry final : public LoomLayoutAnimationGeometry {
     return inCommit_ ? renderer_.previousNativeFrame(tag) : std::nullopt;
   }
 
+  LoomSharedTextContent textOf(Tag tag) const override {
+    return inCommit_ ? renderer_.textContentOf(tag) : nullptr;
+  }
+
+  LoomSharedTextContent previousTextOf(Tag tag) const override {
+    if (previousTexts_ == nullptr) {
+      return nullptr;
+    }
+    const auto found = previousTexts_->find(tag);
+    return found == previousTexts_->end() ? nullptr : found->second;
+  }
+
+  std::vector<Tag> resizedTexts() const override {
+    std::vector<Tag> tags;
+    if (previousTexts_ != nullptr) {
+      tags.reserve(previousTexts_->size());
+      for (const auto& entry : *previousTexts_) {
+        tags.push_back(entry.first);
+      }
+    }
+    return tags;
+  }
+
   std::optional<Point> nativeOriginInSurface(Tag tag) const override {
     const auto location = renderer_.viewLocationInSurface(tag);
     if (!location.has_value() || std::isnan(location->first) ||
@@ -262,6 +288,7 @@ class RendererGeometry final : public LoomLayoutAnimationGeometry {
  private:
   const LoomRenderer& renderer_;
   const bool inCommit_;
+  const PreviousTexts* previousTexts_;
 };
 
 /** A renderer that is not read: every layout question is unanswered. For batches applied while a compute runs. */

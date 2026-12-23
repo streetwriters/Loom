@@ -685,6 +685,8 @@ class LoomRenderer final {
     const auto found = previousFrames_.find(tag);
     return found == previousFrames_.end() ? std::nullopt : std::optional(found->second);
   }
+  /** What the paragraph `tag` draws, laid out as the last commit left it; null for any other node. */
+  LoomSharedTextContent textContentOf(Tag tag) const;
   void setAnimatedText(Tag tag, std::string text);
   /** Attaches the NativeDOM document-element handle before/at first commit. */
   void setInstanceHandle(Tag tag, InstanceHandle::Shared instanceHandle);
@@ -2018,6 +2020,8 @@ class LoomRenderer final {
   void publishStickyGeometry();
   /** Native frames of the views the current commit laid out again, kept while `LayoutAnimation.configureNext` waits. */
   std::unordered_map<Tag, std::array<float, 4>> previousFrames_;
+  /** The mounted content of the paragraphs whose text sizes the next batch changes (`LoomMountBatch::previousTexts`). */
+  std::unordered_map<Tag, LoomSharedTextContent> previousTexts_;
   /** Nodes holding each event state (`LoomStateKind` index), so the state is cleared where it was set. */
   std::array<std::vector<Tag>, kLoomStateCount> interactionNodes_;
   /** Nodes with a `when` style (or that still have to restore what one overrode). */

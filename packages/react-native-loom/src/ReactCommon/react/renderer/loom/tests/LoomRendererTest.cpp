@@ -3532,6 +3532,60 @@ TEST(LoomRendererTest, TypedRawTextUpdateInvalidatesOnlyItsParagraph) {
   EXPECT_TRUE(deletedTags(batch).empty());
 }
 
+TEST(LoomRendererTest, ABatchCarriesTheTextItsCommitResized) {
+  LoomMountBatch batch;
+  auto operations = testOperations();
+  operations.applyBatch = [&batch](SurfaceId, LoomMountBatch next) { batch = std::move(next); };
+  operations.parseTextAttributes = [](SurfaceId,
+                                      const std::string&,
+                                      const LoomProps& props,
+                                      const TextAttributes& inherited,
+                                      ParagraphAttributes*) {
+    auto attributes = inherited;
+    attributes.fontSize = props.toDynamic().getDefault("fontSize", 14.0).asDouble();
+    return attributes;
+  };
+  loomTextSizesWatched().store(true);
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer);
+  renderer.createNode(2, "RCTText", folly::dynamic::object("width", 100.0)("height", 20.0)("fontSize", 10.0));
+  renderer.createRawTextNode(3, "text");
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2});
+  EXPECT_TRUE(batch.previousTexts.empty());
+
+  renderer.cloneNodeWithNewProps(2, folly::dynamic::object("width", 200.0)("height", 40.0)("fontSize", 30.0));
+  renderer.completeRoot(1, {2});
+  ASSERT_EQ(batch.previousTexts.count(2), 1u);
+  const auto from = batch.previousTexts.at(2);
+  const auto to = renderer.textContentOf(2);
+  ASSERT_NE(to, nullptr);
+  EXPECT_FLOAT_EQ(loomFontSizeOf(*from), 10);
+  EXPECT_FLOAT_EQ(from->box.width, 100);
+  EXPECT_FLOAT_EQ(loomFontSizeOf(*to), 30);
+
+  const auto half = loomTextBetween(from, to, 0.5);
+  EXPECT_FLOAT_EQ(half->string->getFragments()[0].textAttributes.fontSize, 20);
+  EXPECT_FLOAT_EQ(half->box.width, 150);
+  EXPECT_FLOAT_EQ(half->fullHeight, 40);
+  EXPECT_EQ(loomTextBetween(from, to, 1), to);
+
+  // Another string keeps the target's text and scales it.
+  auto other = std::make_shared<LoomTextContent>(*from);
+  auto string = *from->string;
+  string.getFragments()[0].string = "other";
+  other->string = std::make_shared<const AttributedString>(std::move(string));
+  const auto scaled = loomTextBetween(other, to, 0.5);
+  EXPECT_EQ(scaled->string->getFragments()[0].string, "text");
+  EXPECT_FLOAT_EQ(loomFontSizeOf(*scaled), 20);
+
+  // A change that keeps the sizes is no resize.
+  renderer.updateRawText(3, "new");
+  renderer.completeRoot(1, {2});
+  EXPECT_TRUE(batch.previousTexts.empty());
+  loomTextSizesWatched().store(false);
+}
+
 TEST(LoomRendererTest, AnimatedTextWritesTheFirstRawTextChildAndMeasuresAgain) {
   folly::dynamic batch = folly::dynamic::array();
   std::string mountedText;

@@ -21,6 +21,7 @@ namespace facebook::react {
 struct LoomMountBatch;
 class LoomLayoutAnimationGeometry;
 struct LoomMountHost;
+struct LoomTextContent;
 } // namespace facebook::react
 
 namespace facebook::react::loom {
@@ -35,6 +36,36 @@ struct ViewFrame {
   float height{0};
   int displayType{1};
   int layoutDirection{1};
+};
+
+/**
+ * What a paragraph's view draws: its text with the sizes it is laid out in. A value: copies share it. Empty for a view
+ * that is not a paragraph.
+ */
+class TextContent {
+ public:
+  TextContent() = default;
+  explicit operator bool() const {
+    return content_ != nullptr;
+  }
+  /** The font size of the text that sets none of its own. */
+  float fontSize() const;
+  /** Whether both draw in the same font sizes, line heights and letter spacings. */
+  bool hasSizesOf(const TextContent& other) const;
+  /**
+   * `to` with the font sizes, line heights and letter spacings it has at `progress` on the way from `from`. Each run
+   * moves between its own sizes when both have the same strings in the same runs; else the whole text scales.
+   */
+  static TextContent between(const TextContent& from, const TextContent& to, double progress);
+
+  /** Loom's own content (for Loom's code; not API). */
+  explicit TextContent(std::shared_ptr<const LoomTextContent> content) : content_(std::move(content)) {}
+  const std::shared_ptr<const LoomTextContent>& internalContent() const {
+    return content_;
+  }
+
+ private:
+  std::shared_ptr<const LoomTextContent> content_;
 };
 
 /**
@@ -53,7 +84,7 @@ class MountBatch {
 
   size_t size() const;
   bool empty() const {
-    return size() == 0;
+    return size() == 0 && !hasTexts();
   }
   MountOp op(size_t index) const;
   Tag tag(size_t index) const;
@@ -76,6 +107,8 @@ class MountBatch {
 
   void appendLayout(Tag tag, Tag parentTag, const ViewFrame& frame);
   void appendProps(Tag tag, Props props);
+  /** The paragraph `tag` draws `content` from this batch on, until another batch or a commit gives it other text. */
+  void setText(Tag tag, const TextContent& content);
   /**
    * Moves the operations `take(index)` selects into a batch of their own, each in the place it had: what a library
    * uses to hold a view (its remove and delete) and apply them later.
@@ -91,6 +124,7 @@ class MountBatch {
   static MountBatch adopt(LoomMountBatch&& batch);
 
  private:
+  bool hasTexts() const;
   LoomMountBatch& ensure();
   /** The batch read, or null while an owned one was never written. */
   LoomMountBatch* batch_{nullptr};
@@ -117,6 +151,12 @@ class MountGeometry {
   std::optional<std::pair<float, float>> viewOriginInSurface(Tag tag) const;
   /** The node's frame before this commit's layout; only while `keepPreviousFrames(true)`. */
   std::optional<ViewFrame> previousFrameOf(Tag tag) const;
+  /** What a paragraph draws after this commit, or already after a later one that has not mounted yet. */
+  TextContent textOf(Tag tag) const;
+  /** What it drew before this commit, when the commit changed its text sizes; only after `watchTextSizes()`. */
+  TextContent previousTextOf(Tag tag) const;
+  /** The paragraphs whose text sizes this commit changed; only after `watchTextSizes()`. */
+  std::vector<Tag> resizedTexts() const;
 
  private:
   const LoomLayoutAnimationGeometry* geometry_;
@@ -159,5 +199,7 @@ void syncNextCommit();
 /** Loom records each view's frame before a commit's layout replaces it (`MountGeometry::previousFrameOf`). */
 void keepPreviousFrames(bool keep);
 bool keepsPreviousFrames();
+/** From now on a commit that changes the text sizes of a paragraph keeps what it drew (`MountGeometry::previousTextOf`). */
+void watchTextSizes();
 
 } // namespace facebook::react::loom

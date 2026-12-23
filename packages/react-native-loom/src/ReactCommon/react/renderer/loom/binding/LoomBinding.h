@@ -777,6 +777,8 @@ class LoomBinding final : public UIManagerBinding {
   LoomHost* host() const {
     return host_;
   }
+  /** Hands the platform the text content a batch carries (`LoomMountBatch::texts`), ahead of the batch. UI thread. */
+  void publishTexts(SurfaceId surfaceId, LoomMountBatch& batch);
   LoomTextServices* text() const {
     return text_;
   }

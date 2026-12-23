@@ -930,13 +930,19 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
         }
       } else if (!worker_->tryReadBetweenComputes([&] {
                    std::optional<RendererGeometry> geometry;
+                   // Taken out: a hook may replace the batch.
+                   auto previousTexts = std::move(batch.previousTexts);
                    if (liveRenderer) {
-                     geometry.emplace(*liveRenderer, /*inCommit*/ true);
+                     geometry.emplace(*liveRenderer, /*inCommit*/ true, &previousTexts);
                    }
-                   runHooks(geometry ? &*geometry : nullptr);
+                   // First: what it animates it takes out of the batch, so no hook moves the same view.
                    if (driver && geometry) {
                      driver->processBatch(surface, batch, *geometry);
+                     for (const auto& entry : batch.texts) {
+                       previousTexts.erase(entry.first);
+                     }
                    }
+                   runHooks(geometry ? &*geometry : nullptr);
                  })) {
         worker_->park([this, surface, batch = std::move(batch)]() mutable {
           applyBatchOnUI_(surface, std::move(batch));
@@ -987,6 +993,9 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
           touched.push_back(insert->tag);
         }
       }
+    }
+    if (!batch.texts.empty()) {
+      publishTexts(surface, batch);
     }
     host_->applyBatch(surface, std::move(batch));
     loom::internal::notifyFrameApplied(*apiInstance_, surface);
@@ -1568,7 +1577,10 @@ LoomMountHost& LoomBinding::mountHost() {
     };
     auto host = std::make_shared<LoomMountHost>();
     host->applyBatch = [withBinding](SurfaceId surfaceId, LoomMountBatch batch) {
-      withBinding([&](LoomBinding& binding) { binding.host()->applyBatch(surfaceId, std::move(batch)); });
+      withBinding([&](LoomBinding& binding) {
+        binding.publishTexts(surfaceId, batch);
+        binding.host()->applyBatch(surfaceId, std::move(batch));
+      });
     };
     host->applyViewProps = [withBinding](const std::vector<std::pair<Tag, LoomProps>>& updates) {
       withBinding([&](LoomBinding& binding) { binding.host()->updateViewPropsBatch(updates); });

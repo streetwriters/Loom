@@ -367,6 +367,31 @@ struct LoomTransitions::ViewState {
   bool frameRunning{false};
   FrameOp frameFrom{};
   double frameStart{0};
+  /** The sizes of a paragraph's text move with the frame's timing. */
+  bool textRunning{false};
+  loom::TextContent textFrom;
+  loom::TextContent textTo;
+  double textStart{0};
+
+  loom::TextContent currentText(double now) const {
+    return textRunning ? loom::TextContent::between(textFrom, textTo, config.progress(now - textStart)) : textTo;
+  }
+
+  /** Takes what a commit published besides the sizes (a color). Other sizes come with their own batch. */
+  void refreshText(Tag tag, const loom::MountGeometry& geometry) {
+    if (const auto text = geometry.textOf(tag); text.hasSizesOf(textTo)) {
+      textTo = text;
+    }
+  }
+
+  /** Moves the text sizes from what the view draws to those of `to`; returns what it draws now. */
+  loom::TextContent startText(const loom::TextContent& previous, const loom::TextContent& to, double now) {
+    textFrom = textRunning ? currentText(now) : previous;
+    textTo = to;
+    textRunning = true;
+    textStart = now + config.delay;
+    return textFrom;
+  }
 
   loom::PropValue currentValue(size_t index, double now) const {
     const auto& animation = animations[index];
@@ -390,8 +415,18 @@ struct LoomTransitions::ViewState {
     return out;
   }
 
+  /** The animation of its text stops here: the view draws the committed content. */
+  void settleText(Tag tag, loom::MountBatch& batch, const loom::MountGeometry& geometry) {
+    if (!textRunning) {
+      return;
+    }
+    const auto committed = geometry.textOf(tag);
+    batch.setText(tag, committed ? committed : textTo);
+    textRunning = false;
+  }
+
   bool running() const {
-    if (frameRunning) {
+    if (frameRunning || textRunning) {
       return true;
     }
     for (const auto& animation : animations) {
@@ -447,11 +482,20 @@ struct LoomTransitions::Surface {
   std::unordered_map<Tag, std::unique_ptr<ViewState>> followers;
   /** The last frame sent for every view, so a follower knows where it starts. */
   std::unordered_map<Tag, FrameOp> frames;
+  /** How many of `views` animate a text (an upper bound: a view deleted meanwhile still counts until the next frame). */
+  size_t runningTexts{0};
 };
 
 LoomTransitions::LoomTransitions(Host host) : host_(std::move(host)) {}
 
-LoomTransitions::~LoomTransitions() = default;
+namespace {
+/** Followers of every instance that animate a text. */
+std::atomic<int> gFollowingTexts{0};
+} // namespace
+
+LoomTransitions::~LoomTransitions() {
+  gFollowingTexts.fetch_sub(followingTexts_, std::memory_order_relaxed);
+}
 
 namespace {
 LoomTransitions::NextPart nextPartOf(const folly::dynamic& config, const char* name, double fallbackDuration, bool& any) {
@@ -503,6 +547,7 @@ std::optional<LoomTransitions::NextAnimation> gNext;
 } // namespace
 
 void LoomTransitions::armNext(NextAnimation next) {
+  loom::watchTextSizes();
   LoomFunction<void()> previous;
   {
     std::lock_guard<std::mutex> lock(gNextMutex);
@@ -583,8 +628,13 @@ bool LoomTransitions::applyNext(
     // A view laid out again moves and resizes from the frame it had.
     if (next.update.present) {
       const auto config = configOf(next.update, true);
+      // A view with a `transition` of its own moves with that.
+      const auto hasOwn = [&surface](Tag tag) {
+        const auto own = surface.views.find(tag);
+        return own != surface.views.end() && !own->second->ephemeral && own->second->config.layout;
+      };
       for (size_t index = 0; index < batch.size(); ++index) {
-        if (batch.op(index) != MountOp::Layout || created.count(batch.tag(index)) != 0) {
+        if (batch.op(index) != MountOp::Layout || created.count(batch.tag(index)) != 0 || hasOwn(batch.tag(index))) {
           continue;
         }
         auto layout = frameOpAt(batch, index);
@@ -605,10 +655,29 @@ bool LoomTransitions::applyNext(
         state->hasFrame = true;
         state->startFrame(layout, now);
         batch.setFrame(index, layout.frame);
-        surface.followers[layout.tag] = std::move(state);
+        auto& slot = surface.followers[layout.tag];
+        if (slot != nullptr && slot->textRunning) {
+          state->startText(slot->currentText(now), slot->textTo, now); // goes on from the size on screen
+          batch.setText(layout.tag, state->textFrom);
+        }
+        slot = std::move(state);
         latest = std::max(latest, now + config.delay + config.duration);
         started = true;
       }
+      for (const Tag tag : geometry.resizedTexts()) {
+        if (hasOwn(tag)) {
+          continue;
+        }
+        auto& state = surface.followers[tag];
+        if (state == nullptr) {
+          state = std::make_unique<ViewState>();
+          state->config = config;
+        }
+        batch.setText(tag, state->startText(geometry.previousTextOf(tag), geometry.textOf(tag), now));
+        latest = std::max(latest, now + config.delay + config.duration);
+        started = true;
+      }
+      countFollowingTexts();
     }
     // A view created fades or scales in.
     if (next.create.present) {
@@ -747,6 +816,7 @@ void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch,
   if (key == 0) {
     return;
   }
+  loom::watchTextSizes();
   std::lock_guard<std::mutex> lock(mutex_);
   dropInactiveSurfaces(surfaceId);
   const double now = nowSeconds();
@@ -757,6 +827,8 @@ void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch,
   std::vector<Moved> moved;
   /** Views whose frame animation started here, and the config their followers take. */
   std::vector<std::pair<Tag, Config>> triggers;
+  /** Views that got `transition`, or a new `id`, in this batch: they take their values at once. */
+  std::unordered_set<Tag> fresh;
 
   for (size_t index = 0; index < batch.size(); ++index) {
     const Tag tag = batch.tag(index);
@@ -768,6 +840,7 @@ void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch,
           state->config = Config::parse(*value);
           state->record(props);
           views[tag] = std::move(state);
+          fresh.insert(tag);
         }
         break;
       }
@@ -782,6 +855,7 @@ void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch,
         auto found = views.find(tag);
         if (value == nullptr || value->isNull()) {
           if (found != views.end()) {
+            found->second->settleText(tag, batch, geometry);
             views.erase(found); // `transition` removed: the commit's values apply at once
           }
           break;
@@ -794,6 +868,7 @@ void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch,
           }
           state->record(props);
           views[tag] = std::move(state);
+          fresh.insert(tag);
           break; // the first commit with `transition` has no previous value to animate from
         }
         auto config = Config::parse(*value);
@@ -804,7 +879,9 @@ void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch,
             state->record(*full);
           }
           state->record(props);
+          found->second->settleText(tag, batch, geometry);
           found->second = std::move(state);
+          fresh.insert(tag);
           break; // a new id: this commit's values apply at once
         }
         auto& state = *found->second;
@@ -907,12 +984,97 @@ void LoomTransitions::processBatch(SurfaceId surfaceId, loom::MountBatch& batch,
     started = follow(surface, batch, moved, triggers, geometry, now) || started;
   } else {
     for (const auto& entry : moved) {
-      surface.followers.erase(entry.op.tag); // a later commit moved it on its own: no longer following
+      stopFollowing(surface, entry.op.tag, batch, geometry); // a later commit moved it on its own
     }
+  }
+  if (!views.empty()) {
+    started = resizeTexts(surface, batch, geometry, fresh, now) || started;
   }
   if (started) {
     ensureRunning();
   }
+}
+
+bool LoomTransitions::followsTexts() {
+  return gFollowingTexts.load(std::memory_order_relaxed) > 0;
+}
+
+void LoomTransitions::countFollowingTexts() {
+  int count = 0;
+  for (const auto& surface : surfaces_) {
+    for (const auto& follower : surface.second.followers) {
+      count += follower.second->textRunning ? 1 : 0;
+    }
+  }
+  gFollowingTexts.fetch_add(count - followingTexts_, std::memory_order_relaxed);
+  followingTexts_ = count;
+}
+
+void LoomTransitions::continueTexts(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const auto surface = surfaces_.find(surfaceId);
+  if (surface == surfaces_.end()) {
+    return;
+  }
+  const double now = nowSeconds();
+  const auto resized = geometry.resizedTexts();
+  for (auto& [tag, state] : surface->second.followers) {
+    if (!state->textRunning) {
+      continue;
+    }
+    if (std::find(resized.begin(), resized.end(), tag) != resized.end() &&
+        !geometry.textOf(tag).hasSizesOf(state->textTo)) {
+      state->textRunning = false; // this commit gave it other sizes: they apply at once
+      continue;
+    }
+    state->refreshText(tag, geometry);
+    batch.setText(tag, state->currentText(now));
+  }
+  countFollowingTexts();
+}
+
+void LoomTransitions::stopFollowing(
+    Surface& surface,
+    Tag tag,
+    loom::MountBatch& batch,
+    const loom::MountGeometry& geometry) {
+  const auto found = surface.followers.find(tag);
+  if (found != surface.followers.end()) {
+    found->second->settleText(tag, batch, geometry);
+    surface.followers.erase(found);
+  }
+}
+
+bool LoomTransitions::resizeTexts(
+    Surface& surface,
+    loom::MountBatch& batch,
+    const loom::MountGeometry& geometry,
+    const std::unordered_set<Tag>& fresh,
+    double now) {
+  bool started = false;
+  const auto resized = geometry.resizedTexts();
+  for (const Tag tag : resized) {
+    const auto found = surface.views.find(tag);
+    if (found == surface.views.end() || !found->second->config.layout || fresh.count(tag) != 0) {
+      continue;
+    }
+    if (!found->second->textRunning) {
+      ++surface.runningTexts;
+    }
+    batch.setText(tag, found->second->startText(geometry.previousTextOf(tag), geometry.textOf(tag), now));
+    started = true;
+  }
+  if (surface.runningTexts > 0) {
+    // This commit may have published a running text again (its color, its box): it goes on toward that content.
+    for (auto& [tag, state] : surface.views) {
+      if (!state->textRunning || std::find(resized.begin(), resized.end(), tag) != resized.end()) {
+        continue;
+      }
+      state->refreshText(tag, geometry);
+      batch.setText(tag, state->currentText(now));
+    }
+  }
+  return started;
 }
 
 std::optional<loom::PropValue> LoomTransitions::textColor(
@@ -968,14 +1130,14 @@ bool LoomTransitions::follow(
       container = containers.find(geometry.parentOf(op.tag));
     }
     if (container == containers.end()) {
-      surface.followers.erase(op.tag);
+      stopFollowing(surface, op.tag, batch, geometry);
       continue;
     }
     // An absolutely positioned view is never pushed by a sibling's size: it moved on its own (a recycled list cell
     // placed by a virtualized list) and takes its new frame at once.
     if (const auto* props = geometry.propsOf(op.tag); props != nullptr) {
       if (const auto* position = props->get(loom::Key::Position); position != nullptr && *position == kAbsolute) {
-        surface.followers.erase(op.tag);
+        stopFollowing(surface, op.tag, batch, geometry);
         continue;
       }
     }
@@ -993,8 +1155,15 @@ bool LoomTransitions::follow(
     state.config = *container->second;
     state.startFrame(op, now);
     batch.setFrame(entry.index, op.frame);
+    if (const auto previous = geometry.previousTextOf(op.tag)) {
+      batch.setText(op.tag, state.startText(previous, geometry.textOf(op.tag), now));
+    } else if (state.textRunning) {
+      state.refreshText(op.tag, geometry);
+      batch.setText(op.tag, state.currentText(now));
+    }
     started = true;
   }
+  countFollowingTexts();
   return started;
 }
 
@@ -1025,6 +1194,23 @@ bool LoomTransitions::stepFrame(ViewState& state, loom::MountBatch& batch, doubl
   return !done;
 }
 
+bool LoomTransitions::stepText(Tag tag, ViewState& state, loom::MountBatch& batch, double now) {
+  if (!state.textRunning) {
+    return false;
+  }
+  if (now < state.textStart) {
+    return true;
+  }
+  const bool done = now - state.textStart >= state.config.duration;
+  batch.setText(tag, done ? state.textTo : state.currentText(now));
+  if (done) {
+    state.textRunning = false;
+    state.textFrom = {};
+    state.textTo = {};
+  }
+  return !done;
+}
+
 void LoomTransitions::frame() {
   std::vector<std::pair<Tag, loom::Props>> paint;
   std::vector<std::pair<SurfaceId, loom::MountBatch>> frames;
@@ -1044,6 +1230,7 @@ void LoomTransitions::frame() {
       loom::MountBatch batch;
       batch.setAnimationFrame(true);
       auto& surfaceViews = surface->second.views;
+      size_t runningTexts = 0;
       for (auto view = surfaceViews.begin(); view != surfaceViews.end();) {
         const Tag tag = view->first;
         auto& state = *view->second;
@@ -1063,20 +1250,31 @@ void LoomTransitions::frame() {
           paint.emplace_back(tag, std::move(props));
         }
         running = stepFrame(state, batch, now) || running;
+        if (state.textRunning) {
+          if (stepText(tag, state, batch, now)) {
+            ++runningTexts;
+            running = true;
+          }
+        }
         if (state.ephemeral && !state.running()) {
           view = surfaceViews.erase(view);
         } else {
           ++view;
         }
       }
+      surface->second.runningTexts = runningTexts;
       auto& followers = surface->second.followers;
       for (auto follower = followers.begin(); follower != followers.end();) {
-        if (stepFrame(*follower->second, batch, now)) {
+        const bool moving = stepFrame(*follower->second, batch, now);
+        if (stepText(follower->first, *follower->second, batch, now) || moving) {
           running = true;
           ++follower;
         } else {
           follower = followers.erase(follower);
         }
+      }
+      if (followingTexts_ > 0) {
+        countFollowingTexts();
       }
       if (!batch.empty()) {
         frames.emplace_back(surface->first, std::move(batch));

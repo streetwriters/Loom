@@ -42,7 +42,7 @@ With Reanimated's `ENABLE_SHARED_ELEMENT_TRANSITIONS` static flag set in the app
 
 ## Text in transitions
 
-On React Native 0.89, Reanimated 4.9.0 gives a `Text` a state for each frame of a layout or shared transition, with its font size between the two ends. Loom's views get their text from the renderer, not from a `State` in a mutation, so the adapter does not do this: the frame animates and the text has its final size.
+On React Native 0.89, Reanimated 4.9.0 gives a `Text` a state for each frame of a layout or shared transition, with its font size between the two ends. Loom's views get their text from the renderer, not from a `State` in a mutation, so the adapter does this with Loom's text contents (`LoomTextContent.h`): the batch of a commit that resizes a text carries what the view drew before, and each frame hands the platform the content in between (`LoomMountBatch::texts`), by the rules of Reanimated's `textStateOf`. The copy a shared transition flies draws its text the same way, with any Reanimated version.
 
 ## React Native 0.89
 

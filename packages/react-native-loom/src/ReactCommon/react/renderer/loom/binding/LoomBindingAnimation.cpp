@@ -17,6 +17,7 @@
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
 
 #include <algorithm>
+#include <limits>
 #include <mutex>
 #include <unordered_map>
 
@@ -37,13 +38,69 @@ bool LoomBinding::layoutAnimationFrame(SurfaceId surfaceId) {
         // Outside a commit the geometry answers only host queries, so it reads nothing a compute writes.
         const RendererGeometry geometry(*liveRenderer, /*inCommit*/ false);
         driver->frame(surfaceId, batch, geometry);
-        if (batch.operations.empty()) {
+        if (batch.operations.empty() && batch.texts.empty()) {
           return;
         }
+        binding.publishTexts(surfaceId, batch);
         loom::internal::runBeforeFrame(*binding.apiInstance(), surfaceId);
         binding.host()->applyBatch(surfaceId, std::move(batch));
         loom::internal::notifyFrameApplied(*binding.apiInstance(), surfaceId);
       });
+}
+
+void LoomBinding::publishTexts(SurfaceId surfaceId, LoomMountBatch& batch) {
+  const auto naturalWidth = [&](const LoomTextContent& content) -> std::optional<Float> {
+    constexpr auto kUnbounded = std::numeric_limits<Float>::infinity();
+    auto* services = text();
+    const auto size = services == nullptr
+        ? std::nullopt
+        : services->measureText(
+              surfaceId, *content.string, content.paragraphAttributes, Size{0, 0}, Size{kUnbounded, kUnbounded});
+    return size ? std::optional<Float>(size->width) : std::nullopt;
+  };
+  // Sizes in between wrap where one of their ends does.
+  const LoomFunction<bool(const LoomTextContent&)> unwrapped = [&](const LoomTextContent& content) {
+    if (content.unwrapped < 0) {
+      if (content.inBetween) {
+        content.unwrapped = unwrapped(*content.to) && (!content.from || unwrapped(*content.from)) ? 1 : 0;
+        content.from = nullptr;
+        content.to = nullptr;
+      } else {
+        const auto width = naturalWidth(content);
+        content.unwrapped = width && *width <= content.box.width + 1 ? 1 : 0;
+      }
+    }
+    return content.unwrapped == 1;
+  };
+  for (const auto& [tag, content] : batch.texts) {
+    auto box = content->box;
+    // Glyph advances do not grow in proportion to the font size: lines that fit at both ends can be a little wider than
+    // the box in between, and must not wrap there.
+    if (content->inBetween && unwrapped(*content)) {
+      if (const auto width = naturalWidth(*content)) {
+        box.width = std::max(box.width, *width);
+      }
+    }
+    LoomTextStateUpdate update;
+    update.surfaceId = surfaceId;
+    update.tag = tag;
+    update.kind = content->kind;
+    update.attributedString = content->string;
+    update.paragraphAttributes = content->paragraphAttributes;
+    update.prepared = content->prepared;
+    if (!LoomPlatformTraits::current().hasPreparedTextLayout) {
+      // Such a host draws only the lines that fit in the box.
+      box.height = std::max(box.height, content->fullHeight);
+    } else if (!update.prepared.valid) {
+      if (auto* services = text()) {
+        update.prepared = services->prepareTextForMount(
+            surfaceId, *content->string, content->paragraphAttributes, box, box);
+      }
+    }
+    update.prepared.size = box;
+    host_->updateTextState(update);
+  }
+  batch.texts.clear();
 }
 
 bool LoomBinding::recordMeasuredSize(

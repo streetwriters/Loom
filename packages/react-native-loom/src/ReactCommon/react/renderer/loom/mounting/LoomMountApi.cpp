@@ -25,6 +25,26 @@ ViewFrame frameOf(const DirectLayoutOperation& op) {
 
 } // namespace
 
+float TextContent::fontSize() const {
+  return content_ != nullptr ? loomFontSizeOf(*content_) : 0;
+}
+
+bool TextContent::hasSizesOf(const TextContent& other) const {
+  return content_ != nullptr && other.content_ != nullptr &&
+      !loomTextSizesDiffer(*content_->string, *other.content_->string);
+}
+
+TextContent TextContent::between(const TextContent& from, const TextContent& to, double progress) {
+  if (!from || !to) {
+    return to;
+  }
+  return TextContent(loomTextBetween(from.content_, to.content_, progress));
+}
+
+void watchTextSizes() {
+  loomTextSizesWatched().store(true, std::memory_order_relaxed);
+}
+
 MountBatch::MountBatch() = default;
 MountBatch::MountBatch(LoomMountBatch* borrowed) : batch_(borrowed) {}
 MountBatch::~MountBatch() = default;
@@ -188,6 +208,16 @@ void MountBatch::appendProps(Tag tag, Props props) {
   ensure().append(DirectUpdatePropsOperation{tag, std::move(props.internalProps()), nullptr});
 }
 
+void MountBatch::setText(Tag tag, const TextContent& content) {
+  if (content) {
+    ensure().texts.emplace_back(tag, content.internalContent());
+  }
+}
+
+bool MountBatch::hasTexts() const {
+  return batch_ != nullptr && !batch_->texts.empty();
+}
+
 MountBatch MountBatch::extract(const std::function<bool(size_t)>& take) {
   MountBatch taken;
   taken.setAnimationFrame(isAnimationFrame());
@@ -198,6 +228,7 @@ MountBatch MountBatch::extract(const std::function<bool(size_t)>& take) {
   LoomMountBatch kept;
   kept.animationFrame = batch_->animationFrame;
   kept.requiresTagReplacement = batch_->requiresTagReplacement;
+  kept.texts = std::move(batch_->texts);
   for (size_t index = 0; index < batch_->operations.size(); ++index) {
     if (take(index)) {
       taken.ensure().append(std::move(batch_->operations[index]), phases[index]);
@@ -210,7 +241,7 @@ MountBatch MountBatch::extract(const std::function<bool(size_t)>& take) {
 }
 
 void MountBatch::append(MountBatch&& other) {
-  if (other.batch_ == nullptr || other.batch_->operations.empty()) {
+  if (other.batch_ == nullptr || other.empty()) {
     return;
   }
   ensure().appendAll(std::move(*other.batch_));
@@ -271,6 +302,18 @@ std::optional<ViewFrame> MountGeometry::previousFrameOf(Tag tag) const {
     return std::nullopt;
   }
   return ViewFrame{(*frame)[0], (*frame)[1], (*frame)[2], (*frame)[3]};
+}
+
+TextContent MountGeometry::textOf(Tag tag) const {
+  return geometry_ != nullptr ? TextContent(geometry_->textOf(tag)) : TextContent();
+}
+
+TextContent MountGeometry::previousTextOf(Tag tag) const {
+  return geometry_ != nullptr ? TextContent(geometry_->previousTextOf(tag)) : TextContent();
+}
+
+std::vector<Tag> MountGeometry::resizedTexts() const {
+  return geometry_ != nullptr ? geometry_->resizedTexts() : std::vector<Tag>{};
 }
 
 void MountHost::apply(SurfaceId surface, MountBatch batch) const {

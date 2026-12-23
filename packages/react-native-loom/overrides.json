@@ -3063,6 +3063,18 @@
       "file": "Libraries/Renderer/loom/LoomItemScope.js",
       "area": "js-renderer",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/mounting/LoomTextContent.cpp",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/mounting/LoomTextContent.h",
+      "area": "renderer-core",
+      "layer": "core"
     }
   ]
 }

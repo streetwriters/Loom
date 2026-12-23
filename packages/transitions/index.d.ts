@@ -9,7 +9,7 @@ export type LoomTransitionTiming = {
   delay?: number;
   /** A CSS easing name or a cubic-bezier `[x1, y1, x2, y2]` (default `'ease'`). */
   easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out' | [number, number, number, number];
-  /** What animates (default all). `'layout'` is the frame: position and size. */
+  /** What animates (default all). `'layout'` is the frame (position and size) and a `Text`'s font size, line height and letter spacing. */
   properties?: Array<'all' | 'layout' | 'opacity' | 'backgroundColor' | 'borderRadius' | 'borderColor' | 'transform' | 'color'>;
 };
 
@@ -41,7 +41,7 @@ declare module 'react-native-loom' {
     transition?: LoomTransition;
   }
   interface LoomTextStyle {
-    /** Animates a change of this `Text`'s `color`. */
+    /** Animates changes of this `Text`'s `color`, text sizes and frame. */
     transition?: LoomTransition;
   }
 }
