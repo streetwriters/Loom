@@ -23,6 +23,8 @@ App commands (run from the app root):
                                         Swift Package Manager apps: also adds the pre-action that links
                                         Loom's core (LOOM_SPM_FROM: folder with locally built core tarballs)
   doctor                                check the app against its react-native and Loom versions (writes nothing)
+  check-apk <file.apk>                  native names the app's libraries need and none of them has: each is a
+                                        library that fails to load (exit code 1)
   materialize [--force] [--out <dir>]   build node_modules/.loom/react-native
   validate                              check overrides against installed react-native
   validate --listing                    only check every file in src/ is in overrides.json
@@ -90,6 +92,10 @@ function main() {
       return require('../lib/setup').setup(args).then(code => process.exit(code));
     case 'doctor':
       process.exit(require('../lib/doctor').doctor(args));
+      break;
+    case 'check-apk':
+      if (!args._[0]) throw new Error('check-apk: missing the path of the APK');
+      process.exit(require('../lib/checkApk').checkApk(path.resolve(args._[0])));
       break;
     case 'materialize':
       materialize({projectRoot: process.cwd(), force: !!args.force, out: args.out});
