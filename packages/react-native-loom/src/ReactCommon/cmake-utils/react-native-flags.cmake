@@ -95,6 +95,12 @@ set(LOOM_COLD_TARGETS
 
 function(target_compile_reactnative_options target_name scope)
   target_compile_options(${target_name} ${scope} ${reactnative_FLAGS})
+  # Unwind tables that are exact at every call, which exceptions and crash reports use, and not at every instruction.
+  if(ANDROID AND LOOM_RENDERER)
+    target_compile_options(${target_name} ${scope}
+            $<$<NOT:$<CONFIG:Debug>>:-fno-asynchronous-unwind-tables>
+            $<$<NOT:$<CONFIG:Debug>>:-funwind-tables>)
+  endif()
   if(ANDROID AND LOOM_RENDERER AND target_name IN_LIST LOOM_COLD_TARGETS)
     target_compile_options(${target_name} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-Oz>)
   endif()
