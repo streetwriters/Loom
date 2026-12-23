@@ -809,6 +809,29 @@ class ReactNativePodsUtils
         end
     end
 
+    # The app binary exports every C++ function React Native defines, though nothing links against an app. In Release
+    # their names stay out of it (the linker can then also drop what only an export kept). C names, Objective-C, type
+    # information and shared data stay: a library may look one up, or another image share it.
+    HIDDEN_APP_SYMBOLS = [
+        '__ZN8facebook5react*',
+        '__ZNK8facebook5react*',
+        '__ZNSt3__1*',
+        '__ZNKSt3__1*',
+        '__ZTh*',
+    ].freeze
+
+    def self.hide_react_native_symbols_in_release(installer)
+        flags = HIDDEN_APP_SYMBOLS.map { |pattern| "-Wl,-unexported_symbol,#{pattern}" }
+        installer.aggregate_targets.each do |aggregate_target|
+            next if aggregate_target.requires_host_target?
+            aggregate_target.xcconfigs.each do |config_name, config_file|
+                next unless aggregate_target.user_build_configurations[config_name] == :release
+                config_file.other_linker_flags[:simple].merge(flags)
+                config_file.save_as(aggregate_target.xcconfig_path(config_name))
+            end
+        end
+    end
+
     REACT_NATIVE_THIRD_PARTY_PODS = [
         'RCT-Folly',
         'glog',
@@ -830,6 +853,19 @@ class ReactNativePodsUtils
         'glog',
     ].freeze
 
+    # Pods that only debug, report errors or trace, compiled for size in Release (LOOM_COLD_TARGETS on Android).
+    # Everything an app uses while it runs keeps -O2: TurboModules, JSI, networking, the instance, props, events.
+    SIZE_OPTIMIZED_PODS = [
+        'React-debug',
+        'React-jserrorhandler',
+        'React-jsinspector',
+        'React-jsinspectorcdp',
+        'React-jsinspectornetwork',
+        'React-jsinspectortracing',
+        'React-logger',
+        'React-performancecdpmetrics',
+    ].freeze
+
     # Xcode builds Release at -Os by default. Android builds React Native and its
     # third-party dependencies at -O2 in Release, and Yoga and glog at -O2 in Debug
     # too, so match it. Hermes keeps its own MinSizeRel build on both platforms, and
@@ -845,7 +881,7 @@ class ReactNativePodsUtils
             always_optimized = ALWAYS_OPTIMIZED_PODS.include?(pod_name)
             target_installation_result.native_target.build_configurations.each do |config|
                 next unless always_optimized || config.type == :release
-                config.build_settings['GCC_OPTIMIZATION_LEVEL'] = '2'
+                config.build_settings['GCC_OPTIMIZATION_LEVEL'] = SIZE_OPTIMIZED_PODS.include?(pod_name) ? 'z' : '2'
             end
         end
     end
