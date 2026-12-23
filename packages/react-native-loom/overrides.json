@@ -3084,6 +3084,12 @@
       "area": "misc",
       "baseHash": "09fcd932e0c0240604fa76277913bf715ad89b764f9f5bac83aae689249b3029",
       "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactAndroid/src/main/jni/loom.map",
+      "area": "build",
+      "layer": "android"
     }
   ]
 }

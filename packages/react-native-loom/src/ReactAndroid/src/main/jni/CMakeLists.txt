@@ -289,9 +289,9 @@ if(LOOM_STUBS)
     list(FILTER srcs EXCLUDE REGEX "${regex}")
     set_property(TARGET ${target} PROPERTY SOURCES ${srcs})
   endfunction()
-  # Fabric's renderer under the Loom renderer: Loom mounts, diffs and animates through its own renderer, so
-  # the code that does it for Fabric is not compiled (the object libraries of animations and viewtransition
-  # are left out of the link below). The callers Loom keeps were rerouted in source (ShadowTree.cpp,
+  # Fabric's renderer under the Loom renderer: Loom mounts, diffs, animates and observes through its own renderer,
+  # so the code that does it for Fabric is not compiled (the object libraries of animations, viewtransition and the
+  # observers are left out of the link below). The callers Loom keeps were rerouted in source (ShadowTree.cpp,
   # MountingCoordinator.cpp, FabricMountingManager.cpp, ...).
   loom_cut_sources(react_renderer_mounting
     "/(Differentiator|ShadowViewMutation|updateMountedFlag|StubView|StubViewTree|stubs|sliceChildShadowNodeViewPairs|CullingContext)\\.cpp$")
@@ -361,10 +361,10 @@ add_library(reactnative
           $<TARGET_OBJECTS:react_nativemodule_dom>
           $<TARGET_OBJECTS:react_nativemodule_featureflags>
           $<TARGET_OBJECTS:react_nativemodule_idlecallbacks>
-          $<TARGET_OBJECTS:react_nativemodule_intersectionobserver>
+          $<$<NOT:$<BOOL:${LOOM_CUT_FABRIC}>>:$<TARGET_OBJECTS:react_nativemodule_intersectionobserver>>
           $<TARGET_OBJECTS:react_nativemodule_microtasks>
-          $<TARGET_OBJECTS:react_nativemodule_mutationobserver>
-          $<TARGET_OBJECTS:react_nativemodule_resizeobserver>
+          $<$<NOT:$<BOOL:${LOOM_CUT_FABRIC}>>:$<TARGET_OBJECTS:react_nativemodule_mutationobserver>>
+          $<$<NOT:$<BOOL:${LOOM_CUT_FABRIC}>>:$<TARGET_OBJECTS:react_nativemodule_resizeobserver>>
           $<TARGET_OBJECTS:react_nativemodule_viewtransition>
           $<TARGET_OBJECTS:react_nativemodule_webperformance>
           $<TARGET_OBJECTS:react_networking>
@@ -387,9 +387,9 @@ add_library(reactnative
           $<TARGET_OBJECTS:react_renderer_mapbuffer>
           $<TARGET_OBJECTS:react_renderer_mounting>
           $<TARGET_OBJECTS:react_renderer_observers_events>
-          $<TARGET_OBJECTS:react_renderer_observers_intersection>
-          $<TARGET_OBJECTS:react_renderer_observers_mutation>
-          $<TARGET_OBJECTS:react_renderer_observers_resize>
+          $<$<NOT:$<BOOL:${LOOM_CUT_FABRIC}>>:$<TARGET_OBJECTS:react_renderer_observers_intersection>>
+          $<$<NOT:$<BOOL:${LOOM_CUT_FABRIC}>>:$<TARGET_OBJECTS:react_renderer_observers_mutation>>
+          $<$<NOT:$<BOOL:${LOOM_CUT_FABRIC}>>:$<TARGET_OBJECTS:react_renderer_observers_resize>>
           $<TARGET_OBJECTS:react_renderer_runtimescheduler>
           $<TARGET_OBJECTS:react_renderer_scheduler>
           $<TARGET_OBJECTS:react_renderer_telemetry>
@@ -430,6 +430,10 @@ target_merge_so(reactnative)
 # the library defines itself at link time, so the dynamic linker does not look it up when the library loads.
 if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
   target_link_options(reactnative PRIVATE -Wl,--pack-dyn-relocs=android -Wl,--icf=safe -Wl,-Bsymbolic-functions)
+endif()
+if(LOOM_RENDERER)
+  target_link_options(reactnative PRIVATE -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/loom.map)
+  set_property(TARGET reactnative APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/loom.map)
 endif()
 if(LOOM_STUBS AND LOOM_STUBS_MODE STREQUAL "pass1")
   target_link_options(reactnative PRIVATE -Wl,--unresolved-symbols=ignore-all)
