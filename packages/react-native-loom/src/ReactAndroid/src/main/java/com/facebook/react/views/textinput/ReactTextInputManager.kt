@@ -78,7 +78,6 @@ import com.facebook.react.views.text.ReactTypefaceUtils.parseFontVariant
 import com.facebook.react.views.text.TextAttributeProps
 import com.facebook.react.views.text.TextLayoutManager
 import com.facebook.react.views.view.ImportantForInteractionHelper
-import java.util.LinkedList
 
 /** Manages instances of TextInput. */
 @ReactModule(name = ReactTextInputManager.REACT_CLASS)
@@ -646,43 +645,8 @@ public open class ReactTextInputManager public constructor() :
 
   @ReactProp(name = "maxLength")
   public fun setMaxLength(view: ReactEditText, maxLength: Int?) {
-    val currentFilters = view.filters
-    var newFilters = EMPTY_FILTERS
-
-    if (maxLength == null) {
-      if (currentFilters.isNotEmpty()) {
-        val list = LinkedList<InputFilter?>()
-        for (currentFilter in currentFilters) {
-          if (currentFilter !is LengthFilter) {
-            list.add(currentFilter)
-          }
-        }
-        if (!list.isEmpty()) {
-          newFilters = list.toTypedArray<InputFilter?>()
-        }
-      }
-    } else {
-      if (currentFilters.isNotEmpty()) {
-        newFilters = currentFilters
-        var replaced = false
-        for (i in currentFilters.indices) {
-          if (currentFilters[i] is LengthFilter) {
-            currentFilters[i] = LengthFilter(maxLength)
-            replaced = true
-          }
-        }
-        if (!replaced) {
-          newFilters = arrayOfNulls(currentFilters.size + 1)
-          System.arraycopy(currentFilters, 0, newFilters, 0, currentFilters.size)
-          currentFilters[currentFilters.size] = LengthFilter(maxLength)
-        }
-      } else {
-        newFilters = arrayOfNulls(1)
-        newFilters[0] = LengthFilter(maxLength)
-      }
-    }
-
-    view.filters = newFilters
+    val others = view.filters.filter { it !is LengthFilter }
+    view.filters = (if (maxLength == null) others else others + LengthFilter(maxLength)).toTypedArray()
   }
 
   @ReactProp(name = "autoComplete")
@@ -1178,7 +1142,6 @@ public open class ReactTextInputManager public constructor() :
     private const val KEYBOARD_TYPE_PHONE_PAD = "phone-pad"
     private const val KEYBOARD_TYPE_VISIBLE_PASSWORD = "visible-password"
     private const val KEYBOARD_TYPE_URI = "url"
-    private val EMPTY_FILTERS = arrayOfNulls<InputFilter>(0)
     private const val UNSET = -1
     private val DRAWABLE_HANDLE_RESOURCES =
         arrayOf("mTextSelectHandleLeftRes", "mTextSelectHandleRightRes", "mTextSelectHandleRes")
