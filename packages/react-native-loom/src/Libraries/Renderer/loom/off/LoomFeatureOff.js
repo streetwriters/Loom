@@ -31,13 +31,13 @@ function warnOff(feature, what) {
   console.warn(`Loom: ${what} comes from ${name}, which this app does not install, so it does nothing.\nInstall it and rebuild the app: npm install ${name}\n${DOCS}`);
 }
 
-/** An object whose functions `names` warn and return undefined. */
-function inert(feature, what, names) {
+/** An object whose functions `names` warn and return undefined, or what the function of that name in `results` returns. */
+function inert(feature, what, names, results = {}) {
   const out = {};
   for (const name of names) {
     out[name] = function () {
       warnOff(feature, `${what}${name}`);
-      return undefined;
+      return results[name]?.();
     };
   }
   return out;
