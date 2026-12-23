@@ -129,6 +129,11 @@ describe('Loom signals', () => {
     expect(seen).toEqual([1, 2]);
   });
 
+  it('is written as its value by JSON.stringify', () => {
+    const a = signal(2);
+    expect(JSON.stringify({a, b: computed(() => a.value * 2)})).toBe('{"a":2,"b":4}');
+  });
+
   it('has no implicit conversion: a signal used as a primitive throws in development', () => {
     const a = signal(5);
     const derived = computed(() => a.value + 1);

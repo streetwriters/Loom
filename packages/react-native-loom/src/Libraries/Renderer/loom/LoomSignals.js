@@ -57,6 +57,11 @@ const toPrimitive = __DEV__
       return hint === 'number' ? NaN : '';
     };
 
+/** `JSON.stringify` of a signal, or of an object that holds one, writes its value; the read is tracked like `.value`. */
+function signalToJSON() {
+  return this.value;
+}
+
 // Development only: React sets its hooks dispatcher while it renders, and LoomHooks installs the probe
 // that reads it. A `.value` read during render that nothing tracks is a stale read waiting to happen.
 let renderProbe = null;
@@ -436,6 +441,7 @@ SignalSource.prototype.subscribe = function subscribe(listener) {
   return subscribeTo(this.node, readSource, listener);
 };
 SignalSource.prototype[Symbol.toPrimitive] = toPrimitive;
+SignalSource.prototype.toJSON = signalToJSON;
 SignalSource.prototype[IS_SIGNAL] = true;
 
 /** A writable source. `peek()` and the getters read it without tracking; nothing schedules a render. */
@@ -615,6 +621,7 @@ ComputedSource.prototype.subscribe = function subscribe(listener) {
   return subscribeTo(this.node, readComputed, listener);
 };
 ComputedSource.prototype[Symbol.toPrimitive] = toPrimitive;
+ComputedSource.prototype.toJSON = signalToJSON;
 ComputedSource.prototype[IS_SIGNAL] = true;
 
 /**
@@ -700,6 +707,7 @@ ExprSource.prototype.subscribe = function subscribe(listener) {
   return materialize(this).subscribe(listener);
 };
 ExprSource.prototype[Symbol.toPrimitive] = toPrimitive;
+ExprSource.prototype.toJSON = signalToJSON;
 ExprSource.prototype[IS_SIGNAL] = true;
 
 function exprSeedValid(expr) {
