@@ -57,71 +57,32 @@ function(loom_compile_switch target_name scope name)
   endif()
 endfunction()
 
-# Targets that run while debugging, on an error or once at startup, never while rendering, scrolling or
-# handling input. A release build optimises them for size; every other target keeps -O2.
+# Targets that debug, report errors or trace, and Fabric code that Loom replaces: a release build optimises them for
+# size. Everything an app uses while it runs keeps -O2: TurboModules, JSI, networking, the instance, props, events.
 set(LOOM_COLD_TARGETS
-        bridgeless
-        bridgelesshermes
-        bridgelessnativeviewconfig
-        hermes_executor
-        hermes_executor_common
         hermes_inspector_modern
-        hermesinstancejni
         jserrorhandler
         jsijniprofiler
         jsinspector
         jsinspector_cdp
         jsinspector_network
         jsinspector_tracing
-        jsireact
-        jsitooling
         logger
-        mapbufferjni
-        react_codegen_rncore
-        react_cxxreact
         react_debug
         react_devsupportjni
-        react_featureflags
-        react_featureflagsjni
-        react_nativemodule_defaults
-        react_nativemodule_featureflags
-        react_nativemodule_idlecallbacks
         react_nativemodule_intersectionobserver
-        react_nativemodule_microtasks
         react_nativemodule_mutationobserver
         react_nativemodule_resizeobserver
-        react_nativemodule_viewtransition
-        react_nativemodule_webperformance
-        react_networking
-        react_newarchdefaults
         react_performance_cdpmetrics
-        react_performance_timeline
         react_renderer_animations
-        react_renderer_componentregistry
-        react_renderer_css
         react_renderer_debug
-        react_renderer_element
         react_renderer_leakchecker
-        react_renderer_mapbuffer
-        react_renderer_mounting
-        react_renderer_observers_events
         react_renderer_observers_intersection
         react_renderer_observers_mutation
         react_renderer_observers_resize
-        react_renderer_scheduler
         react_renderer_telemetry
         react_renderer_viewtransition
         react_tracingjni
-        reactnativeblob
-        reactnativejni
-        reactnativejni_common
-        reactperflogger
-        rninstance
-        rrc_legacyviewmanagerinterop
-        rrc_modal
-        rrc_progressbar
-        rrc_safeareaview
-        rrc_switch
         rrc_unimplementedview
 )
 
