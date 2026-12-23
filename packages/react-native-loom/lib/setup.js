@@ -194,6 +194,9 @@ function metroConfig(text, jsRenderer = 'loom', bundler = 'metro') {
   return {...done(), contents: out};
 }
 
+/** What follows an inserted line that ends in a comment. */
+const onNewLine = rest => (/^[ \t]*\r?\n/.test(rest) ? rest : `\n  ${rest.trimStart()}`);
+
 function rnConfig(text) {
   const value = `require('react-native-loom/integration/reactNativePath')(__dirname)`;
   const deps = `require('react-native-loom/integration/spm').dependencies(__dirname)`;
@@ -221,7 +224,23 @@ function rnConfig(text) {
   if (!m) return skipped('module.exports is not an object literal', manual);
   const at = m.index + m[0].length;
   const withDeps = /\bdependencies\s*:/.test(text) ? '' : `\n  dependencies: ${deps}, // ${MARK}`;
-  return {...done(), contents: `${text.slice(0, at)}\n  reactNativePath: ${value}, // ${MARK}${withDeps}${text.slice(at)}`};
+  return {...done(), contents: `${text.slice(0, at)}\n  reactNativePath: ${value}, // ${MARK}${withDeps}${onNewLine(text.slice(at))}`};
+}
+
+/** An Expo app's react-native.config.js: only the libraries Loom builds differently, as the config plugin sets the rest. */
+function expoRnConfig(text) {
+  const deps = `require('react-native-loom/integration/spm').dependencies(__dirname)`;
+  if (text == null) return {...done('created'), contents: `module.exports = {dependencies: ${deps}}; // ${MARK}\n`};
+  if (text.includes('integration/spm')) return already();
+  const named = /module\.exports\s*=\s*([A-Za-z_$][\w$]*)\s*;?/.exec(text);
+  const m = named
+    ? new RegExp(`(?:const|let|var)\\s+${named[1]}\\s*=\\s*\\{`).exec(text)
+    : /module\.exports\s*=\s*\{/.exec(text);
+  if (!m || /\bdependencies\s*:/.test(text)) {
+    return skipped('react-native.config.js has dependencies of its own, or no object literal', `Merge ${deps} into its dependencies.`);
+  }
+  const at = m.index + m[0].length;
+  return {...done(), contents: `${text.slice(0, at)}\n  dependencies: ${deps}, // ${MARK}${onNewLine(text.slice(at))}`};
 }
 
 function babelConfig(text) {
@@ -660,4 +679,4 @@ async function setup(args, log = console.log) {
   return manual.length ? 2 : 0;
 }
 
-module.exports = {setup, versionStep, linkerStep, runStep, tsconfig, settingsGradle, appBuildGradle, podfile, metroConfig, rnConfig, babelConfig, gradleProperties, podfileProperties, androidManifest, infoPlist, plan};
+module.exports = {setup, versionStep, linkerStep, runStep, tsconfig, settingsGradle, appBuildGradle, podfile, metroConfig, rnConfig, expoRnConfig, babelConfig, gradleProperties, podfileProperties, androidManifest, infoPlist, plan};

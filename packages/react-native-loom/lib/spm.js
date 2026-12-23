@@ -11,6 +11,8 @@ const {spawnSync} = require('child_process');
 const GROUP_PATH = 'io/github/ammarahm-ed/react-native-artifacts';
 const MAVEN_CENTRAL = 'https://repo1.maven.org/maven2';
 const RUNTIME_MODULE = 'LoomRuntimeConfig';
+// ios/Podfile.properties.json, written by the config plugin.
+const SWIFT_PACKAGES = 'loom.swiftPackages';
 // Everything the app's package graph references lives under ios/, which survives reinstalling node_modules.
 const RUNTIME_DIR = `ios/${RUNTIME_MODULE}`;
 
@@ -58,6 +60,11 @@ function setting(root, key) {
   if (env) return env;
   const value = (readJson(path.join(root, 'ios', 'Podfile.properties.json')) || {})[key];
   return value === undefined || value === null ? null : String(value);
+}
+
+/** Whether the iOS app is built with Swift packages. The config plugin says so before React Native has set the project up. */
+function usesSwiftPackages(root) {
+  return isSpmApp(root) || setting(root, SWIFT_PACKAGES) === 'true';
 }
 
 /** `loom.renderer=false`: plain React Native, so the app links React Native's own core. */
@@ -217,4 +224,4 @@ function declareRuntimeModule(root, declared = true) {
   return true;
 }
 
-module.exports = {coreTarball, rendererOff, findSpmProject, isSpmApp, setting, writeRuntimeConfig, declareRuntimeModule, runtimeConfigSource, swapCore, flavorClassifier, generatedDir, RUNTIME_MODULE};
+module.exports = {coreTarball, rendererOff, findSpmProject, isSpmApp, usesSwiftPackages, SWIFT_PACKAGES, setting, writeRuntimeConfig, declareRuntimeModule, runtimeConfigSource, swapCore, flavorClassifier, generatedDir, RUNTIME_MODULE};

@@ -209,6 +209,19 @@ function withLoomIos(config, options) {
   return config.ios && config.ios.useCocoaPods === false ? withLoomSwiftPackageManager(config, options) : config;
 }
 
+// Libraries Loom builds differently (Reanimated, with its adapter) reach autolinking through the app's react-native.config.js.
+function linkSwiftPackages(root) {
+  const file = ['react-native.config.js', 'react-native.config.cjs', 'react-native.config.ts', 'react-native.config.mjs']
+    .map(name => path.join(root, name))
+    .find(name => fs.existsSync(name)) || path.join(root, 'react-native.config.js');
+  const result = require('../lib/setup').expoRnConfig(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+  if (result.contents != null) {
+    fs.writeFileSync(file, result.contents);
+  } else if (result.manual) {
+    console.warn(`react-native-loom: ${path.basename(file)} was not changed: ${result.detail}. ${result.manual}`);
+  }
+}
+
 // Swift Package Manager (`ios.useCocoaPods: false`): Loom's runtime module, and the scheme pre-action that links Loom's core
 // at every build. React Native's own SwiftPM setup runs after the mods and keeps what is already in the scheme.
 function withLoomSwiftPackageManager(config, options) {
@@ -221,6 +234,7 @@ function withLoomSwiftPackageManager(config, options) {
       fs.mkdirSync(dir, {recursive: true});
       fs.writeFileSync(path.join(dir, `${spm.RUNTIME_MODULE}.m`), spm.runtimeConfigSource(options.js));
       spm.declareRuntimeModule(root);
+      linkSwiftPackages(root);
       const ios = c.modRequest.platformProjectRoot;
       for (const name of fs.readdirSync(ios)) {
         if (name.endsWith('.xcodeproj')) require('../lib/spmSync').installSchemePreAction(path.join(ios, name));
@@ -234,6 +248,9 @@ function withLoomIosSwitches(config, options) {
   return withPodfileProperties(config, c => {
     delete c.modResults[COMPILE_FROM_SOURCE];
     Object.assign(c.modResults, switches(options));
+    const {SWIFT_PACKAGES} = require('../lib/spm');
+    delete c.modResults[SWIFT_PACKAGES];
+    if (config.ios && config.ios.useCocoaPods === false) c.modResults[SWIFT_PACKAGES] = 'true';
     // Loom replaces React Native's core, so Expo's prebuilt React Native and the modules precompiled against it cannot be used.
     if (options.renderer) {
       c.modResults['ios.buildReactNativeFromSource'] = 'true';

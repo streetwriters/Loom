@@ -297,6 +297,14 @@ def loomReanimatedFlags = { String flags ->
       .replaceAll(/\[FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS:[a-z]+\]/,
           "[FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS:false]")
 }
+// An iOS app built with Swift packages links Reanimated through a mirror of its package (integration/spm.js). Android
+// builds the installed one.
+gradle.settingsEvaluated { s ->
+  def reanimated = s.findProject(":react-native-reanimated")
+  if (reanimated != null && reanimated.projectDir.absolutePath.replace("\\", "/").contains("/ios/build/loom/")) {
+    reanimated.projectDir = reanimated.projectDir.canonicalFile
+  }
+}
 gradle.beforeProject { p ->
   if (p.name != "react-native-reanimated" || !loomRendererOn) { // renderer off: plain React Native, stock Reanimated
     return
@@ -311,7 +319,7 @@ gradle.beforeProject { p ->
         }
       }
       // Reanimated adapter (adapters/reanimated): for a supported Reanimated, its CMake build puts
-      // the adapter's ReanimatedModuleProxy.cpp in place of the original (README there).
+      // the adapter's patched/<version>/ files in place of the originals (README there).
       def adapterDir = new File(loomBin.parentFile.parentFile, "adapters/reanimated")
       def reanimatedVersion = new groovy.json.JsonSlurper()
           .parse(new File(p.projectDir.parentFile, "package.json")).version

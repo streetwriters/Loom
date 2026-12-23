@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const {findSpmProject, rendererOff} = require('../lib/spm');
+const {usesSwiftPackages, rendererOff} = require('../lib/spm');
 
 const ADAPTER = path.join(__dirname, '..', 'adapters', 'reanimated');
 
@@ -57,7 +57,7 @@ if staticFeatureFlags["USE_ANIMATION_BACKEND"] != nil {
 
 /**
  * Reanimated's package with Loom's changes: the feature flags Loom needs, and for a supported version the adapter and
- * its copy of ReanimatedModuleProxy.cpp in place of the original (see adapters/reanimated/README.md). Null without
+ * its copies of Reanimated's files in place of the originals (see adapters/reanimated/README.md). Null without
  * Reanimated.
  */
 function reanimatedOverlay(root) {
@@ -73,10 +73,12 @@ function reanimatedOverlay(root) {
 
   fs.rmSync(out, {recursive: true, force: true});
   for (const dir of ['Common', 'apple', 'include', 'src/specs']) mirror(path.join(source, dir), path.join(out, dir));
-  // What the CLI reads to see an iOS library (its podspec) and its settings.
+  // What autolinking reads to see an iOS library (its podspec) and its settings. Copies: Expo's skips a symlinked podspec.
   for (const file of fs.readdirSync(source)) {
-    if (file === 'package.json' || file === 'react-native.config.js' || file.endsWith('.podspec')) link(path.join(source, file), path.join(out, file));
+    if (file === 'package.json' || file === 'react-native.config.js' || file.endsWith('.podspec')) fs.copyFileSync(path.join(source, file), path.join(out, file));
   }
+  // The app's `dependencies` entry holds for Android too, which builds the installed package (loom.settings.gradle).
+  link(path.join(source, 'android'), path.join(out, 'android'));
   link(path.join(source, 'src', 'featureFlags', 'staticFlags.json'), path.join(out, 'src', 'featureFlags', 'staticFlags.json'));
 
   let manifest = fs.readFileSync(path.join(source, 'Package.swift'), 'utf8');
@@ -85,9 +87,15 @@ function reanimatedOverlay(root) {
   if (supported) {
     const loom = 'Common/cpp/reanimated/Loom';
     for (const file of fs.readdirSync(path.join(ADAPTER, 'cpp'))) link(path.join(ADAPTER, 'cpp', file), path.join(out, loom, file));
-    link(path.join(ADAPTER, 'patched', version, 'ReanimatedModuleProxy.cpp'), path.join(out, 'Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp'));
+    const patched = path.join(ADAPTER, 'patched', version);
+    const common = path.join(out, 'Common/cpp/reanimated');
+    for (const file of fs.readdirSync(patched)) {
+      const dir = fs.readdirSync(common).find(name => fs.existsSync(path.join(common, name, file)));
+      link(path.join(patched, file), path.join(common, dir, file));
+    }
     const settings = [`.headerSearchPath("${loom}"),`];
     if (geVersion(version, '4.8.0')) settings.push('.define("LOOM_REANIMATED_GE_4_8", to: "1"),');
+    if (geVersion(version, '4.9.0')) settings.push('.define("LOOM_REANIMATED_GE_4_9", to: "1"),');
     manifest = manifest.split('.headerSearchPath("apple"),').join(`.headerSearchPath("apple"),\n                ${settings.join('\n                ')}`);
   }
   fs.writeFileSync(path.join(out, 'Package.swift'), manifest);
@@ -98,7 +106,7 @@ function reanimatedOverlay(root) {
 /** For `dependencies` in react-native.config.js: the changed packages of an SPM app, nothing for any other app. */
 function dependencies(projectRoot) {
   // Plain React Native (loom.renderer=false) needs none of Loom's changes to libraries.
-  if (!findSpmProject(projectRoot) || rendererOff(projectRoot)) return {};
+  if (!usesSwiftPackages(projectRoot) || rendererOff(projectRoot)) return {};
   const result = {};
   const reanimated = reanimatedOverlay(projectRoot);
   if (reanimated) result['react-native-reanimated'] = {root: reanimated};
