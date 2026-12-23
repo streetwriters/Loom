@@ -1,33 +1,27 @@
 {
   "items": {
-    "export:index:LoomListRenderInfo": [
+    "export:@react-native-loom/list:LoomListRenderInfo": [
       "LoomLists/data-basic",
       "LoomLists/render-info",
       "LoomLists/sections-basic"
     ],
-    "export:index:LoomListSection": [
+    "export:@react-native-loom/list:LoomListSection": [
       "LoomLists/data-basic",
       "LoomLists/render-info",
       "LoomLists/sections-basic"
     ],
-    "export:index:LoomListProps": [
+    "export:@react-native-loom/list:LoomListProps": [
       "LoomLists/data-basic",
       "LoomLists/render-info",
       "LoomLists/sections-basic"
     ],
-    "export:index:LoomListHandle": [
+    "export:@react-native-loom/list:LoomListHandle": [
       "LoomLists/scroll-methods"
     ],
-    "export:index:LoomList": [
+    "export:@react-native-loom/list:LoomList": [
       "LoomLists/data-basic",
       "LoomLists/render-info",
       "LoomLists/sections-basic"
-    ],
-    "export:@react-native-loom/list:LoomListBind.registerListAdapter": [
-      "LoomLists/library-hooks"
-    ],
-    "export:@react-native-loom/list:LoomListBind.registerProcessor": [
-      "LoomLists/library-hooks"
     ],
     "doc:reference/loomlist.md#Data": [
       "LoomLists/data-basic"
@@ -489,65 +483,13 @@
     ],
     "doc:docs/lists/scrolling.md#Pull to refresh": [
       "LoomLists/refresh-control"
+    ],
+    "export:@react-native-loom/list:registerListAdapter": [
+      "LoomLists/library-hooks"
+    ],
+    "export:@react-native-loom/list:registerListProcessor": [
+      "LoomLists/library-hooks"
     ]
   },
-  "ignore": {
-    "export:@react-native-loom/list:LoomListBind.ItemScope": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.noteList": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.listsActive": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.signals": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.hb": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.lp": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.prog": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.dyn": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.choice": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.keep": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.ka": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.hv": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.getter": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.renderedOut": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.gb": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.glp": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.getterOut": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.siteNames": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.styleValue": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.siteProgram": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.flatten": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.isData": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.evaluateFor": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.programKey": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.mark": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.text": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.itemSignal": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.cellSignal": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.itemComputed": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.resolve": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.bindableOf": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.processorOf": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListBind.Unbindable": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListController.LoomListController": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListController.CellRecord": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListController.FLAG_FULL": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListController.FLAG_STICKY": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListController.FLAG_NO_DRAG": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListController.FLAG_NO_DROP": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListController.CMD_SETTLE_REORDER": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListController.INDEX_PATH": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListDiff.KeyInterner": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListDiff.diffData": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListDiff.extractKeys": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListSections.flattenSections": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListSections.addChrome": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListSections.isChrome": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListSections.HEADER_ROW": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListSections.FOOTER_ROW": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListSections.EMPTY_ROW": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListWire.writeListConfig": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListWire.writeListSplice": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListWire.writeListFields": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListWire.writeListTemplate": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListWire.writeListCell": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListWire.writeListSignal": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry",
-    "export:@react-native-loom/list:LoomListWire.writeListCommand": "emitted by the Babel plugin into compiled row code or used by LoomList itself; not importable from a public entry"
-  }
+  "ignore": {}
 }

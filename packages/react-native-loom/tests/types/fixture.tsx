@@ -6,31 +6,13 @@ import {
   usePanSource,
   useGestureSource,
   usePointerSource,
-  paint,
-  bleed,
-  above,
-  group,
-  each,
-  roundRect,
-  circle,
-  path,
-  linear,
-  radial,
-  sweep,
-  color,
-  clock,
-  useTouchSource,
-  toImage,
   keyboard,
   LoomPerformance,
   useLayout,
   measureText,
   LoomShell,
-  LoomList,
   LoomDevOverlay,
   LoomDevtools,
-  LoomSnapshot,
-  LoomSnapshotSplash,
   batch,
   computed,
   createStore,
@@ -54,6 +36,10 @@ import {
   type ReadonlySignal,
   type Signal,
 } from 'react-native-loom';
+import {LoomList} from '@react-native-loom/list';
+import {taps, paint, bleed, above, group, each, roundRect, circle, path, linear, radial, sweep, color, clock, toImage} from '@react-native-loom/paint';
+import {useMotionSource} from '@react-native-loom/motion';
+import {LoomSnapshot, LoomSnapshotSplash} from '@react-native-loom/startup';
 import * as alias from 'react-native/Libraries/Loom';
 
 // Signals.
@@ -277,15 +263,15 @@ export function Phase3Features() {
 }
 
 export function PaintFixture() {
-  const touch = useTouchSource();
+  const gesture = useGestureSource();
   const glow = signal(0.5);
   const card = paint(({w, h}) => [
     bleed(24),
     roundRect({w, h, radius: 16, fill: linear([0, 0], [w, h], ['#1e2a4a', [0.6, '#0f1420']]), shadow: {color: '#61dafb', blur: glow.value}}),
     group({alpha: 0.9, rotate: clock.progress(2000).lerp(0, 360), origin: [w.div(2), h.div(2)], clip: circle({x: 10, y: 10, radius: 8})}, [
-      path({d: 'M0 0 L10 10 Z', fill: radial([touch.x, touch.y], 40, [color('#fff').alpha(0.4), 'transparent']), stroke: {color: sweep([0, 0], ['red', 'blue'], 90), width: 2}}),
+      path({d: 'M0 0 L10 10 Z', fill: radial([gesture.focalX, gesture.focalY], 40, [color('#fff').alpha(0.4), 'transparent']), stroke: {color: sweep([0, 0], ['red', 'blue'], 90), width: 2}}),
     ]),
-    above([each(touch.taps.life(600), tap => circle({x: tap.x, y: tap.y, radius: tap.age.progress(600).lerp(0, 40), fill: color('#fff').alpha(tap.age.progress(600).fade(0.3))}))]),
+    above([each(taps.life(600), tap => circle({x: tap.x, y: tap.y, radius: tap.age.progress(600).lerp(0, 40), fill: color('#fff').alpha(tap.age.progress(600).fade(0.3))}))]),
   ]);
   void toImage(card, {width: 200, height: 100, scale: 2}).then(image => image.uri);
   return <View paint={card} />;
@@ -296,4 +282,9 @@ defineProp('css', {on: 'card', expand: (css: string) => ({padding: css.length}),
 
 export function ElementFixture() {
   return <Card css="a" style={{margin: 4}} onLayout={e => e.nativeEvent.layout.width} />;
+}
+
+export function Tilt() {
+  const motion = useMotionSource();
+  return <View paint={paint(({w}) => [circle({x: motion.gravity.x.mul(20).add(w.div(2)), y: 10, radius: motion.shake.add(4), fill: '#fff'})])} />;
 }

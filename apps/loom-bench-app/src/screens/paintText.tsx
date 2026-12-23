@@ -1,6 +1,6 @@
 import React, {useMemo} from 'react';
 import {View} from 'react-native';
-import {clock, group, linear, line, paint, roundRect, size, text} from 'react-native-loom';
+import {clock, group, linear, line, paint, roundRect, size, text} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 import {useTheme} from '../theme';
 

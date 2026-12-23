@@ -6,6 +6,7 @@
 // card. post-shop: a watch card flipped in 3D, a colour slider and a slide-to-add button.
 import React, {useEffect, useMemo, useState} from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
+import {noise, usePanSource, useGestureSource} from 'react-native-loom';
 import {
   above,
   bleed,
@@ -16,7 +17,6 @@ import {
   group,
   line,
   linear,
-  noise,
   paint,
   path,
   radial,
@@ -24,11 +24,11 @@ import {
   roundRect,
   sweep,
   text,
-  useTouchSource,
-  usePanSource,
+  taps,
+  trail,
   warp,
   arc,
-} from 'react-native-loom';
+} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 
 const BG = '#f3f5fa';
@@ -52,7 +52,6 @@ const blob = (cx: number, cy: number, r: number, c: string, seed: number, ox: nu
 
 function BalanceCard() {
   const pan = usePanSource({release: 'spring'});
-  const touch = useTouchSource();
   const art = useMemo(
     () =>
       paint(() => [
@@ -65,12 +64,12 @@ function BalanceCard() {
           group({translate: [pan.x.mul(1.1), pan.y.mul(0.4)], rotate: 24, origin: [W / 2, CARD_H / 2]}, [
             rect({x: -30, y: -80, w: 60, h: CARD_H + 160, fill: linear([0, 0], [60, 0], [[0, 'rgba(255,255,255,0)'], [0.5, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']])}),
           ]),
-          each(touch.taps.life(800).max(4), tap =>
+          each(taps.life(800).max(4), tap =>
             circle({x: tap.x, y: tap.y, radius: tap.age.progress(800).lerp(0, 190), fill: color('#ffffff').alpha(tap.age.progress(800).fade(0.4))}),
           ),
         ]),
       ]),
-    [pan, touch],
+    [pan],
   );
   return (
     <View
@@ -103,11 +102,11 @@ const smooth = PTS.map((p, i) => {
 const AREA = `${smooth} L ${W} ${CH} L 0 ${CH} Z`;
 
 function Chart() {
-  const touch = useTouchSource();
+  const gesture = useGestureSource();
   const art = useMemo(() => {
-    const px = touch.down.select(touch.x.clamp(0, W), W);
+    const px = gesture.pressed.select(gesture.focalX.clamp(0, W), W);
     const py = px.interpolate(PTS.map(p => p[0]), PTS.map(p => p[1]));
-    const on = touch.down.timing({duration: 120});
+    const on = gesture.pressed.timing({duration: 120});
     return paint(() => [
       bleed(10),
       path({d: smooth, stroke: {color: '#cfd6e6', width: 3, cap: 'round'}}),
@@ -119,8 +118,8 @@ function Chart() {
       circle({x: px, y: py, radius: 7, fill: '#fff', stroke: {color: INDIGO, width: 3.5}, shadow: {color: 'rgba(79,70,229,0.6)', blur: 14}, opacity: on}),
       ...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => text({text: d, x: 14 + i * 50, y: CH - 4, size: 11, fill: '#94a3b8'})),
     ]);
-  }, [touch]);
-  return <View paint={art} style={s.chart} />;
+  }, [gesture]);
+  return <View onTouchStart={gesture} paint={art} style={s.chart} />;
 }
 
 const ACTIONS = [
@@ -131,7 +130,6 @@ const ACTIONS = [
 ];
 
 function Actions() {
-  const touch = useTouchSource();
   const art = useMemo(
     () =>
       paint(() => [
@@ -143,11 +141,11 @@ function Actions() {
             text({text: a.label, x: cx, y: 76, size: 12, weight: 600, align: 'center', fill: SUB}),
           ];
         }),
-        each(touch.taps.life(600).max(3), tap =>
+        each(taps.life(600).max(3), tap =>
           circle({x: tap.x, y: tap.y, radius: tap.age.progress(600).lerp(0, 60), fill: color(INDIGO).alpha(tap.age.progress(600).fade(0.28))}),
         ),
       ]),
-    [touch],
+    [],
   );
   return <View paint={art} style={{width: W, height: 86}} />;
 }
@@ -202,17 +200,16 @@ function useJsBlock(enabled: boolean) {
 }
 
 function TxRow({title, sub, amount, fill}: {title: string; sub: string; amount: string; fill: string}) {
-  const touch = useTouchSource();
   const art = useMemo(
     () =>
       paint(({w, h}) => [
         group({clip: roundRect({w, h, radius: 16})}, [
-          each(touch.taps.life(700).max(3), tap =>
+          each(taps.life(700).max(3), tap =>
             circle({x: tap.x, y: tap.y, radius: tap.age.progress(700).lerp(0, 220), fill: color(INDIGO).alpha(tap.age.progress(700).fade(0.16))}),
           ),
         ]),
       ]),
-    [touch],
+    [],
   );
   return (
     <View paint={art} style={s.tx}>
@@ -303,9 +300,9 @@ const waveBars = (fill: any) =>
   WAVE.map((h, i) => roundRect({x: 1 + i * 5.86, y: 36 - h / 2, w: 3.6, h, radius: 1.8, fill}));
 
 function Scrubber() {
-  const touch = useTouchSource();
+  const gesture = useGestureSource();
   const art = useMemo(() => {
-    const px = touch.down.select(touch.x.clamp(0, W), clock.loop(26000).mul(W).add(W * 0.3).mod(W));
+    const px = gesture.pressed.select(gesture.focalX.clamp(0, W), clock.loop(26000).mul(W).add(W * 0.3).mod(W));
     return paint(() => [
       bleed(8),
       ...waveBars('#d3d9e8'),
@@ -313,12 +310,11 @@ function Scrubber() {
       line({x0: px, y0: 6, x1: px, y1: 66, stroke: {color: INDIGO, width: 2}}),
       circle({x: px, y: 36, radius: 8, fill: '#fff', stroke: {color: INDIGO, width: 3.5}, shadow: {color: 'rgba(79,70,229,0.5)', blur: 12}}),
     ]);
-  }, [touch]);
-  return <View paint={art} style={{width: W, height: 72}} />;
+  }, [gesture]);
+  return <View onTouchStart={gesture} paint={art} style={{width: W, height: 72}} />;
 }
 
 function Transport() {
-  const touch = useTouchSource();
   const art = useMemo(
     () =>
       paint(() => [
@@ -327,27 +323,26 @@ function Transport() {
         circle({x: 164, y: 38, radius: 34, fill: linear([130, 4], [198, 72], [INDIGO, PINK]), shadow: {color: 'rgba(79,70,229,0.45)', blur: 22, dy: 10}}),
         group({translate: [164, 38]}, [path({d: 'M-7 -11 L11 0 L-7 11 Z', fill: '#fff', stroke: {color: '#fff', width: 3, join: 'round'}})]),
         group({translate: [268, 38]}, [path({d: 'M-12 -12 L4 0 L-12 12 Z M8 -12 V12', stroke: {color: INK, width: 2.6, cap: 'round', join: 'round'}, fill: INK})]),
-        each(touch.taps.life(650).max(3), tap =>
+        each(taps.life(650).max(3), tap =>
           circle({x: tap.x, y: tap.y, radius: tap.age.progress(650).lerp(0, 70), fill: color(INDIGO).alpha(tap.age.progress(650).fade(0.3))}),
         ),
       ]),
-    [touch],
+    [],
   );
   return <View paint={art} style={{width: W, height: 76}} />;
 }
 
 function TrackRow({title, artist}: {title: string; artist: string}) {
-  const touch = useTouchSource();
   const art = useMemo(
     () =>
       paint(({w, h}) => [
         group({clip: roundRect({w, h, radius: 16})}, [
-          each(touch.taps.life(700).max(3), tap =>
+          each(taps.life(700).max(3), tap =>
             circle({x: tap.x, y: tap.y, radius: tap.age.progress(700).lerp(0, 220), fill: color(INDIGO).alpha(tap.age.progress(700).fade(0.16))}),
           ),
         ]),
       ]),
-    [touch],
+    [],
   );
   return (
     <View paint={art} style={s.row}>
@@ -408,7 +403,6 @@ const dialTicks = (S: any) =>
 
 function Dial() {
   const pan = usePanSource({release: 'stay'});
-  const touch = useTouchSource();
   const art = useMemo(() => {
     const S = pan.x.clamp(-120, 120).interpolate([-120, 120], [8, 262]);
     const hot = S.interpolate([8, 135, 262], ['#3b82f6', '#a855f7', '#f97316']);
@@ -421,11 +415,11 @@ function Dial() {
       group({rotate: S, origin: [DC, DC]}, [
         circle({x: DC + R * Math.cos((135 * Math.PI) / 180), y: DC + R * Math.sin((135 * Math.PI) / 180), radius: 16, fill: '#fff', stroke: {color: hot, width: 4.5}, shadow: {color: 'rgba(15,23,42,0.3)', blur: 10, dy: 3}}),
       ]),
-      each(touch.taps.life(650).max(3), tap =>
+      each(taps.life(650).max(3), tap =>
         circle({x: tap.x, y: tap.y, radius: tap.age.progress(650).lerp(0, 90), fill: color('#6366f1').alpha(tap.age.progress(650).fade(0.22))}),
       ),
     ]);
-  }, [pan, touch]);
+  }, [pan]);
   return (
     <View onTouchStart={pan} paint={art} style={{width: 300, height: 300, alignItems: 'center', justifyContent: 'center'}}>
       <Text style={s.dialSmall}>Living room</Text>
@@ -634,7 +628,6 @@ const planetGroup = (R: number, speed: number, tilt: number, ink: string, size: 
 
 function OrbitScene() {
   const pan = usePanSource({release: 'spring'});
-  const touch = useTouchSource();
   const art = useMemo(
     () =>
       paint(() => [
@@ -658,14 +651,14 @@ function OrbitScene() {
           circle({x: OX - 20, y: OY - 24, radius: 52, fill: radial([OX - 20, OY - 24], 52, ['rgba(255,255,255,0.95)', 'rgba(255,255,255,0)'])}),
           circle({x: OX, y: OY, radius: 64, stroke: {color: 'rgba(255,255,255,0.7)', width: 1.5}}),
         ]),
-        each(touch.trail.life(900).max(36), p =>
+        each(trail.life(900).max(36), p =>
           circle({x: p.x, y: p.y, radius: p.age.progress(900).lerp(9, 1), fill: color('#8b5cf6').alpha(p.age.progress(900).fade(0.6))}),
         ),
-        each(touch.taps.life(1100).max(4), t =>
+        each(taps.life(1100).max(4), t =>
           circle({x: t.x, y: t.y, radius: t.age.progress(1100).lerp(0, 210), stroke: {color: color('#06b6d4').alpha(t.age.progress(1100).fade(0.8)), width: 3}}),
         ),
       ]),
-    [pan, touch],
+    [pan],
   );
   return (
     <View

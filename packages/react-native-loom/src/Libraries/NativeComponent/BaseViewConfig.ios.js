@@ -247,8 +247,6 @@ const validAttributesForNonEventProps = {
   hitSlop: {diff: require('../Utilities/differ/insetsDiffer').default},
   collapsable: true,
   collapsableChildren: true,
-  paint: true,
-  warp: true,
   filter: filterAttribute,
   boxShadow: boxShadowAttribute,
   mixBlendMode: true,

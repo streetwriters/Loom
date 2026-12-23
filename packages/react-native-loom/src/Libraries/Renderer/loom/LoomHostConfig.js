@@ -49,15 +49,13 @@ const {
   setSubtreeHidden,
   takePausedProps,
 } = require('./LoomBind');
-const Snapshot = require('./LoomSnapshot');
-const ViewTransition = require('./LoomViewTransition');
-const {timingOfClass} = ViewTransition;
+const Replay = require('./LoomReplay');
+const BoundaryAnimator = require('./LoomBoundaryAnimator');
 const {notePlaced, forgetPlaced, hostOwnsText, registerHostBind, flushLists, inBoundUpdates, setBoundUpdates} = require('./LoomListHost');
 
 // Development only (LoomDevtools.js); production bundles drop the require.
 const Devtools = __DEV__ ? require('./LoomDevtools') : null;
 const PropCheck = __DEV__ ? require('./LoomPropCheck') : null;
-const {digestProps, digestOf, setHydrating, isHydrating, boundaryClaimed, boundaryResolved, trace: snapshotTrace, tracing} = Snapshot;
 
 // Hydration counters and trace state (snapshot trace only; no effect on behaviour). `misses` counts probes
 // that found no matching node; React retries the next sibling once, so a miss is not by itself a mismatch.
@@ -92,7 +90,7 @@ function getChildHostContext(parent, type) {
 
 /** The host element of an elided `Text` (see LoomJsxRuntime): a virtual text inside another text, without the top-level defaults. */
 /**
- * A host view of a LoomList cell (Lists/LoomListBind.js): the cell's root learns its tag, and a view with bindings
+ * A host view of a recycled cell (LoomListHost.js): the cell's root learns its tag, and a view with bindings
  * registers them with its cell. A text binding owns the view's text node (`loomTextOwned`): React's text child maps
  * onto that one node, which exists even while the text is empty (see `place`).
  */
@@ -233,7 +231,7 @@ function place(node, parentTag) {
     if (node.signalText === true) {
       placedSignalText(node);
     }
-    Snapshot.record(node);
+    Replay.record(node);
     return;
   }
   const children = node.children;
@@ -248,7 +246,7 @@ function place(node, parentTag) {
       placedSignalText(text);
     }
     node.children = null;
-    Snapshot.record(text);
+    Replay.record(text);
   } else if (node.loomTextOwned === true && TEXT_TYPES.has(node.type.name)) {
     // A LoomList text binding writes `tag + 2`: the leading raw text child when there is one (elements may follow
     // it), else an empty node, which exists even while the text is empty so native can write it.
@@ -260,7 +258,7 @@ function place(node, parentTag) {
       if (first.signalText === true) {
         placedSignalText(first);
       }
-      Snapshot.record(first);
+      Replay.record(first);
     } else {
       inlineText = sideIndex('');
     }
@@ -273,7 +271,7 @@ function place(node, parentTag) {
     node.list = node.currentProps.loomListController;
     node.list.placed(node);
   }
-  Snapshot.record(node);
+  Replay.record(node);
   if (node.hidden) {
     writeOp(OP_HIDE, tag);
   }
@@ -310,8 +308,8 @@ function dropStaleMirror(parent) {
     for (let i = 0; i < placeholders.length; i++) {
       writeOp(OP_REMOVE, parent.nativeTag, placeholders[i]);
     }
-    if (tracing()) {
-      snapshotTrace('shell placeholders removed parent=' + parent.nativeTag + ' count=' + placeholders.length);
+    if (Replay.tracing()) {
+      Replay.trace('shell placeholders removed parent=' + parent.nativeTag + ' count=' + placeholders.length);
     }
   }
   if (parent.firstHydratable == null) {
@@ -328,8 +326,8 @@ function dropStaleMirror(parent) {
   }
   parent.firstHydratable = null;
   if (removed > 0) {
-    if (tracing()) {
-      snapshotTrace('stale mirror removed parent=' + parent.nativeTag + ' count=' + removed);
+    if (Replay.tracing()) {
+      Replay.trace('stale mirror removed parent=' + parent.nativeTag + ' count=' + removed);
     }
   }
 }
@@ -420,8 +418,8 @@ function dropOrHoldStaleMirror(parent, child) {
     return;
   }
   if (hasContent(child) || (heldSince !== 0 && Date.now() - heldSince > HOLD_LIMIT_MS)) {
-    if (tracing()) {
-      snapshotTrace('stale mirror release child=' + describe(child, []).join(','));
+    if (Replay.tracing()) {
+      Replay.trace('stale mirror release child=' + describe(child, []).join(','));
     }
     releaseHeldMirrors();
     dropStaleMirror(parent);
@@ -433,8 +431,8 @@ function dropOrHoldStaleMirror(parent, child) {
   }
   if (!heldParents.has(parent)) {
     heldParents.add(parent);
-    if (tracing()) {
-      snapshotTrace('stale mirror held parent=' + parent.nativeTag + ' child=' + describe(child, []).join(','));
+    if (Replay.tracing()) {
+      Replay.trace('stale mirror held parent=' + parent.nativeTag + ' child=' + describe(child, []).join(','));
     }
   }
   hide(child);
@@ -444,8 +442,8 @@ function dropOrHoldStaleMirror(parent, child) {
 /** Content appended anywhere under the root ends the hold: the replay goes in the commit that shows the real content. */
 function releaseHeldForContent(child) {
   if (heldParents.size !== 0 && hasContent(child)) {
-    if (tracing()) {
-      snapshotTrace('stale mirror release child=' + describe(child, []).join(','));
+    if (Replay.tracing()) {
+      Replay.trace('stale mirror release child=' + describe(child, []).join(','));
     }
     releaseHeldMirrors();
   }
@@ -482,7 +480,7 @@ function sameAsMirror(fresh, mirror) {
   if (mirror.isText === true || mirror.shellPlaceholders != null || mirror.hostType !== fresh.hostType) {
     return false;
   }
-  const {hash, drop} = digestOf(fresh);
+  const {hash, drop} = Replay.digestOf(fresh);
   return drop === null && mirror.propsHash === hash;
 }
 
@@ -523,7 +521,7 @@ function adoptLate(fresh, mirror) {
   fresh.placed = true;
   mirror.hydrated = true;
   if (fresh.type === undefined) {
-    Snapshot.record(fresh);
+    Replay.record(fresh);
     return;
   }
   writeOp(OP_ADOPT, fresh.nativeTag, sideIndex(fresh.internalInstanceHandle));
@@ -531,7 +529,7 @@ function adoptLate(fresh, mirror) {
     writeUpdate(fresh, EMPTY_PROPS, {nativeID: fresh.currentProps.nativeID});
   }
   fresh.propCount = countProps(fresh.currentProps);
-  Snapshot.record(fresh);
+  Replay.record(fresh);
   const pending = fresh.children;
   fresh.children = null;
   fresh.firstHydratable = mirror.firstHydratable;
@@ -572,8 +570,8 @@ function tryAdopt(parent, child) {
     return false;
   }
   parent.filled = true;
-  if (tracing()) {
-    snapshotTrace('late adopt parent=' + parent.nativeTag + ' tag=' + candidate.nativeTag + ' type=' + String(child.hostType));
+  if (Replay.tracing()) {
+    Replay.trace('late adopt parent=' + parent.nativeTag + ' tag=' + candidate.nativeTag + ' type=' + String(child.hostType));
   }
   adoptLate(child, candidate);
   return true;
@@ -624,8 +622,8 @@ function dropStaleRoots(container) {
       writeOp(OP_REMOVE, containerTag(container), stale[i].nativeTag);
     }
   }
-  if (tracing()) {
-    snapshotTrace('stale mirror removed root count=' + stale.length);
+  if (Replay.tracing()) {
+    Replay.trace('stale mirror removed root count=' + stale.length);
   }
   container.staleRoots = null;
 }
@@ -694,8 +692,8 @@ function insertInContainerBefore(container, child, before) {
 
 function removeChild(parent, child) {
   if (child != null && child.hydrated === false) {
-    if (tracing()) {
-      snapshotTrace('remove mirror tag=' + child.nativeTag + ' hydrated=false');
+    if (Replay.tracing()) {
+      Replay.trace('remove mirror tag=' + child.nativeTag + ' hydrated=false');
     }
   }
   disposeBindings(child, true);
@@ -716,8 +714,8 @@ function removeChild(parent, child) {
 
 function removeChildFromContainer(container, child) {
   if (child != null && child.hydrated === false) {
-    if (tracing()) {
-      snapshotTrace('remove mirror tag=' + child.nativeTag + ' hydrated=false');
+    if (Replay.tracing()) {
+      Replay.trace('remove mirror tag=' + child.nativeTag + ' hydrated=false');
     }
   }
   disposeBindings(child, true);
@@ -765,7 +763,7 @@ function commitUpdate(instance, type, oldProps, newProps) {
   }
   instance.currentProps = resolved;
   writeUpdate(instance, previous, resolved);
-  Snapshot.refresh(instance);
+  Replay.refresh(instance);
 }
 
 function commitTextUpdate(text, oldText, newText) {
@@ -774,7 +772,7 @@ function commitTextUpdate(text, oldText, newText) {
     return; // a LoomList catch-up: native already shows this text (LoomListHost.js `setBoundUpdates`)
   }
   writeOp(OP_TEXT, text.nativeTag, sideIndex(newText));
-  Snapshot.refresh(text);
+  Replay.refresh(text);
 }
 
 /** Hidden state is separate from props. An unplaced node is hidden when it is written. */
@@ -820,8 +818,8 @@ function createHydratable(tree, container) {
   for (let i = 0; i < tree.length; i++) {
     if (!valid(tree[i])) {
       const entry = tree[i];
-      if (tracing()) {
-        snapshotTrace(
+      if (Replay.tracing()) {
+        Replay.trace(
           'hydratable null root entry tag=' + entry[0] + ' jsType=' + entry[1] + ' text=' + String(entry[4]).slice(0, 12),
         );
       }
@@ -881,8 +879,8 @@ function createHydratable(tree, container) {
         }
       };
       walk(children);
-      if (tracing()) {
-        snapshotTrace('list host placeholders tag=' + tag + ' rows=' + children.length);
+      if (Replay.tracing()) {
+        Replay.trace('list host placeholders tag=' + tag + ' rows=' + children.length);
       }
       node.boundaryOpen = entry.length > 7 ? entry[7][0] : 0;
       node.boundaryClose = (entry.length > 7 ? entry[7][1] : 0) + Math.max(0, closedInside);
@@ -995,7 +993,7 @@ function canHydrateSuspenseInstance(node) {
     return null;
   }
   node.boundaryUnclaimed--;
-  boundaryClaimed();
+  Replay.boundaryClaimed();
   // React leaves the claimed boundary for an idle pass (OffscreenLane); the commit that claimed it hands it on
   // at the priority of a normal first render (see `onBoundariesClaimed`).
   node.container.boundariesClaimed = true;
@@ -1047,8 +1045,8 @@ function reportHydrationMismatch(container, where) {
       }
     });
   }
-  if (tracing()) {
-    snapshotTrace('hydration mismatch (' + where + ') root=' + containerTag(container));
+  if (Replay.tracing()) {
+    Replay.trace('hydration mismatch (' + where + ') root=' + containerTag(container));
   }
   const ui = global.nativeFabricUIManager;
   if (ui != null && typeof ui.loomSnapshotMismatch === 'function') {
@@ -1062,7 +1060,7 @@ function reportHydrationMismatch(container, where) {
  * hydrations must not be reset by a root that failed in a boundary after its container committed.
  */
 function reportHydratedWhenSettled(container) {
-  if (container.hydratedPending !== true || isHydrating() || container.hydrationMismatch === true) {
+  if (container.hydratedPending !== true || Replay.isHydrating() || container.hydrationMismatch === true) {
     return;
   }
   container.hydratedPending = false;
@@ -1073,13 +1071,13 @@ function reportHydratedWhenSettled(container) {
 }
 
 function commitHydratedSuspenseInstance(boundary) {
-  boundaryResolved();
+  Replay.boundaryResolved();
   reportHydratedWhenSettled(boundary.node.container);
 }
 
 /** React gave up hydrating this boundary (or deleted it before it hydrated): its replayed content is client-rendered. */
 function clearBoundary(boundary) {
-  boundaryResolved();
+  Replay.boundaryResolved();
   const container = boundary.node.container;
   reportHydrationMismatch(container, 'suspense boundary');
 }
@@ -1118,8 +1116,8 @@ function canHydrateInstance(node, type, props) {
     if (next === null) {
       return found;
     }
-    if (tracing()) {
-      snapshotTrace('claim retried at the next hole tag=' + next.nativeTag);
+    if (Replay.tracing()) {
+      Replay.trace('claim retried at the next hole tag=' + next.nativeTag);
     }
     candidate = next;
   }
@@ -1141,8 +1139,8 @@ function claimInstance(node, type, props) {
       if (__DEV__) {
         Devtools.emit('snapshot:miss', {expected: type, found: node == null ? 'none' : node.isText === true ? 'text:' + String(node.text).slice(0, 20) : node.hostType + '#' + node.nativeTag});
       }
-      if (tracing()) {
-        snapshotTrace('canHydrateInstance block miss ' + type + ' found=' + (node == null ? 'none' : node.tail === true ? 'end of #' + node.parentMirror.nativeTag + ' (' + String(node.parentMirror.hostType) + ')' : String(node.hostType) + '#' + node.nativeTag));
+      if (Replay.tracing()) {
+        Replay.trace('canHydrateInstance block miss ' + type + ' found=' + (node == null ? 'none' : node.tail === true ? 'end of #' + node.parentMirror.nativeTag + ' (' + String(node.parentMirror.hostType) + ')' : String(node.hostType) + '#' + node.nativeTag));
       }
       return null;
     }
@@ -1165,14 +1163,14 @@ function claimInstance(node, type, props) {
         found: node == null ? 'none' : node.isText === true ? 'text:' + String(node.text).slice(0, 20) : node.hostType + '#' + node.nativeTag,
       });
     }
-    if (tracing()) {
-      snapshotTrace('canHydrateInstance miss expected=' + type + ' found=' + (node == null ? 'none' : node.isText === true ? 'text:' + String(node.text).slice(0, 20) : node.hostType + '#' + node.nativeTag));
+    if (Replay.tracing()) {
+      Replay.trace('canHydrateInstance miss expected=' + type + ' found=' + (node == null ? 'none' : node.isText === true ? 'text:' + String(node.text).slice(0, 20) : node.hostType + '#' + node.nativeTag));
     }
     return null;
   }
   // The structure matches; the props may not (a width a layout measured, a value a later render set). The
   // replayed view is adopted and the props this render holds are written over it in hydrateInstance.
-  node.propsDiffer = node.propsHash !== digestProps(props, mirrorValidAttributes(node));
+  node.propsDiffer = node.propsHash !== Replay.digestProps(props, mirrorValidAttributes(node));
   return node;
 }
 
@@ -1203,15 +1201,15 @@ function claimText(node, text) {
     if (__DEV__) {
       Devtools.emit('snapshot:miss', {expected: 'text:' + String(text).slice(0, 20), found: node == null ? 'none' : node.hostType + '#' + node.nativeTag});
     }
-    if (tracing()) {
-      snapshotTrace('canHydrateTextInstance miss rendered=' + JSON.stringify(String(text).slice(0, 40)) + ' found=' + (node == null ? 'none' : node.hostType + '#' + node.nativeTag));
+    if (Replay.tracing()) {
+      Replay.trace('canHydrateTextInstance miss rendered=' + JSON.stringify(String(text).slice(0, 40)) + ' found=' + (node == null ? 'none' : node.hostType + '#' + node.nativeTag));
     }
     return null;
   }
   if (node.text !== text) {
     hydrateStats.misses++;
-    if (tracing()) {
-      snapshotTrace('canHydrateTextInstance miss tag=' + node.nativeTag + ' replayed=' + JSON.stringify(String(node.text).slice(0, 40)) + ' rendered=' + JSON.stringify(String(text).slice(0, 40)));
+    if (Replay.tracing()) {
+      Replay.trace('canHydrateTextInstance miss tag=' + node.nativeTag + ' replayed=' + JSON.stringify(String(node.text).slice(0, 40)) + ' rendered=' + JSON.stringify(String(text).slice(0, 40)));
     }
     if (__DEV__) {
       Devtools.emit('snapshot:miss', {expected: 'text:' + String(text).slice(0, 20), found: 'text:' + String(node.text).slice(0, 20), tag: node.nativeTag});
@@ -1254,15 +1252,15 @@ function hydrateInstance(node, type, props, hostContext, handle) {
   }
   if (type === 'LoomSignalText') {
     const ok = hydrateSignalText(node, props, handle);
-    if (!ok && tracing()) {
-      snapshotTrace('hydrateInstance signal text failed tag=' + node.nativeTag);
+    if (!ok && Replay.tracing()) {
+      Replay.trace('hydrateInstance signal text failed tag=' + node.nativeTag);
     }
     return ok;
   }
   if (isBlockType(type)) {
-    const ok = hydrateBlock(node, variantFor(props.desc, hostContext.isInAParentText), props, handle, digestProps);
-    if (!ok && tracing()) {
-      snapshotTrace('hydrateInstance block failed tag=' + node.nativeTag);
+    const ok = hydrateBlock(node, variantFor(props.desc, hostContext.isInAParentText), props, handle, Replay.digestProps);
+    if (!ok && Replay.tracing()) {
+      Replay.trace('hydrateInstance block failed tag=' + node.nativeTag);
     }
     return ok;
   }
@@ -1278,8 +1276,8 @@ function hydrateInstance(node, type, props, hostContext, handle) {
     try {
       node.type = getType(name);
     } catch (error) {
-      if (tracing()) {
-        snapshotTrace('hydrate type unavailable ' + name + ': ' + String(error && error.message));
+      if (Replay.tracing()) {
+        Replay.trace('hydrate type unavailable ' + name + ': ' + String(error && error.message));
       }
       return false;
     }
@@ -1302,8 +1300,8 @@ function hydrateInstance(node, type, props, hostContext, handle) {
     node.type = getType(nativeName);
   } catch (error) {
     // A component whose view config is still not registered: a clean fallback (React client-renders).
-    if (tracing()) {
-      snapshotTrace('hydrate type unavailable ' + nativeName + ': ' + String(error && error.message));
+    if (Replay.tracing()) {
+      Replay.trace('hydrate type unavailable ' + nativeName + ': ' + String(error && error.message));
     }
     return false;
   }
@@ -1351,8 +1349,8 @@ function hydrateTextInstance(node, text, handle) {
     attachTail(node);
     return true;
   }
-  if (node.text !== text && tracing()) {
-    snapshotTrace('hydrateTextInstance mismatch tag=' + node.nativeTag + ' replayed=' + JSON.stringify(String(node.text).slice(0, 40)) + ' rendered=' + JSON.stringify(String(text).slice(0, 40)));
+  if (node.text !== text && Replay.tracing()) {
+    Replay.trace('hydrateTextInstance mismatch tag=' + node.nativeTag + ' replayed=' + JSON.stringify(String(node.text).slice(0, 40)) + ' rendered=' + JSON.stringify(String(text).slice(0, 40)));
   }
   return node.text === text;
 }
@@ -1362,8 +1360,8 @@ function clearContainer(container) {
   if (container.hydratable == null) {
     return;
   }
-  if (tracing()) {
-    snapshotTrace(
+  if (Replay.tracing()) {
+    Replay.trace(
       'clearContainer first=' + (container.hydratable.first != null ? container.hydratable.first.nativeTag : 'none'),
     );
   }
@@ -1373,7 +1371,7 @@ function clearContainer(container) {
     node = node.nextHydratable;
   }
   container.hydratable = null;
-  setHydrating(false); // React client-renders this root: it will never reach commitHydratedContainer
+  Replay.setHydrating(false); // React client-renders this root: it will never reach commitHydratedContainer
   reportHydrationMismatch(container, 'root');
 }
 
@@ -1392,8 +1390,8 @@ function commitHydratedContainer(container) {
     }
   }
   container.staleRoots = staleRoots.length === 0 ? null : staleRoots;
-  if (tracing()) {
-    snapshotTrace(
+  if (Replay.tracing()) {
+    Replay.trace(
       'commitHydratedContainer instances=' + hydrateStats.instances + ' texts=' + hydrateStats.texts + ' hits=' + hydrateStats.canHits + ' misses=' + hydrateStats.misses + ' patched=' + hydrateStats.patched + ' mirrorNodes=' + mirrorNodes + ' staleRoots=' + staleRoots.length,
     );
   }
@@ -1409,7 +1407,7 @@ function commitHydratedContainer(container) {
     });
   }
   container.hydratable = null;
-  setHydrating(false);
+  Replay.setHydrating(false);
   container.hydratedPending = true;
   reportHydratedWhenSettled(container);
 }
@@ -1438,7 +1436,7 @@ let committingSurface = 0;
 
 function fadeOutShellPlaceholders(placeholders) {
   if (
-    !ViewTransition.available ||
+    !BoundaryAnimator.available ||
     committingSurface === 0 ||
     viewTransitionNew !== null ||
     viewTransitionOld.length > 0
@@ -1449,13 +1447,13 @@ function fadeOutShellPlaceholders(placeholders) {
   for (let i = 0; i < placeholders.length; i++) {
     old.push(['loom-placeholder-' + placeholders[i], placeholders[i], null, SHELL_FADE_TIMING]);
   }
-  ViewTransition.begin(committingSurface, old);
-  ViewTransition.end(committingSurface, []);
+  BoundaryAnimator.begin(committingSurface, old);
+  BoundaryAnimator.end(committingSurface, []);
 }
 
 function applyViewTransitionName(instance, name, className) {
   const classes = className == null ? null : String(className);
-  const entry = [name, instance.nativeTag, classes, timingOfClass(classes)];
+  const entry = [name, instance.nativeTag, classes, BoundaryAnimator.timingOfClass(classes)];
   (viewTransitionNew !== null ? viewTransitionNew : viewTransitionOld).push(entry);
 }
 
@@ -1479,9 +1477,9 @@ function startViewTransition(
   const surface = container.containerTag;
   const old = viewTransitionOld;
   viewTransitionOld = [];
-  const native = ViewTransition.available;
+  const native = BoundaryAnimator.available;
   if (native) {
-    ViewTransition.begin(surface, old);
+    BoundaryAnimator.begin(surface, old);
   }
   viewTransitionNew = [];
   try {
@@ -1494,7 +1492,7 @@ function startViewTransition(
     const next = viewTransitionNew;
     viewTransitionNew = null;
     if (native) {
-      ViewTransition.end(surface, next);
+      BoundaryAnimator.end(surface, next);
     }
   }
   spawnedWorkCallback();

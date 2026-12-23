@@ -53,8 +53,6 @@ internal object LoomPaintHost {
 
   @JvmStatic private external fun nativeExportDone(id: Long, ok: Boolean, text: String)
 
-  @JvmStatic private external fun nativeMotion(channel: Int, value: Double)
-
   /** Set when C++ first reports a paint change: views check for a program when they attach only after this. */
   @Volatile @JvmField var seen = false
 
@@ -334,25 +332,6 @@ internal object LoomPaintHost {
     }
     chain.clear()
     return true
-  }
-
-  // Motion sensors: opt in from JavaScript, off again when the last reader goes.
-  private var motion: LoomMotion? = null
-
-  /** Native: the first reader of motion values arrived (true) or the last one left (false). */
-  @JvmStatic
-  private fun onMotion(on: Boolean) {
-    main.post {
-      if (on) {
-        val context = appContext ?: return@post
-        if (motion == null) {
-          motion = LoomMotion(context) { channel, value -> nativeMotion(channel, value) }
-        }
-        motion?.start()
-      } else {
-        motion?.stop()
-      }
-    }
   }
 
   // Export.

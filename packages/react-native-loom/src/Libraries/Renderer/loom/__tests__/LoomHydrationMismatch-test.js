@@ -56,6 +56,7 @@ async function hydrate(tree, build) {
     jest.isolateModules(() => {
       React = require('react');
       Renderer = require('../LoomRenderer');
+      require('../../../../../../startup/setup');
       buffer = require('../LoomBuffer');
     });
     Renderer.render(build(React), 1, null, true, {onRecoverableError: error => recoverable.push(error)});

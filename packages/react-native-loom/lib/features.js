@@ -1,7 +1,7 @@
 'use strict';
 /**
  * What an app is built with. The optional features are packages the app installs next to react-native-loom
- * (`@react-native-loom/list`, `/paint`, `/startup`, `/transitions`: lib/featurePackages.js). The only setting left in
+ * (`@react-native-loom/*`: lib/featurePackages.js). The only setting left in
  * package.json is the release tooling:
  *
  *   "loom": {"enableReleaseTooling": true}

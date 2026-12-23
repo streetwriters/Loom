@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {ScrollView, Text, View} from 'react-native';
-import {circle, clock, linear, paint, roundRect, text, usePanSource, warp} from 'react-native-loom';
+import {usePanSource} from 'react-native-loom';
+import {circle, clock, linear, paint, roundRect, text, warp} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 
 const W = 130;

@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
+import {noise, useLoomSignal, useScrollSource, useGestureSource} from 'react-native-loom';
 import {
   above,
   arc,
@@ -8,7 +9,6 @@ import {
   clock,
   color,
   each,
-  noise,
   group,
   linear,
   oval,
@@ -19,11 +19,9 @@ import {
   svg,
   sweep,
   toImage,
-  useMotionSource,
-  useTouchSource,
-  useLoomSignal,
-  useScrollSource,
-} from 'react-native-loom';
+  taps,
+} from '@react-native-loom/paint';
+import {useMotionSource} from '@react-native-loom/motion';
 import {GestureDetector, usePanGesture} from 'react-native-gesture-handler';
 import Animated, {useAnimatedReaction, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming} from 'react-native-reanimated';
 import {scheduleOnRN} from 'react-native-worklets';
@@ -33,13 +31,13 @@ import {useTheme} from '../theme';
 const BLUE = '#61dafb';
 
 function Card({width = 300, height = 180}: {width?: number; height?: number}) {
-  const touch = useTouchSource();
+  const gesture = useGestureSource();
   const spin = clock.loop(6000);
   const card = paint(({w, h}) => [
     bleed(36),
     roundRect({w, h, radius: 20, fill: '#0f1420', shadow: {color: BLUE, blur: 28}}),
     roundRect({w, h, radius: 20, fill: linear([0, 0], [w, h], ['#1e2a4a', '#0f1420', '#2a1e4a'])}),
-    roundRect({w, h, radius: 20, fill: radial([touch.x, touch.y], 170, [color(BLUE).alpha(touch.down.mul(0.35)), 'transparent'])}),
+    roundRect({w, h, radius: 20, fill: radial([gesture.focalX, gesture.focalY], 170, [color(BLUE).alpha(gesture.pressed.mul(0.35)), 'transparent'])}),
     roundRect({
       w,
       h,
@@ -47,7 +45,7 @@ function Card({width = 300, height = 180}: {width?: number; height?: number}) {
       stroke: {width: 2, color: sweep([w.div(2), h.div(2)], [BLUE, '#c084fc', '#f472b6', BLUE], spin.lerp(0, 360))},
     }),
     above([
-      each(touch.taps.life(700), tap =>
+      each(taps.life(700), tap =>
         circle({
           x: tap.x,
           y: tap.y,
@@ -58,7 +56,7 @@ function Card({width = 300, height = 180}: {width?: number; height?: number}) {
     ]),
   ]);
   return (
-    <View testID="paint-card" style={{width, height, padding: 20, justifyContent: 'flex-end'}} paint={card}>
+    <View onTouchStart={gesture} testID="paint-card" style={{width, height, padding: 20, justifyContent: 'flex-end'}} paint={card}>
       <Text style={{color: '#fff', fontSize: 20, letterSpacing: 2}}>•••• •••• •••• 4242</Text>
       <Text style={{color: '#9aa4b2', marginTop: 6}}>Tap and drag on the card</Text>
     </View>
@@ -203,7 +201,7 @@ export function PaintResizeScreen() {
 export function PaintInteropScreen() {
   useScreenReady('paint-interop', true);
   const {colors} = useTheme();
-  const touch = useTouchSource();
+  const gesture = useGestureSource();
   const [pans, setPans] = useState(0);
   const [touches, setTouches] = useState(0);
   const level = useLoomSignal(0);
@@ -242,7 +240,7 @@ export function PaintInteropScreen() {
   const spinStyle = useAnimatedStyle(() => ({opacity: 0.4 + 0.6 * spin.value, transform: [{rotate: `${spin.value * 20 - 10}deg`}, {scale: 0.8 + 0.2 * spin.value}]}));
   const card = paint(({w, h}) => [
     roundRect({w, h, radius: 16, fill: '#14171c', stroke: {width: 3, color: BLUE}}),
-    circle({x: touch.x, y: touch.y, radius: touch.down.mul(30), fill: color(BLUE).alpha(0.6)}),
+    circle({x: gesture.focalX, y: gesture.focalY, radius: gesture.pressed.mul(30), fill: color(BLUE).alpha(0.6)}),
   ]);
   const bar = paint(({w, h}) => [
     roundRect({w, h, radius: 8, fill: '#14171c'}),
@@ -253,7 +251,7 @@ export function PaintInteropScreen() {
     <View style={{flex: 1, backgroundColor: colors.bg, padding: 16, gap: 16}} onTouchStart={() => setTouches(n => n + 1)}>
       <Text testID="paint-interop-info" style={{color: colors.text}}>{`pan:${pans} rn-touches:${touches}`}</Text>
       <GestureDetector gesture={pan}>
-        <Animated.View testID="paint-interop-drag" style={[{height: 140, borderRadius: 16}, dragStyle]} paint={card} />
+        <Animated.View onTouchStart={gesture} testID="paint-interop-drag" style={[{height: 140, borderRadius: 16}, dragStyle]} paint={card} />
       </GestureDetector>
       <Animated.View testID="paint-interop-spin" style={[{height: 100, width: 160, borderRadius: 20, alignSelf: 'center'}, spinStyle]} paint={spinner} />
       <View testID="paint-interop-bar" style={{height: 24, borderRadius: 8}} paint={bar} />
@@ -264,11 +262,11 @@ export function PaintInteropScreen() {
 export function PaintScrollScreen() {
   useScreenReady('paint-scroll', true);
   const {colors} = useTheme();
-  const touch = useTouchSource();
+  const gesture = useGestureSource();
   const scroll = useScrollSource();
   const card = paint(({w, h}) => [
     roundRect({w, h, radius: 16, fill: '#14171c'}),
-    circle({x: touch.x, y: touch.y, radius: touch.down.mul(30), fill: color(BLUE).alpha(0.8)}),
+    circle({x: gesture.focalX, y: gesture.focalY, radius: gesture.pressed.mul(30), fill: color(BLUE).alpha(0.8)}),
   ]);
   const progress = paint(({w, h}) => [
     roundRect({w, h, radius: 4, fill: '#14171c'}),
@@ -278,7 +276,7 @@ export function PaintScrollScreen() {
     <View style={{flex: 1, backgroundColor: colors.bg}}>
       <View testID="paint-scroll-progress" style={{height: 12, margin: 16, borderRadius: 4}} paint={progress} />
       <ScrollView onScroll={scroll} scrollEventThrottle={16} style={{flex: 1}} contentContainerStyle={{padding: 16, gap: 16}}>
-        <View testID="paint-scroll-card" style={{height: 200, borderRadius: 16}} paint={card} />
+        <View onTouchStart={gesture} testID="paint-scroll-card" style={{height: 200, borderRadius: 16}} paint={card} />
         {Array.from({length: 20}, (_, i) => (
           <View key={i} style={{height: 80, borderRadius: 12, backgroundColor: colors.card}} />
         ))}

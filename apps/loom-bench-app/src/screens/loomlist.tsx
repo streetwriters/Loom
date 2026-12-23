@@ -16,7 +16,7 @@ import {makeCarousels, makeMessages, makePosts, makeSections, type Post, type Se
 // benchmark build still bundles this file; its LoomList screens are never opened there.
 // react-native-loom's LoomList: null on stock React Native.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const LoomList: any = require('react-native-loom').LoomList;
+const LoomList: any = require('@react-native-loom/list').LoomList;
 
 /** Both platforms have a LoomList host now (iOS: RCTLoomListComponentView, plan 17 item 8). */
 const LoomListHost = LoomList;

@@ -116,7 +116,7 @@ READ_ONLY.forEach(name => {
 });
 
 /**
- * The rest of the public API: signals, stores, hooks, `loomComponent`, `LoomShell`, `LoomSnapshot`. Under the
+ * The rest of the public API: signals, stores, hooks, `loomComponent`, `LoomShell`. Under the
  * Loom renderer these are the renderer's own modules (`react-native/Libraries/Loom`), so an app and the
  * renderer share one signal graph. Without it (stock React Native) the inert versions in `inert.js`
  * stand in (runtime/api.js).
@@ -152,15 +152,10 @@ module.exports = {
   LoomShell: api.LoomShell,
   LoomDevOverlay: api.LoomDevOverlay,
   LoomDevtools: api.LoomDevtools,
-  LoomSnapshot: api.LoomSnapshot,
-  LoomSnapshotSplash: api.LoomSnapshotSplash,
-  LoomScreenSnapshot: api.LoomScreenSnapshot,
-  LoomScreenPrerender: api.LoomScreenPrerender,
   measureText: api.measureText,
   defineProp: api.defineProp,
   defineStyle: api.defineStyle,
   defineChannel: api.defineChannel,
-  registerViewTransitionClass: api.registerViewTransitionClass,
   LoomPerformance: api.LoomPerformance,
   useScrollSource: api.useScrollSource,
   usePanSource: api.usePanSource,
@@ -178,53 +173,5 @@ module.exports = {
   createPointerSource: api.createPointerSource,
   keyboard: api.keyboard,
   useEnv: api.useEnv,
-  paint: api.paint,
-  bleed: api.bleed,
-  above: api.above,
-  group: api.group,
-  each: api.each,
-  rect: api.rect,
-  roundRect: api.roundRect,
-  circle: api.circle,
-  oval: api.oval,
-  line: api.line,
-  arc: api.arc,
-  warp: api.warp,
-  path: api.path,
-  text: api.text,
-  svg: api.svg,
-  linear: api.linear,
-  radial: api.radial,
-  sweep: api.sweep,
-  color: api.color,
-  clock: api.clock,
   noise: api.noise,
-  size: api.size,
-  useTouchSource: api.useTouchSource,
-  useMotionSource: api.useMotionSource,
-  createTouchSource: api.createTouchSource,
-  toImage: api.toImage,
-  // LoomList: the list primitive (needs the Loom renderer; stock React Native has no native component for it, and this
-  // is null there).
-  get LoomList() {
-    return listModule();
-  },
-  // Makes a library component (an image view) bindable in LoomList rows: see LoomListBind.js `registerListAdapter`.
-  get registerListAdapter() {
-    const bind = listBindModule();
-    return bind !== null ? bind.registerListAdapter : null;
-  },
-  get registerListProcessor() {
-    const bind = listBindModule();
-    return bind !== null ? bind.registerProcessor : null;
-  },
 };
-
-// Each is null on stock React Native (runtime/*.js).
-function listModule() {
-  return require('./runtime/list');
-}
-
-function listBindModule() {
-  return require('./runtime/listBindOptional');
-}

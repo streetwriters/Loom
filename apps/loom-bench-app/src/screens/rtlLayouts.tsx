@@ -2,7 +2,7 @@
 // rows sit (window x) after the screen settles, then after a horizontal scroll (sticky row), then a reorder.
 import React, {useEffect, useRef, useState} from 'react';
 import {Dimensions, FlatList, I18nManager, StyleSheet, Text, View} from 'react-native';
-import {LoomList} from 'react-native-loom';
+import {LoomList} from '@react-native-loom/list';
 import {Screen, useScreenReady} from '../components/common';
 import {log} from '../bench/probe';
 

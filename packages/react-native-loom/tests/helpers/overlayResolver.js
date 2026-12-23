@@ -9,23 +9,12 @@ const fs = require('fs');
 const path = require('path');
 
 const SRC = path.join(__dirname, '..', '..', 'src') + path.sep;
-// The feature packages' own trees: laid out like React Native's, they sit next to Loom's files once materialized.
-const FEATURE_SRCS = ['list', 'paint', 'transitions', 'startup'].map(name => path.join(__dirname, '..', '..', '..', name, 'src') + path.sep);
-
 // An upstream file under these directories that Loom overrides resolves to the override, as it does in the
 // materialized tree, so the event tests run Loom's event dispatch and not the installed copy.
 const OVERLAID = ['src/private/webapis/dom/events/', 'src/private/renderer/events/', 'src/private/webapis/dom/nodes/'];
 
 function overlay(resolved, options) {
-  // A stand-in of Loom's resolves to the feature package's file, as it does once the package is materialized.
   if (resolved.startsWith(SRC)) {
-    const relative = resolved.slice(SRC.length);
-    for (const feature of FEATURE_SRCS) {
-      const replacement = path.join(feature, relative);
-      if (fs.existsSync(replacement)) {
-        return replacement;
-      }
-    }
     return resolved;
   }
   const upstreamRoot = path.dirname(require.resolve('react-native/package.json', {paths: [options.rootDir || __dirname]})) + path.sep;
@@ -44,18 +33,11 @@ module.exports = (request, options) => {
   try {
     return overlay(options.defaultResolver(request, options), options);
   } catch (error) {
-    const feature = FEATURE_SRCS.find(dir => options.basedir.startsWith(dir));
-    if (feature !== undefined && request.startsWith('.')) {
-      try {
-        return options.defaultResolver(request, {...options, basedir: path.join(SRC, options.basedir.slice(feature.length))});
-      } catch {}
-    }
-    const base = feature !== undefined ? feature : SRC;
-    if (!options.basedir.startsWith(base) || !request.startsWith('.')) {
+    if (!options.basedir.startsWith(SRC) || !request.startsWith('.')) {
       throw error;
     }
     const upstreamRoot = path.dirname(require.resolve('react-native/package.json', {paths: [options.rootDir || __dirname]}));
-    const upstreamBase = path.join(upstreamRoot, options.basedir.slice(base.length));
+    const upstreamBase = path.join(upstreamRoot, options.basedir.slice(SRC.length));
     return options.defaultResolver(request, {...options, basedir: upstreamBase});
   }
 };

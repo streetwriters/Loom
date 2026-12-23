@@ -20,7 +20,7 @@ void Image; // loads Image's module, which registers RCTImageView's view config
 // Stock React Native has no LoomList: the stock build only ever runs the Legend arm.
 // react-native-loom's LoomList: null on stock React Native.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const LoomList: any = require('react-native-loom').LoomList;
+const LoomList: any = require('@react-native-loom/list').LoomList;
 
 const WORDS = [
   'the', 'quick', 'build', 'ships', 'when', 'every', 'frame', 'lands', 'on', 'time', 'and', 'nobody', 'sees', 'a', 'blank',

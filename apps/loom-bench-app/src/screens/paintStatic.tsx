@@ -1,6 +1,6 @@
 import React from 'react';
 import {ScrollView, View} from 'react-native';
-import {circle, clock, paint, roundRect} from 'react-native-loom';
+import {circle, clock, paint, roundRect} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 import {useTheme} from '../theme';
 

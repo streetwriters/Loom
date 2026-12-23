@@ -1,6 +1,6 @@
 import React from 'react';
 import {ScrollView, Text, View} from 'react-native';
-import {circle, clock, paint, roundRect} from 'react-native-loom';
+import {circle, clock, paint, roundRect} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 
 const t = clock.loop(2000);

@@ -46,6 +46,8 @@ function prepare(projectRoot, options) {
   const reconcilerSource = fs.realpathSync(jsRendererLib.resolveReconcilerDir());
   const reconcilerRoot = fs.realpathSync(require('../lib/reconcilerPatch').patchedReconcilerDir(root, jsRendererLib.resolveReconcilerDir()));
   const loomRoot = fs.realpathSync(path.join(__dirname, '..')) + path.sep;
+  const featurePackages = require('../lib/featurePackages');
+  const installed = featurePackages.discover(root, null);
   const appReactDir = path.dirname(require.resolve('react/package.json', {paths: [root]}));
   jsRendererLib.assertAppReactVersion(JSON.parse(fs.readFileSync(path.join(appReactDir, 'package.json'), 'utf8')).version, appReactDir);
   // scheduler as the app has it; a strictly isolated install (pnpm, Bun) may give it only to react-reconciler.
@@ -107,6 +109,8 @@ function prepare(projectRoot, options) {
     reconcilerSource,
     schedulerContext,
     loomRoot,
+    packageRoots: [loomRoot, ...installed.map(feature => feature.dir + path.sep)],
+    setupFile: featurePackages.writeSetup(installed, path.dirname(rnDir)),
     adaptersDir: path.join(loomRoot, 'adapters') + path.sep,
     appReactDir,
     stockRnDirs,
@@ -295,6 +299,10 @@ function redirect(loom, data) {
     data.context = loom.schedulerContext;
     return;
   }
+  if (request === 'react-native-loom/packages-setup') {
+    data.request = loom.setupFile;
+    return;
+  }
   if (request === 'react-native-loom/js-adapters') {
     data.request = loom.jsAdaptersFile;
     return;
@@ -313,10 +321,10 @@ function redirect(loom, data) {
     data.request = path.join(rendererDir, 'LoomJsxRuntime.js');
     return;
   }
-  // Loom's own files and its adapters take their dependencies (react, ...) from the app, as an installed package does: a
-  // linked Loom (a workspace, `file:`) has none next to it, or a second copy.
+  // Loom's files, its packages' and its adapters take their dependencies (react, ...) from the app, as an installed package
+  // does: a linked one (a workspace, `file:`) has none next to it, or a second copy.
   const bare = !request.startsWith('.') && !path.isAbsolute(request);
-  if (bare && (from.startsWith(loom.loomRoot) || from.startsWith(loom.adaptersDir))) {
+  if (bare && (loom.packageRoots.some(dir => from.startsWith(dir)) || from.startsWith(loom.adaptersDir))) {
     data.context = root;
   }
 }

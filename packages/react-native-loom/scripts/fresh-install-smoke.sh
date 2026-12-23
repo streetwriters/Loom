@@ -77,13 +77,17 @@ record() { printf '%s\n' "$*" | tee -a "$RESULTS"; }
 want() { case ",$1," in *",$2,"*) return 0 ;; *) return 1 ;; esac; }
 fail() { record "FAIL $*"; FAILED=1; }
 
-# The screen every app shows. It uses the public `react-native-loom` import, so a successful render also
-# proves that import resolves in a fresh app; the text names the renderer that is running.
+# The screen every app shows. It imports Loom and every feature package by name, so a successful render also
+# proves those imports resolve in a fresh app; the text names the renderer that is running.
 write_screen() {
   cat > "$1" <<'EOF'
 import React from 'react';
 import {Text, View} from 'react-native';
-import {Loom, LoomList, LoomShell, LoomSnapshot, paint, roundRect, signal} from 'react-native-loom';
+import {LoomList} from '@react-native-loom/list';
+import {useMotionSource} from '@react-native-loom/motion';
+import {paint, roundRect} from '@react-native-loom/paint';
+import {LoomSnapshot} from '@react-native-loom/startup';
+import {Loom, LoomShell, signal} from 'react-native-loom';
 
 const tick = signal(1);
 const card = paint(({w, h}) => [roundRect({w, h, radius: 20, fill: '#4f7cff'})]);
@@ -91,6 +95,7 @@ const rows = [{id: 'a', title: 'LOOMSMOKE row'}];
 
 export default function App() {
   const [wide, setWide] = React.useState(false);
+  const motion = useMotionSource();
   React.useEffect(() => {
     const timer = setTimeout(() => setWide(true), 1000);
     return () => clearTimeout(timer);
@@ -102,7 +107,7 @@ export default function App() {
       <LoomShell id="smoke">
         <Text accessibilityLabel="smoke">{label}</Text>
       </LoomShell>
-      <View style={{width: 200, height: 80}} paint={card} />
+      <View style={{width: 200, height: 80, opacity: motion.gravity.y.mul(0).add(1)}} paint={card} />
       <View style={{width: wide ? 300 : 40, height: 20, backgroundColor: '#e4572e', transition: 6000}} />
       <View style={{height: 80}}>
         <LoomList data={rows} keyExtractor={row => row.id} renderItem={({item}) => <Text>{item.title}</Text>} />
@@ -120,7 +125,7 @@ log "npm pack"
 rm -f "$WORK"/*.tgz "$WORK"/features/*.tgz; mkdir -p "$WORK/features"
 (cd "$PKG" && npm pack --pack-destination "$WORK" --silent) > "$WORK/logs/pack.log" 2>&1 || { cat "$WORK/logs/pack.log"; exit 1; }
 TARBALL="$(ls "$WORK"/react-native-loom-*.tgz | head -1)"
-for feature in list paint startup transitions; do
+for feature in list motion paint startup transitions; do
   (cd "$PKG/../$feature" && npm pack --pack-destination "$WORK/features" --silent) >> "$WORK/logs/pack.log" 2>&1 || { cat "$WORK/logs/pack.log"; exit 1; }
 done
 FEATURES=("$WORK"/features/*.tgz)
@@ -177,6 +182,21 @@ create_expo() {
 # ---------------------------------------------------------------------------------------------------
 adb_() { adb ${DEVICE:+-s "$DEVICE"} "$@"; }
 
+# Whether the screen shows the painted card (#4f7cff): the file is Android's raw screen capture or a BMP.
+painted() {
+  node -e "
+    const b = require('fs').readFileSync(process.argv[1]);
+    const bmp = b.toString('latin1', 0, 2) === 'BM';
+    const step = bmp ? b.readUInt16LE(28) / 8 : 4;
+    const [r, g, u] = bmp ? [2, 1, 0] : [0, 1, 2];
+    let n = 0;
+    for (let i = bmp ? b.readUInt32LE(10) : 16; i + 3 < b.length; i += step) {
+      if (Math.abs(b[i + r] - 0x4f) < 30 && Math.abs(b[i + g] - 0x7c) < 30 && b[i + u] > 225) n++;
+    }
+    process.exit(n > 5000 ? 0 : 1);
+  " "$1"
+}
+
 # Launches the installed app and checks the screen.
 check_android() {
   local name="$1" pkg="$2" renderer="$3" out="$WORK/logs/$1-android-$3"
@@ -192,6 +212,9 @@ check_android() {
   [ -n "$pid" ] || { fail "$name android $renderer: the app is not running"; ok=0; }
   grep -q "renderer=loom js=$renderer" "$out-ui.xml" 2>/dev/null || { fail "$name android $renderer: screen does not show 'renderer=loom js=$renderer'"; ok=0; }
   [ "$renderer" != loom ] || grep -q "LOOMSMOKE row" "$out-ui.xml" 2>/dev/null || { fail "$name android $renderer: the LoomList row is missing"; ok=0; }
+  adb_ exec-out screencap > "$out-screen.raw"
+  painted "$out-screen.raw" || { fail "$name android $renderer: the painted card is missing"; ok=0; }
+  rm -f "$out-screen.raw"
   if grep -E "LOOM_MARK|LOOM_TRACE" "$out-logcat.txt" > "$out-loomlines.txt"; then
     fail "$name android $renderer: $(wc -l < "$out-loomlines.txt" | tr -d ' ') LOOM_ log lines (see $out-loomlines.txt)"; ok=0
   fi
@@ -242,6 +265,7 @@ check_ios() {
   xcrun simctl launch "$udid" "$bundle" > "$out-launch.txt" 2>&1
   sleep 12
   xcrun simctl io "$udid" screenshot "$out.png" > /dev/null 2>&1
+  xcrun simctl io "$udid" screenshot --type=bmp "$out.bmp" > /dev/null 2>&1
   local running=1
   # Into a variable first: `grep -q` closing the pipe early would fail the pipeline under pipefail.
   local services; services="$(xcrun simctl spawn "$udid" launchctl list 2>/dev/null)"
@@ -249,6 +273,8 @@ check_ios() {
   kill "$logger" > /dev/null 2>&1; wait "$logger" > /dev/null 2>&1
   local ok=1
   [ "$running" = 1 ] || { fail "$name ios $renderer: the app is not running"; ok=0; }
+  painted "$out.bmp" || { fail "$name ios $renderer: the painted card is missing"; ok=0; }
+  rm -f "$out.bmp"
   if grep -E "LOOM_MARK|LOOM_TRACE" "$out-log.txt" > "$out-loomlines.txt"; then
     fail "$name ios $renderer: LOOM_ log lines (see $out-loomlines.txt)"; ok=0
   fi

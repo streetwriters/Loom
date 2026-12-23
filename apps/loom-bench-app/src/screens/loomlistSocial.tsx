@@ -12,7 +12,7 @@ import {makePosts} from '../data/lists';
 // bar of pressable actions with counts), about 25 views each, with content-driven heights. Same rows in every arm.
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const LoomList: any = require('react-native-loom').LoomList;
+const LoomList: any = require('@react-native-loom/list').LoomList;
 
 type Social = {
   id: string;

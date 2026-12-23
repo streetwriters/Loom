@@ -10,9 +10,7 @@ const path = require('path');
 /** runtime/<name>.js -> the materialized module it stands for (relative to the materialized react-native). */
 const RUNTIME_FILES = {
   api: 'Libraries/Loom/index.js',
-  list: 'Libraries/Lists/LoomList.js',
-  listBind: 'Libraries/Lists/LoomListBind.js',
-  listBindOptional: 'Libraries/Lists/LoomListBind.js',
+  internals: 'Libraries/Loom/LoomInternals.js',
   blocks: 'Libraries/Renderer/loom/LoomBlockRuntime.js',
   signals: 'Libraries/Renderer/loom/LoomSignals.js',
   buffer: 'Libraries/Renderer/loom/LoomBuffer.js',

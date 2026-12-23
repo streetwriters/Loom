@@ -1,6 +1,6 @@
 import React from 'react';
 import {ScrollView, Text, TextInput, View} from 'react-native';
-import {clock, warp} from 'react-native-loom';
+import {clock, warp} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 
 const W = 300;

@@ -26,6 +26,8 @@ const {isWidgetFunction, isJestMockFactory} = require('react-native-loom/babel/f
 const ITEMS = new Set(['bleed', 'above', 'group', 'rect', 'roundRect', 'circle', 'oval', 'line', 'arc', 'path', 'text', 'svg']);
 const VALUES = new Set(['linear', 'radial', 'sweep', 'color', 'noise', 'clock', 'size', 'parsePathData']);
 const PURE = new Set([...ITEMS, ...VALUES, 'paint', 'warp']);
+// `noise` comes from Loom itself.
+const PACKAGES = new Set(['@react-native-loom/paint', 'react-native-loom']);
 const GLOBALS = new Set(['undefined', 'NaN', 'Infinity', 'Math']);
 const IMPURE_MEMBERS = new Set(['random', 'now']);
 // Data of this many characters of JSON or more is shipped as a string.
@@ -63,7 +65,7 @@ module.exports = function paintFeature(api, options) {
       return null;
     }
     const specifier = binding.path;
-    if (!specifier.parent || specifier.parent.source === undefined || specifier.parent.source.value !== 'react-native-loom') {
+    if (!specifier.parent || specifier.parent.source === undefined || !PACKAGES.has(specifier.parent.source.value)) {
       return null;
     }
     if (specifier.isImportSpecifier()) {
@@ -403,7 +405,7 @@ module.exports = function paintFeature(api, options) {
       program.unshiftContainer(
         'body',
         t.variableDeclaration('const', [
-          t.variableDeclarator(id, t.callExpression(t.identifier('require'), [t.stringLiteral('react-native-loom/runtime/blocks')])),
+          t.variableDeclarator(id, t.callExpression(t.identifier('require'), [t.stringLiteral('@react-native-loom/paint/runtime')])),
         ]),
       );
       state.loomPaint = id;

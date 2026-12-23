@@ -16,7 +16,7 @@ const {OP_TEXT, OP_ADOPT, sideIndex, checkProps, checkProp, checkStyle, refreshC
 const {notePlaced, registerHostBind, inBoundUpdates} = require('./LoomListHost');
 const {allocateTags, getType, Instance} = require('./LoomTypes');
 const LoomApi = require('./LoomApi');
-const Snapshot = require('./LoomSnapshot');
+const Replay = require('./LoomReplay');
 const Bind = require('./LoomBind');
 const {isSignal, isSignalsUsed} = require('./LoomSignals');
 const Sources = require('./LoomSources');
@@ -684,7 +684,7 @@ function placeNode(block, index, placeHole, parentTag, capturing) {
     const text = startText(block, node);
     writeCreateText(tag, sideIndex(text), parentTag);
     if (capturing) {
-      Snapshot.record({nativeTag: tag, type: undefined, text});
+      Replay.record({nativeTag: tag, type: undefined, text});
     }
     textPlaced(block, node);
     return;
@@ -721,9 +721,9 @@ function placeNode(block, index, placeHole, parentTag, capturing) {
   if (capturing) {
     // Capture records what an unfolded render would have: the same host type, native type and props, and the
     // inline text as a node of its own, so a replay of this screen hydrates an unfolded render with the same hits.
-    Snapshot.record({nativeTag: tag, type: node.type, hostType: node.hostType, currentProps: props});
+    Replay.record({nativeTag: tag, type: node.type, hostType: node.hostType, currentProps: props});
     if (inline) {
-      Snapshot.record({nativeTag: tag + 2, type: undefined, text: inlineText});
+      Replay.record({nativeTag: tag + 2, type: undefined, text: inlineText});
     }
   }
   if (inline) {
@@ -1273,7 +1273,7 @@ const EMPTY = {};
 
 /** Writes the whole block (every inner node, and the holes' own subtrees), linked to `parentTag`. */
 function placeBlock(block, placeHole, parentTag) {
-  const capturing = Snapshot.isCapturing();
+  const capturing = Replay.isCapturing();
   if (capturing || !placeTemplate(block, placeHole, parentTag)) {
     placeNode(block, 0, placeHole, parentTag, capturing);
   }
@@ -1715,8 +1715,8 @@ function updateBlock(block, oldProps, newProps) {
         }
         if (!inBoundUpdates()) {
           writeOp(OP_TEXT, tagOf(block, target.node), sideIndex(text));
-          if (Snapshot.isCapturing()) {
-            Snapshot.refresh({nativeTag: tagOf(block, target.node), type: undefined, text});
+          if (Replay.isCapturing()) {
+            Replay.refresh({nativeTag: tagOf(block, target.node), type: undefined, text});
           }
         }
       } else {
@@ -1777,8 +1777,8 @@ function updateBlock(block, oldProps, newProps) {
       }
       if (!sameProps(before, after, pseudo.propCount)) {
         writeUpdate(pseudo, before, after);
-        if (Snapshot.isCapturing()) {
-          Snapshot.refresh({nativeTag: tagOf(block, index), type: node.type, hostType: node.hostType, currentProps: after});
+        if (Replay.isCapturing()) {
+          Replay.refresh({nativeTag: tagOf(block, index), type: node.type, hostType: node.hostType, currentProps: after});
         }
       }
     }

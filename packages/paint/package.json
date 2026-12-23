@@ -9,7 +9,15 @@
     "url": "git+https://github.com/streetwriters/Loom.git",
     "directory": "packages/paint"
   },
+  "main": "index.js",
+  "types": "index.d.ts",
   "files": [
+    "index.js",
+    "index.d.ts",
+    "js",
+    "!js/**/__tests__",
+    "runtime.js",
+    "inert.js",
     "LoomPaint.podspec",
     "Package.swift",
     "android",
@@ -24,6 +32,6 @@
     "name": "paint"
   },
   "peerDependencies": {
-    "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"
+    "react-native-loom": "^0.89.0-0"
   }
 }

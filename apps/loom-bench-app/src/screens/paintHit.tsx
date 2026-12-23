@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
 import {Text, View} from 'react-native';
-import {circle, group, paint, path, roundRect} from 'react-native-loom';
+import {circle, group, paint, path, roundRect} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 import {useTheme} from '../theme';
 

@@ -13,12 +13,12 @@ test('the public entry exports the whole API', () => {
   for (const name of [
     'Loom', 'IS_SIGNAL', 'signal', 'computed', 'effect', 'batch', 'untracked', 'isSignal', 'isSignalsUsed',
     'useLoomSignal', 'useLoomComputed', 'useLoomEffect', 'useLoomMount', 'useLoomStore', 'createStore', 'isStore',
-    'snapshot', 'loomComponent', 'LoomShell', 'LoomSnapshot', '__loom',
+    'snapshot', 'loomComponent', 'LoomShell', '__loom',
   ]) {
     assert.notEqual(loom[name], undefined, name);
   }
-  for (const removed of ['bind', 'useLoomValue']) {
-    assert.equal(loom[removed], undefined, removed);
+  for (const other of ['LoomList', 'paint', 'LoomSnapshot', 'registerViewTransitionClass', 'useMotionSource']) {
+    assert.equal(loom[other], undefined, other);
   }
 });
 
@@ -56,13 +56,7 @@ test('signals work as plain JS without the Loom renderer', () => {
   assert.equal(count.value + 1, 6);
 });
 
-test('LoomSnapshot methods are no-ops and Loom reports the stock renderer', () => {
-  assert.equal(loom.LoomSnapshot.capture('home', {sensitive: true}), undefined);
-  assert.equal(loom.LoomSnapshot.disable('home'), undefined);
-  assert.equal(loom.LoomSnapshot.setVariant('dark'), undefined);
-  assert.equal(loom.LoomSnapshot.status(), null);
-  assert.equal(loom.LoomSnapshot.isReplayed(), false);
-  assert.equal(loom.LoomSnapshot.isHydrating(), false);
+test('Loom reports the stock renderer', () => {
   assert.equal(loom.Loom.renderer, 'fabric');
   assert.equal(loom.Loom.jsFold, false);
 });

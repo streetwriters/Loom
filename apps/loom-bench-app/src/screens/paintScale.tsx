@@ -1,6 +1,6 @@
 import React, {useEffect, useRef} from 'react';
 import {Animated, PanResponder, View} from 'react-native';
-import {circle, line, paint, roundRect} from 'react-native-loom';
+import {circle, line, paint, roundRect} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 
 const detail = paint(({w, h}) => {

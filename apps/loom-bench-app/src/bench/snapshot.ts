@@ -1,7 +1,7 @@
 // First-screen snapshots for the bench's four TTI screens. The setting itself is native: iOS reads
 // the `LoomSnapshot` launch argument / user default, Android the `debug.loom.snapshot` property; with
 // it off `capture` is a no-op.
-import {LoomSnapshot} from 'react-native-loom';
+import {LoomSnapshot} from '@react-native-loom/startup';
 import {launchConfig} from './probe';
 
 const SNAPSHOT_ROUTES = new Set(['home', 'chats', 'notes', 'shop', 'longlist', 'longlist-center', 'll-feed', 'll-chat']);

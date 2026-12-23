@@ -1,6 +1,6 @@
 import React from 'react';
 import {View} from 'react-native';
-import {circle, paint, roundRect} from 'react-native-loom';
+import {circle, paint, roundRect} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 import {log} from '../bench/probe';
 

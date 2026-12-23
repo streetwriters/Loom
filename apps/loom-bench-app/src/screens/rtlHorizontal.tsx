@@ -2,7 +2,7 @@
 // reports under right-to-left (offsets, first viewable item) after every step.
 import React, {useEffect, useRef} from 'react';
 import {FlatList, I18nManager, StyleSheet, Text, View} from 'react-native';
-import {LoomList} from 'react-native-loom';
+import {LoomList} from '@react-native-loom/list';
 import {Screen, useScreenReady} from '../components/common';
 import {log} from '../bench/probe';
 

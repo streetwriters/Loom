@@ -9,15 +9,21 @@
     "url": "git+https://github.com/streetwriters/Loom.git",
     "directory": "packages/startup"
   },
+  "main": "index.js",
+  "types": "index.d.ts",
   "files": [
-    "src",
-    "!src/**/__tests__",
-    "!src/**/tests"
+    "index.js",
+    "index.d.ts",
+    "js",
+    "!js/**/__tests__",
+    "inert.js",
+    "setup.js"
   ],
   "loomFeature": {
-    "name": "startup"
+    "name": "startup",
+    "setup": "setup.js"
   },
   "peerDependencies": {
-    "react-native-loom": "^0.87.0-0 || ^0.88.0-0 || ^0.89.0-0"
+    "react-native-loom": "^0.89.0-0"
   }
 }

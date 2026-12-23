@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const {listFiles} = require('react-native-loom/babel/flowIndex');
 
 const INDEX_VERSION = 1;
-const LIST_SOURCES = new Set(['react-native', 'react-native-loom']);
+const LIST_SOURCES = new Set(['@react-native-loom/list']);
 const EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.cjs'];
 const PLATFORMS = ['', '.ios', '.android', '.native'];
 
@@ -103,7 +103,7 @@ function scan(file) {
       }
     },
     VariableDeclarator(path) {
-      // const LoomList = require('react-native-loom').LoomList, const {LoomList: List} = ...
+      // const LoomList = require('@react-native-loom/list').LoomList, const {LoomList: List} = ...
       const {id, init} = path.node;
       if (init && init.type === 'MemberExpression' && !init.computed && init.property.name === 'LoomList' && id.type === 'Identifier') {
         listNames.add(id.name);

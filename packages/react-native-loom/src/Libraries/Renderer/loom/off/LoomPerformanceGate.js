@@ -29,7 +29,7 @@ module.exports = __DEV__
   ? require('../LoomPerformance')
   : {
       LoomPerformance: {
-        ...inert('enableReleaseTooling', 'LoomPerformance.', [
+        ...inert('LoomPerformance.', [
           'start', 'stop', 'takeLongFrames', 'launchTimings', 'memoryCounters', 'foldStats', 'mark', 'markReady', 'startProfiling', 'report', 'enableReporter',
         ], EMPTY),
         isRunning: () => false,

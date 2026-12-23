@@ -34,8 +34,6 @@ FOUNDATION_EXPORT void RCTLoomPaintRegister(void);
                                     tag:(NSInteger)tag
                            bleedChanged:(dispatch_block_t)bleedChanged;
 
-/** Starts or stops the motion sensors (main thread); they write the motion channels of `LoomPaint`. */
-+ (void)setMotion:(BOOL)on;
 
 @end
 

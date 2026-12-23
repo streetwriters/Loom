@@ -9,7 +9,6 @@
 
 #if LOOM_RENDERER
 
-#import <CoreMotion/CoreMotion.h>
 #import <ImageIO/ImageIO.h>
 #import <objc/message.h>
 #include <atomic>
@@ -312,11 +311,6 @@ static UIWindow *RCTLoomPaintKeyWindow(void)
       }
     });
   });
-  LoomPaint::setMotionHandler([](bool on) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-      [RCTLoomPaintHost setMotion:on];
-    });
-  });
   LoomPaint::setExportHandler([](std::vector<float> frame,
                                  int width,
                                  int height,
@@ -337,50 +331,6 @@ static UIWindow *RCTLoomPaintKeyWindow(void)
                                                   [[RCTLoomPaintRenderer shared] trimCaches];
                                                   RCTLoomSurfacesClear();
                                                 }];
-}
-
-/**
- * Gravity direction (g, toward the ground in the device's axes), rotation rate (rad/s) and a shake impulse, as the
- * motion channels of `LoomPaint`. Updates run off the main thread and write native values directly.
- */
-+ (void)setMotion:(BOOL)on
-{
-  static CMMotionManager *manager;
-  static NSOperationQueue *queue;
-  if (!on) {
-    [manager stopDeviceMotionUpdates];
-    return;
-  }
-  if (manager == nil) {
-    manager = [CMMotionManager new];
-    queue = [NSOperationQueue new];
-    queue.name = @"LoomMotion";
-    queue.maxConcurrentOperationCount = 1;
-  }
-  if (!manager.deviceMotionAvailable || manager.deviceMotionActive) {
-    return;
-  }
-  manager.deviceMotionUpdateInterval = 1.0 / 60.0;
-  __block double shake = 0;
-  [manager startDeviceMotionUpdatesToQueue:queue
-                               withHandler:^(CMDeviceMotion *motion, NSError *error) {
-                                 if (motion == nil) {
-                                   return;
-                                 }
-                                 const auto write = [](uint32_t channel, double value) {
-                                   facebook::react::loom::Signals::set(LoomPaint::kMotionSignal + channel, value);
-                                 };
-                                 write(0, motion.gravity.x);
-                                 write(1, motion.gravity.y);
-                                 write(2, motion.gravity.z);
-                                 write(3, motion.rotationRate.x);
-                                 write(4, motion.rotationRate.y);
-                                 write(5, motion.rotationRate.z);
-                                 const CMAcceleration a = motion.userAcceleration;
-                                 const double magnitude = sqrt(a.x * a.x + a.y * a.y + a.z * a.z) * 9.80665;
-                                 shake = MAX(shake * 0.94, magnitude / 12.0);
-                                 write(6, shake);
-                               }];
 }
 
 + (void)tick:(CADisplayLink *)link

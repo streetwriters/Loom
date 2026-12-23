@@ -269,8 +269,6 @@ const validAttributesForNonEventProps = {
   minWidth: true,
   collapsable: true,
   collapsableChildren: true,
-  paint: true,
-  warp: true,
   maxWidth: true,
   height: true,
   minHeight: true,

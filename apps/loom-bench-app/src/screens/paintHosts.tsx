@@ -1,6 +1,6 @@
 import React from 'react';
 import {ScrollView, Text, TextInput, View} from 'react-native';
-import {paint, roundRect} from 'react-native-loom';
+import {paint, roundRect} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 import {log} from '../bench/probe';
 

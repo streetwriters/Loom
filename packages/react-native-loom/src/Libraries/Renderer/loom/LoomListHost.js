@@ -1,5 +1,5 @@
 /**
- * The renderer's side of LoomList cells (Lists/LoomListBind.js): a host view of a cell registers its bindings (the
+ * The renderer's side of recycled cells (`@react-native-loom/list`): a host view of a cell registers its bindings (the
  * `loomBind` prop the compiler gives it, or the provenance a native component received as `loomProps`) with its cell,
  * and a commit flushes the lists' pending ops (programs, fields, cells) into the same buffer. Nothing here runs for a
  * view outside a cell.
@@ -66,7 +66,7 @@ function hostBindOf(props) {
     return null;
   }
   if (provenance.adapter !== undefined) {
-    // A library component's native view (an adapter, Lists/LoomListBind.js): its bindings from its final props.
+    // A library component's native view (an adapter, `registerListAdapter`): its bindings from its final props.
     let entries;
     try {
       entries = provenance.adapter.host(provenance, props);

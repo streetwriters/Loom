@@ -11,8 +11,9 @@
     "baseUrl": ".",
     "paths": {
       "react-native-loom": ["../../index.d.ts"],
+      "@react-native-loom/*": ["../../../*/index.d.ts"],
       "react-native/Libraries/Loom": ["../../src/Libraries/Loom/index.d.ts"]
     }
   },
-  "files": ["fixture.tsx", "../../props.d.ts"]
+  "files": ["fixture.tsx", "../../props.d.ts", "../../../transitions/index.d.ts"]
 }

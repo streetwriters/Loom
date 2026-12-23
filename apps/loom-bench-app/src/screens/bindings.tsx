@@ -3,7 +3,8 @@
 // which lane they use. It runs every case once when it opens and prints one `[bench] bindings` line per case.
 import React, {useEffect, useRef, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {LoomList, signal, useLoomSignal, batch} from 'react-native-loom';
+import {signal, useLoomSignal, batch} from 'react-native-loom';
+import {LoomList} from '@react-native-loom/list';
 import {Screen, useScreenReady} from '../components/common';
 import {log, windowStart, windowStop} from '../bench/probe';
 

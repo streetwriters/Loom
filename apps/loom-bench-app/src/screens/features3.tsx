@@ -5,7 +5,10 @@ import {FlashList} from '@shopify/flash-list';
 import {LegendList} from '@legendapp/list/react-native';
 import Animated, {useAnimatedStyle, useSharedValue, withSequence, withSpring} from 'react-native-reanimated';
 import {Pressable} from 'react-native';
-import {LoomList, LoomPerformance, LoomScreenPrerender, LoomScreenSnapshot, keyboard, registerViewTransitionClass, useEnv, usePanSource, useScrollSource} from 'react-native-loom';
+import {LoomPerformance, keyboard, useEnv, usePanSource, useScrollSource} from 'react-native-loom';
+import {LoomList} from '@react-native-loom/list';
+import {registerViewTransitionClass} from '@react-native-loom/transitions';
+import {LoomScreenPrerender, LoomScreenSnapshot} from '@react-native-loom/startup';
 import {Screen, useScreenReady} from '../components/common';
 import {tc, themeColors, themedSheet} from '../theme';
 

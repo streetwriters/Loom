@@ -28,7 +28,6 @@ jclass gHost = nullptr;
 jmethodID gInvalidate = nullptr;
 jmethodID gClockDriver = nullptr;
 jmethodID gExport = nullptr;
-jmethodID gMotion = nullptr;
 
 std::mutex gExportMutex;
 std::unordered_map<jlong, std::function<void(bool, std::string)>> gExports;
@@ -59,8 +58,6 @@ JNIEXPORT void JNICALL Java_com_facebook_react_fabric_LoomPaintHost_nativeInstal
   gInvalidate = env->GetStaticMethodID(gHost, "onInvalidate", "(I)V");
   gClockDriver = env->GetStaticMethodID(gHost, "onClockDriver", "()V");
   gExport = env->GetStaticMethodID(gHost, "onExport", "(J[FIIDLjava/lang/String;D)V");
-  gMotion = env->GetStaticMethodID(gHost, "onMotion", "(Z)V");
-  LoomPaint::setMotionHandler([](bool on) { currentEnv()->CallStaticVoidMethod(gHost, gMotion, static_cast<jboolean>(on)); });
   LoomPaint::setInvalidator(
       [](Tag tag) { currentEnv()->CallStaticVoidMethod(gHost, gInvalidate, static_cast<jint>(tag)); });
   LoomPaint::setClockDriver([] { currentEnv()->CallStaticVoidMethod(gHost, gClockDriver); });
@@ -177,14 +174,6 @@ JNIEXPORT jint JNICALL Java_com_facebook_react_fabric_LoomPaintHost_nativeAnimat
   std::vector<jint> copy(tags.begin(), tags.begin() + count);
   env->SetIntArrayRegion(out, 0, count, copy.data());
   return static_cast<jint>(tags.size());
-}
-
-JNIEXPORT void JNICALL Java_com_facebook_react_fabric_LoomPaintHost_nativeMotion(
-    JNIEnv*,
-    jclass,
-    jint channel,
-    jdouble value) {
-  loom::Signals::set(LoomPaint::kMotionSignal + static_cast<uint32_t>(channel), value);
 }
 
 JNIEXPORT void JNICALL Java_com_facebook_react_fabric_LoomPaintHost_nativeExportDone(

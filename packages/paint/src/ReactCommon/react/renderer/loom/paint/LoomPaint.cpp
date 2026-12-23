@@ -21,11 +21,6 @@ enum Ext : int {
   kExtWidth = 0,
   kExtHeight,
   kExtClock,
-  kExtTouchX,
-  kExtTouchY,
-  kExtTouchDown,
-  kExtTouchVx,
-  kExtTouchVy,
   kExtItemX,
   kExtItemY,
   kExtItemAge,
@@ -149,7 +144,6 @@ struct LoomPaint::Program {
   int warpKind{0};
   Num warpArgs[LoomPaint::kWarpArgs];
   bool clock{false};
-  bool touch{false};
   bool hits{false};
   bool lists{false};
   bool followers{false};
@@ -159,7 +153,6 @@ struct LoomPaint::Touch {
   struct Point {
     double x, y, t;
   };
-  double x{0}, y{0}, vx{0}, vy{0}, last{0};
   bool down{false};
   std::deque<Point> taps;
   std::deque<Point> trail;
@@ -320,11 +313,6 @@ struct Compiler {
     if (op == "clock") {
       program.clock = true;
       return folly::dynamic::array("ext", static_cast<int64_t>(kExtClock));
-    }
-    if (op == "touch") {
-      static const char* const names[] = {"x", "y", "down", "vx", "vy"};
-      program.touch = true;
-      return folly::dynamic::array("ext", static_cast<int64_t>(kExtTouchX + field(names, 5, "touch")));
     }
     if (op == "item") {
       if (!inEach) {
@@ -683,7 +671,6 @@ struct Compiler {
       out.max = static_cast<size_t>(std::max<int64_t>(0, value.getDefault("max", 0).asInt()));
       out.life = std::clamp(value.getDefault("life", 1000).asDouble() / 1000.0, 0.001, kMaxLife);
       program.lists = true;
-      program.touch = true;
       inEach = true;
       out.items = items(value.getDefault("items", folly::dynamic::array()));
       inEach = false;
@@ -1606,11 +1593,6 @@ bool hitProgram(
   c.ext[kExtWidth] = width;
   c.ext[kExtHeight] = height;
   c.ext[kExtClock] = clock;
-  if (touch != nullptr) {
-    c.ext[kExtTouchX] = touch->x;
-    c.ext[kExtTouchY] = touch->y;
-    c.ext[kExtTouchDown] = touch->down ? 1 : 0;
-  }
   reader.setContext(c.ext);
   return hitItems(c, program.above, x, y, false, chain) || hitItems(c, program.below, x, y, false, chain);
 }
@@ -1631,13 +1613,6 @@ void emitFrame(
   c.ext[kExtWidth] = width;
   c.ext[kExtHeight] = height;
   c.ext[kExtClock] = clock;
-  if (touch != nullptr) {
-    c.ext[kExtTouchX] = touch->x;
-    c.ext[kExtTouchY] = touch->y;
-    c.ext[kExtTouchDown] = touch->down ? 1 : 0;
-    c.ext[kExtTouchVx] = touch->vx;
-    c.ext[kExtTouchVy] = touch->vy;
-  }
   reader.setContext(c.ext);
   out.reserve(256);
   out.insert(out.end(), LoomPaint::kHeader, 0.0f);
@@ -1695,10 +1670,6 @@ LoomPaint::HitHandler& hitHook() {
   return hook;
 }
 
-LoomPaint::MotionHandler& motionHook() {
-  static LoomPaint::MotionHandler hook;
-  return hook;
-}
 LoomPaint::ExportHandler& exportHook() {
   static LoomPaint::ExportHandler hook;
   return hook;
@@ -1723,32 +1694,6 @@ void LoomPaint::setClockDriver(ClockDriver driver) {
 void LoomPaint::setHitHandler(HitHandler handler) {
   std::lock_guard lock(hooksMutex());
   hitHook() = std::move(handler);
-}
-
-void LoomPaint::setMotionHandler(MotionHandler handler) {
-  {
-    std::lock_guard lock(hooksMutex());
-    motionHook() = std::move(handler);
-  }
-  // The sensors run while something reads a motion channel (a bound style, a watch, a paint program).
-  static std::once_flag once;
-  std::call_once(once, [] {
-    auto readers = std::make_shared<std::atomic<int>>(0);
-    static auto* hooks = new std::vector<loom::Subscription>();
-    for (uint32_t channel = 0; channel < kMotionChannels; ++channel) {
-      hooks->push_back(loom::Signals::onDemand(kMotionSignal + channel, [readers](bool wanted) {
-        if (wanted ? readers->fetch_add(1) == 0 : readers->fetch_sub(1) == 1) {
-          LoomPaint::motion(wanted);
-        }
-      }));
-    }
-  });
-}
-
-void LoomPaint::motion(bool on) {
-  if (const auto handler = copyHook(motionHook())) {
-    handler(on);
-  }
 }
 
 void LoomPaint::setExportHandler(ExportHandler handler) {
@@ -1822,7 +1767,7 @@ void LoomPaint::setProgram(Tag tag, const std::shared_ptr<const void>& handle) {
     state.program = std::move(program);
     state.animating = false;
     state.clock0 = -1;
-    if ((state.program->touch || state.program->hits) && !state.touch) {
+    if ((state.program->lists || state.program->hits) && !state.touch) {
       state.touch = std::make_shared<Touch>();
     }
   }
@@ -1918,13 +1863,6 @@ bool LoomPaint::warpFor(Tag tag, double nowSeconds, double width, double height,
     c.ext[kExtWidth] = width >= 0 ? width : state.width;
     c.ext[kExtHeight] = height >= 0 ? height : state.height;
     c.ext[kExtClock] = nowSeconds - state.clock0;
-    if (state.touch) {
-      c.ext[kExtTouchX] = state.touch->x;
-      c.ext[kExtTouchY] = state.touch->y;
-      c.ext[kExtTouchDown] = state.touch->down ? 1 : 0;
-      c.ext[kExtTouchVx] = state.touch->vx;
-      c.ext[kExtTouchVy] = state.touch->vy;
-    }
     reader.setContext(c.ext);
     out[0] = static_cast<float>(program.warpKind);
     for (int i = 0; i < kWarpArgs; ++i) {
@@ -1935,7 +1873,7 @@ bool LoomPaint::warpFor(Tag tag, double nowSeconds, double width, double height,
     if (program.followers) {
       moving = moving || reader.moving();
     }
-    const bool animating = program.clock || moving || (state.touch && state.touch->down && program.touch);
+    const bool animating = program.clock || moving;
     startDriver = animating && !state.animating;
     state.animating = animating;
   }
@@ -1979,7 +1917,7 @@ bool LoomPaint::frameFor(Tag tag, double nowSeconds, std::vector<float>& out, do
     if (state.touch) {
       pruneTouch(*state.touch, nowSeconds);
     }
-    const bool animating = program.clock || moving || live || (state.touch && state.touch->down && program.touch);
+    const bool animating = program.clock || moving || live || (state.touch && state.touch->down && program.lists);
     startDriver = animating && !state.animating;
     state.animating = animating;
   }
@@ -2018,7 +1956,7 @@ void LoomPaint::animatingTags(std::vector<Tag>& out) const {
 bool LoomPaint::wantsTouch(Tag tag) const {
   std::lock_guard lock(mutex_);
   const auto found = states_.find(tag);
-  return found != states_.end() && (found->second.program->touch || found->second.program->hits);
+  return found != states_.end() && (found->second.program->lists || found->second.program->hits);
 }
 
 void LoomPaint::touched(Tag tag, TouchPhase phase, double x, double y, double nowSeconds) {
@@ -2032,27 +1970,16 @@ void LoomPaint::touched(Tag tag, TouchPhase phase, double x, double y, double no
     }
     auto& state = found->second;
     auto& touch = *state.touch;
-    const double dt = nowSeconds - touch.last;
     if (phase == kDown) {
-      touch.vx = touch.vy = 0;
       touch.down = true;
       touch.taps.push_back({x, y, nowSeconds});
       touch.trail.push_back({x, y, nowSeconds});
     } else if (phase == kMove) {
-      if (dt > 0.0005) {
-        const double blend = std::min(1.0, dt / 0.05);
-        touch.vx += ((x - touch.x) / dt - touch.vx) * blend;
-        touch.vy += ((y - touch.y) / dt - touch.vy) * blend;
-      }
       touch.down = true;
       touch.trail.push_back({x, y, nowSeconds});
     } else {
       touch.down = false;
-      touch.vx = touch.vy = 0;
     }
-    touch.x = x;
-    touch.y = y;
-    touch.last = nowSeconds;
     while (touch.taps.size() > kMaxTaps) {
       touch.taps.pop_front();
     }

@@ -22,19 +22,12 @@ const {
 } = require('../Renderer/loom/LoomSignals');
 const {createStore, isStore, snapshot, setKey, deleteKey} = require('../Renderer/loom/LoomStore');
 const {loomComponent} = require('../Renderer/loom/LoomComponent');
-const Snapshot = require('../Renderer/loom/LoomSnapshot');
 const {LoomShell} = require('../Renderer/loom/LoomShell');
-const {LoomSnapshotSplash} = require('../Renderer/loom/LoomSnapshotSplash');
-const LoomScreenSnapshot = require('./LoomScreenSnapshot');
-const LoomScreenPrerender = require('./LoomScreenPrerender');
 const {LoomDevOverlay} = require('../Renderer/loom/LoomDevOverlay');
 const {measureText} = require('../Renderer/loom/LoomMeasureText');
 const {defineProp, defineStyle, defineChannel} = require('../Renderer/loom/LoomApi');
-const {registerViewTransitionClass} = require('../Renderer/loom/LoomViewTransition');
 const {LoomPerformance} = require('../Renderer/loom/LoomPerformance');
 const Sources = require('../Renderer/loom/LoomSources');
-const Paint = require('../Renderer/loom/LoomPaint');
-const {svg} = require('../Renderer/loom/LoomPaintSvg');
 const React = require('react');
 
 /** A scroll offset source for this component's lifetime: pass it to a ScrollView as `onScroll`. */
@@ -100,24 +93,6 @@ function usePointerSource() {
   return ref.current;
 }
 
-/** The touch on the View that holds a `paint`: its position, velocity, taps and trail, as native values. */
-function useTouchSource() {
-  const ref = React.useRef(null);
-  if (ref.current === null) {
-    ref.current = Paint.createTouchSource();
-  }
-  return ref.current;
-}
-
-/** Gravity, rotation rate and shake as native values; the sensors run while a style, a watch or a `paint` reads them. */
-function useMotionSource() {
-  const ref = React.useRef(null);
-  if (ref.current === null) {
-    ref.current = Paint.createMotionSource();
-  }
-  return ref.current;
-}
-
 // Development only: the event stream the DevTools panel and the overlay read. Production bundles drop it.
 const LoomDevtools = __DEV__ ? require('../Renderer/loom/LoomDevtools') : null;
 const {
@@ -149,30 +124,6 @@ const __loom = {
   },
 };
 
-const DEFAULT_DELAY = 500;
-
-/**
- * `<LoomSnapshot route="home">`: captures the screen under `route` once, `delay` ms after it mounts; the next
- * launch of that route replays it, with every `LoomShell` in it shown as placeholders. Renders its children
- * and no view of its own. The methods are the imperative API.
- */
-function LoomSnapshot(props) {
-  const {route, delay, sensitive, maxAgeMs} = props;
-  React.useEffect(() => {
-    const timer = setTimeout(() => Snapshot.capture(route, {sensitive, maxAgeMs}), delay !== undefined ? delay : DEFAULT_DELAY);
-    return () => clearTimeout(timer);
-  }, [route, delay, sensitive, maxAgeMs]);
-  return props.children !== undefined ? props.children : null;
-}
-LoomSnapshot.capture = Snapshot.capture;
-LoomSnapshot.disable = Snapshot.disable;
-LoomSnapshot.clearAll = Snapshot.clearAll;
-LoomSnapshot.setVariant = Snapshot.setVariant;
-LoomSnapshot.invalidate = Snapshot.invalidate;
-LoomSnapshot.status = Snapshot.status;
-LoomSnapshot.isHydrating = Snapshot.isHydrating;
-LoomSnapshot.isReplayed = Snapshot.isReplayed;
-
 module.exports = {
   IS_SIGNAL,
   signal,
@@ -200,15 +151,10 @@ module.exports = {
   LoomShell,
   LoomDevOverlay,
   LoomDevtools,
-  LoomSnapshot,
-  LoomSnapshotSplash,
-  LoomScreenSnapshot,
-  LoomScreenPrerender,
   measureText,
   defineProp,
   defineStyle,
   defineChannel,
-  registerViewTransitionClass,
   LoomPerformance,
   useScrollSource,
   usePanSource,
@@ -226,30 +172,5 @@ module.exports = {
   createPointerSource: Sources.createPointerSource,
   keyboard: Sources.keyboard,
   useEnv: Sources.useEnv,
-  paint: Paint.paint,
-  bleed: Paint.bleed,
-  above: Paint.above,
-  group: Paint.group,
-  each: Paint.each,
-  rect: Paint.rect,
-  roundRect: Paint.roundRect,
-  circle: Paint.circle,
-  oval: Paint.oval,
-  line: Paint.line,
-  arc: Paint.arc,
-  warp: Paint.warp,
-  path: Paint.path,
-  text: Paint.text,
-  svg,
-  linear: Paint.linear,
-  radial: Paint.radial,
-  sweep: Paint.sweep,
-  color: Paint.color,
-  clock: Paint.clock,
-  noise: Paint.noise,
-  size: Paint.size,
-  useTouchSource,
-  useMotionSource,
-  createTouchSource: Paint.createTouchSource,
-  toImage: Paint.toImage,
+  noise: Sources.noise,
 };

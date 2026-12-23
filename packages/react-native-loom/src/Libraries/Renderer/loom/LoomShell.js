@@ -18,7 +18,7 @@
 
 const React = require('react');
 const View = require('../../Components/View/View').default;
-const Snapshot = require('./LoomSnapshot');
+const Replay = require('./LoomReplay');
 const processColor = require('../../StyleSheet/processColor').default;
 const useColorScheme = require('../../Utilities/useColorScheme').default;
 
@@ -35,7 +35,7 @@ function LoomShell(props) {
   // Whether this instance's first render is part of a hydration, read once: the replayed View has
   // to be adopted with no children (React would treat unclaimed mirror children as a mismatch), and
   // the children go in the next commit, which drops the placeholders.
-  const [hydrating] = useState(Snapshot.isHydrating);
+  const [hydrating] = useState(Replay.isHydrating);
   const [revealed, setRevealed] = useState(false);
 
   useLayoutEffect(() => {

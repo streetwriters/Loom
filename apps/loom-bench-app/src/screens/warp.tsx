@@ -1,12 +1,13 @@
 import React, {useMemo} from 'react';
 import {Image, ScrollView, Text, View} from 'react-native';
-import {circle, clock, group, paint, text, useTouchSource, warp} from 'react-native-loom';
+import {circle, clock, group, paint, text, warp} from '@react-native-loom/paint';
+import {useGestureSource} from 'react-native-loom';
 import {useScreenReady} from '../components/common';
 import {useTheme} from '../theme';
 
-function Card({title, effect}: {title: string; effect: any}) {
+function Card({title, effect, onTouchStart}: {title: string; effect: any; onTouchStart?: any}) {
   return (
-    <View testID={`warp-${title}`} warp={effect} style={{width: 160, height: 120, margin: 6, borderRadius: 12, backgroundColor: '#1f3a5f', padding: 10, overflow: 'hidden'}}>
+    <View testID={`warp-${title}`} onTouchStart={onTouchStart} warp={effect} style={{width: 160, height: 120, margin: 6, borderRadius: 12, backgroundColor: '#1f3a5f', padding: 10, overflow: 'hidden'}}>
       <Text style={{color: '#fff', fontSize: 18, fontWeight: '700'}}>{title}</Text>
       <Text style={{color: '#cde', marginTop: 4}}>Loom warp distorts children too</Text>
       <View style={{flexDirection: 'row', gap: 6, marginTop: 8}}>
@@ -21,12 +22,12 @@ function Card({title, effect}: {title: string; effect: any}) {
 export function WarpScreen() {
   useScreenReady('warp', true);
   const {colors} = useTheme();
-  const touch = useTouchSource();
+  const gesture = useGestureSource();
   return (
     <ScrollView style={{flex: 1, backgroundColor: colors.bg}} contentContainerStyle={{flexDirection: 'row', flexWrap: 'wrap', padding: 8}}>
       <Card title="ripple" effect={warp.ripple({amplitude: 5, wavelength: 30})} />
       <Card title="wave" effect={warp.wave({amplitude: 5, wavelength: 40})} />
-      <Card title="pinch" effect={warp.pinch({center: [touch.x, touch.y], radius: 70, strength: 0.8})} />
+      <Card title="pinch" onTouchStart={gesture} effect={warp.pinch({center: [gesture.focalX, gesture.focalY], radius: 70, strength: 0.8})} />
       <Card title="swirl" effect={warp.swirl({radius: 90, angle: 120})} />
       <Card title="shift" effect={warp.shift({dx: 4, dy: 0})} />
       <Card title="pixelate" effect={warp.pixelate({size: 6})} />

@@ -169,18 +169,18 @@ TEST(LoomPaint, ExpressionsAndSources) {
   EXPECT_EQ(g[op + 2], 31);
 }
 
-TEST(LoomPaint, AProgramReadingMotionStartsTheSensorsUntilItIsRemoved) {
+TEST(LoomPaint, AProgramReadingASignalWantsItUntilItIsRemoved) {
   Cleanup cleanup;
-  std::vector<bool> motion;
-  LoomPaint::setMotionHandler([&motion](bool on) { motion.push_back(on); });
-  const auto id = LoomSources::kSignalBase | (LoomPaint::kMotionSignal + 2);
+  constexpr uint32_t kSignal = 0x0E000002u;
+  std::vector<bool> wanted;
+  const auto demand = loom::Signals::onDemand(kSignal, [&wanted](bool on) { wanted.push_back(on); });
+  const auto id = LoomSources::kSignalBase | kSignal;
   const std::string program =
       R"({"v":1,"below":[{"t":"circle","x":0,"y":["source",)" + std::to_string(id) + R"(,0],"radius":4,"fill":-1}],"above":[]})";
   frameOf(program.c_str());
-  EXPECT_EQ(motion, (std::vector<bool>{true}));
+  EXPECT_EQ(wanted, (std::vector<bool>{true}));
   LoomPaint::shared().removeProgram(kTag);
-  EXPECT_EQ(motion, (std::vector<bool>{true, false}));
-  LoomPaint::setMotionHandler(nullptr);
+  EXPECT_EQ(wanted, (std::vector<bool>{true, false}));
 }
 
 TEST(LoomPaint, FrameUsesTheDrawnSize) {
@@ -298,7 +298,7 @@ TEST(LoomPaint, SpringFollowsAndSettles) {
 // border driven by the clock, and a ripple per tap in front).
 TEST(LoomPaint, ProgramBuiltByJavaScript) {
   Cleanup cleanup;
-  const char* program = R"JSON({"v":1,"bleed":[32,32,32,32],"below":[{"t":"roundRect","x":0,"y":0,"w":["size",0],"h":["size",1],"fill":4279178272,"shadow":{"color":4284603131,"blur":28,"dx":0,"dy":0},"radius":20},{"t":"roundRect","x":0,"y":0,"w":["size",0],"h":["size",1],"fill":{"g":"linear","from":[0,0],"to":[["size",0],["size",1]],"stops":[[0,4280166986],[0.5,4279178272],[1,4280950346]]},"radius":20},{"t":"roundRect","x":0,"y":0,"w":["size",0],"h":["size",1],"fill":{"g":"radial","center":[["touch","x"],["touch","y"]],"radius":160,"stops":[[0,["alpha",4284603131,0.35]],[1,0]]},"radius":20},{"t":"roundRect","x":0,"y":0,"w":["size",0],"h":["size",1],"stroke":{"paint":{"g":"sweep","center":[["div",["size",0],2],["div",["size",1],2]],"start":["add",0,["mul",["sub",360,0],["clamp",["div",["mul",["clock"],1000],6000],0,1]]],"stops":[[0,4284603131],[0.3333333333333333,4290807036],[0.6666666666666666,4294210230],[1,4284603131]]},"width":2},"radius":20}],"above":[{"t":"each","list":"taps","max":8,"life":600,"items":[{"t":"circle","x":["item","x"],"y":["item","y"],"radius":["add",0,["mul",["sub",["size",0],0],["clamp",["div",["mul",["item","age"],1000],600],0,1]]],"fill":["alpha",4284603131,["mul",["sub",1,["clamp",["div",["mul",["item","age"],1000],600],0,1]],0.35]]}]}]})JSON";
+  const char* program = R"JSON({"v":1,"bleed":[32,32,32,32],"below":[{"t":"roundRect","x":0,"y":0,"w":["size",0],"h":["size",1],"fill":4279178272,"shadow":{"color":4284603131,"blur":28,"dx":0,"dy":0},"radius":20},{"t":"roundRect","x":0,"y":0,"w":["size",0],"h":["size",1],"fill":{"g":"linear","from":[0,0],"to":[["size",0],["size",1]],"stops":[[0,4280166986],[0.5,4279178272],[1,4280950346]]},"radius":20},{"t":"roundRect","x":0,"y":0,"w":["size",0],"h":["size",1],"fill":{"g":"radial","center":[["source",81,2],["source",81,3]],"radius":160,"stops":[[0,["alpha",4284603131,0.35]],[1,0]]},"radius":20},{"t":"roundRect","x":0,"y":0,"w":["size",0],"h":["size",1],"stroke":{"paint":{"g":"sweep","center":[["div",["size",0],2],["div",["size",1],2]],"start":["add",0,["mul",["sub",360,0],["clamp",["div",["mul",["clock"],1000],6000],0,1]]],"stops":[[0,4284603131],[0.3333333333333333,4290807036],[0.6666666666666666,4294210230],[1,4284603131]]},"width":2},"radius":20}],"above":[{"t":"each","list":"taps","max":8,"life":600,"items":[{"t":"circle","x":["item","x"],"y":["item","y"],"radius":["add",0,["mul",["sub",["size",0],0],["clamp",["div",["mul",["item","age"],1000],600],0,1]]],"fill":["alpha",4284603131,["mul",["sub",1,["clamp",["div",["mul",["item","age"],1000],600],0,1]],0.35]]}]}]})JSON";
   LoomPaint::shared().setProgram(kTag, json(program));
   LoomPaint::shared().setSize(kTag, 320, 200);
   EXPECT_TRUE(LoomPaint::shared().wantsTouch(kTag));
@@ -547,22 +547,6 @@ TEST(LoomPaint, ViewsWithTheSameProgramShareOneCompiledProgram) {
   LoomPaint::shared().setProgram(kTag + 1, other);
   ASSERT_TRUE(LoomPaint::shared().frameFor(kTag + 1, 0, b));
   EXPECT_NE(a[11], b[11]);
-}
-
-TEST(LoomPaintSources, MotionSensorsRunWhileABindingReadsAMotionChannel) {
-  std::vector<bool> motion;
-  LoomPaint::setMotionHandler([&motion](bool on) { motion.push_back(on); });
-  auto& sources = LoomSources::shared();
-  const auto gravityY = LoomSources::kSignalBase | (LoomPaint::kMotionSignal + 1);
-  const auto shake = LoomSources::kSignalBase | (LoomPaint::kMotionSignal + 6);
-  sources.bind(9994, folly::dynamic::object("props", folly::dynamic::object("opacity", folly::dynamic::array("source", gravityY, 0))));
-  sources.bind(9995, folly::dynamic::object("props", folly::dynamic::object("opacity", folly::dynamic::array("source", shake, 0))));
-  EXPECT_EQ(motion, (std::vector<bool>{true})); // one start for both
-  sources.unbind(9994);
-  EXPECT_EQ(motion.size(), 1u);
-  sources.unbind(9995);
-  EXPECT_EQ(motion, (std::vector<bool>{true, false}));
-  LoomPaint::setMotionHandler(nullptr);
 }
 
 TEST(LoomPaintLibrary, DefinesItsProps) {

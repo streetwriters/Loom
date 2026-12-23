@@ -1,6 +1,6 @@
 'use strict';
 
-process.env.LOOM_PROJECT_ROOT = require('path').join(__dirname, '../../../apps/loom-bench-app');
+process.env.LOOM_PROJECT_ROOT = require('path').join(__dirname, '../../../apps/loom-rntester');
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -26,17 +26,17 @@ function calls(out, name) {
   return (out.match(new RegExp(`\\.${name}\\)?\\(`, 'g')) || []).length;
 }
 
-const HEAD = "import {paint, warp, bleed, above, roundRect, circle, rect, text, group, linear, clock, useTouchSource} from 'react-native-loom';\nimport {View} from 'react-native';\n";
+const HEAD = "import {paint, warp, bleed, above, roundRect, circle, rect, text, group, linear, clock} from '@react-native-loom/paint'; import {useGestureSource} from 'react-native-loom';\nimport {View} from 'react-native';\n";
 
 /** Runs compiled code against the real paint runtime; `module.exports` of the code is returned. */
 function run(code) {
   const rt = runtime('ios', __dirname);
   const module_ = {exports: {}};
   const require_ = name => {
-    if (name === 'react-native-loom') {
+    if (name === '@react-native-loom/paint') {
       return {...rt.paint, svg: rt.svg.svg};
     }
-    if (name === 'react-native-loom/runtime/blocks') {
+    if (name === '@react-native-loom/paint/runtime') {
       return {paintConst: (value, encoding) => rt.paint.constant(value, encoding), paintProgram: (value, encoding) => rt.paint.program(value, encoding)};
     }
     return {View: 'View'};
@@ -103,7 +103,7 @@ test('in a component, the shapes that depend on nothing are built by the compile
 });
 
 test('a part that reads a hook result or a mutable value stays code', () => {
-  const hook = compile(HEAD + "export function A() { const touch = useTouchSource(); return paint(() => [circle({x: touch.x, y: 1, radius: 3, fill: '#fff'})]); }");
+  const hook = compile(HEAD + "export function A() { const gesture = useGestureSource(); return paint(() => [circle({x: gesture.focalX, y: 1, radius: 3, fill: '#fff'})]); }");
   assert.equal(calls(hook, 'circle'), 1);
   const mutable = compile(HEAD + "let r = 3;\nexport const make = () => paint(() => [circle({radius: r, fill: '#ff0000'})]);\nr = 4;");
   assert.equal(calls(mutable, 'circle'), 1);
@@ -155,7 +155,7 @@ test('the feature can be switched off', () => {
 
 test('TypeScript sources are built ahead of time too', () => {
   const src =
-    "import {paint, roundRect, circle} from 'react-native-loom';\nconst W: number = 240;\nconst COLORS = ['#ff0000', '#00ff00'] as const;\nexport const make = (): unknown => paint(({w, h}: {w: unknown; h: unknown}) => [roundRect({w, h, radius: (W / 20) as number, fill: COLORS[0]}), circle({x: 1, y: 2, radius: 3, fill: COLORS[1]!})]);";
+    "import {paint, roundRect, circle} from '@react-native-loom/paint';\nconst W: number = 240;\nconst COLORS = ['#ff0000', '#00ff00'] as const;\nexport const make = (): unknown => paint(({w, h}: {w: unknown; h: unknown}) => [roundRect({w, h, radius: (W / 20) as number, fill: COLORS[0]}), circle({x: 1, y: 2, radius: 3, fill: COLORS[1]!})]);";
   const compileTs = options =>
     babel.transformSync(src, {
       filename: '/app/src/Screen.tsx',
@@ -215,7 +215,7 @@ test('it works on code the React Native preset has not yet changed: const stays 
 
 test('an svg drawing with fixed parts is built ahead of time', () => {
   const src =
-    "import {paint, svg, clock} from 'react-native-loom';\nconst ART = '<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\"><g id=\"wheel\"><circle cx=\"10\" cy=\"10\" r=\"5\" fill=\"#ff0000\"/></g><path id=\"wave\" d=\"M0 0 L10 10\" stroke=\"#00ff00\" fill=\"none\"/></svg>';\nexport const make = () => paint(() => svg(ART, {parts: {wheel: {rotate: clock.mul(90)}, wave: {trim: [0, 1]}}}));";
+    "import {paint, svg, clock} from '@react-native-loom/paint';\nconst ART = '<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\"><g id=\"wheel\"><circle cx=\"10\" cy=\"10\" r=\"5\" fill=\"#ff0000\"/></g><path id=\"wave\" d=\"M0 0 L10 10\" stroke=\"#00ff00\" fill=\"none\"/></svg>';\nexport const make = () => paint(() => svg(ART, {parts: {wheel: {rotate: clock.mul(90)}, wave: {trim: [0, 1]}}}));";
   const out = same(src, {name: 'make', args: []});
   assert.match(out, /paint(Const|Program)\(/);
 });

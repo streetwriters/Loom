@@ -4,29 +4,18 @@
  * Runs Loom's paint code at build time, for the `paint` feature of the Babel plugin (babel/paint.js): the plugin
  * evaluates the parts of a drawing that depend on nothing at runtime and ships their result instead of the code.
  *
- * The runtime is the package's own paint code (src/Libraries/Renderer/loom), loaded into Node with a small module
+ * The runtime is the package's own paint code (js/) on Loom's native values, loaded into Node with a small module
  * loader. Color strings are processed as React Native does for the platform being built.
  */
 const fs = require('fs');
 const path = require('path');
 
-const SUBDIR = path.join('src', 'Libraries', 'Renderer', 'loom');
-// The package's own modules, then the neighbours they require from react-native-loom.
-const DIRS = [path.join(__dirname, '..', SUBDIR)];
+const PAINT = path.join(__dirname, '..', 'js');
+let RENDERER = null;
 try {
-  DIRS.push(path.join(path.dirname(require.resolve('react-native-loom/package.json', {paths: [process.cwd(), __dirname]})), SUBDIR));
+  RENDERER = path.join(path.dirname(require.resolve('react-native-loom/package.json', {paths: [process.cwd(), __dirname]})), 'src', 'Libraries', 'Renderer', 'loom');
 } catch {}
 
-function sourceOf(name) {
-  const file = name.replace('./', '') + '.js';
-  for (const dir of DIRS) {
-    const full = path.join(dir, file);
-    if (fs.existsSync(full)) {
-      return fs.readFileSync(full, 'utf8');
-    }
-  }
-  throw new Error(`paint: ${name} not found`);
-}
 const BRANDS = new Set(['paintItem', 'paintList', 'paintBleed', 'paintAbove']);
 const PREFIX = 'react-native-loom.';
 const runtimes = new Map();
@@ -52,8 +41,8 @@ function runtime(platform, from) {
   let loaded = null;
   try {
     const normalizeColor = normalizeColorFor(from);
-    if (normalizeColor !== null && fs.existsSync(path.join(DIRS[0], 'LoomPaint.js'))) {
-      const contract = {
+    if (normalizeColor !== null && RENDERER !== null) {
+      const reactNative = {
         processColor(value) {
           if (typeof value !== 'string') {
             return undefined;
@@ -67,19 +56,28 @@ function runtime(platform, from) {
         },
       };
       const cache = new Map();
-      const load = name => {
-        if (name === './LoomRNContract') {
-          return contract;
+      const loaderFor = dir => name => {
+        if (name === 'react-native') {
+          return reactNative;
         }
-        if (cache.has(name)) {
-          return cache.get(name).exports;
+        if (name === './LoomRNContract') {
+          return reactNative;
+        }
+        if (name === 'react-native-loom/internals') {
+          const core = loaderFor(RENDERER);
+          return {renderer: {LoomSources: core('./LoomSources'), LoomSignals: core('./LoomSignals')}};
+        }
+        const file = path.join(dir, name.replace('./', '') + '.js');
+        if (cache.has(file)) {
+          return cache.get(file).exports;
         }
         const module_ = {exports: {}};
-        cache.set(name, module_);
+        cache.set(file, module_);
         // eslint-disable-next-line no-new-func
-        new Function('require', 'module', 'exports', '__DEV__', sourceOf(name))(load, module_, module_.exports, false);
+        new Function('require', 'module', 'exports', '__DEV__', fs.readFileSync(file, 'utf8'))(loaderFor(dir), module_, module_.exports, false);
         return module_.exports;
       };
+      const load = loaderFor(PAINT);
       const paint = load('./LoomPaint');
       let svg = null;
       try {

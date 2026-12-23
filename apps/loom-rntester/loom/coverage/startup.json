@@ -8,103 +8,67 @@
       "LoomStartup/shell-default",
       "LoomStartup/shell-nested"
     ],
-    "export:index:LoomSnapshotCaptureOptions": [
+    "export:@react-native-loom/startup:LoomSnapshotCaptureOptions": [
       "LoomStartup/capture-sensitive",
       "LoomStartup/capture-max-age"
     ],
-    "export:index:LoomSnapshotStatus": [
+    "export:@react-native-loom/startup:LoomSnapshotStatus": [
       "LoomStartup/api-status"
     ],
-    "export:index:LoomSnapshotApi": [
+    "export:@react-native-loom/startup:LoomSnapshotApi": [
       "LoomStartup/api-status",
       "LoomStartup/api-capture"
     ],
-    "export:index:LoomSnapshotProps": [
+    "export:@react-native-loom/startup:LoomSnapshotProps": [
       "LoomStartup/capture-component",
       "LoomStartup/capture-zero-delay"
     ],
-    "export:index:LoomSnapshot": [
+    "export:@react-native-loom/startup:LoomSnapshot": [
       "LoomStartup/capture-component",
       "LoomStartup/api-capture"
     ],
-    "export:index:LoomSplashKeyframe": [
+    "export:@react-native-loom/startup:LoomSplashKeyframe": [
       "LoomStartup/splash-keyframes",
       "LoomStartup/splash-flat-and-transform"
     ],
-    "export:index:LoomSplashKeyframes": [
+    "export:@react-native-loom/startup:LoomSplashKeyframes": [
       "LoomStartup/splash-keyframes"
     ],
-    "export:index:LoomSplashTarget": [
+    "export:@react-native-loom/startup:LoomSplashTarget": [
       "LoomStartup/splash-duration-delay",
       "LoomStartup/splash-default-duration"
     ],
-    "export:index:LoomScreenSnapshotProps": [
+    "export:@react-native-loom/startup:LoomScreenSnapshotProps": [
       "LoomStartup/screen-snapshot-sensitive"
     ],
-    "export:index:LoomScreenSnapshot": [
+    "export:@react-native-loom/startup:LoomScreenSnapshot": [
       "LoomStartup/screen-snapshot"
     ],
-    "export:index:LoomScreenPrerenderProps": [
+    "export:@react-native-loom/startup:LoomScreenPrerenderProps": [
       "LoomStartup/screen-prerender",
       "LoomStartup/screen-prerender-paused"
     ],
-    "export:index:LoomScreenPrerender": [
+    "export:@react-native-loom/startup:LoomScreenPrerender": [
       "LoomStartup/screen-prerender"
     ],
-    "export:index:LoomSnapshotSplashProps": [
+    "export:@react-native-loom/startup:LoomSnapshotSplashProps": [
       "LoomStartup/splash-hold",
       "LoomStartup/splash-capture-delay",
       "LoomStartup/splash-preset-fade"
     ],
-    "export:index:LoomSnapshotSplashTargetProps": [
+    "export:@react-native-loom/startup:LoomSnapshotSplashTargetProps": [
       "LoomStartup/splash-target-props"
     ],
-    "export:index:LoomSplashPresetOptions": [
+    "export:@react-native-loom/startup:LoomSplashPresetOptions": [
       "LoomStartup/splash-preset-options"
     ],
-    "export:index:LoomSplashPreset": [
+    "export:@react-native-loom/startup:LoomSplashPreset": [
       "LoomStartup/splash-preset-fade",
       "LoomStartup/splash-preset-options"
     ],
-    "export:index:LoomSnapshotSplash": [
+    "export:@react-native-loom/startup:LoomSnapshotSplash": [
       "LoomStartup/splash-preset-fade",
       "LoomStartup/splash-keyframes"
-    ],
-    "export:@react-native-loom/startup:LoomSnapshot.capture": [
-      "LoomStartup/api-capture"
-    ],
-    "export:@react-native-loom/startup:LoomSnapshot.disable": [
-      "LoomStartup/api-disable"
-    ],
-    "export:@react-native-loom/startup:LoomSnapshot.clearAll": [
-      "LoomStartup/api-clear-all"
-    ],
-    "export:@react-native-loom/startup:LoomSnapshot.setVariant": [
-      "LoomStartup/api-variant"
-    ],
-    "export:@react-native-loom/startup:LoomSnapshot.invalidate": [
-      "LoomStartup/api-clear-all"
-    ],
-    "export:@react-native-loom/startup:LoomSnapshot.status": [
-      "LoomStartup/api-status"
-    ],
-    "export:@react-native-loom/startup:LoomSnapshot.isHydrating": [
-      "LoomStartup/api-flags"
-    ],
-    "export:@react-native-loom/startup:LoomSnapshot.isReplayed": [
-      "LoomStartup/api-flags"
-    ],
-    "export:@react-native-loom/startup:LoomSplashPresets.fade": [
-      "LoomStartup/splash-preset-fade"
-    ],
-    "export:@react-native-loom/startup:LoomSplashPresets.zoom": [
-      "LoomStartup/splash-preset-zoom"
-    ],
-    "export:@react-native-loom/startup:LoomSplashPresets.reveal": [
-      "LoomStartup/splash-preset-reveal"
-    ],
-    "export:@react-native-loom/startup:LoomSplashPresets.slideUp": [
-      "LoomStartup/splash-preset-slideUp"
     ],
     "doc:reference/startup.md#Screens that open at once": [
       "LoomStartup/screen-snapshot",
@@ -359,27 +323,5 @@
       "LoomStartup/splash-nested-targets"
     ]
   },
-  "ignore": {
-    "export:@react-native-loom/startup:LoomSnapshot.trace": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.tracing": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.arm": "used by the Babel-emitted snapshot boundary code and the native launch path; not part of the public API",
-    "export:@react-native-loom/startup:LoomSnapshot.record": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.refresh": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.captureSplash": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.boundaryClaimed": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.boundaryResolved": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.setRootFiberGetter": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.collectBoundaries": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.setReplayed": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.setHydrating": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.isCapturing": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.isSnapshotEnabled": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.digestProps": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.digestOf": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.validAttributesOf": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.flattenStyle": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshot.unsafeKeys": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshotSplash.LoomSnapshotSplash": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash",
-    "export:@react-native-loom/startup:LoomSnapshotSplash.sampleSplashAnimation": "internal of the snapshot recorder, replay and splash sampling; a user reaches it only through LoomSnapshot, LoomShell and LoomSnapshotSplash"
-  }
+  "ignore": {}
 }

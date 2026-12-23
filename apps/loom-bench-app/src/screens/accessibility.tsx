@@ -1,6 +1,8 @@
 import React, {useState} from 'react';
 import {Pressable, Text, View} from 'react-native';
-import {LoomList, LoomShell, paint, roundRect, warp} from 'react-native-loom';
+import {LoomShell} from 'react-native-loom';
+import {LoomList} from '@react-native-loom/list';
+import {paint, roundRect, warp} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 
 // Screen-reader check: a painted view, a warped view, a LoomShell region and a LoomList whose rows change with the data.

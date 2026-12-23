@@ -4,3 +4,5 @@
  */
 export declare const LoomSignals: {[name: string]: any} | null;
 export declare const LoomBuffer: {[name: string]: any} | null;
+/** Every module of the renderer a library may build on. */
+export declare const renderer: {[name: string]: any} | null;

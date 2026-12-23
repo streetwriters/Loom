@@ -38,6 +38,7 @@
     "host.d.ts",
     "host.js",
     "js-adapters.js",
+    "packages-setup.js",
     "bin",
     "adapters",
     "hosts",

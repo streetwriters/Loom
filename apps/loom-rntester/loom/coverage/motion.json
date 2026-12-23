@@ -3,7 +3,7 @@
     "export:index:LoomScrollViewProps": [
       "LoomMotion/source-scroll-use"
     ],
-    "export:index:registerViewTransitionClass": [
+    "export:@react-native-loom/transitions:registerViewTransitionClass": [
       "LoomMotion/view-transition-class-slow",
       "LoomMotion/view-transition-class-errors"
     ],
@@ -117,11 +117,11 @@
       "LoomMotion/env-safe-area-inset-left",
       "LoomMotion/env-keyboard-inset-height"
     ],
-    "export:index:LoomTransitionTiming": [
+    "export:@react-native-loom/transitions:LoomTransitionTiming": [
       "LoomMotion/transition-opacity",
       "LoomMotion/transition-array"
     ],
-    "export:index:LoomTransition": [
+    "export:@react-native-loom/transitions:LoomTransition": [
       "LoomMotion/transition-opacity",
       "LoomMotion/transition-array"
     ],
@@ -132,26 +132,6 @@
     "export:index:LoomStateStyle": [
       "LoomMotion/state-pressed",
       "LoomMotion/state-focused"
-    ],
-    "prop:ViewStyle.transition": [
-      "LoomMotion/transition-opacity",
-      "LoomMotion/transition-backgroundColor",
-      "LoomMotion/transition-borderRadius",
-      "LoomMotion/transition-borderColor",
-      "LoomMotion/transition-transform",
-      "LoomMotion/transition-width",
-      "LoomMotion/transition-height",
-      "LoomMotion/transition-position"
-    ],
-    "prop:TextStyle.transition": [
-      "LoomMotion/transition-opacity",
-      "LoomMotion/transition-backgroundColor",
-      "LoomMotion/transition-borderRadius",
-      "LoomMotion/transition-borderColor",
-      "LoomMotion/transition-transform",
-      "LoomMotion/transition-width",
-      "LoomMotion/transition-height",
-      "LoomMotion/transition-position"
     ],
     "doc:reference/motion.md#transition style": [
       "LoomMotion/transition-opacity",

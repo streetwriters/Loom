@@ -19,7 +19,9 @@ const {
   createHydratable,
   onBoundariesClaimed,
 } = require('./LoomHostConfig');
-const Snapshot = require('./LoomSnapshot');
+const Replay = require('./LoomReplay');
+// The installed packages fill the renderer's hooks (LoomReplay, LoomBoundaryAnimator) before the first root renders.
+require('react-native-loom/packages-setup');
 const {registerRoot, unregisterRoot} = require('./LoomTypes');
 const {createDispatch} = require('./LoomEvents');
 const {takeProfile} = require('./LoomBuffer');
@@ -114,17 +116,17 @@ function recoverableFor(options) {
   const user =
     options != null && options.onRecoverableError !== undefined ? options.onRecoverableError : reportGlobalError;
   return (error, errorInfo) => {
-    if (Snapshot.tracing()) {
+    if (Replay.tracing()) {
       // React wraps what a component threw (`Minified React error #423`); the cause is the error itself.
       const cause = error != null && error.cause != null ? ' cause=' + String(error.cause.message || error.cause) : '';
-      Snapshot.trace('recoverable error: ' + (String(error && error.message ? error.message : error).slice(0, 200) + cause).slice(0, 500));
+      Replay.trace('recoverable error: ' + (String(error && error.message ? error.message : error).slice(0, 200) + cause).slice(0, 500));
     }
     user(error, errorInfo);
   };
 }
 
 // Capture reads the Suspense boundaries from the root fiber (see LoomSnapshot).
-Snapshot.setRootFiberGetter(rootTag => {
+Replay.setRootFiberGetter(rootTag => {
   const entry = roots.get(rootTag);
   return entry !== undefined && entry.root != null ? entry.root.current : null;
 });
@@ -142,16 +144,16 @@ function render(element, rootTag, callback, concurrentRoot, options) {
       ui != null && typeof ui.loomSnapshotReplayed === 'function' && ui.loomSnapshotReplayed(rootTag) === true;
     if (replayed) {
       // Apps with a JS splash read this to keep it off the replayed screen (see LoomSnapshot).
-      Snapshot.setReplayed(true);
+      Replay.setReplayed(true);
     }
     let tree = replayed && typeof ui.loomHydrationTree === 'function' ? ui.loomHydrationTree(rootTag) : null;
     let hydratable = tree != null ? createHydratable(tree, container) : null;
-    if (Snapshot.tracing()) {
-      Snapshot.trace('render replayed=' + replayed + ' hydratable=' + (hydratable != null));
+    if (Replay.tracing()) {
+      Replay.trace('render replayed=' + replayed + ' hydratable=' + (hydratable != null));
     }
     if (hydratable != null) {
       container.hydratable = hydratable;
-      Snapshot.setHydrating(true);
+      Replay.setHydrating(true);
       const root = reconciler.createHydrationContainer(
         element,
         callback,
@@ -176,7 +178,7 @@ function render(element, rootTag, callback, concurrentRoot, options) {
     // A launch screen disabled for this build (repeated mismatches, `LoomSnapshot.disable`) records nothing: the
     // capture would be thrown away, and recording costs a digest per node of the first render.
     if (ui == null || typeof ui.loomSnapshotCaptures !== 'function' || ui.loomSnapshotCaptures(rootTag) !== false) {
-      Snapshot.arm(rootTag);
+      Replay.arm(rootTag);
     }
     const root = reconciler.createContainer(
       container,

@@ -1,6 +1,7 @@
 import React from 'react';
 import {View} from 'react-native';
-import {bleed, group, linear, paint, rect, roundRect, text, usePanSource} from 'react-native-loom';
+import {usePanSource} from 'react-native-loom';
+import {bleed, group, linear, paint, rect, roundRect, text} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 
 const W = 240;

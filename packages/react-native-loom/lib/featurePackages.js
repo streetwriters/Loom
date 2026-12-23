@@ -1,12 +1,13 @@
 'use strict';
 
 /**
- * Feature packages: `@react-native-loom/<name>`, installed next to `react-native-loom` when an app wants the feature.
- * Their native code is an ordinary React Native module (a podspec, a Package.swift and an android/ library) that
- * autolinking builds and that registers itself with Loom. Their JavaScript is under `src/Libraries`, laid out like React
- * Native's own: `loom materialize` puts it in the materialized tree, in place of the stand-ins used without the package.
+ * Feature packages: `@react-native-loom/<name>`, React Native modules an app installs next to `react-native-loom`. Loom
+ * reads their `package.json` to check the versions fit and to find what the renderer loads:
  *
- *   "loomFeature": {"name": "lists"}
+ *   "loomFeature": {
+ *     "name": "startup",
+ *     "setup": "setup.js"   // optional: a module that runs before the first root renders
+ *   }
  */
 
 const fs = require('fs');
@@ -103,26 +104,7 @@ function resolvePackageDir(name, fromDir) {
   }
 }
 
-function listFiles(root) {
-  const out = [];
-  const stack = [''];
-  while (stack.length) {
-    const rel = stack.pop();
-    for (const entry of fs.readdirSync(path.join(root, rel), {withFileTypes: true})) {
-      const next = rel ? path.join(rel, entry.name) : entry.name;
-      if (entry.isDirectory()) {
-        if (entry.name !== '__tests__') {
-          stack.push(next);
-        }
-      } else {
-        out.push(next);
-      }
-    }
-  }
-  return out.sort();
-}
-
-/** The feature packages the app depends on, each `{name, dir, version, files}` (`files`: its JavaScript). */
+/** The feature packages the app depends on, each `{packageName, name, dir, version, setup}`. */
 function discover(projectRoot, coreVersion) {
   let json = {};
   try {
@@ -133,10 +115,11 @@ function discover(projectRoot, coreVersion) {
     .sort();
   const found = [];
   for (const packageName of names) {
-    const dir = resolvePackageDir(packageName, projectRoot);
-    if (dir == null) {
+    const installed = resolvePackageDir(packageName, projectRoot);
+    if (installed == null) {
       throw new Error(`react-native-loom: ${packageName} is a dependency of the app but is not installed.`);
     }
+    const dir = fs.realpathSync(installed);
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
     const feature = pkg.loomFeature;
     if (feature == null || typeof feature.name !== 'string') {
@@ -149,17 +132,26 @@ function discover(projectRoot, coreVersion) {
           `Install a ${packageName} release that supports react-native-loom ${coreVersion}, or the react-native-loom release it supports.`,
       );
     }
-    const srcDir = path.join(dir, 'src');
     found.push({
       packageName,
       name: feature.name,
       dir,
       version: pkg.version,
-      srcDir,
-      files: fs.existsSync(srcDir) ? listFiles(srcDir).filter(file => file.startsWith('Libraries' + path.sep)) : [],
+      setup: feature.setup != null ? path.join(dir, feature.setup) : null,
     });
   }
   return found;
+}
+
+/**
+ * Writes the module that loads the packages' `setup` modules (`react-native-loom/packages-setup`, which the renderer
+ * requires before the first root renders) into `dir`: its path.
+ */
+function writeSetup(features, dir) {
+  const file = path.join(dir, 'packages-setup.js');
+  const setups = features.map(feature => feature.setup).filter(setup => setup !== null);
+  fs.writeFileSync(file, "'use strict';\n" + setups.map(setup => `require(${JSON.stringify(setup)});\n`).join(''));
+  return file;
 }
 
 /** The nearest package.json at or above `dir`, parsed; null when there is none. */
@@ -191,4 +183,4 @@ function optional(name, projectRoot) {
   return require(file);
 }
 
-module.exports = {ORG, satisfies, optional, discover, resolvePackageDir};
+module.exports = {ORG, satisfies, optional, discover, writeSetup, resolvePackageDir};

@@ -21,8 +21,7 @@
  * `useLoomSignal` and `useLoomComputed` get a call-site id (`loomId`), the initial value as a program (`loomInit`) and,
  * for a computed value the compiler can translate, its program (`loomProgram`): inside a cell they are per item.
  */
-// react-native/Libraries/Lists/LoomListBind, under a Loom name (runtime/listBind.js): no deep react-native import in app code.
-const RUNTIME = 'react-native-loom/runtime/listBind';
+const RUNTIME = '@react-native-loom/list/runtime';
 const SIGNAL_HOOKS = new Set(['useLoomSignal', 'useLoomComputed']);
 const DEPS_HOOKS = new Set(['useEffect', 'useLayoutEffect', 'useInsertionEffect', 'useCallback', 'useMemo', 'useImperativeHandle']);
 const FREE_CALLBACK_HOOKS = new Set(['useEffect', 'useLayoutEffect', 'useInsertionEffect', 'useCallback', 'useImperativeHandle', 'useLoomEffect', 'useLoomLayoutEffect', 'useLoomMount']);

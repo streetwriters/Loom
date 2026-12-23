@@ -30,7 +30,7 @@ let package = Package(
                 .define("DEBUG", .when(configuration: .debug)),
                 .define("NDEBUG", .when(configuration: .release)),
             ],
-            linkerSettings: [.linkedFramework("UIKit"), .linkedFramework("Metal"), .linkedFramework("QuartzCore"), .linkedFramework("CoreMotion")]
+            linkerSettings: [.linkedFramework("UIKit"), .linkedFramework("Metal"), .linkedFramework("QuartzCore")]
         ),
     ],
     cxxLanguageStandard: .cxx20

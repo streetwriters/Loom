@@ -225,6 +225,10 @@ function withLoom(config, projectRoot, options = {}) {
   const upstreamGetPolyfills = serializer.getPolyfills;
   const upstreamRunBeforeMainModule = serializer.getModulesRunBeforeMainModule;
   const launchModules = require.resolve('./launchModules');
+  const featurePackages = require('../lib/featurePackages');
+  const installed = featurePackages.discover(projectRoot, null);
+  const setupFile = featurePackages.writeSetup(installed, path.dirname(rnDir));
+  const packageRoots = [loomRoot, ...installed.map(feature => feature.dir + path.sep)];
   const serializerHooks = {
     // Loom's launch-module polyfill (launchModules.js) wraps Metro's `define`, so it comes after the others, once even
     // when withLoom wraps the same config twice.
@@ -233,10 +237,9 @@ function withLoom(config, projectRoot, options = {}) {
       launchModules,
     ],
     getModulesRunBeforeMainModule: entryPoint =>
-      (upstreamRunBeforeMainModule
-        ? upstreamRunBeforeMainModule.call(serializer, entryPoint)
-        : []
-      ).map(modulePath => retargetReactNativePath(modulePath, rnDir)),
+      (upstreamRunBeforeMainModule ? upstreamRunBeforeMainModule.call(serializer, entryPoint) : []).map(modulePath =>
+        retargetReactNativePath(modulePath, rnDir),
+      ),
   };
   // Expo's export serializer keeps the serializer object of the config it was set up on and reads the hooks from
   // it, not from the config Metro is given: on a copy alone, an exported bundle skips every module that runs before
@@ -325,6 +328,9 @@ function withLoom(config, projectRoot, options = {}) {
       }
       return resolved;
     }
+    if (moduleName === 'react-native-loom/packages-setup') {
+      return {type: 'sourceFile', filePath: setupFile};
+    }
     if (moduleName === 'react-native-loom/js-adapters') {
       return {type: 'sourceFile', filePath: jsAdaptersFile};
     }
@@ -375,9 +381,9 @@ function withLoom(config, projectRoot, options = {}) {
     if (context.originModulePath.startsWith(adaptersDir) && !moduleName.startsWith('.') && !path.isAbsolute(moduleName)) {
       return resolve({...context, originModulePath: path.join(projectRoot, 'index.js'), unstable_enablePackageExports: false}, moduleName, platform);
     }
-    // Loom's own files take their dependencies (react, ...) from the app, as an installed package does: a linked
-    // Loom (a workspace, `file:`) has none next to it, or a second copy.
-    if (context.originModulePath.startsWith(loomRoot) && !moduleName.startsWith('.') && !path.isAbsolute(moduleName)) {
+    // Loom's files and its packages' take their dependencies (react, ...) from the app, as an installed package does:
+    // a linked one (a workspace, `file:`) has none next to it, or a second copy.
+    if (packageRoots.some(root => context.originModulePath.startsWith(root)) && !moduleName.startsWith('.') && !path.isAbsolute(moduleName)) {
       return resolve({...context, originModulePath: path.join(projectRoot, 'index.js')}, moduleName, platform);
     }
     return resolve(context, moduleName, platform);
@@ -415,8 +421,8 @@ function withLoom(config, projectRoot, options = {}) {
       },
     },
     serializer,
-    // Loom's own package too: linked into an app (a workspace, `file:`), it lives outside the app's folders.
-    watchFolders: [...(config.watchFolders || []), rnDir, reconcilerRoot, loomRoot.slice(0, -1), ...(reconcilerSchedulerDir ? [reconcilerSchedulerDir] : [])],
+    // Loom and its packages too: linked into an app (a workspace, `file:`), they live outside the app's folders.
+    watchFolders: [...(config.watchFolders || []), rnDir, reconcilerRoot, ...packageRoots.map(root => root.slice(0, -1)), ...(reconcilerSchedulerDir ? [reconcilerSchedulerDir] : [])],
   }, projectRoot);
 }
 

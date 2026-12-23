@@ -63,14 +63,9 @@ class LoomPaint {
   using Invalidator = std::function<void(Tag tag)>;
   /** Asks the platform to run its display link until `animating` is false for every tag. */
   using ClockDriver = std::function<void()>;
-  /** Starts (true) or stops (false) the platform's motion sensors, which write `LoomPaint::kMotionSignal` channels: they run while a motion channel is read. */
-  using MotionHandler = std::function<void(bool on)>;
   /** The numbers a warp effect takes, and the floats `warpFor` writes: `[kind, args..., width, height]`. */
   static constexpr int kWarpArgs = 8;
   static constexpr int kWarpFloats = kWarpArgs + 3;
-  /** The signal id of motion channel `n`: gravity x y z (g), rotation rate x y z (rad/s), shake. */
-  static constexpr uint32_t kMotionSignal = 0x0F000000u;
-  static constexpr uint32_t kMotionChannels = 7;
   /** Renders `frame` offscreen into an image file and completes with its uri (or an error message). */
   using ExportHandler = std::function<void(
       std::vector<float> frame,
@@ -82,12 +77,9 @@ class LoomPaint {
       std::function<void(bool ok, std::string uriOrError)> done)>;
   static void setInvalidator(Invalidator invalidator);
   static void setClockDriver(ClockDriver driver);
-  static void setMotionHandler(MotionHandler handler);
   /** Called (UI thread) with the handler ids of the shapes a touch pressed, innermost first, and the view-local point. */
   using HitHandler = std::function<void(Tag tag, int kind, std::vector<int> ids, double x, double y)>;
   static void setHitHandler(HitHandler handler);
-  /** JavaScript: the first reader starts the sensors, the last one stops them. */
-  static void motion(bool on);
   static void setExportHandler(ExportHandler handler);
 
   // The renderer (worker thread).
@@ -119,7 +111,7 @@ class LoomPaint {
   bool frameDue(Tag tag, double nowSeconds);
   /** True while the program reads the clock, a touch list or a follower: the platform draws every display frame. */
   bool animating(Tag tag) const;
-  /** True when the program reads touch values: the platform observes the view's touches and reports them. */
+  /** True when the program draws a touch list or has pressable shapes: the platform observes the view's touches and reports them. */
   bool wantsTouch(Tag tag) const;
   /** Every tag that must be drawn each display frame now; the platform's frame loop stops when this is empty. */
   void animatingTags(std::vector<Tag>& out) const;

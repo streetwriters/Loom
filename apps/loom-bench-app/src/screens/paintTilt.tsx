@@ -1,6 +1,6 @@
 import React from 'react';
 import {View} from 'react-native';
-import {clock, group, linear, paint, roundRect, text} from 'react-native-loom';
+import {clock, group, linear, paint, roundRect, text} from '@react-native-loom/paint';
 import {useScreenReady} from '../components/common';
 
 const W = 200;

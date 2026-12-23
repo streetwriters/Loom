@@ -11,7 +11,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 let hydrating = false;
 const viewCalls = [];
 
-jest.mock('../LoomSnapshot', () => ({
+jest.mock('../LoomReplay', () => ({
   isHydrating: () => hydrating,
 }));
 

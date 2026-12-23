@@ -72,7 +72,8 @@ function build({fold = true, replay = null} = {}) {
   Registry.register('RCTText', () => ({uiViewClassName: 'RCTText', validAttributes: {}}));
   Registry.register('RCTVirtualText', () => ({uiViewClassName: 'RCTVirtualText', validAttributes: {}}));
   const Buffer = require('../LoomBuffer');
-  Object.assign(h, {captured, calls, Buffer, Snapshot: require('../LoomSnapshot'), ops: code => Buffer.writeOp.mock.calls.filter(call => call[0] === code)});
+  require('../../../../../../startup/setup');
+  Object.assign(h, {captured, calls, Buffer, Snapshot: require('../../../../../../startup/js/LoomSnapshot'), ops: code => Buffer.writeOp.mock.calls.filter(call => call[0] === code)});
   return h;
 }
 

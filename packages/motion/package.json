@@ -1,0 +1,30 @@
+{
+  "name": "@react-native-loom/motion",
+  "version": "0.1.0",
+  "description": "motion for react-native-loom: gravity, rotation and shake as native values.",
+  "author": "Ammar Ahmed",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/streetwriters/Loom.git",
+    "directory": "packages/motion"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "LoomMotion.podspec",
+    "Package.swift",
+    "android",
+    "!android/build",
+    "!android/.cxx",
+    "src"
+  ],
+  "loomFeature": {
+    "name": "motion"
+  },
+  "peerDependencies": {
+    "react-native-loom": "^0.89.0-0"
+  }
+}

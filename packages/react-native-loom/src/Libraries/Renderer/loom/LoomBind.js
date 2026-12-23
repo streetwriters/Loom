@@ -56,7 +56,7 @@ function plainValue(value) {
 }
 
 /**
- * An item-scoped signal of a LoomList cell (LoomListBind.js): the list binds it natively for whichever item the cell
+ * An item-scoped signal of a recycled cell (LoomItemScope.js): the list binds it natively for whichever item the cell
  * shows, so it is never bound here. A JS binding would keep writing the item the cell was rendered with after native
  * recycled the cell for another one.
  */

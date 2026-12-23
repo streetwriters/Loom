@@ -85,30 +85,6 @@
       "LoomTools/internals-entry",
       "LoomTools/internals-signal-table"
     ],
-    "prop:ViewProps.paint": [
-      "LoomPaint/shape-rect"
-    ],
-    "prop:ViewProps.warp": [
-      "LoomPaint/warp-ripple"
-    ],
-    "prop:TextProps.paint": [
-      "LoomPaint/paint-on-text"
-    ],
-    "prop:TextProps.warp": [
-      "LoomPaint/warp-on-image-and-text"
-    ],
-    "prop:ScrollViewProps.paint": [
-      "LoomPaint/paint-on-scrollview"
-    ],
-    "prop:ScrollViewProps.warp": [
-      "LoomPaint/warp-in-scroll"
-    ],
-    "prop:TextInputProps.paint": [
-      "LoomPaint/paint-on-textinput"
-    ],
-    "prop:TextInputProps.warp": [
-      "LoomPaint/warp-ripple"
-    ],
     "doc:reference/tools.md#LoomPerformance: the reporter": [
       "LoomTools/perf-reporter",
       "LoomTools/perf-reporter-ui"
@@ -382,6 +358,10 @@
     ],
     "doc:docs/tools/performance-reporter.md#Cost": [
       "LoomTools/perf-memory-counters"
+    ],
+    "export:internals:renderer": [
+      "LoomTools/internals-entry",
+      "LoomTools/internals-signal-table"
     ]
   },
   "ignore": {

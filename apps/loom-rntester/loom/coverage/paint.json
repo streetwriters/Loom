@@ -1,90 +1,90 @@
 {
   "items": {
-    "export:index:LoomPaintNumber": [
+    "export:@react-native-loom/paint:LoomPaintNumber": [
       "LoomPaint/style-numbers-native"
     ],
-    "export:index:LoomPaintColor": [
+    "export:@react-native-loom/paint:LoomPaintColor": [
       "LoomPaint/style-fill-color",
       "LoomPaint/style-color-mix"
     ],
-    "export:index:LoomColor": [
+    "export:@react-native-loom/paint:LoomColor": [
       "LoomPaint/style-color-alpha",
       "LoomPaint/style-color-mix"
     ],
-    "export:index:LoomGradient": [
+    "export:@react-native-loom/paint:LoomGradient": [
       "LoomPaint/style-gradient-linear"
     ],
-    "export:index:LoomPaintStop": [
+    "export:@react-native-loom/paint:LoomPaintStop": [
       "LoomPaint/style-gradient-linear-diagonal"
     ],
-    "export:index:LoomPaintFill": [
+    "export:@react-native-loom/paint:LoomPaintFill": [
       "LoomPaint/style-fill-color",
       "LoomPaint/style-gradient-linear"
     ],
-    "export:index:LoomPaintPoint": [
+    "export:@react-native-loom/paint:LoomPaintPoint": [
       "LoomPaint/style-gradient-linear"
     ],
-    "export:index:LoomPaintPress": [
+    "export:@react-native-loom/paint:LoomPaintPress": [
       "LoomPaint/press-shape"
     ],
-    "export:index:LoomPaintHandlers": [
+    "export:@react-native-loom/paint:LoomPaintHandlers": [
       "LoomPaint/press-shape"
     ],
-    "export:index:LoomShapeStyle": [
+    "export:@react-native-loom/paint:LoomShapeStyle": [
       "LoomPaint/style-fill-color",
       "LoomPaint/style-stroke-widths",
       "LoomPaint/style-shadow",
       "LoomPaint/style-opacity"
     ],
-    "export:index:LoomPaintItem": [
+    "export:@react-native-loom/paint:LoomPaintItem": [
       "LoomPaint/shape-rect"
     ],
-    "export:index:LoomPaintBleed": [
+    "export:@react-native-loom/paint:LoomPaintBleed": [
       "LoomPaint/bleed-one"
     ],
-    "export:index:LoomPaintAbove": [
+    "export:@react-native-loom/paint:LoomPaintAbove": [
       "LoomPaint/above-children"
     ],
-    "export:index:LoomPaintList": [
+    "export:@react-native-loom/paint:LoomPaintList": [
       "LoomPaint/paint-list-nesting"
     ],
-    "export:index:LoomPaint": [
+    "export:@react-native-loom/paint:LoomPaint": [
       "LoomPaint/shape-rect"
     ],
-    "export:index:LoomWarp": [
+    "export:@react-native-loom/paint:LoomWarp": [
       "LoomPaint/warp-ripple"
     ],
-    "export:index:warp": [
+    "export:@react-native-loom/paint:warp": [
       "LoomPaint/warp-ripple",
       "LoomPaint/warp-wave",
       "LoomPaint/warp-pinch",
       "LoomPaint/warp-curl"
     ],
-    "export:index:paint": [
+    "export:@react-native-loom/paint:paint": [
       "LoomPaint/shape-rect",
       "LoomPaint/paint-fps",
       "LoomPaint/paint-list-nesting",
       "LoomPaint/paint-single-item"
     ],
-    "export:index:bleed": [
+    "export:@react-native-loom/paint:bleed": [
       "LoomPaint/bleed-one",
       "LoomPaint/bleed-four",
       "LoomPaint/bleed-max"
     ],
-    "export:index:above": [
+    "export:@react-native-loom/paint:above": [
       "LoomPaint/above-children"
     ],
-    "export:index:rect": [
+    "export:@react-native-loom/paint:rect": [
       "LoomPaint/shape-rect",
       "LoomPaint/shape-rect-defaults",
       "LoomPaint/shape-rect-stroke"
     ],
-    "export:index:roundRect": [
+    "export:@react-native-loom/paint:roundRect": [
       "LoomPaint/shape-round-rect",
       "LoomPaint/shape-round-rect-four",
       "LoomPaint/shape-round-rect-capped"
     ],
-    "export:index:text": [
+    "export:@react-native-loom/paint:text": [
       "LoomPaint/shape-text",
       "LoomPaint/shape-text-left",
       "LoomPaint/shape-text-center",
@@ -94,26 +94,26 @@
       "LoomPaint/shape-text-weight-900",
       "LoomPaint/shape-text-stroke"
     ],
-    "export:index:oval": [
+    "export:@react-native-loom/paint:oval": [
       "LoomPaint/shape-oval"
     ],
-    "export:index:circle": [
+    "export:@react-native-loom/paint:circle": [
       "LoomPaint/shape-circle",
       "LoomPaint/shape-circle-zero"
     ],
-    "export:index:line": [
+    "export:@react-native-loom/paint:line": [
       "LoomPaint/shape-line",
       "LoomPaint/shape-line-no-stroke"
     ],
-    "export:index:arc": [
+    "export:@react-native-loom/paint:arc": [
       "LoomPaint/shape-arc",
       "LoomPaint/shape-arc-pie",
       "LoomPaint/shape-arc-full"
     ],
-    "export:index:LoomPathSegment": [
+    "export:@react-native-loom/paint:LoomPathSegment": [
       "LoomPaint/shape-path-segments"
     ],
-    "export:index:path": [
+    "export:@react-native-loom/paint:path": [
       "LoomPaint/shape-path-string",
       "LoomPaint/shape-path-segments",
       "LoomPaint/shape-path-cubic",
@@ -121,16 +121,16 @@
       "LoomPaint/shape-path-evenodd",
       "LoomPaint/shape-path-nonzero"
     ],
-    "export:index:LoomSvgPart": [
+    "export:@react-native-loom/paint:LoomSvgPart": [
       "LoomPaint/svg-part-rotate",
       "LoomPaint/svg-part-trim"
     ],
-    "export:index:svg": [
+    "export:@react-native-loom/paint:svg": [
       "LoomPaint/svg-basic",
       "LoomPaint/svg-shapes",
       "LoomPaint/svg-box"
     ],
-    "export:index:group": [
+    "export:@react-native-loom/paint:group": [
       "LoomPaint/group-translate",
       "LoomPaint/group-rotate",
       "LoomPaint/group-scale",
@@ -139,179 +139,51 @@
       "LoomPaint/group-clip-rect",
       "LoomPaint/group-nested"
     ],
-    "export:index:LoomPaintEntry": [
+    "export:@react-native-loom/paint:LoomPaintEntry": [
       "LoomPaint/touch-entry-fields"
     ],
-    "export:index:LoomPaintEntries": [
+    "export:@react-native-loom/paint:LoomPaintEntries": [
       "LoomPaint/touch-taps"
     ],
-    "export:index:each": [
+    "export:@react-native-loom/paint:each": [
       "LoomPaint/touch-taps",
       "LoomPaint/touch-trail"
     ],
-    "export:index:linear": [
+    "export:@react-native-loom/paint:linear": [
       "LoomPaint/style-gradient-linear",
       "LoomPaint/style-gradient-linear-diagonal"
     ],
-    "export:index:radial": [
+    "export:@react-native-loom/paint:radial": [
       "LoomPaint/style-gradient-radial"
     ],
-    "export:index:sweep": [
+    "export:@react-native-loom/paint:sweep": [
       "LoomPaint/style-gradient-sweep",
       "LoomPaint/style-gradient-sweep-start"
     ],
-    "export:index:color": [
+    "export:@react-native-loom/paint:color": [
       "LoomPaint/style-color-alpha",
       "LoomPaint/style-color-mix"
     ],
-    "export:index:clock": [
+    "export:@react-native-loom/paint:clock": [
       "LoomPaint/clock-values"
     ],
-    "export:index:size": [
+    "export:@react-native-loom/paint:size": [
       "LoomPaint/style-numbers-size"
-    ],
-    "export:index:LoomTouchSource": [
-      "LoomPaint/touch-follow"
-    ],
-    "export:index:useTouchSource": [
-      "LoomPaint/touch-follow",
-      "LoomPaint/touch-velocity"
-    ],
-    "export:index:createTouchSource": [
-      "LoomPaint/touch-create"
     ],
     "export:index:noise": [
       "LoomPaint/noise"
     ],
-    "export:index:LoomMotionSource": [
+    "export:@react-native-loom/motion:LoomMotionSource": [
       "LoomPaint/motion-source"
     ],
-    "export:index:useMotionSource": [
+    "export:@react-native-loom/motion:useMotionSource": [
       "LoomPaint/motion-source"
     ],
-    "export:index:LoomImage": [
+    "export:@react-native-loom/paint:LoomImage": [
       "LoomPaint/paint-to-image"
     ],
-    "export:index:toImage": [
+    "export:@react-native-loom/paint:toImage": [
       "LoomPaint/paint-to-image"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.paint": [
-      "LoomPaint/shape-rect",
-      "LoomPaint/paint-fps",
-      "LoomPaint/paint-list-nesting",
-      "LoomPaint/paint-single-item"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.warp": [
-      "LoomPaint/warp-ripple",
-      "LoomPaint/warp-wave",
-      "LoomPaint/warp-pinch",
-      "LoomPaint/warp-curl"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.bleed": [
-      "LoomPaint/bleed-one",
-      "LoomPaint/bleed-four",
-      "LoomPaint/bleed-max"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.above": [
-      "LoomPaint/above-children"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.group": [
-      "LoomPaint/group-translate",
-      "LoomPaint/group-rotate",
-      "LoomPaint/group-scale",
-      "LoomPaint/group-origin",
-      "LoomPaint/group-alpha",
-      "LoomPaint/group-clip-rect",
-      "LoomPaint/group-nested"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.each": [
-      "LoomPaint/touch-taps",
-      "LoomPaint/touch-trail"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.rect": [
-      "LoomPaint/shape-rect",
-      "LoomPaint/shape-rect-defaults",
-      "LoomPaint/shape-rect-stroke"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.roundRect": [
-      "LoomPaint/shape-round-rect",
-      "LoomPaint/shape-round-rect-four",
-      "LoomPaint/shape-round-rect-capped"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.circle": [
-      "LoomPaint/shape-circle",
-      "LoomPaint/shape-circle-zero"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.oval": [
-      "LoomPaint/shape-oval"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.line": [
-      "LoomPaint/shape-line",
-      "LoomPaint/shape-line-no-stroke"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.arc": [
-      "LoomPaint/shape-arc",
-      "LoomPaint/shape-arc-pie",
-      "LoomPaint/shape-arc-full"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.path": [
-      "LoomPaint/shape-path-string",
-      "LoomPaint/shape-path-segments",
-      "LoomPaint/shape-path-cubic",
-      "LoomPaint/shape-path-arcs",
-      "LoomPaint/shape-path-evenodd",
-      "LoomPaint/shape-path-nonzero"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.text": [
-      "LoomPaint/shape-text",
-      "LoomPaint/shape-text-left",
-      "LoomPaint/shape-text-center",
-      "LoomPaint/shape-text-right",
-      "LoomPaint/shape-text-family",
-      "LoomPaint/shape-text-weight-100",
-      "LoomPaint/shape-text-weight-900",
-      "LoomPaint/shape-text-stroke"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.linear": [
-      "LoomPaint/style-gradient-linear",
-      "LoomPaint/style-gradient-linear-diagonal"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.radial": [
-      "LoomPaint/style-gradient-radial"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.sweep": [
-      "LoomPaint/style-gradient-sweep",
-      "LoomPaint/style-gradient-sweep-start"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.color": [
-      "LoomPaint/style-color-alpha",
-      "LoomPaint/style-color-mix"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.clock": [
-      "LoomPaint/clock-values"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.noise": [
-      "LoomPaint/noise"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.size": [
-      "LoomPaint/style-numbers-size"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.createTouchSource": [
-      "LoomPaint/touch-create"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.createMotionSource": [
-      "LoomPaint/motion-source"
-    ],
-    "export:@react-native-loom/paint:LoomPaint.toImage": [
-      "LoomPaint/paint-to-image"
-    ],
-    "export:@react-native-loom/paint:LoomPaintSvg.svg": [
-      "LoomPaint/svg-basic",
-      "LoomPaint/svg-shapes",
-      "LoomPaint/svg-box"
-    ],
-    "export:@react-native-loom/transitions:LoomViewTransition.registerViewTransitionClass": [
-      "LoomMotion/view-transition-class-slow"
     ],
     "doc:reference/motion.md#Paint and warp": [
       "LoomPaint/shape-rect",
@@ -324,12 +196,6 @@
     "doc:reference/motion.md#warp": [
       "LoomPaint/warp-ripple",
       "LoomPaint/warp-on-image-and-text"
-    ],
-    "doc:reference/motion.md#useTouchSource": [
-      "LoomPaint/touch-follow"
-    ],
-    "doc:reference/motion.md#createTouchSource": [
-      "LoomPaint/touch-create"
     ],
     "doc:reference/motion.md#useMotionSource": [
       "LoomPaint/motion-source"
@@ -371,10 +237,10 @@
     "doc:docs/motion/paint-interaction.md#Wobble: noise": [
       "LoomPaint/noise"
     ],
-    "doc:docs/motion/paint-interaction.md#Follow the finger: useTouchSource": [
+    "doc:docs/motion/paint-interaction.md#Follow the finger: useGestureSource": [
       "LoomPaint/touch-follow"
     ],
-    "doc:docs/motion/paint-interaction.md#Ripples and trails: touch.taps and touch.trail": [
+    "doc:docs/motion/paint-interaction.md#Ripples and trails: taps and trail": [
       "LoomPaint/touch-taps",
       "LoomPaint/touch-trail"
     ],
@@ -585,19 +451,29 @@
     ],
     "doc:docs/motion/warp.md#What it does not do": [
       "LoomPaint/warp-touch"
+    ],
+    "export:@react-native-loom/paint:taps": [
+      "LoomPaint/touch-taps",
+      "LoomPaint/touch-entry-fields"
+    ],
+    "export:@react-native-loom/paint:trail": [
+      "LoomPaint/touch-trail"
+    ],
+    "doc:reference/motion.md#taps": [
+      "LoomPaint/touch-taps"
+    ],
+    "doc:reference/motion.md#trail": [
+      "LoomPaint/touch-trail"
+    ],
+    "doc:reference/motion.md#Motion sensors": [
+      "LoomPaint/motion-source"
+    ],
+    "doc:reference/settings.md#@react-native-loom/motion": [
+      "LoomPaint/motion-source"
+    ],
+    "doc:docs/start/swift-package-manager.md#Loom's feature packages": [
+      "LoomPaint/shape-rect"
     ]
   },
-  "ignore": {
-    "export:@react-native-loom/paint:LoomPaint.ENCODING": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
-    "export:@react-native-loom/paint:LoomPaint.constant": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
-    "export:@react-native-loom/paint:LoomPaint.program": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
-    "export:@react-native-loom/paint:LoomPaint.parsePathData": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
-    "export:@react-native-loom/paint:LoomPaint.processColor": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
-    "export:@react-native-loom/paint:LoomPaintSvg.parseXml": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
-    "export:@react-native-loom/paint:LoomPaintSvg.transformOf": "encoding and parsing helper used by paint(), svg() and the Babel build step; a user reaches it only through them",
-    "export:@react-native-loom/transitions:LoomViewTransition.available": "called by the renderer around a commit; the public surface is ViewTransition and registerViewTransitionClass",
-    "export:@react-native-loom/transitions:LoomViewTransition.begin": "called by the renderer around a commit; the public surface is ViewTransition and registerViewTransitionClass",
-    "export:@react-native-loom/transitions:LoomViewTransition.end": "called by the renderer around a commit; the public surface is ViewTransition and registerViewTransitionClass",
-    "export:@react-native-loom/transitions:LoomViewTransition.timingOfClass": "called by the renderer around a commit; the public surface is ViewTransition and registerViewTransitionClass"
-  }
+  "ignore": {}
 }

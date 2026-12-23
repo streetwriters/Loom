@@ -8,8 +8,7 @@
  *   - signals, computed values, effects, stores and the hooks are the real implementations (pure JS);
  *   - code compiled by react-native-loom/babel (`reactive`) reads a signal in JSX as its value, and the component
  *     re-renders when it changes (nothing binds a host prop here);
- *   - `LoomShell` is a `View` that shows its children when `ready`;
- *   - `LoomSnapshot` and `LoomSnapshotSplash` render their children and the methods do nothing.
+ *   - `LoomShell` is a `View` that shows its children when `ready`.
  *
  * Nothing binds a signal to a host prop here: `<Text>{sig}</Text>` needs the Loom renderer.
  */
@@ -28,46 +27,6 @@ function LoomShell(props) {
 }
 
 const noop = () => {};
-
-function LoomSnapshot(props) {
-  return props.children !== undefined ? props.children : null;
-}
-LoomSnapshot.capture = noop;
-LoomSnapshot.disable = noop;
-LoomSnapshot.clearAll = noop;
-LoomSnapshot.invalidate = noop;
-LoomSnapshot.setVariant = noop;
-LoomSnapshot.status = () => null;
-LoomSnapshot.isHydrating = () => false;
-LoomSnapshot.isReplayed = () => false;
-
-function LoomSnapshotSplash(props) {
-  // `play` needs the Loom renderer's capture-free path; here the splash simply ends.
-  React.useEffect(() => {
-    if (props.play) {
-      props.onFinish?.();
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (props.play) {
-    return null;
-  }
-  return props.children !== undefined ? props.children : null;
-}
-LoomSnapshotSplash.Target = function Target(props) {
-  const {View} = require('react-native');
-  return React.createElement(View, {nativeID: props.id, style: props.style, pointerEvents: props.pointerEvents}, props.children);
-};
-function LoomScreenPrerender() {
-  return null;
-}
-
-function LoomScreenSnapshot(props) {
-  const {id, sensitive, ...rest} = props;
-  const {View} = require('react-native');
-  return React.createElement(View, rest);
-}
-
-LoomSnapshotSplash.presets = require('./src/Libraries/Renderer/loom/LoomSplashPresets');
 
 function inertDefine() {
   throw new TypeError('defineProp, defineStyle and defineChannel need the Loom renderer, which this app is not running.');
@@ -142,31 +101,11 @@ const createSource = (name, channels) => {
 const createPanSource = () => ({x: inertValue(0), y: inertValue(0), active: inertValue(0)});
 const keyboard = {height: inertValue(0), progress: inertValue(0)};
 const useEnv = () => inertValue(0);
-// `paint` needs the Loom renderer: elsewhere the prop is ignored and the helpers build nothing.
-const nothing = () => null;
-const inertList = {max: () => inertList, life: () => inertList};
-const createTouchSource = () => ({
-  x: inertValue(0),
-  y: inertValue(0),
-  down: inertValue(0),
-  vx: inertValue(0),
-  vy: inertValue(0),
-  taps: inertList,
-  trail: inertList,
-});
-
-const createMotionSource = () => ({
-  gravity: {x: inertValue(0), y: inertValue(0), z: inertValue(0)},
-  rotation: {x: inertValue(0), y: inertValue(0), z: inertValue(0)},
-  shake: inertValue(0),
-});
-
 module.exports = {
   measureText,
   defineProp: inertDefine,
   defineStyle: inertDefine,
   defineChannel: inertDefine,
-  registerViewTransitionClass: () => {},
   LoomPerformance,
   createSource,
   defineSourceKind: (name, options) => {
@@ -192,32 +131,7 @@ module.exports = {
   usePanSource: () => require('react').useState(createPanSource)[0],
   keyboard,
   useEnv,
-  paint: nothing,
-  bleed: nothing,
-  above: nothing,
-  group: nothing,
-  each: nothing,
-  rect: nothing,
-  roundRect: nothing,
-  circle: nothing,
-  oval: nothing,
-  line: nothing,
-  arc: nothing,
-  warp: new Proxy({}, {get: () => nothing}),
-  path: nothing,
-  text: nothing,
-  svg: Object.assign(() => null, {info: () => ({width: 0, height: 0, ids: []})}),
-  linear: nothing,
-  radial: nothing,
-  sweep: nothing,
-  color: nothing,
-  clock: inertValue(0),
   noise: () => inertValue(0),
-  size: {w: inertValue(0), h: inertValue(0)},
-  createTouchSource,
-  useTouchSource: () => require('react').useState(createTouchSource)[0],
-  useMotionSource: () => require('react').useState(createMotionSource)[0],
-  toImage: () => Promise.reject(new Error('Loom paint: toImage() needs the Loom renderer.')),
   IS_SIGNAL: signals.IS_SIGNAL,
   signal: signals.signal,
   computed: signals.computed,
@@ -252,8 +166,4 @@ module.exports = {
   // The overlay and the devtools stream exist only under the Loom renderer.
   LoomDevOverlay: () => null,
   LoomDevtools: null,
-  LoomSnapshot,
-  LoomSnapshotSplash,
-  LoomScreenSnapshot,
-  LoomScreenPrerender,
 };
