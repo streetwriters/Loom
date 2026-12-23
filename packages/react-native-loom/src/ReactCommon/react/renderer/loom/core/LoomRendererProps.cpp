@@ -589,7 +589,12 @@ bool formsView(const ViewProps& viewProps) {
 bool formsStackingContextOfProps(const LoomProps& props) {
   bool needsParse = false;
   for (const auto& entry : props) {
-    if ((LoomPropKeys::flagsOf(entry.key) & kLoomKeyViewTerm) == 0) {
+    const auto flags = LoomPropKeys::flagsOf(entry.key);
+    if ((flags & kLoomKeyKeepsView) != 0 && !entry.value.isNull()) {
+      // What a library draws or bends through the view includes the view's children.
+      return true;
+    }
+    if ((flags & kLoomKeyViewTerm) == 0) {
       continue;
     }
     switch (stackingTerm(entry.key, entry.value, props)) {
