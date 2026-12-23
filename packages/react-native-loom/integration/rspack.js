@@ -281,7 +281,7 @@ function redirect(loom, data) {
       return;
     }
   }
-  if (loom.jsRenderer === 'fabric' && from.startsWith(rendererDir) && request === './LoomJsRendererChoice') {
+  if (loom.jsRenderer === 'fabric' && request.endsWith('/LoomJsRendererChoice') && from.startsWith(rnDir + path.sep)) {
     data.request = loom.unused;
     return;
   }

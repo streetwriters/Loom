@@ -275,7 +275,7 @@ function withLoom(config, projectRoot, options = {}) {
         return {type: 'sourceFile', filePath: path.join(rendererDir, 'LoomUnused.js')};
       }
     }
-    if (jsRenderer === 'fabric' && fromRenderer && moduleName === './LoomJsRendererChoice') {
+    if (jsRenderer === 'fabric' && moduleName.endsWith('/LoomJsRendererChoice') && context.originModulePath.startsWith(rnDir + path.sep)) {
       return {type: 'sourceFile', filePath: path.join(rendererDir, 'LoomUnused.js')};
     }
     const resolve = context.originModulePath.startsWith(rnDir + path.sep) ? resolveInTree : upstream || context.resolveRequest;
