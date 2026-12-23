@@ -157,25 +157,28 @@ internal object LoomTextWarm {
             LocaleList.getDefault().toLanguageTags(),
             installed,
             Build.FINGERPRINT,
-            systemFonts(),
+            systemFonts,
         )
         .joinToString("|")
   }
 
-  // Fonts can be updated without an OS update (Android 12+), and an updated font file has a new path.
-  private fun systemFonts(): String {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-      return ""
+  // Fonts can be updated without an OS update (Android 12+), and an updated font file has a new path. Before that the
+  // OS version is enough, and listing the fonts would read every font file into memory. A process keeps the fonts it
+  // started with.
+  private val systemFonts: String by lazy {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+      ""
+    } else {
+      sha256(
+          SystemFonts.getAvailableFonts()
+              .map { font ->
+                val axes = font.axes?.joinToString(",") { "${it.tag}=${it.styleValue}" }
+                "${font.file?.path}:${font.ttcIndex}:${font.style.weight}:${font.style.slant}:$axes"
+              }
+              .sorted()
+              .joinToString("\n")
+      )
     }
-    return sha256(
-        SystemFonts.getAvailableFonts()
-            .map { font ->
-              val axes = font.axes?.joinToString(",") { "${it.tag}=${it.styleValue}" }
-              "${font.file?.path}:${font.ttcIndex}:${font.style.weight}:${font.style.slant}:$axes"
-            }
-            .sorted()
-            .joinToString("\n")
-    )
   }
 
   private fun sha256(text: String): String =
