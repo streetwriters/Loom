@@ -1330,7 +1330,7 @@ TEST(LoomWorkerTest, AResultWaitsForTheEndOfItsTask) {
     job->compute = [] {};
     worker.submit(std::move(job));
   };
-  const auto task = worker.beginTask();
+  const auto task = worker.beginTask(true);
   submit(task, 1);
   submit(task, 2);
   submit(0, 3);
@@ -1342,6 +1342,35 @@ TEST(LoomWorkerTest, AResultWaitsForTheEndOfItsTask) {
   submit(worker.beginTask(), 4);
   worker.synchronize();
   EXPECT_EQ(applied.size(), 4u);
+}
+
+// A task that goes on for longer than a frame does not keep its results off the screen.
+TEST(LoomWorkerTest, AResultWaitsForItsTaskAFrameAtMost) {
+  ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
+  LoomWorker worker([] { return true; });
+  std::vector<int> applied;
+  const auto submit = [&](uint64_t task, int n) {
+    auto job = std::make_unique<LoomWorker::Job>();
+    job->task = task;
+    job->applied = [&applied, n] { applied.push_back(n); };
+    job->compute = [] {};
+    worker.submit(std::move(job));
+  };
+  const auto waitFor = [&](size_t count) {
+    for (int i = 0; i < 1000 && applied.size() < count; ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      worker.synchronizeFor(std::chrono::milliseconds(1));
+    }
+  };
+  const auto task = worker.beginTask();
+  submit(task, 1);
+  worker.synchronizeFor(std::chrono::milliseconds(1));
+  EXPECT_TRUE(applied.empty());
+  waitFor(1);
+  EXPECT_EQ(applied, (std::vector<int>{1}));
+  submit(task, 2);
+  waitFor(2);
+  EXPECT_EQ(applied, (std::vector<int>{1, 2}));
 }
 
 // A JavaScript that commits in every task for as long as it runs (a looping animation, a timer) must still have each

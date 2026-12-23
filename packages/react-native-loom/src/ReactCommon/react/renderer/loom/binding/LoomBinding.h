@@ -492,6 +492,8 @@ class LoomBinding final : public UIManagerBinding {
     std::atomic<bool> active{true};
     /** UI thread: the surface's first content has been applied (see `presentIfAsked`). */
     bool presented{false};
+    /** JS thread: the surface has made its first commit. */
+    bool committed{false};
   };
 
   struct PropsPatch {
@@ -732,7 +734,7 @@ class LoomBinding final : public UIManagerBinding {
       bool inlineEligible = false,
       uint64_t task = 0);
   /** JS thread. The worker task of the running JavaScript task, ended by its rendering update. */
-  uint64_t workerTaskFor(jsi::Runtime& rt, SurfaceId surface);
+  uint64_t workerTaskFor(jsi::Runtime& rt, SurfaceToken& surface);
   uint64_t openWorkerTask_{0};
   std::unique_ptr<LoomWorker> worker_;
   /** Hover state of the pointers that sent events; touched only on the JavaScript thread. */

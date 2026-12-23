@@ -136,7 +136,8 @@ std::pair<float, float> LoomBinding::viewportOffset(SurfaceId surface) {
   return {constraints.viewportOffsetX, constraints.viewportOffsetY};
 }
 
-uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
+uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceToken& surface) {
+  const bool first = !std::exchange(surface.committed, true);
   if (openWorkerTask_ != 0) {
     return openWorkerTask_;
   }
@@ -145,10 +146,9 @@ uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
   if (scheduler == nullptr) {
     return 0;
   }
-  // The surface's first task is held like any other: a layout effect of the first commit updates it before the
-  // first frame, as in Fabric. The hold ends at the microtask checkpoint of the call that rendered it, not at the
-  // end of the startup.
-  const auto task = worker_->beginTask();
+  // A surface's first task is held to its end: a layout effect of the first commit updates it before the first frame,
+  // as in Fabric. The hold ends at the microtask checkpoint of the call that rendered it, not at the end of the startup.
+  const auto task = worker_->beginTask(first);
   openWorkerTask_ = task;
   // The commits React makes before this JavaScript returns (a layout effect's update renders synchronously in the
   // same commit) mount together: the hold ends at the next microtask checkpoint, or with the task's rendering update.
@@ -173,7 +173,7 @@ uint64_t LoomBinding::workerTaskFor(jsi::Runtime& rt, SurfaceId surface) {
         end();
         return jsi::Value::undefined();
       }));
-  scheduler->scheduleRenderingUpdate(surface, std::move(end));
+  scheduler->scheduleRenderingUpdate(surface.surfaceId, std::move(end));
   return task;
 }
 

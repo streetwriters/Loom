@@ -373,7 +373,7 @@ void LoomBinding::loomCommit(
       forceSync,
       true,
       inlineEligible,
-      forceSync ? 0 : workerTaskFor(rt, surface));
+      forceSync ? 0 : workerTaskFor(rt, *token));
   if (forceSync && worker_->onUIThread()) {
     worker_->synchronize();
   }

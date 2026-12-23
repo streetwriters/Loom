@@ -740,9 +740,17 @@ class LoomWorker final {
     return true;
   }
 
-  /** JS thread. A task id for the jobs it submits until `endTask`. */
-  uint64_t beginTask() {
-    return latestTask_.fetch_add(1, std::memory_order_relaxed) + 1;
+  /**
+   * JS thread. A task id for the jobs it submits until `endTask`. Its results wait for that, but a frame at most
+   * (`kLongestHold`): a list that renders rows, measures them and renders again would otherwise keep rows that are
+   * ready off the screen for as long as JavaScript works. `whole`: they wait for the end however long it takes.
+   */
+  uint64_t beginTask(bool whole = false) {
+    const auto task = latestTask_.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (whole) {
+      wholeTask_.store(task, std::memory_order_relaxed);
+    }
+    return task;
   }
 
   /** Any thread. The results of `task` and the tasks before it may be applied. */
@@ -1635,9 +1643,23 @@ class LoomWorker final {
       std::unique_ptr<Job> job;
       {
         std::unique_lock lock(mutex_);
-        wake_.wait(lock, [this] {
-          return stopping_ || (!running_ && !jobs_.empty());
-        });
+        for (;;) {
+          const bool holding = heldTask_ > endedTask_.load(std::memory_order_acquire);
+          if (holding && std::chrono::steady_clock::now() >= heldUntil_) {
+            const auto task = heldTask_;
+            lock.unlock();
+            endTask(task);
+            lock.lock();
+            continue;
+          }
+          if (stopping_ || (!running_ && !jobs_.empty()))
+            break;
+          if (holding) {
+            wake_.wait_until(lock, heldUntil_);
+          } else {
+            wake_.wait(lock);
+          }
+        }
         if (stopping_)
           return;
         job = std::move(jobs_.front());
@@ -1674,6 +1696,10 @@ class LoomWorker final {
         if (forget()) {
           running_ = false;
           ++computed_;
+          if (held(*job) && job->task != heldTask_ && job->task != wholeTask_.load(std::memory_order_relaxed)) {
+            heldTask_ = job->task;
+            heldUntil_ = std::chrono::steady_clock::now() + kLongestHold;
+          }
           ready_.push_back({std::move(job), std::move(result)});
         } else {
           completed_ = std::move(job);
@@ -1733,6 +1759,11 @@ class LoomWorker final {
   std::atomic<int64_t> lastApplyNs_{0};
 #endif
   std::atomic<uint64_t> endedTask_{0};
+  std::atomic<uint64_t> wholeTask_{0};
+  static constexpr std::chrono::milliseconds kLongestHold{16};
+  // Guarded by mutex_: the latest task that a result waits for, and until when.
+  uint64_t heldTask_{0};
+  std::chrono::steady_clock::time_point heldUntil_{};
 
   bool held(const Job& job) const {
     return job.task > endedTask_.load(std::memory_order_acquire);
