@@ -3103,6 +3103,12 @@
       "area": "delegate-plumbing",
       "layer": "core",
       "baseHash": "bc04807bbb1d555ba0017237556e8e5147ad3d4809c84d93a6d48e9ef3085900"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/compat/LoomNamedComponentDescriptor.h",
+      "area": "compat",
+      "layer": "core"
     }
   ]
 }

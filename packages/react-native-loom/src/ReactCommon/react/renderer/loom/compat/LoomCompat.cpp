@@ -1,6 +1,7 @@
 /* Copyright (c) Meta Platforms, Inc. and affiliates. */
 
 #include "LoomCompat.h"
+#include "LoomNamedComponentDescriptor.h"
 #include <react/renderer/loom/core/LoomFunction.h>
 #include "../host/LoomPlatformTraits.h"
 
@@ -243,6 +244,9 @@ const ComponentDescriptor* LoomCompat::classify(
     const auto& descriptor = descriptors->at(componentName);
     const auto fallback = descriptors->getFallbackComponentDescriptor();
     if (fallback != nullptr && &descriptor == fallback.get()) {
+      return nullptr;
+    }
+    if (typeid(descriptor) == typeid(LoomNamedComponentDescriptor)) {
       return nullptr;
     }
     // One throwaway node answers what only an instance can: its dynamic type
