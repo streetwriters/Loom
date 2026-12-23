@@ -20,6 +20,12 @@ jest.mock('../LoomBuffer', () => ({
   hasOps: () => false, switchRoot: () => {}, currentRoot: () => 0, commit: jest.fn(), takeProfile: () => null,
   defineKey: name => name, defineType: name => name, styleTable: {attrs: {}, process: {}},
 }));
+// The reconciler as apps get it (lib/reconcilerPatch.js), next to the workspace's install so it shares the tests' `react`.
+jest.mock('react-reconciler', () => {
+  const {patchedReconcilerDir} = require('../../../../../lib/reconcilerPatch');
+  const workspace = require('path').resolve(__dirname, '../../../../../../..');
+  return jest.requireActual(patchedReconcilerDir(workspace, require('../../../../../lib/jsRenderer').resolveReconcilerDir()));
+});
 jest.mock('../LoomRNContract', () => require('../../../../../tests/helpers/rnContract'));
 jest.mock('react-native/Libraries/Renderer/shims/ReactFabric', () => ({
   __esModule: true,
@@ -422,6 +428,23 @@ describe('a launch that replays a snapshot', () => {
     const {tree} = captureOf(() => make([]), true);
     const h = build({fold: true, replay: tree});
     h.mount(make([]));
+    expect(h.calls.mismatch).toEqual([]);
+    expect(h.Buffer.writeCreate).not.toHaveBeenCalled();
+  });
+
+  it('hydrates a component that reads a store without a server value', () => {
+    function Clock() {
+      const time = require('react').useSyncExternalStore(() => () => {}, () => 'now');
+      return <Text>{time}</Text>;
+    }
+    const make = () => (
+      <View>
+        <Clock />
+      </View>
+    );
+    const {tree} = captureOf(make, true);
+    const h = build({fold: true, replay: tree});
+    h.mount(make());
     expect(h.calls.mismatch).toEqual([]);
     expect(h.Buffer.writeCreate).not.toHaveBeenCalled();
   });

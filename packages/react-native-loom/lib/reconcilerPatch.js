@@ -6,7 +6,7 @@
  * when the reconciler or the patches change (a stamp, like `loom materialize` keeps for React Native).
  *
  * Each patch names the code it replaces in every build of the reconciler (development, production, profiling) and
- * must match exactly once in each, or the copy is refused: a new reconciler release fails loudly instead of running
+ * must match exactly once in each (or `count` times), or the copy is refused: a new reconciler release fails loudly instead of running
  * unpatched.
  */
 const crypto = require('crypto');
@@ -55,6 +55,15 @@ const PATCHES = [
     find: /\(null !== finishedWork\.memoizedState\) !==\s*\(null !== current && null !== current\.memoizedState\) &&(\s*)\(globalMostRecentFallbackTime = (now(?:\$1)?)\(\)\)/,
     replace: (match, space, now) =>
       `null !== finishedWork.memoizedState &&${space}(null === current || null === current.memoizedState) &&${space}(globalMostRecentFallbackTime = ${now}())`,
+  },
+  {
+    // `useSyncExternalStore` without a server value refuses to hydrate, which drops a replayed launch screen for any
+    // component that reads a store. There is no server here: the screen was captured from this app, so the store's own
+    // value is the one to hydrate with.
+    name: 'hydrate-stores-with-their-own-value',
+    count: 2, // mount and update
+    find: /if \(void 0 === getServerSnapshot\)\s*throw Error\(\s*(?:formatProdErrorMessage\(407\)|"Missing getServerSnapshot[^"]*")\s*\);/,
+    replace: () => 'void 0 === getServerSnapshot && (getServerSnapshot = getSnapshot);',
   },
 ];
 
@@ -127,10 +136,11 @@ function patchSource(source, file) {
   for (const patch of PATCHES) {
     const global = new RegExp(patch.find.source, 'g');
     const count = (source.match(global) || []).length;
-    if (count !== 1) {
-      throw new Error(`Loom's react-reconciler patch "${patch.name}" matches ${count} times in ${file} (expected 1): update lib/reconcilerPatch.js for this reconciler.`);
+    const expected = patch.count ?? 1;
+    if (count !== expected) {
+      throw new Error(`Loom's react-reconciler patch "${patch.name}" matches ${count} times in ${file} (expected ${expected}): update lib/reconcilerPatch.js for this reconciler.`);
     }
-    out = out.replace(patch.find, patch.replace);
+    out = out.replace(global, patch.replace);
   }
   return fixHostCapabilities(out, file);
 }
