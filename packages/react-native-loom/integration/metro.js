@@ -176,9 +176,20 @@ function withLoom(config, projectRoot, options = {}) {
   // sees it at its path under `node_modules/react-native/`, by which plugins recognize React Native's files (a UI kit
   // that redirects the app's `react-native` imports leaves them alone, a styling library wraps the components it
   // imports). Only a redirect out of React Native is taken; anything else resolves in the materialized tree.
+  // A file only Loom has is no file of React Native's: its imports are of Loom's own modules, whose Loom exports a
+  // wrapper would not have.
+  const loomOnly = new Map();
+  const isLoomOnly = file => {
+    let only = loomOnly.get(file);
+    if (only === undefined) {
+      only = !require('fs').existsSync(stockRnDirs[0] + file.slice(rnDir.length + 1));
+      loomOnly.set(file, only);
+    }
+    return only;
+  };
   const resolveInTree = (context, moduleName, platform) => {
     const own = context.resolveRequest(context, moduleName, platform);
-    if (!upstream || !context.originModulePath.startsWith(rnDir + path.sep)) {
+    if (!upstream || !context.originModulePath.startsWith(rnDir + path.sep) || isLoomOnly(context.originModulePath)) {
       return own;
     }
     let seen;

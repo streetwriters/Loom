@@ -3115,6 +3115,12 @@
       "file": "scripts/ios-prebuild/loom-exports.txt",
       "area": "build",
       "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomViewProps.js",
+      "area": "js-renderer",
+      "layer": "core"
     }
   ]
 }

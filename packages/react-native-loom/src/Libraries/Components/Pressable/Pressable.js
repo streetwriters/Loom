@@ -22,7 +22,8 @@ import Pressability from '../../Pressability/Pressability';
 import usePressability from '../../Pressability/usePressability';
 import {type RectOrSize} from '../../StyleSheet/Rect';
 import useMergeRefs from '../../Utilities/useMergeRefs';
-import View, {loomHostViewProps} from '../View/View';
+import {loomHostViewProps} from '../../Renderer/loom/LoomViewProps';
+import View from '../View/View';
 import useAndroidRippleForView, {
   type PressableAndroidRippleConfig,
 } from './useAndroidRippleForView';
