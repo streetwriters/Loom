@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const {pipeline} = require('stream');
 const {spawnSync} = require('child_process');
 
 const GROUP_PATH = 'io/github/ammarahm-ed/react-native-artifacts';
@@ -92,10 +93,11 @@ function download(url, dest) {
             return reject(new Error(`${res.statusCode} for ${u}`));
           }
           const tmp = `${dest}.part`;
-          const out = fs.createWriteStream(tmp);
-          res.pipe(out);
-          out.on('finish', () => out.close(() => (fs.renameSync(tmp, dest), resolve())));
-          out.on('error', reject);
+          pipeline(res, fs.createWriteStream(tmp), error => {
+            if (error) return reject(error); // a connection that breaks half way too
+            fs.renameSync(tmp, dest);
+            resolve();
+          });
         })
         .on('error', reject);
     };
