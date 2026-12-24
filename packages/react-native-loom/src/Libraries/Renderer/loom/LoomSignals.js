@@ -254,11 +254,27 @@ function removeSub(l) {
     source.subsTail = l.prevSub;
   }
   source.subCount--;
-  if (source.derived === true && source.subCount === 0) {
-    // A JSX expression's computed (`derive`) nothing binds any more: off its sources, so it can be collected.
-    unlink(source);
-    source.state = DIRTY;
+  if (source.subCount === 0 && source.fn !== undefined && source.computing === false) {
+    release(source);
   }
+}
+
+/**
+ * Nothing observes the computed value any more: off its sources, so it can be collected. It keeps what it read as a
+ * seed, and the next read takes its value back unless one of its sources moved.
+ */
+function release(node) {
+  const chain = node.deps;
+  for (let l = chain; l !== null; l = l.nextDep) {
+    removeSub(l);
+  }
+  node.deps = null;
+  node.depsTail = null;
+  if (node.state === CLEAN && node.error === null && node.derived === false && chain !== null) {
+    node.seed = chain;
+    node.seedValue = node.value;
+  }
+  node.state = DIRTY;
 }
 
 function unlink(observer) {
@@ -636,7 +652,7 @@ function adoptSeed(node) {
   node.seedValue = undefined;
   for (let l = chain; l !== null; l = l.nextDep) {
     const dep = l.dep;
-    if (dep.version !== l.version || dep.state === DIRTY) {
+    if (dep.version !== l.version || (dep.state === DIRTY && !(dep.fn !== undefined && dep.seed !== null && adoptSeed(dep)))) {
       return false;
     }
   }
@@ -799,7 +815,7 @@ function read(target) {
 /**
  * A component's render subscription (the compiler's `useLoomTrack`): while `begin`..`end` brackets a render, every
  * signal read links to this record; a later write to any of them calls `notify` (React's store listener) once per
- * batch. Each render starts with no links, so the set always matches what the last render read.
+ * batch. Links a render does not read again go at its end, so the set always matches what the last render read.
  */
 function renderTracker() {
   return {
@@ -827,7 +843,7 @@ function trackerEnd() {
 }
 
 function beginTrack(tracker) {
-  unlink(tracker);
+  tracker.depsTail = null; // its links stay: a read takes the next one back (`link`), `endTrack` drops the rest
   tracker.state = CLEAN;
   tracker.epoch = ++runEpoch;
   tracker.previous = activeObserver;
@@ -839,6 +855,7 @@ function endTrack(tracker) {
     activeObserver = tracker.previous;
   }
   tracker.previous = null;
+  sweepLinks(tracker);
 }
 
 /** React unsubscribed (unmount): the tracker leaves its sources. */
@@ -1100,6 +1117,21 @@ function reportBoundError(node, error) {
   }
 }
 
+// `{user.value ? <Text>{user.value.name}</Text> : null}`: the write that clears `user` reaches the inner expression
+// before React has rendered the outer one away. Only a binding that is still there afterwards has an error to report.
+const BOUND_ERROR_DELAY_MS = 100;
+let failedListeners = [];
+
+function reportFailedListeners() {
+  const failed = failedListeners;
+  failedListeners = [];
+  for (let i = 0; i < failed.length; i++) {
+    if (failed[i].disposed !== true) {
+      peekBound(failed[i].node);
+    }
+  }
+}
+
 function runListener(observer) {
   observer.state = CLEAN;
   const node = observer.node;
@@ -1120,21 +1152,6 @@ function runListener(observer) {
   try {
     if (observer.listener !== undefined) {
       observer.listener(value);
-// `{user.value ? <Text>{user.value.name}</Text> : null}`: the write that clears `user` reaches the inner expression
-// before React has rendered the outer one away. Only a binding that is still there afterwards has an error to report.
-const BOUND_ERROR_DELAY_MS = 100;
-let failedListeners = [];
-
-function reportFailedListeners() {
-  const failed = failedListeners;
-  failedListeners = [];
-  for (let i = 0; i < failed.length; i++) {
-    if (failed[i].disposed !== true) {
-      peekBound(failed[i].node);
-    }
-  }
-}
-
     } else {
       observer.fire(value);
     }
