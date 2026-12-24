@@ -276,6 +276,7 @@ let BaseImage: AbstractImageAndroid = ({
   ref: forwardedRef,
   alt,
   'aria-labelledby': ariaLabelledBy,
+  accessibilityLabelledBy,
   'aria-busy': ariaBusy,
   'aria-checked': ariaChecked,
   'aria-disabled': ariaDisabled,
@@ -333,7 +334,7 @@ let BaseImage: AbstractImageAndroid = ({
       defaultSource={assetUriOf(defaultSource)}
       loadingIndicatorSrc={assetUriOf(loadingIndicatorSource)}
       accessibilityLabel={ariaLabel ?? accessibilityLabel ?? alt}
-      accessibilityLabelledBy={ariaLabelledBy}
+      accessibilityLabelledBy={ariaLabelledBy ?? accessibilityLabelledBy}
       accessible={alt != null ? true : accessible}
       accessibilityState={accessibilityStateOf(accessibilityState, ariaBusy, ariaChecked, ariaDisabled, ariaExpanded, ariaSelected)}
       importantForAccessibility={ariaHidden === true ? 'no-hide-descendants' : importantForAccessibility}

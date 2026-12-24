@@ -214,6 +214,7 @@ function accessibilityStateOf(state: any, busy: mixed, checked: mixed, disabled:
 let BaseImage: AbstractImageIOS = ({
   ref: forwardedRef,
   'aria-labelledby': ariaLabelledBy,
+  accessibilityLabelledBy,
   'aria-busy': ariaBusy,
   'aria-checked': ariaChecked,
   'aria-disabled': ariaDisabled,
@@ -259,7 +260,7 @@ let BaseImage: AbstractImageIOS = ({
       resizeMode={resizeModeOf(style, resizeMode)}
       tintColor={tintColorOf(style, tintColor)}
       accessibilityLabel={ariaLabel ?? accessibilityLabel ?? alt}
-      accessibilityLabelledBy={ariaLabelledBy}
+      accessibilityLabelledBy={ariaLabelledBy ?? accessibilityLabelledBy}
       accessible={ariaHidden === true ? false : alt != null ? true : accessible}
       accessibilityState={accessibilityStateOf(accessibilityState, ariaBusy, ariaChecked, ariaDisabled, ariaExpanded, ariaSelected)}
       internal_analyticTag={analyticTag != null ? analyticTag : undefined}
