@@ -504,7 +504,7 @@ function hostTextStyle(style: unknown, forBlock: boolean): unknown {
 }
 
 function hostTextProps(props: {[string]: unknown}, forBlock: boolean): ?{[string]: unknown} {
-  if (Platform.OS !== 'android' && !(forBlock && Platform.OS === 'ios')) {
+  if (Platform.OS !== 'android' && !forBlock) {
     return null;
   }
   const rest: {[string]: unknown} = {};
@@ -558,8 +558,9 @@ function hostTextProps(props: {[string]: unknown}, forBlock: boolean): ?{[string
   if (style !== undefined) {
     rest.style = style;
   }
-  // Android: `accessible == null ? onPress != null || onLongPress != null : ...`; iOS: `accessible !== false`.
-  rest.accessible = Platform.OS === 'ios';
+  // Android: `accessible == null ? onPress != null || onLongPress != null : ...`; iOS: `accessible !== false`;
+  // elsewhere: `accessible`.
+  rest.accessible = Platform.OS === 'ios' ? true : Platform.OS === 'android' ? false : undefined;
   rest.allowFontScaling = props.allowFontScaling !== false;
   rest.disabled = undefined;
   rest.ellipsizeMode = props.ellipsizeMode ?? 'tail';
