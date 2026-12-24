@@ -543,7 +543,7 @@ class LoomWorker final {
       std::lock_guard lock(mutex_);
       if (stopping_)
         return;
-      const bool synchronous = job->synchronous;
+      const bool synchronous = job->synchronous && !onUIThread();
       jobs_.push_back(std::move(job));
       ++submitted_;
       if (synchronous) {
@@ -583,7 +583,6 @@ class LoomWorker final {
         job->profileId = ++profileSequence_;
       }
       ++submitted_;
-      lastSynchronous_ = submitted_;
       if (forget()) {
         ++computed_;
         ready_.push_back({std::move(job), std::make_unique<Result>()});
@@ -1137,7 +1136,7 @@ class LoomWorker final {
   /**
    * Any thread except the UI thread, and only when `computesAhead()`. Blocks until every job
    * submitted before this call has finished computing; none of them need to have been applied, except a synchronous
-   * one, which computes in its apply. A
+   * one from another thread than the UI thread, which computes in its apply. A
    * reader that only needs layout (the renderer's own state) can then read it under `readLock()`
    * without waiting for the UI thread to mount anything. Returns false, having waited for nothing,
    * when it cannot be used.
@@ -1850,7 +1849,7 @@ class LoomWorker final {
   // order, so `acknowledged_ >= n` means the first n jobs are on screen.
   uint64_t submitted_{0};
   uint64_t acknowledged_{0};
-  uint64_t lastSynchronous_{0}; // the latest synchronous job, as a count of `submitted_`
+  uint64_t lastSynchronous_{0}; // the latest synchronous job another thread than the UI thread submitted, as a count of `submitted_`
   LoomFunction<bool()> isUIThread_;
   unsigned profileSequence_{0};
   LoomFunction<bool()> notify_;
