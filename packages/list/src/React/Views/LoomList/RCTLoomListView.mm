@@ -904,7 +904,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     @"contentOffset" : @{@"x" : @(_horizontal ? offset : 0), @"y" : @(_horizontal ? 0 : offset)},
     @"contentSize" : @{@"width" : @(_horizontal ? _contentSize : viewport.width), @"height" : @(_horizontal ? viewport.height : _contentSize)},
     @"layoutMeasurement" : @{@"width" : @(viewport.width), @"height" : @(viewport.height)},
-    @"velocity" : @{@"x" : @(_horizontal ? _velocity : 0), @"y" : @(_horizontal ? 0 : _velocity)},
+    // Points a millisecond, as ScrollView reports.
+    @"velocity" : @{@"x" : @(_horizontal ? _velocity / 1000 : 0), @"y" : @(_horizontal ? 0 : _velocity / 1000)},
     @"target" : self.reactTag,
   });
 }

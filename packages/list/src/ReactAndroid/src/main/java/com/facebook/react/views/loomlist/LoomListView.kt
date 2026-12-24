@@ -404,7 +404,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     val dispatcher = UIManagerHelper.getEventDispatcher(reactContext) ?: return
     val surfaceId = UIManagerHelper.getSurfaceId(reactContext)
     val offsetPx = appOffsetPx()
-    val v = lastVelocity
+    val v = lastVelocity / 1000f // pixels a millisecond, as ScrollView reports
     dispatcher.dispatchEvent(
         ScrollEvent.obtain(
             surfaceId,
