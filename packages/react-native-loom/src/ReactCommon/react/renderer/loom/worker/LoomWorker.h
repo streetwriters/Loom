@@ -1284,6 +1284,20 @@ class LoomWorker final {
   LoomComputeGateLock readLock() {
     return LoomComputeGateLock(computeGate_);
   }
+  /** JavaScript's thread: `synchronize`, then `readLock`, so a job another thread submits meanwhile is not computed under the read. */
+  LoomComputeGateLock synchronizedReadLock() {
+    synchronize();
+    LoomComputeGateLock lock;
+    if (onComputingThread()) {
+      return lock;
+    }
+    if (!onUIThread()) {
+      lock = readLock();
+    } else if (javaScriptOnUIThread()) {
+      lockGateOnUI(lock);
+    }
+    return lock;
+  }
   /** `readLock` when no compute is in progress; an unlocked lock otherwise. */
   LoomComputeGateLock tryReadLock() {
     return LoomComputeGateLock(computeGate_, std::try_to_lock);
@@ -1836,6 +1850,7 @@ class LoomWorker final {
   // order, so `acknowledged_ >= n` means the first n jobs are on screen.
   uint64_t submitted_{0};
   uint64_t acknowledged_{0};
+  uint64_t lastSynchronous_{0}; // the latest synchronous job, as a count of `submitted_`
   LoomFunction<bool()> isUIThread_;
   unsigned profileSequence_{0};
   LoomFunction<bool()> notify_;
@@ -1850,7 +1865,6 @@ class LoomWorker final {
   }
 
   /**
-  uint64_t lastSynchronous_{0}; // the latest synchronous job, as a count of `submitted_`
    * `post` for a finished result. Calls kept by `handOffLater` are dispatched right after and must find the apply
    * queued, which a notification another thread is still sending does not promise.
    */

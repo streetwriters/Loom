@@ -70,7 +70,7 @@ void LoomBinding::awaitLayoutRead(LoomComputeGateLock& lock) {
     lock = worker_->readLock();
     return;
   }
-  worker_->synchronize();
+  lock = worker_->synchronizedReadLock();
 }
 
 void LoomBinding::submitSignalJob(
@@ -1471,8 +1471,8 @@ jsi::Value LoomBinding::get(
             const jsi::Value&,
             const jsi::Value* arguments,
             size_t count) -> jsi::Value {
-          worker_->synchronize();
           requireArguments(rt, "findShadowNodeByTag_DEPRECATED", 1, count);
+          const auto gate = worker_->synchronizedReadLock();
           auto tag = tagFromValue(arguments[0]);
           auto owner = rendererOwning(tag);
           if (owner == nullptr) {

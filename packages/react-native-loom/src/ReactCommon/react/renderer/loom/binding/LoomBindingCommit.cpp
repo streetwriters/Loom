@@ -18,6 +18,28 @@
 #if LOOM_RENDERER
 namespace facebook::react {
 
+InstanceHandle::Shared LoomBinding::documentHandle(SurfaceId surfaceId) const {
+  std::lock_guard state(stateMutex_);
+  const auto found = documentInstanceHandles_.find(surfaceId);
+  return found == documentInstanceHandles_.end() ? nullptr : found->second;
+}
+
+InstanceHandle::Shared LoomBinding::takePendingDocumentHandle(SurfaceId surfaceId) {
+  std::lock_guard state(stateMutex_);
+  const auto found = pendingDocumentInstanceHandles_.find(surfaceId);
+  if (found == pendingDocumentInstanceHandles_.end()) {
+    return nullptr;
+  }
+  auto handle = std::move(found->second);
+  pendingDocumentInstanceHandles_.erase(found);
+  return handle;
+}
+
+bool LoomBinding::hasPendingDocumentHandle(SurfaceId surfaceId) const {
+  std::lock_guard state(stateMutex_);
+  return pendingDocumentInstanceHandles_.count(surfaceId) != 0;
+}
+
 void LoomBinding::submitWorkerOperation(
     std::shared_ptr<SurfaceToken> token,
     LoomWorker::Task compute,
@@ -298,11 +320,7 @@ void LoomBinding::publishWorkerCommit(
     for (const auto& [tag, identity] : *identities)
       submitted[tag] = identity;
   }
-  auto document = pendingDocumentInstanceHandles_.find(surfaceId);
-  if (document != pendingDocumentInstanceHandles_.end()) {
-    packet->documentHandle = std::move(document->second);
-    pendingDocumentInstanceHandles_.erase(document);
-  }
+  packet->documentHandle = takePendingDocumentHandle(surfaceId);
   // Asked only when the answer can change the decision: the query is a JNI
   // call plus a view-manager registry lookup, and it must not be cached
   // across commits because `TextEffectRegistry.hasRegisteredFactories()`
@@ -1013,7 +1031,7 @@ void LoomBinding::publishRootCommit(
     // note on the worker's paint-only block: the predicates are not
     // interchangeable.
     bool paintOnlyCandidate =
-        pendingDocumentInstanceHandles_.count(surfaceId) == 0 &&
+        !hasPendingDocumentHandle(surfaceId) &&
         !selected.empty() && liveRenderer.childrenOf(rootTag) == rootChildren;
     std::vector<std::pair<Tag, LoomProps>> paintOnlyPatches;
     if (paintOnlyCandidate) {
@@ -1110,11 +1128,8 @@ void LoomBinding::publishRootCommit(
     }
 #endif
     if (surfaceToken->active) {
-      auto documentHandle = pendingDocumentInstanceHandles_.find(surfaceId);
-      if (documentHandle != pendingDocumentInstanceHandles_.end()) {
-        liveRenderer.setInstanceHandle(
-            liveRenderer.rootTag(), std::move(documentHandle->second));
-        pendingDocumentInstanceHandles_.erase(documentHandle);
+      if (auto documentHandle = takePendingDocumentHandle(surfaceId)) {
+        liveRenderer.setInstanceHandle(liveRenderer.rootTag(), std::move(documentHandle));
       }
     }
     publishingRootCommits_.erase(surfaceId);

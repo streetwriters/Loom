@@ -227,12 +227,7 @@ void LoomBinding::loomCommit(
   // What animations staged while React built this commit (`stageCommitAnimationProps`): taken here, so
   // no later commit can apply them.
   auto animationProps = takeCommitAnimationProps(surface);
-  std::shared_ptr<const InstanceHandle> documentHandle;
-  if (auto document = pendingDocumentInstanceHandles_.find(surface);
-      document != pendingDocumentInstanceHandles_.end()) {
-    documentHandle = std::move(document->second);
-    pendingDocumentInstanceHandles_.erase(document);
-  }
+  auto documentHandle = takePendingDocumentHandle(surface);
 
   const bool animationFrame = AnimationFrameWork::active();
   const double units = 1.0 + static_cast<double>(commit->ops.size()) +

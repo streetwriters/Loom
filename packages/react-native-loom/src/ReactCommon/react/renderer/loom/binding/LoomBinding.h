@@ -1480,10 +1480,16 @@ class LoomBinding final : public UIManagerBinding {
   // callback. Serialize publications by surface even when restart creates a
   // new renderer while the old renderer is still unwinding.
   std::unordered_set<SurfaceId> publishingRootCommits_;
+  /** Guarded by `stateMutex_`: a surface can stop on another thread than JavaScript's. */
   std::unordered_map<SurfaceId, InstanceHandle::Shared>
       pendingDocumentInstanceHandles_;
   std::unordered_map<SurfaceId, InstanceHandle::Shared>
       documentInstanceHandles_;
+  /** The surface's document handle, or null. */
+  InstanceHandle::Shared documentHandle(SurfaceId surfaceId) const;
+  /** The handle the surface's next commit gives its root, or null. */
+  InstanceHandle::Shared takePendingDocumentHandle(SurfaceId surfaceId);
+  bool hasPendingDocumentHandle(SurfaceId surfaceId) const;
   LoomObserverSignals observerSignals_;
   std::shared_ptr<Lifetime> lifetime_;
   std::shared_ptr<loom::internal::Instance> apiInstance_;

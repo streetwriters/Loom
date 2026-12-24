@@ -93,7 +93,11 @@ jsi::Value LoomBinding::getDirectDOM(
   }
   if (!asyncMeasure && !computedOnly && method != "setNativeProps" && method != "linkRootNode" &&
       method != "setPointerCapture" && method != "releasePointerCapture") {
-    worker_->synchronize();
+    if (LoomWorker::javaScriptOnUIThread()) {
+      computedReadGate = worker_->synchronizedReadLock();
+    } else {
+      worker_->synchronize(); // no gate: a live read below waits for the UI thread, which may be waiting for it
+    }
   }
   const auto measureSynced = timeMeasure ? LoomWorkerProfile::Clock::now() : LoomWorkerProfile::Clock::time_point{};
   auto documentSurface = [&]() -> SurfaceId {
@@ -251,24 +255,19 @@ jsi::Value LoomBinding::getDirectDOM(
         !arguments[0].isNumber() ? refAt(0) : nullptr;
     if (documentRef != nullptr && documentRef->tag == 0) {
       surface = documentRef->surfaceId;
-      auto documentHandle = documentInstanceHandles_.find(surface);
-      if (documentHandle == documentInstanceHandles_.end()) {
+      const auto handle = documentHandle(surface);
+      if (handle == nullptr) {
         return jsi::Array(rt, 0);
       }
       jsi::Array result(rt, 1);
-      result.setValueAtIndex(
-          rt,
-          0,
-          documentHandle->second->getInstanceHandle(rt));
+      result.setValueAtIndex(rt, 0, handle->getInstanceHandle(rt));
       return result;
     }
     if (arguments[0].isNumber()) {
       surface = documentSurface();
-      auto documentHandle = documentInstanceHandles_.find(surface);
-      if (documentHandle != documentInstanceHandles_.end()) {
+      if (const auto handle = documentHandle(surface)) {
         jsi::Array result(rt, 1);
-        result.setValueAtIndex(
-            rt, 0, documentHandle->second->getInstanceHandle(rt));
+        result.setValueAtIndex(rt, 0, handle->getInstanceHandle(rt));
         return result;
       }
       return jsi::Array(rt, 0);
@@ -348,7 +347,7 @@ jsi::Value LoomBinding::getDirectDOM(
     requireArguments(rt, method, 1, count);
     if (arguments[0].isNumber()) {
       const auto surface = static_cast<SurfaceId>(arguments[0].asNumber());
-      return jsi::Value{documentInstanceHandles_.count(surface) != 0};
+      return jsi::Value{documentHandle(surface) != nullptr};
     }
     auto ref = refAt(0);
     auto tag = tagFor(ref);
@@ -508,9 +507,12 @@ jsi::Value LoomBinding::getDirectDOM(
     if (!arguments[1].isObject()) {
       return jsi::Value::undefined();
     }
-    pendingDocumentInstanceHandles_[surface] =
-        std::make_shared<InstanceHandle>(rt, arguments[1], surface);
-    documentInstanceHandles_[surface] = pendingDocumentInstanceHandles_[surface];
+    const auto handle = std::make_shared<InstanceHandle>(rt, arguments[1], surface);
+    {
+      std::lock_guard state(stateMutex_);
+      pendingDocumentInstanceHandles_[surface] = handle;
+      documentInstanceHandles_[surface] = handle;
+    }
     return jsi::Object::createFromHostObject(
         rt, makeNodeRef(surface, 0));
   }
@@ -561,6 +563,9 @@ jsi::Value LoomBinding::getDirectDOM(
         ? MeasureValues{}
         : measureValues(method, ref->tag, relativeTag, hasValidRelativeTarget);
     const auto& v = values.values;
+    if (computedReadGate.owns_lock()) {
+      computedReadGate.unlock(); // the callback may commit, which computes on this thread
+    }
     if (method == "measureLayout") {
       auto fail = arguments[2].asObject(rt).asFunction(rt);
       auto success = arguments[3].asObject(rt).asFunction(rt);
