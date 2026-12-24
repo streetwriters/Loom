@@ -36,11 +36,12 @@ const NSInteger RCTComponentViewRegistryRecyclePoolMaxSize = 1024;
 static const NSInteger RCTComponentViewRegistryRecyclePoolIdleSize = 16;
 static const int64_t RCTComponentViewRegistryRecyclePoolIdleNs = 4 * NSEC_PER_SEC;
 
-// Loom: the views the previous launch's first screen created, built on the main thread in its idle time
+// Loom: the views the first screens of the previous two launches both created, built on the main thread in its idle time
 // while JavaScript loads, so the first mount takes them instead of constructing its own. A component
 // handle is the address of its component name, so the views are kept by name. The first registry of the
 // process records how many views of each component the launch creates in its first seconds, for the next
-// launch of the same app build.
+// launches of the same app build. Views only one of the two launches created are left out: a launch that opens
+// another screen would build views it does not use, on the main thread, while JavaScript renders.
 static constexpr int64_t RCTLoomLaunchRecordNs = 2 * NSEC_PER_SEC;
 static constexpr CFTimeInterval RCTLoomPrewarmSliceSeconds = 0.002;
 
@@ -115,7 +116,7 @@ static size_t RCTLoomPoolSize(const std::unordered_map<ComponentHandle, std::vec
 
 // The record read at launch, compared with this launch's before it is written again.
 static std::mutex RCTLoomLaunchSavedMutex;
-static NSDictionary<NSString *, NSArray *> *RCTLoomLaunchSaved;
+static NSDictionary<NSString *, NSDictionary<NSString *, NSArray *> *> *RCTLoomLaunchSaved;
 
 // Whether this launch's record is close enough to the saved one to keep it: the same kinds, counts within 10%.
 static BOOL RCTLoomLaunchRecordMatches(NSDictionary<NSString *, NSArray *> *saved, NSDictionary<NSString *, NSArray *> *views)
@@ -186,7 +187,7 @@ static BOOL RCTLoomLaunchRecordMatches(NSDictionary<NSString *, NSArray *> *save
     }
     {
       std::lock_guard<std::mutex> lock(RCTLoomLaunchSavedMutex);
-      RCTLoomLaunchSaved = views;
+      RCTLoomLaunchSaved = saved;
     }
     auto loaded = std::make_shared<std::vector<RCTLoomLaunchViews>>();
     loaded->reserve(views.count);
@@ -335,13 +336,21 @@ static BOOL RCTLoomLaunchRecordMatches(NSDictionary<NSString *, NSArray *> *save
   }
   _launchRecord.clear();
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-    NSDictionary<NSString *, NSArray *> *previous;
+    NSDictionary<NSString *, NSDictionary<NSString *, NSArray *> *> *saved;
     {
       std::lock_guard<std::mutex> lock(RCTLoomLaunchSavedMutex);
-      previous = RCTLoomLaunchSaved;
+      saved = RCTLoomLaunchSaved;
       RCTLoomLaunchSaved = nil;
     }
-    if (RCTLoomLaunchRecordMatches(previous, views)) {
+    NSDictionary<NSString *, NSArray *> *last = saved[@"last"];
+    NSMutableDictionary<NSString *, NSArray *> *common = [NSMutableDictionary new];
+    for (NSString *name in views) {
+      NSArray *before = last[name];
+      if ([before.firstObject isEqual:views[name].firstObject]) {
+        common[name] = @[ before.firstObject, @(MIN([before.lastObject intValue], [views[name].lastObject intValue])) ];
+      }
+    }
+    if (last != nil && RCTLoomLaunchRecordMatches(last, views) && RCTLoomLaunchRecordMatches(saved[@"views"], common)) {
       return;
     }
     NSString *path = RCTLoomLaunchViewsPath();
@@ -349,7 +358,7 @@ static BOOL RCTLoomLaunchRecordMatches(NSDictionary<NSString *, NSArray *> *save
                               withIntermediateDirectories:YES
                                                attributes:nil
                                                     error:nil];
-    [@{@"config" : RCTLoomLaunchConfiguration(), @"views" : views} writeToFile:path atomically:YES];
+    [@{@"config" : RCTLoomLaunchConfiguration(), @"views" : common, @"last" : views} writeToFile:path atomically:YES];
   });
 }
 
