@@ -417,8 +417,6 @@ public class ReactModalHostView(context: ThemedReactContext) :
           dialogWindow.isNavigationBarContrastEnforced =
               activityWindow.isNavigationBarContrastEnforced
         }
-        dialogWindow.statusBarColor = activityWindow.statusBarColor
-        dialogWindow.navigationBarColor = activityWindow.navigationBarColor
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && transparent) {
           dialogWindow.isNavigationBarContrastEnforced = false
         }
