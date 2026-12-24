@@ -380,6 +380,16 @@ void LoomBinding::installSourceHooks() {
         pending.clear();
         return out;
       };
+      // A job dropped before it ran (its surface stopped) leaves the lengths to the next frame's job.
+      struct Scheduled {
+        bool taken{false};
+        ~Scheduled() {
+          if (!taken) {
+            std::lock_guard lock(mutex);
+            scheduled = false;
+          }
+        }
+      };
       bool sent = false;
       for (const auto& lifetime : bindingSnapshot()) {
         std::shared_lock lock(lifetime->gate);
@@ -404,12 +414,14 @@ void LoomBinding::installSourceHooks() {
         for (auto& target : targets) {
           renderers->push_back(target.second);
         }
-        binding->submitWorkerOperation(std::move(targets.front().first), [renderers, take]() {
+        auto job = [renderers, take, drain = std::make_shared<Scheduled>()]() {
+          drain->taken = true;
           const auto patches = take();
           for (const auto& renderer : *renderers) {
             renderer->applySourceLayout(patches);
           }
-        });
+        };
+        binding->submitWorkerOperation(std::move(targets.front().first), std::move(job));
         sent = true;
         break;
       }
