@@ -120,6 +120,11 @@ TEST(LoomListBindTest, OperatorsFollowJavaScript) {
   EXPECT_EQ(run(R"(["call","toUpperCase",["p",0,"name"]])", fields).asString(), "ANA");
   EXPECT_EQ(run(R"(["call","toUpperCase",["l","\u00e9l\u00e8ve \u0436 stra\u00dfe"]])", fields).asString(), "ÉLÈVE Ж STRASSE");
   EXPECT_EQ(run(R"(["call","toLowerCase",["l","\u00c9COLE \u0416"]])", fields).asString(), "école ж");
+  EXPECT_EQ(run(R"(["call","indexOf",["l","abcabc"],["l","b"],["l",2]])", fields).asDouble(), 4);
+  EXPECT_FALSE(run(R"(["call","includes",["l","abc"],["l","a"],["l",1]])", fields).asBool());
+  EXPECT_TRUE(run(R"(["call","startsWith",["l","abc"],["l","bc"],["l",1]])", fields).asBool());
+  EXPECT_FALSE(run(R"(["call","startsWith",["l","abc"],["l","c"],["l",9]])", fields).asBool());
+  EXPECT_TRUE(run(R"(["call","endsWith",["l","abc"],["l","b"],["l",2]])", fields).asBool());
   EXPECT_TRUE(run(R"(["call","includes",["l",["a","b"]],["l","b"]])", fields).asBool());
   EXPECT_FALSE(run(R"(["call","includes",["l",[1,2]],["l","2"]])", fields).asBool());
   EXPECT_EQ(run(R"(["call","indexOf",["l",[4,5,6]],["l",6]])", fields).asDouble(), 2);

@@ -243,13 +243,15 @@ loom::PropValue stringMethod(const std::string& name, const std::string& receive
   }
   if (name == "startsWith" || name == "endsWith" || name == "includes" || name == "indexOf") {
     const auto needle = toUtf16(jsToString(arg(0)));
+    const double position = has(1) && !arg(1).isNull() ? jsToNumber(arg(1)) : (name == "endsWith" ? static_cast<double>(length) : 0);
+    const auto at = position > 0 ? static_cast<size_t>(std::min(position, static_cast<double>(length))) : size_t{0};
     if (name == "startsWith") {
-      return units.compare(0, needle.size(), needle) == 0 && needle.size() <= units.size();
+      return needle.size() <= units.size() - at && units.compare(at, needle.size(), needle) == 0;
     }
     if (name == "endsWith") {
-      return needle.size() <= units.size() && units.compare(units.size() - needle.size(), needle.size(), needle) == 0;
+      return needle.size() <= at && units.compare(at - needle.size(), needle.size(), needle) == 0;
     }
-    const auto found = units.find(needle);
+    const auto found = units.find(needle, at);
     if (name == "includes") {
       return found != std::u16string::npos;
     }
