@@ -333,8 +333,12 @@ const GROUP = Symbol('loomNativeGroup');
 const JS_GROUP = Symbol('loomJsGroup');
 let pendingJsGroups = [];
 
-/** The JS-lane groups written since the last flush: each binding gets the group's latest value, once. */
+/**
+ * The JS-lane groups written since the last flush: each binding gets the group's latest value, once. A binding whose
+ * value cannot be written does not hold up the others; the first such error is returned, wrapped, else null.
+ */
 function applyJsGroups() {
+  let failure = null;
   while (pendingJsGroups.length !== 0) {
     const groups = pendingJsGroups;
     pendingJsGroups = [];
@@ -345,14 +349,19 @@ function applyJsGroups() {
       const bindings = group.bindings;
       for (let i = 0; i < bindings.length; i++) {
         const binding = bindings[i];
-        if (binding.isText === true) {
-          writeBoundText(binding.instance, binding, value);
-        } else {
-          writeBound(binding.instance, binding, value);
+        try {
+          if (binding.isText === true) {
+            writeBoundText(binding.instance, binding, value);
+          } else {
+            writeBound(binding.instance, binding, value);
+          }
+        } catch (error) {
+          failure ??= {error};
         }
       }
     }
   }
+  return failure;
 }
 
 /**
@@ -603,7 +612,7 @@ function queueBoundCommitTask() {
 }
 
 function flushBoundCommits() {
-  applyJsGroups(); // while `commitScheduled` is still set: the containers it adds join this flush
+  const failure = applyJsGroups(); // while `commitScheduled` is still set: the containers it adds join this flush
   commitScheduled = false;
   const containers = Array.from(pendingContainers);
   pendingContainers.clear();
@@ -614,6 +623,9 @@ function flushBoundCommits() {
     commit(root !== 0 ? root : containerTagOf(containers[0]));
   }
   flushNativeSets();
+  if (failure !== null) {
+    throw failure.error;
+  }
 }
 
 function findBinding(bindings, path) {

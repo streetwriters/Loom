@@ -576,6 +576,34 @@ describe('LoomBind', () => {
       expect(nativeSetMany).not.toHaveBeenCalled();
     });
 
+    it('goes on applying the other bindings when one value cannot be written', async () => {
+      const source = signal(1, {native: false});
+      const first = makeView(4);
+      const second = makeView(6);
+      first.currentProps = resolveProps(first, {opacity: source});
+      second.currentProps = resolveProps(second, {opacity: source});
+      LoomBuffer.writeUpdate.mockImplementationOnce(() => {
+        throw new Error('cannot process');
+      });
+      let thrown = null;
+      const schedule = jest.spyOn(require('scheduler'), 'unstable_scheduleCallback').mockImplementation((priority, task) => {
+        try {
+          task();
+        } catch (error) {
+          thrown = error;
+        }
+      });
+      source.value = 2;
+      await flushBound();
+      schedule.mockRestore();
+      expect(thrown.message).toBe('cannot process');
+      expect(LoomBuffer.writeUpdate).toHaveBeenCalledTimes(2);
+      source.value = 3;
+      await flushBound();
+      expect(second.currentProps.opacity).toBe(3);
+      expect(LoomBuffer.writeUpdate).toHaveBeenCalledTimes(4);
+    });
+
     it('keeps the last value, reports once with the signal name, and recovers when a computed throws', async () => {
       const error = jest.spyOn(console, 'error').mockImplementation(() => {});
       const source = signal(1);
