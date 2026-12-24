@@ -1106,8 +1106,11 @@ function runListener(observer) {
   let value;
   try {
     value = node.fn !== undefined ? peekComputed(node) : node.value;
-  } catch (error) {
-    reportBoundError(node, error);
+  } catch {
+    failedListeners.push(observer);
+    if (failedListeners.length === 1) {
+      setTimeout(reportFailedListeners, BOUND_ERROR_DELAY_MS);
+    }
     return;
   }
   node.reportedError = false;
@@ -1117,6 +1120,21 @@ function runListener(observer) {
   try {
     if (observer.listener !== undefined) {
       observer.listener(value);
+// `{user.value ? <Text>{user.value.name}</Text> : null}`: the write that clears `user` reaches the inner expression
+// before React has rendered the outer one away. Only a binding that is still there afterwards has an error to report.
+const BOUND_ERROR_DELAY_MS = 100;
+let failedListeners = [];
+
+function reportFailedListeners() {
+  const failed = failedListeners;
+  failedListeners = [];
+  for (let i = 0; i < failed.length; i++) {
+    if (failed[i].disposed !== true) {
+      peekBound(failed[i].node);
+    }
+  }
+}
+
     } else {
       observer.fire(value);
     }

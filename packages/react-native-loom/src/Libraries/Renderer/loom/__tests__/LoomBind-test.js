@@ -624,6 +624,8 @@ describe('LoomBind', () => {
       await flushBound(); // JS-lane writes apply once per flush
       source.value = 3;
       await flushBound(); // JS-lane writes apply once per flush
+      expect(error).not.toHaveBeenCalled(); // a render on its way may be about to remove the binding
+      await new Promise(resolve => setTimeout(resolve, 130));
       expect(error).toHaveBeenCalledTimes(1);
       expect(error.mock.calls[0][0]).toMatch(/"doubled"/);
       expect(LoomBuffer.writeUpdate).not.toHaveBeenCalled();
