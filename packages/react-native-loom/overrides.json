@@ -10,13 +10,6 @@
   "overrides": [
     {
       "type": "patch",
-      "file": "React/CoreModules/RCTTiming.mm",
-      "area": "startup",
-      "layer": "ios",
-      "baseHash": "662bda567abf33312a1dbb659e232035eb970e3906a881ca7111d11798f31f18"
-    },
-    {
-      "type": "patch",
       "file": "index.js",
       "area": "js-renderer",
       "layer": "core",
@@ -194,6 +187,18 @@
       "layer": "core"
     },
     {
+      "type": "platform",
+      "file": "Libraries/Loom/LoomInternals.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Loom/LoomFabricSignals.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
       "type": "patch",
       "file": "Libraries/NativeComponent/BaseViewConfig.android.js",
       "area": "js-renderer",
@@ -205,6 +210,13 @@
       "file": "Libraries/NativeComponent/BaseViewConfig.ios.js",
       "area": "js-renderer",
       "baseHash": "957a3dbf606155b1664ea04a0f1888cc2a41bdcc1fd4db8c9c7932395e0dc394",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "Libraries/Network/RCTNetworkTask.mm",
+      "area": "misc",
+      "baseHash": "d3f751a626f63f01894cd93b6c11ecad27fcce7c61cf3b9a27b47047b90e4eff",
       "layer": "core"
     },
     {
@@ -234,13 +246,6 @@
       "area": "js-renderer",
       "layer": "core",
       "baseHash": "7c44c2c74734959dc43838bc396873bf39c337a433c3b02a53965bfe1ed92611"
-    },
-    {
-      "type": "patch",
-      "file": "Libraries/ReactNative/UIManager.js",
-      "area": "startup",
-      "layer": "core",
-      "baseHash": "6cb3c970a152c5db1ddecd90ddefced2784a4c053befdcf7bbd2d59e3bdf00da"
     },
     {
       "type": "patch",
@@ -319,6 +324,12 @@
     {
       "type": "platform",
       "file": "Libraries/Renderer/loom/LoomDevtoolsPanel.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomEnumValues.js",
       "area": "js-renderer",
       "layer": "core"
     },
@@ -504,7 +515,37 @@
     },
     {
       "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomUnsupported.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomBoundaryAnimator.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomReplay.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomItemScope.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
       "file": "Libraries/Renderer/loom/LoomUnused.js",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "Libraries/Renderer/loom/LoomViewProps.js",
       "area": "js-renderer",
       "layer": "core"
     },
@@ -569,6 +610,33 @@
       "baseHash": "a8f6a4ca58c67f8f295d195f80b176ec2ac35c4419b1bb35c1b2825b3c916fc6"
     },
     {
+      "type": "platform",
+      "file": "Package.swift",
+      "area": "build",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "React/CoreModules/RCTAppState.mm",
+      "area": "modules",
+      "layer": "ios",
+      "baseHash": "584dbd74e2734f3e3127c011669a4120248c603c2c95e32b50884fe654bba5ef"
+    },
+    {
+      "type": "patch",
+      "file": "React/CoreModules/RCTDeviceInfo.mm",
+      "area": "startup",
+      "layer": "ios",
+      "baseHash": "228fdc0eebd4b5c25beb0c1e2a5dcd28c30f923af2dd6b92d259fa93358cf248"
+    },
+    {
+      "type": "patch",
+      "file": "React/CoreModules/RCTTiming.mm",
+      "area": "startup",
+      "layer": "ios",
+      "baseHash": "662bda567abf33312a1dbb659e232035eb970e3906a881ca7111d11798f31f18"
+    },
+    {
       "type": "patch",
       "file": "React/CxxBridge/RCTMessageThread.h",
       "area": "threading",
@@ -587,6 +655,13 @@
       "file": "React/Fabric/Mounting/ComponentViews/ScrollView/RCTPullToRefreshViewComponentView.mm",
       "area": "misc",
       "baseHash": "641599e03d998143f88db8eaec7c573f218f32a77af86a2151dd7df50806ac9a",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
+      "file": "React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm",
+      "area": "text",
+      "baseHash": "3a61aab731ae2b490b73da99cb07a39268fdb41983cbd36fd8ef8bdd551a27f2",
       "layer": "ios"
     },
     {
@@ -690,8 +765,7 @@
       "type": "platform",
       "file": "React/Fabric/RCTLoomStartup.mm",
       "area": "snapshots",
-      "layer": "ios",
-      "standIn": true
+      "layer": "ios"
     },
     {
       "type": "platform",
@@ -773,6 +847,13 @@
       "area": "build",
       "layer": "android",
       "baseHash": "54b756a8ae204c4ce3ebedf13abab5a0624358fbd4b9dc1d40bca01cc2b285fc"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/hermes-engine/build.gradle.kts",
+      "area": "build",
+      "baseHash": "555ddeb52b871ce2e218c1d923e0f8792521419191f3a9780d64443dd4351cc9",
+      "layer": "android"
     },
     {
       "type": "patch",
@@ -862,8 +943,7 @@
       "type": "platform",
       "file": "ReactAndroid/src/main/java/com/facebook/react/fabric/LoomStartup.java",
       "area": "snapshots",
-      "layer": "android",
-      "standIn": true
+      "layer": "android"
     },
     {
       "type": "platform",
@@ -930,6 +1010,20 @@
     },
     {
       "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/modules/appstate/AppStateModule.kt",
+      "area": "modules",
+      "layer": "android",
+      "baseHash": "0c138c2fadf87c3e27c64dd8ead2df8d90d0cd001fc01a9ecd393074857822c9"
+    },
+    {
+      "type": "patch",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/modules/core/JavaTimerManager.kt",
+      "area": "misc",
+      "baseHash": "675ede14189d424d7730ee82f76be77aa2a54aa4bb056e2e671d7c0f537d29a7",
+      "layer": "android"
+    },
+    {
+      "type": "patch",
       "file": "ReactAndroid/src/main/java/com/facebook/react/modules/core/ReactChoreographer.kt",
       "area": "threading",
       "layer": "android",
@@ -992,6 +1086,12 @@
     {
       "type": "platform",
       "file": "ReactAndroid/src/main/java/com/facebook/react/shell/LoomAndroidFeature.kt",
+      "area": "features",
+      "layer": "android"
+    },
+    {
+      "type": "platform",
+      "file": "ReactAndroid/src/main/java/com/facebook/react/shell/LoomViews.kt",
       "area": "features",
       "layer": "android"
     },
@@ -1259,6 +1359,12 @@
     },
     {
       "type": "platform",
+      "file": "ReactAndroid/src/main/jni/loom.map",
+      "area": "build",
+      "layer": "android"
+    },
+    {
+      "type": "platform",
       "file": "ReactAndroid/src/main/jni/react/fabric/LoomAndroidHost.cpp",
       "area": "delegate-plumbing",
       "layer": "android"
@@ -1273,8 +1379,7 @@
       "type": "platform",
       "file": "ReactAndroid/src/main/jni/react/fabric/LoomAndroidStartup.cpp",
       "area": "snapshots",
-      "layer": "android",
-      "standIn": true
+      "layer": "android"
     },
     {
       "type": "platform",
@@ -1303,6 +1408,13 @@
     },
     {
       "type": "patch",
+      "file": "ReactAndroid/src/main/jni/react/runtime/hermes/jni/JHermesInstance.cpp",
+      "area": "startup",
+      "layer": "android",
+      "baseHash": "512ce19fca62765f7a42eb5e03e3e20a691ed02c0fc7757c00335b7cf9c97599"
+    },
+    {
+      "type": "patch",
       "file": "ReactAndroid/src/main/jni/react/runtime/jni/JJSTimerExecutor.cpp",
       "area": "runtime",
       "layer": "android",
@@ -1322,7 +1434,19 @@
     },
     {
       "type": "test",
+      "file": "ReactAndroid/src/test/java/com/facebook/react/modules/core/JavaTimerManagerTest.kt",
+      "area": "misc",
+      "layer": "android"
+    },
+    {
+      "type": "test",
       "file": "ReactAndroid/src/test/java/com/facebook/react/uimanager/BaseViewManagerTest.kt",
+      "area": "misc",
+      "layer": "android"
+    },
+    {
+      "type": "test",
+      "file": "ReactAndroid/src/test/java/com/facebook/react/uimanager/ViewPoolContaminationTest.kt",
       "area": "misc",
       "layer": "android"
     },
@@ -1350,6 +1474,13 @@
       "area": "build",
       "layer": "core",
       "baseHash": "b29f562f538ea3e3de5fc68755be79acb1d7c24cb60b7e39a279a3b2ecffa994"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/jserrorhandler/StackTraceParser.cpp",
+      "area": "delegate-plumbing",
+      "layer": "core",
+      "baseHash": "bc04807bbb1d555ba0017237556e8e5147ad3d4809c84d93a6d48e9ef3085900"
     },
     {
       "type": "platform",
@@ -1424,6 +1555,13 @@
     },
     {
       "type": "patch",
+      "file": "ReactCommon/react/nativemodule/defaults/React-defaultsnativemodule.podspec",
+      "area": "dom",
+      "baseHash": "c0a83054c9f7b76e603df36d71f2d917d7a16e23bc531787effa382840e1594e",
+      "layer": "ios"
+    },
+    {
+      "type": "patch",
       "file": "ReactCommon/react/nativemodule/dom/NativeDOM.cpp",
       "area": "dom",
       "layer": "core",
@@ -1442,6 +1580,20 @@
       "area": "dom",
       "layer": "ios",
       "baseHash": "d6480b09fa027c669587947d2a6f5364a1712ff311f8fa0b4a7f272be1d27b27"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/networking/NetworkReporter.cpp",
+      "area": "misc",
+      "baseHash": "61b478ba81f0f06a8d76e15caf569a34d38787e4347414c7cc604ca360a5f584",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/networking/NetworkReporter.h",
+      "area": "misc",
+      "baseHash": "09fcd932e0c0240604fa76277913bf715ad89b764f9f5bac83aae689249b3029",
+      "layer": "core"
     },
     {
       "type": "patch",
@@ -1510,6 +1662,20 @@
       "area": "animation",
       "layer": "core",
       "baseHash": "e7229e29f8bba6a4ba312a0d5505ec1f31594a952f703b67fc67c91b6bde3bcc"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/attributedstring/AttributedString.cpp",
+      "area": "misc",
+      "layer": "core",
+      "baseHash": "4ac6418601ff41a7b95420edfe96e4657af221fb4fcc6360764506e52bb26603"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/react/renderer/attributedstring/AttributedString.h",
+      "area": "misc",
+      "layer": "core",
+      "baseHash": "a11952a53e782d51c40c7da39c0f6c62ff5f4ed5194d546ec71223604b36c2de"
     },
     {
       "type": "patch",
@@ -1618,6 +1784,13 @@
     },
     {
       "type": "patch",
+      "file": "ReactCommon/react/renderer/core/ConcreteState.h",
+      "area": "compat",
+      "baseHash": "bb7ebc054cbd9abf753f0068ee0604d7af7930f9038810e88e24510ed1d7da42",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
       "file": "ReactCommon/react/renderer/core/RawProps.h",
       "area": "renderer-core",
       "baseHash": "2f31a4538f538952a2412c44dcf87e8eaaae38df2933495f73a19530dc2272a4",
@@ -1699,10 +1872,15 @@
     },
     {
       "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomBindingPointerEvents.cpp",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
       "file": "ReactCommon/react/renderer/loom/binding/LoomBindingStartup.cpp",
       "area": "snapshots",
-      "layer": "core",
-      "standIn": true
+      "layer": "core"
     },
     {
       "type": "platform",
@@ -1766,6 +1944,36 @@
     },
     {
       "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomObservers.cpp",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomObservers.h",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomPointerEvents.cpp",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomPointerEvents.h",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomTemplateProps.h",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
       "file": "ReactCommon/react/renderer/loom/CMakeLists.txt",
       "area": "build",
       "layer": "core"
@@ -1780,6 +1988,24 @@
       "type": "platform",
       "file": "ReactCommon/react/renderer/loom/compat/LoomCompat.h",
       "area": "compat",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/compat/LoomNamedComponentDescriptor.h",
+      "area": "compat",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/core/LoomEventPayloads.h",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/core/LoomFunction.h",
+      "area": "renderer-core",
       "layer": "core"
     },
     {
@@ -1846,6 +2072,18 @@
       "type": "platform",
       "file": "ReactCommon/react/renderer/loom/core/LoomNodeArena.h",
       "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/core/LoomObserverSignals.cpp",
+      "area": "js-renderer",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/core/LoomObserverSignals.h",
+      "area": "js-renderer",
       "layer": "core"
     },
     {
@@ -2078,6 +2316,36 @@
     },
     {
       "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/mounting/LoomTextContent.cpp",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/mounting/LoomTextContent.h",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/props/LoomEnums.cpp",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/props/LoomEnums.h",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/props/LoomEnumTable.h",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
       "file": "ReactCommon/react/renderer/loom/props/LoomPropKeyTable.h",
       "area": "renderer-core",
       "layer": "core"
@@ -2109,6 +2377,13 @@
     {
       "type": "platform",
       "file": "ReactCommon/react/renderer/loom/tests/LoomApiConformanceTest.cpp",
+      "devOnly": true,
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/tests/LoomEventManagerTest.cpp",
       "devOnly": true,
       "area": "renderer-core",
       "layer": "core"
@@ -2185,6 +2460,24 @@
       "type": "platform",
       "file": "ReactCommon/react/renderer/loom/text/LoomTextServices.h",
       "area": "renderer-core",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/transitions/LoomLayoutAnimationLibrary.cpp",
+      "area": "animation",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/transitions/LoomTransitions.cpp",
+      "area": "animation",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/transitions/LoomTransitions.h",
+      "area": "animation",
       "layer": "core"
     },
     {
@@ -2501,15 +2794,58 @@
     },
     {
       "type": "patch",
-      "file": "ReactCommon/react/utils/React-utils.podspec",
+      "file": "ReactCommon/yoga/yoga/algorithm/Cache.cpp",
       "area": "renderer-core",
-      "layer": "ios",
-      "baseHash": "a4f97f5f9d52f9239e8e4a5a795c834e16454ce74fcdfbb04b73634ec4fcc0e3"
+      "layer": "core",
+      "baseHash": "175ae2dc551b72f720852d809b8b0bb64792f146f8a55c9f18a530e145583795"
     },
     {
-      "type": "platform",
-      "file": "ReactCommon/react/utils/React/Utils.h",
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/algorithm/CalculateLayout.cpp",
       "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "f0321d4cbefbc9b35376020ee4ba269707750c0316babdeba07ea74631f829cd"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/algorithm/PixelGrid.cpp",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "f07b970c1cf545d9e814b3c63230d2a16cbe1afcb4eb5240902832ebf0a91ee5"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/algorithm/PixelGrid.h",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "3e6ec112d3bbb1ac5a2812bf6d71e1e9fb84c0880ffa675ce74a8976d4c81d1e"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/config/Config.h",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "3ff0ac130c6b1f79ee9972a68dd1a64e69c3ea21c35cfa8916e1721ca7179700"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/node/LayoutResults.h",
+      "area": "renderer-core",
+      "layer": "core",
+      "baseHash": "d8368d589868129d85070b3d2b486bcb1c1e27189947ae8771147e54c27a9309"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/node/Node.cpp",
+      "area": "renderer-core",
+      "baseHash": "23519ca9a9461145463df7429d36ac9e7bea655a61e98ec55a054c2261e01291",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "ReactCommon/yoga/yoga/node/Node.h",
+      "area": "renderer-core",
+      "baseHash": "4dc58e15abd091b8aa625c57c8ed8f5c496dfd0e65b12772257d8f9b3d2901ca",
       "layer": "core"
     },
     {
@@ -2528,7 +2864,121 @@
     },
     {
       "type": "platform",
+      "file": "scripts/ios-prebuild.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/build.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/cli.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/framework-resources.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-compose.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
       "file": "scripts/ios-prebuild/headers-config.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-include-baseline.json",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-inventory.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-spec.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-verify.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers-xcframework.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/headers.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/hermes.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/loom-exports.txt",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/reactNativeDependencies.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/setup.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/strip-symbols.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/types.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/utils.js",
+      "area": "build",
+      "layer": "ios"
+    },
+    {
+      "type": "platform",
+      "file": "scripts/ios-prebuild/xcframework.js",
       "area": "build",
       "layer": "ios"
     },
@@ -2545,6 +2995,20 @@
       "area": "build",
       "baseHash": "407d76c81725cbb2c5ff2db6eb892107e6f75105cde5826bae8dda0dc7552560",
       "layer": "ios"
+    },
+    {
+      "type": "patch",
+      "file": "sdks/hermes-engine/utils/build-apple-framework.sh",
+      "area": "build",
+      "baseHash": "dd9aff8235b05b60d0eb8b98df5d241789d9d50fd6c9e443c98e02358312950e",
+      "layer": "core"
+    },
+    {
+      "type": "patch",
+      "file": "sdks/hermes-engine/utils/build-hermes-xcode.sh",
+      "area": "build",
+      "baseHash": "09bd37375aca9d3a77b9c8e2aea864d597509659be9e8eba01731fba7f9d87cd",
+      "layer": "core"
     },
     {
       "type": "patch",
@@ -2596,487 +3060,6 @@
       "layer": "core"
     },
     {
-      "type": "platform",
-      "file": "Package.swift",
-      "area": "build",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/build.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/cli.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/framework-resources.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/headers-compose.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/headers-include-baseline.json",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/headers-inventory.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/headers-spec.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/headers-verify.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/headers-xcframework.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/headers.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/hermes.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/reactNativeDependencies.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/setup.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/strip-symbols.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/types.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/utils.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/xcframework.js",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/transitions/LoomLayoutAnimationLibrary.cpp",
-      "area": "animation",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/transitions/LoomTransitions.cpp",
-      "area": "animation",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/transitions/LoomTransitions.h",
-      "area": "animation",
-      "layer": "core"
-    },
-    {
-      "type": "test",
-      "file": "ReactAndroid/src/test/java/com/facebook/react/uimanager/ViewPoolContaminationTest.kt",
-      "area": "misc",
-      "layer": "android"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/react/renderer/core/ConcreteState.h",
-      "area": "compat",
-      "baseHash": "bb7ebc054cbd9abf753f0068ee0604d7af7930f9038810e88e24510ed1d7da42",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "Libraries/Renderer/loom/LoomUnsupported.js",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/yoga/yoga/algorithm/CalculateLayout.cpp",
-      "area": "renderer-core",
-      "layer": "core",
-      "baseHash": "f0321d4cbefbc9b35376020ee4ba269707750c0316babdeba07ea74631f829cd"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/yoga/yoga/config/Config.h",
-      "area": "renderer-core",
-      "layer": "core",
-      "baseHash": "3ff0ac130c6b1f79ee9972a68dd1a64e69c3ea21c35cfa8916e1721ca7179700"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/yoga/yoga/node/LayoutResults.h",
-      "area": "renderer-core",
-      "layer": "core",
-      "baseHash": "d8368d589868129d85070b3d2b486bcb1c1e27189947ae8771147e54c27a9309"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/yoga/yoga/algorithm/PixelGrid.h",
-      "area": "renderer-core",
-      "layer": "core",
-      "baseHash": "3e6ec112d3bbb1ac5a2812bf6d71e1e9fb84c0880ffa675ce74a8976d4c81d1e"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/yoga/yoga/algorithm/PixelGrid.cpp",
-      "area": "renderer-core",
-      "layer": "core",
-      "baseHash": "f07b970c1cf545d9e814b3c63230d2a16cbe1afcb4eb5240902832ebf0a91ee5"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/yoga/yoga/algorithm/Cache.cpp",
-      "area": "renderer-core",
-      "layer": "core",
-      "baseHash": "175ae2dc551b72f720852d809b8b0bb64792f146f8a55c9f18a530e145583795"
-    },
-    {
-      "type": "patch",
-      "file": "ReactAndroid/hermes-engine/build.gradle.kts",
-      "area": "build",
-      "baseHash": "555ddeb52b871ce2e218c1d923e0f8792521419191f3a9780d64443dd4351cc9",
-      "layer": "android"
-    },
-    {
-      "type": "patch",
-      "file": "ReactAndroid/src/main/jni/react/runtime/hermes/jni/JHermesInstance.cpp",
-      "area": "startup",
-      "layer": "android",
-      "baseHash": "512ce19fca62765f7a42eb5e03e3e20a691ed02c0fc7757c00335b7cf9c97599"
-    },
-    {
-      "type": "patch",
-      "file": "sdks/hermes-engine/utils/build-apple-framework.sh",
-      "area": "build",
-      "baseHash": "dd9aff8235b05b60d0eb8b98df5d241789d9d50fd6c9e443c98e02358312950e",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "sdks/hermes-engine/utils/build-hermes-xcode.sh",
-      "area": "build",
-      "baseHash": "09bd37375aca9d3a77b9c8e2aea864d597509659be9e8eba01731fba7f9d87cd",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/tests/LoomEventManagerTest.cpp",
-      "devOnly": true,
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/binding/LoomPointerEvents.cpp",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/binding/LoomPointerEvents.h",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/binding/LoomBindingPointerEvents.cpp",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/core/LoomEventPayloads.h",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "Libraries/Renderer/loom/LoomEnumValues.js",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/props/LoomEnumTable.h",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/props/LoomEnums.cpp",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/props/LoomEnums.h",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/yoga/yoga/node/Node.cpp",
-      "area": "renderer-core",
-      "baseHash": "23519ca9a9461145463df7429d36ac9e7bea655a61e98ec55a054c2261e01291",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/yoga/yoga/node/Node.h",
-      "area": "renderer-core",
-      "baseHash": "4dc58e15abd091b8aa625c57c8ed8f5c496dfd0e65b12772257d8f9b3d2901ca",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/binding/LoomTemplateProps.h",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "React/CoreModules/RCTDeviceInfo.mm",
-      "area": "startup",
-      "layer": "ios",
-      "baseHash": "228fdc0eebd4b5c25beb0c1e2a5dcd28c30f923af2dd6b92d259fa93358cf248"
-    },
-    {
-      "type": "patch",
-      "file": "ReactAndroid/src/main/java/com/facebook/react/modules/appstate/AppStateModule.kt",
-      "area": "modules",
-      "layer": "android",
-      "baseHash": "0c138c2fadf87c3e27c64dd8ead2df8d90d0cd001fc01a9ecd393074857822c9"
-    },
-    {
-      "type": "patch",
-      "file": "React/CoreModules/RCTAppState.mm",
-      "area": "modules",
-      "layer": "ios",
-      "baseHash": "584dbd74e2734f3e3127c011669a4120248c603c2c95e32b50884fe654bba5ef"
-    },
-    {
-      "type": "platform",
-      "file": "Libraries/Loom/LoomFabricSignals.js",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/react/renderer/attributedstring/AttributedString.cpp",
-      "area": "misc",
-      "layer": "core",
-      "baseHash": "4ac6418601ff41a7b95420edfe96e4657af221fb4fcc6360764506e52bb26603"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/react/renderer/attributedstring/AttributedString.h",
-      "area": "misc",
-      "layer": "core",
-      "baseHash": "a11952a53e782d51c40c7da39c0f6c62ff5f4ed5194d546ec71223604b36c2de"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/react/nativemodule/defaults/React-defaultsnativemodule.podspec",
-      "area": "dom",
-      "baseHash": "c0a83054c9f7b76e603df36d71f2d917d7a16e23bc531787effa382840e1594e",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/binding/LoomObservers.cpp",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/binding/LoomObservers.h",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/core/LoomObserverSignals.cpp",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/core/LoomObserverSignals.h",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "ReactAndroid/src/main/java/com/facebook/react/modules/core/JavaTimerManager.kt",
-      "area": "misc",
-      "baseHash": "675ede14189d424d7730ee82f76be77aa2a54aa4bb056e2e671d7c0f537d29a7",
-      "layer": "android"
-    },
-    {
-      "type": "test",
-      "file": "ReactAndroid/src/test/java/com/facebook/react/modules/core/JavaTimerManagerTest.kt",
-      "area": "misc",
-      "layer": "android"
-    },
-    {
-      "type": "patch",
-      "file": "Libraries/Network/RCTNetworkTask.mm",
-      "area": "misc",
-      "baseHash": "d3f751a626f63f01894cd93b6c11ecad27fcce7c61cf3b9a27b47047b90e4eff",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/react/networking/NetworkReporter.cpp",
-      "area": "misc",
-      "baseHash": "61b478ba81f0f06a8d76e15caf569a34d38787e4347414c7cc604ca360a5f584",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/react/networking/NetworkReporter.h",
-      "area": "misc",
-      "baseHash": "09fcd932e0c0240604fa76277913bf715ad89b764f9f5bac83aae689249b3029",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactAndroid/src/main/jni/loom.map",
-      "area": "build",
-      "layer": "android"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/core/LoomFunction.h",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "patch",
-      "file": "ReactCommon/jserrorhandler/StackTraceParser.cpp",
-      "area": "delegate-plumbing",
-      "layer": "core",
-      "baseHash": "bc04807bbb1d555ba0017237556e8e5147ad3d4809c84d93a6d48e9ef3085900"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/compat/LoomNamedComponentDescriptor.h",
-      "area": "compat",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "scripts/ios-prebuild/loom-exports.txt",
-      "area": "build",
-      "layer": "ios"
-    },
-    {
-      "type": "platform",
-      "file": "Libraries/Renderer/loom/LoomViewProps.js",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactAndroid/src/main/java/com/facebook/react/shell/LoomViews.kt",
-      "area": "features",
-      "layer": "android"
-    },
-    {
-      "type": "platform",
-      "file": "Libraries/Loom/LoomInternals.js",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "Libraries/Renderer/loom/LoomBoundaryAnimator.js",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "Libraries/Renderer/loom/LoomReplay.js",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "Libraries/Renderer/loom/LoomItemScope.js",
-      "area": "js-renderer",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/mounting/LoomTextContent.cpp",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
-      "type": "platform",
-      "file": "ReactCommon/react/renderer/loom/mounting/LoomTextContent.h",
-      "area": "renderer-core",
-      "layer": "core"
-    },
-    {
       "type": "patch",
       "file": "React/Base/RCTUtils.mm",
       "area": "misc",
@@ -3091,11 +3074,17 @@
       "baseHash": "5bebf1fb257f4bc8f00f6399342766d580a2391284c70a040dcfe76e1a094fac"
     },
     {
+      "type": "platform",
+      "file": "ReactCommon/react/utils/React/Utils.h",
+      "area": "renderer-core",
+      "layer": "core"
+    },
+    {
       "type": "patch",
-      "file": "React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm",
-      "area": "text",
-      "baseHash": "3a61aab731ae2b490b73da99cb07a39268fdb41983cbd36fd8ef8bdd551a27f2",
-      "layer": "ios"
+      "file": "ReactCommon/react/utils/React-utils.podspec",
+      "area": "renderer-core",
+      "layer": "ios",
+      "baseHash": "a4f97f5f9d52f9239e8e4a5a795c834e16454ce74fcdfbb04b73634ec4fcc0e3"
     }
   ]
 }

@@ -350,8 +350,8 @@ TextLayoutManager::PreparedTextLayout TextLayoutManager::prepareLayout(
         if (LoomTextWarm::active()) {
           paragraphAttributesBuffer.emplace(toMapBuffer(paragraphAttributes));
         }
-        auto fabricUIManager =
-            contextContainer_->at<jni::alias_ref<jobject>>("FabricUIManager");
+        const auto& fabricUIManager =
+            contextContainer_->at<jni::global_ref<jobject>>("FabricUIManager");
         if (auto replayed = paragraphAttributesBuffer
                 ? LoomTextWarm::take(cacheKey, *paragraphAttributesBuffer)
                 : LoomTextWarm::Taken{};

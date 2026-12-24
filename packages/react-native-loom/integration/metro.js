@@ -554,59 +554,10 @@ function prepareDirectImports(rnDir, upstream) {
     }
     return target;
   };
-  return {file, hash: hash + (upstream ? '-shim' : ''), shimDir, shim};
-}
-
-function exportsSubpath(packageDir, rest) {
-  let exportsMap;
-  try {
-    exportsMap = JSON.parse(
-      require('fs').readFileSync(path.join(packageDir, 'package.json'), 'utf8'),
-    ).exports;
-  } catch {
-    return rest;
-  }
-  const target = pickCondition(exportsMap && exportsMap['.' + rest]);
-  return target && target.startsWith('./') ? target.slice(1) : rest;
-}
-
-/**
- * The literal `exports` subpaths of a package that point at another file, as `[subpath, target]` with the target's
- * leading slash: `['asset-registry', '/src/asset-registry.js']`, not `Libraries/*` or a type declaration.
- */
-function exportsAliases(packageDir) {
-  let exportsMap;
-  try {
-    exportsMap = JSON.parse(require('fs').readFileSync(path.join(packageDir, 'package.json'), 'utf8')).exports;
-  } catch {
-    return [];
-  }
-  if (!exportsMap || typeof exportsMap !== 'object') {
-    return [];
-  }
-  const aliases = [];
-  for (const [key, value] of Object.entries(exportsMap)) {
-    const target = key.startsWith('./') && !key.includes('*') ? pickCondition(value) : null;
-    if (target && target.startsWith('./') && !target.endsWith('.d.ts') && target !== key) {
-      aliases.push([key.slice(2), target.slice(1)]);
-    }
-  }
-  return aliases;
-}
-
-/** The first usable target of an `exports` entry (string / array / conditions). */
-function pickCondition(value) {
-  if (typeof value === 'string') {
-    return value;
-  }
-  if (Array.isArray(value)) {
-    for (const entry of value) {
-      const picked = pickCondition(entry);
-      if (picked) {
-        return picked;
-      }
-    }
-    return null;
+  if (upstream) {
+    // Written before Metro indexes the project: a shim written while bundling is unknown to Metro's file map, which a
+    // one-shot bundle then fails to read.
+    for (const sub of new Set(Object.values(map['react-native']).map(([sub]) => sub))) shim(sub);
   }
   return {file, hash: hash + (upstream ? '-shim' : ''), shimDir, shim};
 }

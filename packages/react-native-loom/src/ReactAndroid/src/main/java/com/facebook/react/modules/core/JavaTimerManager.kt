@@ -73,15 +73,6 @@ public open class JavaTimerManager(
   init {
     reactApplicationContext.addLifecycleEventListener(this)
     HeadlessJsTaskContext.getInstance(reactApplicationContext).addTaskEventListener(this)
-    if (ReactNativeFeatureFlags.keepTimersRunningWhileHostPausedAndroid()) {
-      // The host may never resume (e.g. no React screen is shown), so start timers here.
-      UiThreadUtil.runOnUiThread {
-        if (!isDestroyed.get()) {
-          requestTimerFrame()
-          maybeSetChoreographerIdleCallback()
-        }
-      }
-    }
   }
 
   override fun onHostPause() {
@@ -141,6 +132,8 @@ public open class JavaTimerManager(
       clearFrameCallback()
     }
   }
+
+  private fun isStopped(): Boolean = isPaused.get() && !isRunningTasks.get()
 
   /**
    * Asks for a frame when a timer is due soon, or to be woken shortly before the next one is: with nothing to run the

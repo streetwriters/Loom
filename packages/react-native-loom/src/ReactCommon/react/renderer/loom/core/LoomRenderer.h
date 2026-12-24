@@ -51,6 +51,7 @@
 #include <react/renderer/loom/worker/LoomWorkerProfile.h>
 #include <react/renderer/loom/text/LoomTextMeasurement.h>
 #include <yoga/Yoga.h>
+#include <yoga/node/Node.h>
 
 namespace facebook::react {
 

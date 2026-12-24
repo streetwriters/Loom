@@ -44,10 +44,6 @@ With Reanimated's `ENABLE_SHARED_ELEMENT_TRANSITIONS` static flag set in the app
 
 On React Native 0.89, Reanimated 4.9.0 gives a `Text` a state for each frame of a layout or shared transition, with its font size between the two ends. Loom's views get their text from the renderer, not from a `State` in a mutation, so the adapter does this with Loom's text contents (`LoomTextContent.h`): the batch of a commit that resizes a text carries what the view drew before, and each frame hands the platform the content in between (`LoomMountBatch::texts`), by the rules of Reanimated's `textStateOf`. The copy a shared transition flies draws its text the same way, with any Reanimated version.
 
-## React Native 0.89
-
-Reanimated 4.7.x supports React Native 0.86 to 0.88. On 0.89 its Android CMake build lists React Native's `graphics/platform/cxx` headers ahead of the Android ones libreactnative is built with, and the two define `Color` differently (`int32_t` against `{int32_t, bool}`). Every props field after the first color then sits at another offset in libreanimated than in libreactnative. Layout animations read only `opacity` and are unaffected; a shared transition's props diff (`PropsDiffer`) reads `boxShadow` and `borderRadii` from the wrong place and can crash. `android/loom-reanimated.cmake` replaces that include directory with `graphics/platform/android`; it goes away once Reanimated builds against 0.89's headers.
-
 ## What upstream would need to remove it
 
 One public extension point in Reanimated: a way for the host renderer to supply the per-surface layout-animations handler, for example a `LayoutAnimationsProxyFactory` the renderer registers (through the `ContextContainer`, as React Native components already receive renderer services) that `ReanimatedModuleProxy::initializeLayoutAnimationsProxyRegistry` uses instead of its default. With that, this adapter's proxy ships as ordinary Loom code against Reanimated's public headers, and `ReanimatedModuleProxy.cpp` is no longer replaced.

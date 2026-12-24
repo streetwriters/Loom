@@ -1072,32 +1072,13 @@ internal object TextLayoutManager {
 
     profile?.layoutKind = 2
 
-    val desiredWidth = ceil(Layout.getDesiredWidth(text, paint)).toInt()
+    val desiredWidth = desiredWidthOf(text, paint)
 
     val layoutWidth =
-        when {
-          widthYogaMeasureMode == YogaMeasureMode.EXACTLY -> ceil(width).toInt()
-          widthYogaMeasureMode == YogaMeasureMode.AT_MOST && boring != null ->
-              floorPixelWidth(width)
-          else -> {
-            val desiredWidth =
-                getDesiredWidth(
-                    text,
-                    includeFontPadding,
-                    textBreakStrategy,
-                    hyphenationFrequency,
-                    lineBreakStyle,
-                    lineBreakWordStyle,
-                    alignment,
-                    justificationMode,
-                    paint,
-                )
-            if (widthYogaMeasureMode == YogaMeasureMode.AT_MOST) {
-              min(desiredWidth, floorPixelWidth(width))
-            } else {
-              desiredWidth
-            }
-          }
+        when (widthYogaMeasureMode) {
+          YogaMeasureMode.EXACTLY -> ceil(width).toInt()
+          YogaMeasureMode.AT_MOST -> min(desiredWidth, floorPixelWidth(width))
+          else -> desiredWidth
         }
     return buildLayout(
         text,
@@ -1113,11 +1094,6 @@ internal object TextLayoutManager {
     )
   }
 
-  /**
-   * The unwrapped width of the text. On Android 15+ a line's visual bounds can exceed the sum of its glyph
-   * advances, and a layout that is a fraction of a pixel too narrow moves a trailing word onto a line the view has
-   * no height for. The wider of the two is used.
-   */
   private val glyphBoundsWidthEnabled: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) {
     try {
       com.facebook.react.fabric.LoomPlatform.nativeTextGlyphBounds()
@@ -1126,47 +1102,24 @@ internal object TextLayoutManager {
     }
   }
 
-  private fun getDesiredWidth(
-      text: Spannable,
-      includeFontPadding: Boolean,
-      textBreakStrategy: Int,
-      hyphenationFrequency: Int,
-      lineBreakStyle: Int,
-      lineBreakWordStyle: Int,
-      alignment: Layout.Alignment,
-      justificationMode: Int,
-      paint: TextPaint,
-  ): Int {
+  /**
+   * The unwrapped width of the text. With `textGlyphBounds`, on Android 15+, the wider of the glyph advances and the
+   * lines' visual bounds: an overhanging glyph would otherwise be clipped, or push a trailing word to a new line.
+   */
+  private fun desiredWidthOf(text: Spannable, paint: TextPaint): Int {
     val advanceWidth = ceil(Layout.getDesiredWidth(text, paint)).toInt()
-    if (
-        Build.VERSION.SDK_INT < VERSION_CODE_VANILLA_ICE_CREAM ||
-            setUseBoundsForWidthMethod == null ||
-            !glyphBoundsWidthEnabled
-    ) {
+    val useBounds = setUseBoundsForWidthMethod
+    if (Build.VERSION.SDK_INT < 35 || useBounds == null || !glyphBoundsWidthEnabled) {
       return advanceWidth
     }
-    val visualBoundsLayout =
-        buildLayout(
-            text,
-            Int.MAX_VALUE / 2,
-            includeFontPadding,
-            textBreakStrategy,
-            hyphenationFrequency,
-            lineBreakStyle,
-            lineBreakWordStyle,
-            alignment,
-            justificationMode,
-            null,
-            ReactConstants.UNSET,
-            paint,
-            true,
-            false,
-        )
-    var visualBoundsWidth = 0f
-    for (i in 0 until visualBoundsLayout.lineCount) {
-      visualBoundsWidth = max(visualBoundsWidth, visualBoundsLayout.getLineMax(i))
+    val builder = StaticLayout.Builder.obtain(text, 0, text.length, paint, Int.MAX_VALUE / 2)
+    useBounds.invoke(builder, true)
+    val layout = builder.build()
+    var boundsWidth = 0f
+    for (i in 0 until layout.lineCount) {
+      boundsWidth = max(boundsWidth, layout.getLineMax(i))
     }
-    return max(advanceWidth, ceil(visualBoundsWidth).toInt())
+    return max(advanceWidth, ceil(boundsWidth).toInt())
   }
 
   private fun buildLayout(
@@ -1373,14 +1326,11 @@ internal object TextLayoutManager {
             TextAttributeProps.getHyphenationFrequency(
                 paragraphAttributes.getString(PA_KEY_HYPHENATION_FREQUENCY),
             ),
-        lineBreakStyle = TextAttributeProps.getLineBreakStyle(string(PA_KEY_LINE_BREAK)),
-        lineBreakWordStyle = TextAttributeProps.getLineBreakWordStyle(string(PA_KEY_WORD_BREAK)),
         adjustFontSizeToFit =
             if (paragraphAttributes.contains(PA_KEY_ADJUST_FONT_SIZE_TO_FIT))
                 paragraphAttributes.getBoolean(PA_KEY_ADJUST_FONT_SIZE_TO_FIT)
             else DEFAULT_ADJUST_FONT_SIZE_TO_FIT,
         minimumFontSize = float(PA_KEY_MINIMUM_FONT_SIZE),
-        minimumFontScale = float(PA_KEY_MINIMUM_FONT_SCALE),
         maximumNumberOfLines =
             if (paragraphAttributes.contains(PA_KEY_MAX_NUMBER_OF_LINES))
                 paragraphAttributes.getInt(PA_KEY_MAX_NUMBER_OF_LINES)
@@ -1391,7 +1341,6 @@ internal object TextLayoutManager {
                     paragraphAttributes.getString(PA_KEY_ELLIPSIZE_MODE),
                 )
             else null,
-        widthOfLongestLine = string(PA_KEY_TEXT_WIDTH_MODE) == TEXT_WIDTH_MODE_LONGEST_LINE,
         textAlignVertical = string(PA_KEY_TEXT_ALIGN_VERTICAL),
         alignmentAttr = alignmentAttr,
         isParagraphRTL = isRTL(attributedString),
@@ -1416,8 +1365,6 @@ internal object TextLayoutManager {
     val textBreakStrategy = paragraph.textBreakStrategy
     val includeFontPadding = paragraph.includeFontPadding
     val hyphenationFrequency = paragraph.hyphenationFrequency
-    val lineBreakStyle = paragraph.lineBreakStyle
-    val lineBreakWordStyle = paragraph.lineBreakWordStyle
     val maximumNumberOfLines = paragraph.maximumNumberOfLines
     val ellipsizeMode = paragraph.ellipsizeMode
     val alignment = getTextAlignment(paragraph.isParagraphRTL, text, paragraph.alignmentAttr)
@@ -1431,7 +1378,6 @@ internal object TextLayoutManager {
           height,
           heightYogaMeasureMode,
           paragraph.minimumFontSize,
-          paragraph.minimumFontScale,
           maximumNumberOfLines,
           includeFontPadding,
           textBreakStrategy,
@@ -1457,37 +1403,7 @@ internal object TextLayoutManager {
             maximumNumberOfLines,
             paint,
             profile,
-        )
-
-    if (widthYogaMeasureMode == YogaMeasureMode.AT_MOST && paragraph.widthOfLongestLine) {
-      val lineCount = calculateLineCount(layout, maximumNumberOfLines)
-      val longestLineWidth = longestLineWidth(layout, lineCount)
-      val tightenedWidth = max(1, ceil(longestLineWidth).toInt())
-      if (tightenedWidth < layout.width) {
-        val tightenedLayout =
-            buildLayout(
-                text,
-                tightenedWidth,
-                includeFontPadding,
-                textBreakStrategy,
-                hyphenationFrequency,
-                lineBreakStyle,
-                lineBreakWordStyle,
-                alignment,
-                justificationMode,
-                ellipsizeMode,
-                maximumNumberOfLines,
-                paint,
-                /* enableStartOverhang = */ false,
-            )
-        if (calculateLineCount(tightenedLayout, maximumNumberOfLines) == lineCount) {
-          layout = tightenedLayout
-        }
-      }
-    }
-
-    return CreateLayoutResult(
-        layout,
+        ),
         textBreakStrategy,
         justificationMode,
     )

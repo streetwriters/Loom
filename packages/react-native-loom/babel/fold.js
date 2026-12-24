@@ -944,6 +944,16 @@ module.exports = function foldFeature(api, settings = {}) {
     return file + ':' + (loc ? loc.start.line : 0);
   }
 
+  const adapterCache = new Map();
+  /** Whether Loom's JavaScript adapter for the package runs in this app (its version is one the adapter lists). */
+  function adapterRuns(packageName, state) {
+    const root = state.file.opts.root || process.cwd();
+    if (!adapterCache.has(root)) {
+      adapterCache.set(root, require('../lib/jsAdapters').supportedJsAdapters(root));
+    }
+    return adapterCache.get(root).some(adapter => adapter.package === packageName);
+  }
+
   /**
    * Whether the Unistyles Babel plugin will point this file's View and Text at its own components (it does so in its
    * Program exit, for every file under its `root`, a file that imports it, and the paths and imports it is given). Such
@@ -953,6 +963,9 @@ module.exports = function foldFeature(api, settings = {}) {
     const plugin = (state.file.opts.plugins || []).find(entry => typeof entry.key === 'string' && entry.key.includes('unistyles'));
     if (plugin === undefined) {
       return false;
+    }
+    if (adapterRuns('react-native-unistyles', state)) {
+      return false; // its `loomHost` keeps the tree folded (adapters/unistyles)
     }
     const options = plugin.options || {};
     const filename = state.file.opts.filename || '';
@@ -970,9 +983,31 @@ module.exports = function foldFeature(api, settings = {}) {
     );
   }
 
+  /**
+   * Whether another library creates this file's elements: a JSX import source other than React's (NativeWind and
+   * react-native-css, Emotion), or a JSX factory pragma. Its runtime turns props such as `className` into styles when
+   * the element is created, which a folded tree never does, so the file keeps plain JSX.
+   */
+  function elementsOwnedElsewhere(state) {
+    const jsxPlugin = /transform-react-jsx(-development)?$/;
+    for (const entry of state.file.opts.plugins || []) {
+      const source = entry.options && entry.options.importSource;
+      if (typeof entry.key === 'string' && jsxPlugin.test(entry.key) && typeof source === 'string' && source !== 'react') {
+        return true;
+      }
+    }
+    for (const comment of (state.file.ast && state.file.ast.comments) || []) {
+      const pragma = /@jsx(ImportSource|Runtime|Frag)?\s+(\S+)/.exec(comment.value);
+      if (pragma !== null && !(pragma[1] === 'ImportSource' && pragma[2] === 'react') && !(pragma[1] === 'Runtime' && pragma[2] === 'automatic')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   return {
     programEnter(path, state) {
-      state.loomFold = {descs: [], reports: [], rt: path.scope.generateUid('loom'), skip: unistylesRewrites(path, state)};
+      state.loomFold = {descs: [], reports: [], proven: false, rt: path.scope.generateUid('loom'), skip: unistylesRewrites(path, state) || elementsOwnedElsewhere(state)};
     },
     programExit(path, state) {
       const fold = state.loomFold;
@@ -1008,6 +1043,9 @@ module.exports = function foldFeature(api, settings = {}) {
     },
     jsxElement(path, state) {
       if (state.loomFold.skip) {
+        return;
+      }
+      if (path.node.loomProven === true) {
         return;
       }
       const info = classify(path, state);

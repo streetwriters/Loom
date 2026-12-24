@@ -10,8 +10,8 @@
 #include <functional>
 #include <memory>
 
-#include <React/Debug.h>
 #include <glog/logging.h>
+#include <react/debug/react_native_assert.h>
 #include <react/renderer/core/State.h>
 
 #ifdef RN_SERIALIZABLE_STATE

@@ -7,8 +7,6 @@
 
 #pragma once
 
-#include <react/cxxstableapi/UmbrellaGuard.h>
-
 #include <exception>
 #include <limits>
 #include <optional>

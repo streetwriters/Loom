@@ -20,6 +20,7 @@ import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.bridge.ReadableNativeMap
 import com.facebook.react.bridge.WritableMap
+import com.facebook.react.common.annotations.UnstableReactNativeAPI
 import com.facebook.react.common.mapbuffer.ReadableMapBuffer
 import com.facebook.react.uimanager.StateWrapper
 import com.facebook.react.uimanager.ReferenceStateWrapper
@@ -76,6 +77,10 @@ internal class LoomViewApplier(
   /** Matches FabricMountingManager::writeUpdateLayoutMountItem's round(scale()). */
   private fun dipToPixel(value: Float): Int = round(PixelUtil.toPixelFromDIP(value)).toInt()
 
+  /** Matches FabricMountingManager: padding is floored, overflow insets are rounded. */
+  private fun insetToPixel(op: Int, value: Float): Int =
+      if (op == OP_PADDING) floor(PixelUtil.toPixelFromDIP(value)).toInt() else dipToPixel(value)
+
   /** Surfaces with a direct batch; which of their tags are direct is a flag of each view state. */
   private val directBatchSurfaces = HashSet<Int>()
   /** Direct ownership is a surface property; tags below track Java view state. */
@@ -92,8 +97,6 @@ internal class LoomViewApplier(
   private val dispatchingSurfaces = HashSet<Int>()
   /** Cross-thread event ingress may inspect ownership while UI commits mutate it. */
   private val ownershipLock = Any()
-
-
 
   private data class PendingBatch(
       val instructions: IntArray,
@@ -114,7 +117,6 @@ internal class LoomViewApplier(
     override val stateData: ReadableNativeMap? = null
 
     override fun updateState(map: WritableMap) = Unit
-
 
     override fun destroyState() = Unit
   }

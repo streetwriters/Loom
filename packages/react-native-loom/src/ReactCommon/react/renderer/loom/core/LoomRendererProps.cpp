@@ -380,8 +380,6 @@ ViewTerm stackingTerm(LoomPropKey key, const LoomValue& value, const LoomProps& 
       return text("visible", "hidden", "scroll");
     case LoomKey::ShadowColor:
       return value.isNumber() ? (isTransparentColorValue(value) ? ViewTerm::None : ViewTerm::Forms) : ViewTerm::Unknown;
-    case LoomKey::AccessibilityLiveRegion:
-      return text("none", "polite", "assertive");
     case LoomKey::ImportantForAccessibility:
       return value.isString() && value.getString() == "auto"
           ? ViewTerm::None

@@ -580,14 +580,14 @@ NSAttributedString *RCTNSAttributedStringFromAttributedString(const AttributedSt
   // One fragment, the common case, is the string itself: appending it to an empty one would copy it.
   const auto &fragments = attributedString.getFragments();
   NSMutableAttributedString *nsAttributedString = fragments.size() == 1
-      ? RCTNSAttributedStringFragmentFromFragment(fragments.front(), placeholderImage)
+      ? RCTNSAttributedStringFragmentWithAttributesFromFragment(fragments.front(), placeholderImage)
       : [NSMutableAttributedString new];
 
   [nsAttributedString beginEditing];
 
   if (fragments.size() != 1) {
     for (const auto &fragment : fragments) {
-      [nsAttributedString appendAttributedString:RCTNSAttributedStringFragmentFromFragment(fragment, placeholderImage)];
+      [nsAttributedString appendAttributedString:RCTNSAttributedStringFragmentWithAttributesFromFragment(fragment, placeholderImage)];
     }
   }
 

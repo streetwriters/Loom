@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<5d7adbc00208fc9995b1c3e69c677a38>>
+ * @generated SignedSource<<497c1f334f6b3325e032e09947f6fce4>>
  */
 
 /**
@@ -112,19 +112,19 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
   override var lastScrollDispatchTime: Long = 0L
   override var hasChildPressedStateDelay: Boolean? = null
 
-  open var pointerEvents: PointerEvents = PointerEvents.AUTO
+  public open var pointerEvents: PointerEvents = PointerEvents.AUTO
     set(value) {
       field = value
       ImportantForInteractionHelper.setImportantForInteraction(this, value, _overflow)
     }
 
-  open var fadingEdgeLengthStart: Int = 0
+  public open var fadingEdgeLengthStart: Int = 0
     set(value) {
       field = value
       invalidate()
     }
 
-  open var fadingEdgeLengthEnd: Int = 0
+  public open var fadingEdgeLengthEnd: Int = 0
     set(value) {
       field = value
       invalidate()
@@ -322,58 +322,58 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     }
   }
 
-  open fun setDisableIntervalMomentum(disableIntervalMomentum: Boolean) {
+  public open fun setDisableIntervalMomentum(disableIntervalMomentum: Boolean) {
     this.disableIntervalMomentum = disableIntervalMomentum
   }
 
-  open fun setSendMomentumEvents(sendMomentumEvents: Boolean) {
+  public open fun setSendMomentumEvents(sendMomentumEvents: Boolean) {
     this.sendMomentumEvents = sendMomentumEvents
   }
 
-  open fun setScrollPerfTag(scrollPerfTag: String?) {
+  public open fun setScrollPerfTag(scrollPerfTag: String?) {
     this.scrollPerfTag = scrollPerfTag
   }
 
-  open fun setPagingEnabled(pagingEnabled: Boolean) {
+  public open fun setPagingEnabled(pagingEnabled: Boolean) {
     this.pagingEnabled = pagingEnabled
   }
 
-  open fun setScrollsChildToFocus(scrollsChildToFocus: Boolean) {
+  public open fun setScrollsChildToFocus(scrollsChildToFocus: Boolean) {
     this.scrollsChildToFocus = scrollsChildToFocus
   }
 
-  open fun setDecelerationRate(decelerationRate: Float) {
+  public open fun setDecelerationRate(decelerationRate: Float) {
     reactScrollViewScrollState.decelerationRate = decelerationRate
     scroller?.setFriction(1.0f - decelerationRate)
   }
 
-  open fun abortAnimation() {
+  public open fun abortAnimation() {
     if (scroller != null && !scroller.isFinished) {
       scroller.abortAnimation()
     }
   }
 
-  open fun setSnapInterval(snapInterval: Int) {
+  public open fun setSnapInterval(snapInterval: Int) {
     this.snapInterval = snapInterval
   }
 
-  open fun setSnapOffsets(snapOffsets: List<Int>?) {
+  public open fun setSnapOffsets(snapOffsets: List<Int>?) {
     this.snapOffsets = snapOffsets
   }
 
-  open fun setSnapToStart(snapToStart: Boolean) {
+  public open fun setSnapToStart(snapToStart: Boolean) {
     this.snapToStart = snapToStart
   }
 
-  open fun setSnapToEnd(snapToEnd: Boolean) {
+  public open fun setSnapToEnd(snapToEnd: Boolean) {
     this.snapToEnd = snapToEnd
   }
 
-  open fun setSnapToAlignment(snapToAlignment: Int) {
+  public open fun setSnapToAlignment(snapToAlignment: Int) {
     this.snapToAlignment = snapToAlignment
   }
 
-  open fun flashScrollIndicators() {
+  public open fun flashScrollIndicators() {
     awakenScrollBars()
   }
 
@@ -387,7 +387,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     return fadingEdgeLengthEnd / max
   }
 
-  open fun setOverflow(overflow: String?) {
+  public open fun setOverflow(overflow: String?) {
     _overflow =
         if (overflow == null) {
           Overflow.SCROLL
@@ -572,14 +572,6 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
   override fun shouldDelayChildPressedState(): Boolean =
       hasChildPressedStateDelay ?: super.shouldDelayChildPressedState()
 
-  override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-    if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-      // Defensive cleanup for new gesture
-      stopNestedScroll()
-    }
-    return super.dispatchTouchEvent(ev)
-  }
-
   override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
     if (!scrollEnabled) return false
     if (!PointerEvents.canChildrenBeTouchTarget(pointerEvents)) return true
@@ -613,7 +605,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
     velocityHelper.calculateVelocity(ev)
     val action = ev.actionMasked
-    if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) && dragging) {
+    if (action == MotionEvent.ACTION_UP && dragging) {
       ReactScrollViewHelper.updateFabricScrollState(this)
       val velocityX = velocityHelper.xVelocity
       val velocityY = velocityHelper.yVelocity
@@ -659,7 +651,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
           }
           postTouchRunnable = Runnable {
             postTouchRunnable = null
-            var velocityY = (if (isVerticallyInverted()) vScroll.sign else -vScroll.sign).toInt()
+            var velocityY = (-vScroll.sign).toInt()
             if (disableIntervalMomentum) {
               velocityY = 0
             }
@@ -675,20 +667,6 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     }
 
     return super.dispatchGenericMotionEvent(ev)
-  }
-
-  override fun onGenericMotionEvent(ev: MotionEvent): Boolean {
-    if (ev.actionMasked != MotionEvent.ACTION_SCROLL || !isVerticallyInverted()) {
-      return super.onGenericMotionEvent(ev)
-    }
-    // Android maps pointer coordinates through view transforms but not scroll axis values, so wheel
-    // and joystick input would otherwise scroll a vertically inverted view backwards.
-    val invertedEvent = obtainWithInvertedVerticalScroll(ev)
-    return try {
-      super.onGenericMotionEvent(invertedEvent)
-    } finally {
-      invertedEvent.recycle()
-    }
   }
 
   override fun executeKeyEvent(event: KeyEvent): Boolean {
@@ -803,7 +781,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     super.draw(canvas)
   }
 
-  override fun onDraw(canvas: Canvas) {
+  public override fun onDraw(canvas: Canvas) {
     if (_overflow != Overflow.VISIBLE) {
       BackgroundStyleApplicator.clipToPaddingBox(this, canvas)
     }
@@ -1102,7 +1080,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
   private fun getSnapInterval(): Int = if (snapInterval != 0) snapInterval else height
 
-  open fun setEndFillColor(color: Int) {
+  public open fun setEndFillColor(color: Int) {
     if (color != endFillColor) {
       endFillColor = color
       endBackground = ColorDrawable(endFillColor)
@@ -1143,7 +1121,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     contentView = null
   }
 
-  open fun setContentOffset(value: ReadableMap?) {
+  public open fun setContentOffset(value: ReadableMap?) {
     if (currentContentOffset == null || currentContentOffset != value) {
       currentContentOffset = value
       if (value != null) {
@@ -1255,7 +1233,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     BackgroundStyleApplicator.setBackgroundColor(this, color)
   }
 
-  open fun setBorderWidth(position: Int, width: Float) {
+  public open fun setBorderWidth(position: Int, width: Float) {
     BackgroundStyleApplicator.setBorderWidth(
         this,
         LogicalEdge.entries[position],
@@ -1263,22 +1241,22 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     )
   }
 
-  open fun setBorderColor(position: Int, color: Int?) {
+  public open fun setBorderColor(position: Int, color: Int?) {
     BackgroundStyleApplicator.setBorderColor(this, LogicalEdge.entries[position], color)
   }
 
-  open fun setBorderRadius(borderRadius: Float) {
+  public open fun setBorderRadius(borderRadius: Float) {
     setBorderRadius(borderRadius, BorderRadiusProp.BORDER_RADIUS.ordinal)
   }
 
-  open fun setBorderRadius(borderRadius: Float, position: Int) {
+  public open fun setBorderRadius(borderRadius: Float, position: Int) {
     val radius =
         if (borderRadius.isNaN()) null
         else LengthPercentage(PixelUtil.toDIPFromPixel(borderRadius), LengthPercentageType.POINT)
     BackgroundStyleApplicator.setBorderRadius(this, BorderRadiusProp.entries[position], radius)
   }
 
-  open fun setBorderStyle(style: String?) {
+  public open fun setBorderStyle(style: String?) {
     BackgroundStyleApplicator.setBorderStyle(
         this,
         if (style == null) null else BorderStyle.fromString(style),
@@ -1298,11 +1276,11 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
    * that you are **not** overriding the NestedScrollView content view to pass in a `translateY` style.
    * `translateY` must never be set from ReactJS while using this feature!
    */
-  open fun setScrollAwayPaddingEnabledUnstable(topPadding: Int, bottomPadding: Int) {
+  public open fun setScrollAwayPaddingEnabledUnstable(topPadding: Int, bottomPadding: Int) {
     setScrollAwayPaddingEnabledUnstable(topPadding, bottomPadding, true)
   }
 
-  open fun setScrollAwayPaddingEnabledUnstable(
+  public open fun setScrollAwayPaddingEnabledUnstable(
       topPadding: Int,
       bottomPadding: Int,
       updateState: Boolean,
@@ -1350,46 +1328,4 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
   override fun getFlingExtrapolatedDistance(velocity: Int): Int =
       ReactScrollViewHelper.predictFinalScrollPosition(this, 0, velocity, 0, getMaxScrollY()).y
-}
-
-/** Whether transforms on this view or its ancestors flip it vertically on screen. */
-private fun View.isVerticallyInverted(): Boolean {
-  val down = floatArrayOf(0f, 1f)
-  var view: View? = this
-  while (view != null) {
-    view.matrix.mapVectors(down)
-    view = view.parent as? View
-  }
-  return down[1] < 0
-}
-
-/** Copies [event] with its vertical scroll axis negated. The caller must recycle the copy. */
-private fun obtainWithInvertedVerticalScroll(event: MotionEvent): MotionEvent {
-  val properties =
-      Array(event.pointerCount) { i ->
-        MotionEvent.PointerProperties().also { event.getPointerProperties(i, it) }
-      }
-  val coords =
-      Array(event.pointerCount) { i ->
-        MotionEvent.PointerCoords().apply {
-          event.getPointerCoords(i, this)
-          setAxisValue(MotionEvent.AXIS_VSCROLL, -getAxisValue(MotionEvent.AXIS_VSCROLL))
-        }
-      }
-  return MotionEvent.obtain(
-      event.downTime,
-      event.eventTime,
-      event.action,
-      event.pointerCount,
-      properties,
-      coords,
-      event.metaState,
-      event.buttonState,
-      event.xPrecision,
-      event.yPrecision,
-      event.deviceId,
-      event.edgeFlags,
-      event.source,
-      event.flags,
-  )
 }

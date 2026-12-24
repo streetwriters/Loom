@@ -32,6 +32,6 @@
     "name": "paint"
   },
   "peerDependencies": {
-    "react-native-loom": "^0.89.0-0"
+    "react-native-loom": "^0.88.0-0"
   }
 }

@@ -6,8 +6,8 @@
  *
  *   "loom": {"enableReleaseTooling": true}
  *
- * or the same key in the react-native-loom config plugin's options (Expo). `enableReleaseTooling` keeps the profiler
- * and the jank reporter in release builds; development builds always have them.
+ * or the same key in the react-native-loom config plugin's options (Expo). `enableReleaseTooling` keeps LoomPerformance
+ * and the in-app performance reporter in release builds; development builds always have them.
  */
 const fs = require('fs');
 const path = require('path');

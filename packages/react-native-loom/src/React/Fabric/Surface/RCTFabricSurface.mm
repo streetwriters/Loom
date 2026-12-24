@@ -163,8 +163,6 @@ using namespace facebook::react;
 - (void)stop
 {
   std::lock_guard<std::mutex> lock(_surfaceMutex);
-
-  _startPending = NO;
   _replayMounted = false;
 
   if (_surfaceHandler->getStatus() != SurfaceHandler::Status::Running) {
@@ -221,7 +219,6 @@ using namespace facebook::react;
       ? RCTSurfaceStageRunning
       : RCTSurfaceStagePreparing;
 }
-#endif
 
 #if LOOM_RENDERER
 - (void)loomReplayDidMount

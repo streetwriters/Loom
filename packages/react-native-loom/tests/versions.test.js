@@ -21,9 +21,9 @@ test('Loom 0.<minor> equals the React Native minor it is built on', () => {
 
 test('peer dependencies cover the pinned React Native and the reconciler\'s React series', () => {
   const {REACT_SERIES} = require('../lib/jsRenderer');
-  // react-native: lower bound is the pinned release, upper bound the next minor.
+  // react-native: lower bound is the first verified release, upper bound the next minor.
   const [low, high] = pkg.peerDependencies['react-native'].split(' ');
-  assert.equal(low, `>=${overrides.upstream.version}`);
+  assert.equal(low, `>=${overrides.upstream.supported[0]}`);
   const [major, minor] = overrides.upstream.version.split('.');
   assert.equal(high, `<${major}.${Number(minor) + 1}.0`);
   // react: exactly the series Metro enforces and the reconciler pins.

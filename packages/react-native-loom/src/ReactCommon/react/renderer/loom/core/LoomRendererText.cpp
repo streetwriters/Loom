@@ -270,14 +270,18 @@ void LoomRenderer::buildTextContent(Node& root) {
   auto textAttributes =
       *attributesFor(root, TextAttributes::defaultTextAttributes());
   auto& text = root.ensureText();
-  const bool rtl = text.resolvedDirection >= 0 ? text.resolvedDirection == 1 : isRTL_;
-  textAttributes.layoutDirection = rtl ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight;
+  const bool textInput = root.componentRoles.textInput;
+  // As in Fabric, only a paragraph's text carries the direction: on iOS it brings a paragraph style, and a single-line
+  // field wraps text that has one.
+  if (!textInput) {
+    const bool rtl = text.resolvedDirection >= 0 ? text.resolvedDirection == 1 : isRTL_;
+    textAttributes.layoutDirection = rtl ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight;
+  }
   if (*text.textAttributes != textAttributes) {
     text.textAttributes = internTextAttributes(textAttributes);
   }
 
   auto attributedString = AttributedString{};
-  const bool textInput = root.componentRoles.textInput;
   static const auto kValue = LoomPropKeys::idOf("value");
   static const auto kDefaultValue = LoomPropKeys::idOf("defaultValue");
   static const auto kPlaceholder = LoomPropKeys::idOf("placeholder");

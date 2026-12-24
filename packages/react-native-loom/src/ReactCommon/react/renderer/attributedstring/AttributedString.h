@@ -7,14 +7,9 @@
 
 #pragma once
 
-#include <react/cxxstableapi/FrameworksGuard.h>
-
 #include <atomic>
 #include <memory>
 
-#include <React/RendererCore.h>
-#include <React/RendererDebug.h>
-#include <React/Utils.h>
 #include <react/renderer/attributedstring/TextAttributes.h>
 #include <react/renderer/core/Sealable.h>
 #include <react/renderer/debug/DebugStringConvertible.h>

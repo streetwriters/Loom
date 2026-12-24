@@ -35,7 +35,6 @@ internal class AppStateModule(reactContext: ReactApplicationContext) :
         else APP_STATE_BACKGROUND
   }
 
-  @Suppress("REDUNDANT_VISIBILITY_MODIFIER")
   public override fun getTypedExportedConstants(): Map<String, Any> {
     // The host can start ahead of the launch activity, so the module can be read before it resumes. A process started
     // for a foreground activity reads as active, as it does once the module is created after the activity resumed.

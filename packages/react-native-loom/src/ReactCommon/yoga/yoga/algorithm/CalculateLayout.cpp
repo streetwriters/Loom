@@ -1469,7 +1469,6 @@ static void justifyMainAxis(
     const float availableInnerCrossDim,
     const float availableInnerWidth,
     const bool performLayout,
-    const bool isNodeBaselineLayout,
     LayoutData& layoutMarkerData,
     const uint32_t depth,
     const uint32_t generationCount) {
@@ -2137,7 +2136,6 @@ static void calculateLayoutImpl(
         availableInnerCrossDim,
         availableInnerWidth,
         performLayout,
-        isNodeBaselineLayout,
         layoutMarkerData,
         depth,
         generationCount);
@@ -2741,20 +2739,19 @@ bool calculateLayoutInternal(
 
     const auto usable = [&](const CachedMeasurement& entry) {
       return canUseCachedMeasurement(
-                 widthSizingMode,
-                 availableWidth,
-                 heightSizingMode,
-                 availableHeight,
-                 entry.widthSizingMode,
-                 entry.availableWidth,
-                 entry.heightSizingMode,
-                 entry.availableHeight,
-                 entry.computedWidth,
-                 entry.computedHeight,
-                 marginAxisRow,
-                 marginAxisColumn,
-                 node->getConfig()) &&
-          isCachedForOwnerSize(node, entry, ownerWidth, ownerHeight);
+          widthSizingMode,
+          availableWidth,
+          heightSizingMode,
+          availableHeight,
+          entry.widthSizingMode,
+          entry.availableWidth,
+          entry.heightSizingMode,
+          entry.availableHeight,
+          entry.computedWidth,
+          entry.computedHeight,
+          marginAxisRow,
+          marginAxisColumn,
+          node->getConfig());
     };
 
     // First, try to use the layout cache.

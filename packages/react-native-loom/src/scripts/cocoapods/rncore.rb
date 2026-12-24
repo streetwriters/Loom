@@ -409,7 +409,7 @@ class ReactNativeCoreUtils
         repo = ENV["LOOM_MAVEN_REPOSITORY"]
         repos = (repo != nil && repo != "") ? [repo.sub(/\/+$/, "")] : [ReactNativePodsUtils::MAVEN_CENTRAL_REPOSITORY]
         return repos.map { |maven_repo_url|
-            # https://repo1.maven.org/maven2/io/github/ammarahm-ed/react-native-artifacts/0.88.0/react-native-artifacts-0.88.0-reactnative-core-debug.tar.gz
+            # https://repo1.maven.org/maven2/io/github/ammarahm-ed/react-native-artifacts/0.89.0-rc.4/react-native-artifacts-0.89.0-rc.4-reactnative-core-debug.tar.gz
             "#{maven_repo_url}/#{group}/react-native-artifacts/#{version}/react-native-artifacts-#{version}-reactnative-core-#{dsyms ? "dSYM-" : ""}#{build_type.to_s}.tar.gz"
         }
     end

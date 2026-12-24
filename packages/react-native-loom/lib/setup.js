@@ -10,7 +10,7 @@ const path = require('path');
 const {spawnSync} = require('child_process');
 
 const MARK = 'react-native-loom';
-const DOCS = 'https://streetwriters.github.io/Loom/guide/start/getting-started';
+const DOCS = 'https://streetwriters.github.io/Loom/docs/start/getting-started';
 const TREE = 'node_modules/.loom/react-native';
 
 // ---- text helpers ---------------------------------------------------------------------------------
@@ -530,14 +530,14 @@ function plan(root, options) {
     if (appGradle) steps.push({name: 'Android: app/build.gradle', file: appGradle, docs: '#install', run: appBuildGradle});
     else missing('Android: app/build.gradle', 'android/app/build.gradle', '#install', `react { reactNativeDir = file("../../${TREE}") }`);
     steps.push({name: 'Android: gradle.properties', file: 'android/gradle.properties', docs: '/reference/configuration', create: true, run: t => gradleProperties(t, switches)});
-    steps.push({name: 'Android: JS renderer setting', file: manifest, docs: '/guide/rendering/setup', run: t => androidManifest(t, settings)});
+    steps.push({name: 'Android: JS renderer setting', file: manifest, docs: '/docs/rendering/setup', run: t => androidManifest(t, settings)});
   }
   if (hasIos) {
     // A Swift Package Manager app has no Pods: the build links Loom's core, and the switches live in Podfile.properties.json too.
     if (!require('./spm').isSpmApp(root)) steps.push({name: 'iOS: Podfile', file: 'ios/Podfile', docs: '#install', run: podfile});
     steps.push({name: 'iOS: Podfile.properties.json', file: 'ios/Podfile.properties.json', docs: '/reference/configuration', create: true, run: t => podfileProperties(t, switches)});
-    if (plist) steps.push({name: 'iOS: JS renderer setting', file: plist, docs: '/guide/rendering/setup', run: t => infoPlist(t, settings)});
-    else missing('iOS: JS renderer setting', 'ios/<App>/Info.plist', '/guide/rendering/setup', infoPlist('<plist><dict></dict></plist>', settings).contents);
+    if (plist) steps.push({name: 'iOS: JS renderer setting', file: plist, docs: '/docs/rendering/setup', run: t => infoPlist(t, settings)});
+    else missing('iOS: JS renderer setting', 'ios/<App>/Info.plist', '/docs/rendering/setup', infoPlist('<plist><dict></dict></plist>', settings).contents);
   }
   if (rspack) steps.push({name: 'Rspack', file: rspack, docs: '/reference/rspack', run: t => metroConfig(t, options.jsRenderer, 'rspack')});
   if (metro) steps.push({name: 'Metro', file: metro, docs: '#install', run: t => metroConfig(t, options.jsRenderer)});
@@ -547,8 +547,8 @@ function plan(root, options) {
   if (tsconfigFile) steps.push({name: 'TypeScript', file: tsconfigFile, docs: '/reference/build-tools#prop-types', run: t => tsconfig(t, root, tsconfigFile)});
   // Rspack runs the plugin in its own loader; a second run through the app's Babel config would fold twice.
   if (rspack && !metro) return steps;
-  if (babel) steps.push({name: 'Babel plugin', file: babel, docs: '/guide/state/compiler', run: babelConfig});
-  else missing('Babel plugin', 'babel.config.js', '/guide/state/compiler', `plugins: ['${MARK}/babel']`);
+  if (babel) steps.push({name: 'Babel plugin', file: babel, docs: '/docs/state/compiler', run: babelConfig});
+  else missing('Babel plugin', 'babel.config.js', '/docs/state/compiler', `plugins: ['${MARK}/babel']`);
   return steps;
 }
 

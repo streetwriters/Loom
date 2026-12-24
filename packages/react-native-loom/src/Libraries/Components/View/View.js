@@ -21,13 +21,6 @@ import {jsx} from 'react/jsx-runtime';
 const FABRIC_JS = require('../../Renderer/loom/LoomJsRendererChoice').loom !== true;
 const useSignalValues = FABRIC_JS ? require('../../Loom/LoomFabricSignals').useSignalValues : null;
 
-const warnOnRepeatedSafeAreaInsetsChanges: (
-  onSafeAreaInsetsChange: (event: SafeAreaInsetsChangeEvent) => unknown,
-) => (event: SafeAreaInsetsChangeEvent) => unknown = __DEV__
-  ? require('../../../src/private/components/view/warnOnRepeatedSafeAreaInsetsChanges')
-      .default
-  : onSafeAreaInsetsChange => onSafeAreaInsetsChange;
-
 export type ViewInstance = HostInstance;
 
 /**

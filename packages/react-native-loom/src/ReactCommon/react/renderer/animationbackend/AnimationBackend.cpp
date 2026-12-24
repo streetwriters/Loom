@@ -126,9 +126,10 @@ void AnimationBackend::unpackMutations(
     if (auto it = updates.find(mutation.tag); it != updates.end()) {
       auto merged = loomPropsOf(it->second);
       merged.merge(loomPropsOf(mutation.props));
-      AnimatedProps combined;
-      combined.loomProps = std::move(merged);
-      it->second = std::move(combined);
+      it->second.loomProps = std::move(merged);
+      if (mutation.props.text) {
+        it->second.text = std::move(mutation.props.text);
+      }
     } else {
       updates.emplace(mutation.tag, std::move(mutation.props));
     }

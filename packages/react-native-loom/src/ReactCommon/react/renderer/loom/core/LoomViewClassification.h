@@ -29,7 +29,7 @@ bool formsStackingContext(const ViewProps& viewProps);
 /** FormsStackingContext of a View's props, read from the typed values; Fabric's parse only answers a value it does not understand. */
 bool formsStackingContextOfProps(const LoomProps& props);
 
-/** `ViewShadowNode::initialize`'s FormsView, term for term (0.89). */
+/** `ViewShadowNode::initialize`'s FormsView, term for term (0.88). */
 bool formsView(const ViewProps& viewProps);
 
 /**
