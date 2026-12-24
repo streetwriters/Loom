@@ -11,7 +11,7 @@ overrides, tests), see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 ```text
 react-native-loom/
 ├── packages/react-native-loom/   ← published core package
-├── packages/{list,paint,transitions,startup}/  ← optional feature packages (@react-native-loom/*)
+├── packages/{list,motion,paint,transitions,startup}/  ← optional feature packages (@react-native-loom/*)
 ├── apps/                         ← test / compat / bench apps that consume Loom
 ├── examples/                     ← library + RNTester samples
 ├── website/                      ← VitePress docs
@@ -47,10 +47,11 @@ App JS / React
 | Path | Role |
 |------|------|
 | `packages/react-native-loom/` | The core npm package: overrides, CLI, Babel, integration, adapters |
-| `packages/list/`, `paint/`, `transitions/`, `startup/` | Optional feature packages (`@react-native-loom/*`): each ships its own `src/` tree laid out like React Native's, overlaid by `loom materialize`, and registers through the extension API |
+| `packages/list/`, `motion/`, `paint/`, `transitions/`, `startup/` | Optional feature packages (`@react-native-loom/*`): each ships its own `src/` tree laid out like React Native's, overlaid by `loom materialize`, and registers through the extension API |
 | `apps/loom-test-app/` | Primary smoke / feature development app |
 | `apps/loom-compat-app/` | Third-party library compatibility suite (+ Maestro) |
 | `apps/loom-bench-app/` | Performance benchmarks |
+| `apps/loom-rntester/` | RNTester on stock React Native and on Loom, with an example for every Loom feature and every fixed bug |
 | `examples/` | Example library and RNTester integration |
 | `website/` | Documentation site (`guide/`, `architecture/`, `reference/`) |
 | `tools/prebuild/` | Scripts that produce published native prebuilds |
@@ -180,7 +181,7 @@ Public JS helpers also live in `src/Libraries/Loom/` (`LoomScreenSnapshot`, prer
 
 The list, paint, transition and startup code (JS, C++, Kotlin and Objective-C) lives in the feature packages under `packages/<name>/src/`, at the same relative paths it has once materialized. Core keeps inert stand-ins at those paths so an app that does not install a package still builds.
 
-### Lists — `packages/list/src/Libraries/Lists/`
+### Lists — `packages/list/js/`
 
 | File | Role |
 |------|------|
@@ -229,7 +230,7 @@ Related (outside `loom/` but Loom-owned):
 | `…/jni/…/LoomPropsWire.*` / `LoomPaintJni.cpp` / `LoomListJni.cpp` | Cross-boundary wires |
 | `…/views/loomlist/` | `LoomListView` + view manager |
 | `…/views/view/paint/` | Paint / warp / curl rendering |
-| `…/views/text/LoomAsyncText.kt` | Async text drawing |
+| `…/views/text/TextLayoutManager.kt` | Text layout and measuring |
 | `…/fabric/LoomSplash.java` / `LoomSnapshotEvents.java` | Splash + snapshot first-frame hooks |
 | `…/runtime/LoomNativePreload.kt` / `LoomTextWarm.kt` | Startup warmup |
 
