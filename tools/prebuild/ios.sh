@@ -20,7 +20,7 @@ trap 'command -v ccache >/dev/null && [ "${LOOM_CCACHE:-1}" = 1 ] && ccache --sh
 SRC="$WORK/rn-src/packages/react-native"
 OUT="${LOOM_IOS_OUT:-$WORK/ios-out}"
 export HERMES_VERSION="$(sed -n 's/^HERMES_VERSION_NAME=//p' "$SRC/sdks/hermes-engine/version.properties")"
-# Read by the patched Package.swift (tools/prebuild/package-swift-loom.patch).
+# Read by Package.swift (packages/react-native-loom/src/Package.swift).
 export RCT_LOOM_RENDERER_IOS=1
 mkdir -p "$OUT"
 cd "$SRC"
@@ -79,7 +79,7 @@ two_pass() {
   fi
   python3 "$ROOT/tools/prebuild/gen-export-stubs-ios.py" "$BASE_DIR/react-native-artifacts-$VERSION-reactnative-core-$B.tar.gz" "$P/React.xcframework" "$G"
   build_flavor "$C" "$G"; package_flavor "$C" "$N"
-  "$ROOT/tools/prebuild/verify-ios-exports.sh" "$OUT/ReactCore$N.xcframework.tar.gz" "$BASE_DIR/react-native-artifacts-$VERSION-reactnative-core-$B.tar.gz"
+  LOOM_IOS_ALL_CPP=$([ "$C" = Debug ] && echo 1 || echo 0) "$ROOT/tools/prebuild/verify-ios-exports.sh" "$OUT/ReactCore$N.xcframework.tar.gz" "$BASE_DIR/react-native-artifacts-$VERSION-reactnative-core-$B.tar.gz"
   rm -rf "$SRC/.build/output/spm/$C" "$SRC/.build/output/xcframeworks/$C/Symbols"   # disk
 }
 

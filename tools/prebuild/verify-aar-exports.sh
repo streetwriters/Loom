@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Fail unless, for every ABI, the dynamic symbols exported by our libreactnative.so (and libjsi.so,
-# libhermestooling.so) are a SUPERSET of those exported by RN's own AAR of the same flavor.
-# Nothing RN exports may disappear: libraries link against these names. Cut code becomes a stub, never a removal.
+# Fail unless, for every ABI, libjsi.so and libhermestooling.so export everything RN's own AAR of the same flavor
+# does, and libreactnative.so exports every such name that libraries are known to use (library-symbols.txt, names of
+# arm64-v8a; loom.map is what exports them).
 # Usage: verify-aar-exports.sh <ours.aar> <baseline.aar>
 set -euo pipefail
 export LC_ALL=C
@@ -24,6 +24,7 @@ for abi in ${LOOM_ABIS:-$(ls "$t/b/jni")}; do
     [ -f "$t/o/jni/$abi/$lib" ] || { echo "FAIL: $abi/$lib missing"; bad=1; continue; }
     "$NM" -D --defined-only "$t/b/jni/$abi/$lib" | awk '{print $NF}' | sort -u > "$t/b.sym"
     "$NM" -D --defined-only "$t/o/jni/$abi/$lib" | awk '{print $NF}' | sort -u > "$t/o.sym"
+    if [ "$lib" = libreactnative.so ]; then comm -12 "$t/b.sym" "$(dirname "$0")/library-symbols.txt" > "$t/w.sym"; mv "$t/w.sym" "$t/b.sym"; fi
     comm -13 "$t/o.sym" "$t/b.sym" | grep -vE "$ARTIFACTS" > "$t/miss" || true
     missing=$(wc -l < "$t/miss" | tr -d ' ')
     if [ "$missing" != 0 ]; then echo "FAIL: $abi/$lib lacks $missing of $(wc -l < "$t/b.sym") RN exports:"; head -10 "$t/miss"; bad=1

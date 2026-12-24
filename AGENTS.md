@@ -13,6 +13,7 @@ A change is one unit of work: a feature, a fix, a refactor. It can span several 
 
 - Update the docs in `website/` when behaviour, APIs or setup change.
 - Find the simplest solution, and verify it before calling it done: Android on the emulator, iOS on the simulator.
+- Bugs: first state what the user sees and which layer produces the wrong value. Then reason from the source to the cause before adding logs or rebuilding, and fix it where it starts, not where it shows.
 - Loom must stay faster than Fabric: no performance regression for parity, simplicity or size.
 
 ## Overrides
