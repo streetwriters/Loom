@@ -1892,6 +1892,10 @@ static void RCTLoomNoteFirstMount()
                 [registry enqueueComponentViewWithComponentHandle:oldHandle
                                                               tag:operation.tag
                                           componentViewDescriptor:oldDescriptor];
+                if (operation.state == nullptr && operation.layoutable &&
+                    oldHandle == descriptors->at(operation.componentName).getComponentHandle()) {
+                  [self directKeepState:operation.tag];
+                }
               }
             }
             if (!operation.layoutable) {
@@ -2610,6 +2614,22 @@ static void RCTLoomNoteFirstMount()
   [view updateState:state oldState:nullptr];
   [self directDeferFinalize:view mask:RNComponentViewUpdateMaskState];
   _directImageStates[tag] = std::move(state);
+}
+
+// States are sent ahead of the batch, so the latest one of a tag whose view the batch replaces went to the old view.
+- (void)directKeepState:(Tag)tag
+{
+  State::Shared state;
+  if (auto text = _directTextStates.find(tag); text != _directTextStates.end()) {
+    state = text->second.state;
+  } else if (auto scroll = _directScrollStates.find(tag); scroll != _directScrollStates.end()) {
+    state = scroll->second;
+  } else if (auto component = _directCompatStates.find(tag); component != _directCompatStates.end()) {
+    state = component->second;
+  }
+  if (state != nullptr) {
+    _directPendingStates.try_emplace(tag, std::move(state));
+  }
 }
 
 // A created view still waiting for its insert, where it gets its props, emitter and state (as Fabric).
