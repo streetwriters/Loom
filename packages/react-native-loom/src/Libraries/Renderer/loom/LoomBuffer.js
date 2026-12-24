@@ -751,7 +751,6 @@ function writeStyleEntries(style, own) {
 
 /** A registered style, written once into `defs`. */
 function defineStyle(id) {
-  styleDefined[id] = 1;
   const style = getRegisteredStyle(id);
   for (const key in style) {
     const value = style[key];
@@ -761,8 +760,13 @@ function defineStyle(id) {
   }
   const start = len;
   inStyleDefinition = true;
-  const count = writeStyleEntries(style, null);
-  inStyleDefinition = false;
+  let count;
+  try {
+    count = writeStyleEntries(style, null);
+  } finally {
+    inStyleDefinition = false;
+  }
+  styleDefined[id] = 1;
   const words = len - start;
   if (defsLen + 3 + words > defs.length) {
     defs = grow(defs, defsLen + 3 + words);
@@ -880,7 +884,7 @@ function writeDynamicEntries(type, dynamic, values) {
  * strings and styles it uses are defined before it.
  */
 function defineTemplate(nodes) {
-  const id = ++templateCount;
+  const id = templateCount + 1;
   beginOp();
   const start = len;
   put(OP_DEFINE_TEMPLATE);
@@ -980,6 +984,7 @@ function writeProps(type, props, ordered) {
 
 /** The names of the props of `type` that have a library callback (`LoomApi.check`), refreshed when a library defines one. */
 function refreshCheckKeys(type) {
+  templateCount = id;
   const keys = [];
   const names = LoomApi.check.props;
   for (let i = 0; i < names.length; i++) {
