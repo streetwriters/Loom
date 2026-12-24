@@ -52,7 +52,8 @@ internal object LoomTransitionsHost {
       val timing: VtTiming,
   )
 
-  private class VtCaptured(val olds: List<VtOld>, val host: WeakReference<View>)
+  /** `host` is null when the batch only adds views. */
+  private class VtCaptured(val olds: List<VtOld>, val host: WeakReference<View>?)
 
   private fun windowRect(view: View): android.graphics.Rect {
     val at = IntArray(2)
@@ -96,7 +97,7 @@ internal object LoomTransitionsHost {
           }
       olds.add(VtOld(names[i], tags[i], windowRect(view), bitmap, VtTiming(timings, i)))
     }
-    return if (host == null) null else VtCaptured(olds, WeakReference(host))
+    return VtCaptured(olds, host?.let { WeakReference(it) })
   }
 
   /** Native, after the batch mounted: moves, cross-fades, enters and exits (any thread). */
@@ -153,7 +154,16 @@ internal object LoomTransitionsHost {
       classes: Array<String>,
       timings: DoubleArray,
   ) {
-    val host = state.host.get() ?: return
+    val host =
+        if (state.host != null) {
+          state.host.get() ?: return
+        } else {
+          val first = tags.asSequence().mapNotNull { LoomViews.viewFor(it) }.firstOrNull { it.isAttachedToWindow } ?: return
+          if (reduceMotion(first)) {
+            return
+          }
+          first.rootView
+        }
     val byName = HashMap<String, VtOld>()
     for (old in state.olds) {
       byName[old.name] = old
