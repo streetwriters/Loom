@@ -1570,7 +1570,7 @@ function queueFlush() {
   Promise.resolve().then(() => {
     flushQueued = false;
     if (len > 0) {
-      commit(lastRoot);
+      commit(writeRoot !== 0 ? writeRoot : lastRoot);
     }
   });
 }

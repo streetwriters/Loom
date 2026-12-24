@@ -167,8 +167,9 @@ function onDefine(listener) {
 
 /**
  * A channel of ordered messages to a native library (`loom::Api::defineChannel`). Returns the function that sends
- * one: `send(tag, numbers, values)`, where `tag` is a node's tag (or 0), `numbers` are numbers and `values` any values
- * Loom can pass natively. Messages travel with the next commit.
+ * one: `send(target, numbers, values)`, where `target` is a host view's ref, a node's tag or 0, `numbers` are numbers and
+ * `values` any values Loom can pass natively. Messages travel with the next commit: of the ref's own surface, or, for a
+ * tag, of the surface that commits next.
  *
  *   const scrollTo = defineChannel('acme.pager.scrollTo');
  *   scrollTo(tag, [page], []);
@@ -179,7 +180,16 @@ function defineChannel(name) {
   }
   const Buffer = require('./LoomBuffer');
   const id = Buffer.defineChannel(name);
-  return function send(tag, numbers = [], values = []) {
+  return function send(target, numbers = [], values = []) {
+    let tag = target;
+    if (target !== null && typeof target === 'object') {
+      tag = target.__nativeTag;
+      const handle = target.__internalInstanceHandle;
+      const container = handle != null && handle.stateNode != null ? handle.stateNode.container : undefined;
+      if (container != null) {
+        Buffer.switchRoot(typeof container === 'number' ? container : container.containerTag);
+      }
+    }
     Buffer.writeChannel(id, tag, numbers, values);
     Buffer.queueFlush();
   };

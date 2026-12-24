@@ -136,6 +136,18 @@ describe('LoomBuffer and the Loom API', () => {
     expect(() => Ext.defineProp('x', {takesOver: true})).not.toThrow();
   });
 
+  it('sends a message for a view to the surface of the view', async () => {
+    const roots = [];
+    global.nativeFabricUIManager.loomCommit = jest.fn(root => roots.push(root));
+    Buffer.commit(1);
+    const send = Ext.defineChannel('acme.focus');
+    send({__nativeTag: 5, __internalInstanceHandle: {stateNode: {container: {containerTag: 11}}}}, [1], []);
+    await Promise.resolve();
+    send(6, [1], []);
+    await Promise.resolve();
+    expect(roots).toEqual([1, 11, 11]);
+  });
+
   it('writes channel messages in order and defines the channel once', () => {
     const send = Ext.defineChannel('acme.scroll');
     Ext.defineChannel('acme.scroll');
