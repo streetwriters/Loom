@@ -128,6 +128,11 @@ void RCTLoomNoteClippingOf(UIView *view)
       own != class_getMethodImplementation(NSClassFromString(@"RCTScrollViewComponentView"), walk);
 }
 
+#if LOOM_RENDERER
+// RCTParagraphComponentView: draws the texts in the view that were left undrawn far from the screen.
+extern "C" void LoomTextPaintInside(UIView *view);
+#endif
+
 @implementation RCTViewComponentView {
   UIColor *_backgroundColor;
   CALayer *_backgroundColorLayer;
@@ -171,6 +176,31 @@ void RCTLoomNoteClippingOf(UIView *view)
   }
   return self;
 }
+
+#if LOOM_RENDERER
+#pragma mark - Pictures
+
+// A picture of a view shows the texts in it that were left undrawn because they are far from the screen.
+- (BOOL)drawViewHierarchyInRect:(CGRect)rect afterScreenUpdates:(BOOL)afterUpdates
+{
+  LoomTextPaintInside(self);
+  return [super drawViewHierarchyInRect:rect afterScreenUpdates:afterUpdates];
+}
+
+- (UIView *)snapshotViewAfterScreenUpdates:(BOOL)afterUpdates
+{
+  LoomTextPaintInside(self);
+  return [super snapshotViewAfterScreenUpdates:afterUpdates];
+}
+
+- (UIView *)resizableSnapshotViewFromRect:(CGRect)rect
+                       afterScreenUpdates:(BOOL)afterUpdates
+                            withCapInsets:(UIEdgeInsets)capInsets
+{
+  LoomTextPaintInside(self);
+  return [super resizableSnapshotViewFromRect:rect afterScreenUpdates:afterUpdates withCapInsets:capInsets];
+}
+#endif
 
 - (void)dealloc
 {

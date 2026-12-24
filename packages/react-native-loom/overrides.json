@@ -3089,6 +3089,13 @@
       "area": "misc",
       "layer": "ios",
       "baseHash": "5bebf1fb257f4bc8f00f6399342766d580a2391284c70a040dcfe76e1a094fac"
+    },
+    {
+      "type": "patch",
+      "file": "React/Fabric/Mounting/ComponentViews/ScrollView/RCTEnhancedScrollView.mm",
+      "area": "text",
+      "baseHash": "3a61aab731ae2b490b73da99cb07a39268fdb41983cbd36fd8ef8bdd551a27f2",
+      "layer": "ios"
     }
   ]
 }
