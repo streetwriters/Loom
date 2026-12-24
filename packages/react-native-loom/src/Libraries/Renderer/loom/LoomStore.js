@@ -27,7 +27,7 @@
  */
 'use strict';
 
-const {signal, startBatch, endBatch, isTracking, checkUntrackedRead, notify} = require('./LoomSignals');
+const {signal, startBatch, endBatch, isTracking, checkUntrackedRead, notify, untracked} = require('./LoomSignals');
 
 const META = Symbol.for('react-native-loom.store.meta');
 const RAW = Symbol.for('react-native-loom.store.raw');
@@ -83,10 +83,15 @@ function Meta(target, path) {
 function metaFor(raw, path) {
   let meta = metaOf(raw);
   if (meta === undefined) {
-    meta = new Meta(raw, path);
-    Object.defineProperty(raw, META, {value: meta, enumerable: false, configurable: false, writable: false});
-    meta.proxy = new Proxy(raw, meta.array ? arrayHandler : objectHandler);
+    // A frozen object cannot be written, or hand out proxies: the store works on a copy of it.
+    const target = Object.isExtensible(raw) ? raw : Array.isArray(raw) ? raw.slice() : Object.assign(Object.create(Object.getPrototypeOf(raw)), raw);
+    meta = new Meta(target, path);
+    Object.defineProperty(target, META, {value: meta, enumerable: false, configurable: false, writable: false});
+    meta.proxy = new Proxy(target, meta.array ? arrayHandler : objectHandler);
     metas.set(raw, meta);
+    if (target !== raw) {
+      metas.set(target, meta);
+    }
     storeProxies.add(meta.proxy);
   }
   return meta;
@@ -267,11 +272,12 @@ function mutatorOf(meta, name) {
   let method = meta.mutators[name];
   if (method === undefined) {
     const native = Array.prototype[name];
-    // On the proxy, so every element it writes goes through `set`; in one batch, so its readers update once.
+    // On the proxy, so every element it writes goes through `set`; in one batch, so its readers update once. What it
+    // reads of the array is not a read of the caller's: an effect that pushes would run again for its own write.
     method = meta.mutators[name] = function storeArrayMethod(...args) {
       startBatch();
       try {
-        return native.apply(meta.proxy, args);
+        return isTracking() ? untracked(() => native.apply(meta.proxy, args)) : native.apply(meta.proxy, args);
       } finally {
         endBatch();
       }
