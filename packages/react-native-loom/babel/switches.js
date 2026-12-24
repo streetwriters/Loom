@@ -14,6 +14,9 @@ module.exports = function switches(t) {
   const isElement = path => path.isJSXElement() || path.isJSXFragment();
   const source = path => path.toString();
 
+  // The variables being read, so that a function that renders itself ends.
+  const reading = new Set();
+
   /** What an expression can render: elements, and the expressions that cannot be read here. */
   function leaves(path, out = []) {
     const node = path.node;
@@ -44,8 +47,10 @@ module.exports = function switches(t) {
     }
     if (path.isIdentifier()) {
       const binding = path.scope.getBinding(node.name);
-      if (binding !== undefined && binding.constant && binding.path.isVariableDeclarator() && t.isIdentifier(binding.path.node.id) && binding.path.node.init != null) {
+      if (binding !== undefined && binding.constant && binding.path.isVariableDeclarator() && t.isIdentifier(binding.path.node.id) && binding.path.node.init != null && !reading.has(binding)) {
+        reading.add(binding);
         const held = leaves(binding.path.get('init'));
+        reading.delete(binding);
         if (held.some(isElement)) {
           out.push(...held);
           return out;
