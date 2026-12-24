@@ -47,15 +47,22 @@ function patchesIn(dir) {
   return [...files].sort();
 }
 
-/** A patch's per-file chunks, keyed by the path in the `a/` side of its header. */
+// patch-package writes its paths from the project's root, the package managers from the package's.
+const PACKAGE_PREFIX = /([ab]\/)node_modules\/react-native\//g;
+
+/** A patch's per-file chunks, keyed by the path in the `a/` side of its header, both relative to the package. */
 function splitPatch(text) {
   const chunks = new Map();
   let key = null;
   let lines = [];
+  let inHeader = false;
   const flush = () => {
     if (key != null) chunks.set(key, (chunks.get(key) || '') + lines.join('\n') + '\n');
   };
-  for (const line of text.split(/\r?\n/)) {
+  for (let line of text.split(/\r?\n/)) {
+    if (line.startsWith('diff --git ')) inHeader = true;
+    else if (line.startsWith('@@')) inHeader = false;
+    if (inHeader) line = line.replace(PACKAGE_PREFIX, '$1');
     const m = /^diff --git a\/(.+?) b\/.+$/.exec(line);
     if (m) {
       flush();
