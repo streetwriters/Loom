@@ -269,8 +269,7 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
 {
   [super traitCollectionDidChange:previousTraitCollection];
 
-  if ((_backgroundColor != nil || _props->borderColors.left || _props->borderColors.top ||
-       _props->borderColors.right || _props->borderColors.bottom || _props->outlineColor ||
+  if ((_backgroundColor != nil || _props->borderColors != decltype(_props->borderColors){} || _props->outlineColor ||
        !_props->boxShadow.empty() || !_props->backgroundImage.empty()) &&
       [self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) {
     [self invalidateLayer];
