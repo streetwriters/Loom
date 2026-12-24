@@ -92,4 +92,14 @@ describe('stores', () => {
     expect(copy.user.name).toBe('Cy');
     stop();
   });
+
+  it('copy a part that holds itself', () => {
+    const store = createStore({node: {name: 'a'}});
+    store.node.self = store.node;
+    const copy = snapshot(store);
+    expect(copy.node.self).toBe(copy.node);
+    store.node.name = 'b';
+    expect(snapshot(store).node.self.name).toBe('b');
+    expect(copy.node.name).toBe('a');
+  });
 });

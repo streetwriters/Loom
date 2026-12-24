@@ -355,14 +355,15 @@ function copyOf(meta) {
     return meta.snapshot;
   }
   const target = meta.target;
-  let copy;
+  const copy = meta.array ? new Array(target.length) : Object.getPrototypeOf(target) === null ? Object.create(null) : {};
+  // Before its parts are copied: a part that holds this one again gets this copy.
+  meta.snapshot = copy;
+  meta.snapshotVersion = meta.version;
   if (meta.array) {
-    copy = new Array(target.length);
     for (let i = 0; i < target.length; i++) {
       copy[i] = copyValue(meta, target[i], i);
     }
   } else {
-    copy = Object.getPrototypeOf(target) === null ? Object.create(null) : {};
     const keys = Object.keys(target);
     for (let i = 0; i < keys.length; i++) {
       copy[keys[i]] = copyValue(meta, target[keys[i]], keys[i]); // the stored value: no trap, no subscription
@@ -371,8 +372,6 @@ function copyOf(meta) {
   if (__DEV__) {
     Object.freeze(copy); // a snapshot is read-only: write through the store
   }
-  meta.snapshot = copy;
-  meta.snapshotVersion = meta.version;
   return copy;
 }
 
