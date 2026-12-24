@@ -130,7 +130,8 @@ function checkAndroid(root, rn, results) {
 }
 
 function checkSetup(root, results) {
-  const options = {js: 'background', jsRenderer: 'loom'};
+  const {readGradleSwitches} = require('./materialize');
+  const options = {js: readGradleSwitches(root)['loom.js'] === 'main' ? 'main' : 'background', jsRenderer: 'loom'};
   const pending = [];
   for (const step of setup.plan(root, options)) {
     const r = setup.runStep(root, step, true);
