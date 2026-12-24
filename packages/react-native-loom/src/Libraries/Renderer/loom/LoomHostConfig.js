@@ -318,7 +318,7 @@ function dropStaleMirror(parent) {
   let node = parent.firstHydratable;
   let removed = 0;
   while (node != null) {
-    if (node.hydrated === false) {
+    if (node.hydrated === false && node.tail !== true) {
       writeOp(OP_REMOVE, parent.nativeTag, node.nativeTag);
       removed++;
     }
@@ -465,8 +465,9 @@ function adoptable(node) {
   );
 }
 
+/** The first replayed node no React node took (a tail slot React did not fill stands for no native view). */
 function firstUnadopted(node) {
-  while (node != null && node.hydrated !== false) {
+  while (node != null && (node.hydrated !== false || node.tail === true)) {
     node = node.nextHydratable;
   }
   return node;
