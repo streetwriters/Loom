@@ -399,7 +399,9 @@ void updateOp(Reader& r) {
     auto node = r.compatContext->nodes->find(op.tag);
     if (node != r.compatContext->nodes->end()) {
       op.compatProps = r.parseCompatProps(op, *node->second.descriptor, node->second.props);
-      node->second.props = op.compatProps;
+      if (op.compatProps != nullptr) {
+        node->second.props = op.compatProps;
+      }
     }
   }
 }

@@ -824,12 +824,81 @@ function styleHolds(style, key) {
   return style != null && typeof style === 'object' && style[key] != null;
 }
 
-/** A style section: the entry count, then the entries. */
-function writeStyle(style, type) {
+/** Whether a layer of `style` has `key`, whatever its value. */
+function styleHasKey(style, key) {
+  if (!style || typeof style !== 'object') {
+    return false;
+  }
+  if (Array.isArray(style)) {
+    for (let i = 0; i < style.length; i++) {
+      if (styleHasKey(style[i], key)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  const id = style[STYLE_ID_KEY];
+  return key in (id !== undefined ? getRegisteredStyle(id) : style);
+}
+
+/** A reset for each key `old` has and `style` leaves out; returns the entry count. `now` is what replaced `old` in `style`. */
+function writeStyleResets(old, now, style) {
+  if (old === now || !old || typeof old !== 'object') {
+    return 0;
+  }
+  let count = 0;
+  if (Array.isArray(old)) {
+    const layers = Array.isArray(now);
+    for (let i = 0; i < old.length; i++) {
+      count += writeStyleResets(old[i], layers ? now[i] : undefined, style);
+    }
+    return count;
+  }
+  const id = old[STYLE_ID_KEY];
+  const layer = id !== undefined ? getRegisteredStyle(id) : old;
+  const kept = now && typeof now === 'object' ? now : NO_STYLE;
+  for (const key in layer) {
+    // The layer in its place has it, in nearly every update: one lookup.
+    if (kept[key] === undefined && !styleHasKey(style, key)) {
+      count += writeStyleReset(key, layer[key]);
+    }
+  }
+  return count;
+}
+
+const NO_STYLE = {};
+
+function writeStyleReset(key, value) {
+  const attrs = styleTable.attrs;
+  const keyId = attrs[key] !== undefined ? attrs[key] : resolveStyleKey(key);
+  if (keyId !== STYLE_EXPAND) {
+    if (keyId !== 0) {
+      putEntry(keyId, K_RESET, 0);
+    }
+    return keyId !== 0 ? 1 : 0;
+  }
+  let count = 0;
+  const expanded = expandValue(styleTable.expand[key], value);
+  for (const name in expanded) {
+    const inner = attrs[name] !== undefined ? attrs[name] : resolveStyleKey(name);
+    if (inner > 0) {
+      putEntry(inner, K_RESET, 0);
+      count++;
+    }
+  }
+  return count;
+}
+
+/**
+ * A style section: the entry count, then the entries. `old` is the style it replaces, for a component whose props its
+ * own descriptor parses over the previous ones: the resets come first, so what `style` sets wins.
+ */
+function writeStyle(style, type, old) {
   const countSlot = len;
   put(0);
   // The count first: writing the layers can grow `buf`, and `buf[slot] = f()` would store into the old array.
-  const count = writeStyleLayers(style, ownStyleKeysOf(type));
+  const resets = old != null ? writeStyleResets(old, style, style) : 0;
+  const count = resets + writeStyleLayers(style, ownStyleKeysOf(type));
   buf[countSlot] = count;
 }
 
@@ -915,6 +984,7 @@ function defineTemplate(nodes) {
   defsLen += words;
   len = start;
   endOp();
+  templateCount = id;
   return id;
 }
 
@@ -984,7 +1054,6 @@ function writeProps(type, props, ordered) {
 
 /** The names of the props of `type` that have a library callback (`LoomApi.check`), refreshed when a library defines one. */
 function refreshCheckKeys(type) {
-  templateCount = id;
   const keys = [];
   const names = LoomApi.check.props;
   for (let i = 0; i < names.length; i++) {
@@ -1224,9 +1293,16 @@ function writeChanged(type, key, keyId, oldValue, newValue) {
   return true;
 }
 
-// Core view and text types: their props never reach a component descriptor of their own, so their
-// style can be sent as a delta (see `writeStyleDelta`).
-const DELTA_TYPES = new Set(['RCTView', 'RCTText', 'RCTVirtualText']);
+// Core types whose style is sent in full: native compares it with the one before.
+const FULL_STYLE_TYPES = new Set([
+  'RCTSelectableText',
+  'RCTImageView',
+  'RCTScrollView',
+  'AndroidTextInput',
+  'RCTSinglelineTextInputView',
+  'RCTMultilineTextInputView',
+]);
+const CORE_DELTA_TYPES = new Set(['RCTView', 'RCTText', 'RCTVirtualText']);
 
 /** True when `key` is set by a style layer that comes after the layer that changed. */
 function laterLayerHasKey(layer, key) {
@@ -1394,12 +1470,12 @@ function writeUpdate(instance, oldProps, newProps) {
     }
   }
   if (newStyle !== oldStyle) {
-    const delta =
-      DELTA_TYPES.has(type.host ?? type.name) && ownStyleKeysOf(type) === null
-        ? writeStyleDelta(oldStyle, newStyle)
-        : 0;
+    const host = type.host ?? type.name;
+    const full = FULL_STYLE_TYPES.has(host);
+    const delta = !full && ownStyleKeysOf(type) === null ? writeStyleDelta(oldStyle, newStyle) : 0;
     if (delta === 0) {
-      writeStyle(newStyle, type);
+      // A component with a descriptor of its own parses its props over the previous ones: what is gone is reset.
+      writeStyle(newStyle, type, full || CORE_DELTA_TYPES.has(host) ? null : oldStyle);
     } else if (delta === 2) {
       if (written === 0) {
         len = start;
