@@ -299,3 +299,34 @@ test('a nested capitalized function folds only when every use of it is a JSX ele
   assert.equal(folds(`export function A() { function Tree() { return ${tree}; } log(Tree()); return <ScrollView><Tree /></ScrollView>; }`), false);
   assert.equal(folds(`export function A() { const Tree = () => ${tree}; return <Button render={Tree} />; }`), false);
 });
+
+test('a component at the same position of two trees that replace each other keeps its state', () => {
+  const app = RN + "import {Input} from './Input';\n";
+  const unfolded = source => (compile(app + source).match(/jsxs?\)?\(View/g) || []).length;
+  assert.strictEqual(unfolded('export const A = ({on}) => on ? <View a={1}><Input /></View> : <View a={2}><Input /></View>;'), 2);
+  assert.strictEqual(unfolded('export function A({on}) { if (on) { return <View><Text>a</Text><Input /></View>; } return <View><Text>b</Text><Input /></View>; }'), 2);
+  assert.strictEqual(unfolded('export const A = ({on, children}) => on ? <View a={1}>{children}</View> : <View a={2}>{children}</View>;'), 2);
+  // Nothing React would keep: other positions, other keys, no component.
+  assert.strictEqual(unfolded('export const A = ({on}) => on ? <View><Input /><Text>a</Text></View> : <View><Text>b</Text><Input /></View>;'), 0);
+  assert.strictEqual(unfolded('export const A = ({on}) => on ? <View key="a"><Input /></View> : <View key="b"><Input /></View>;'), 0);
+  assert.strictEqual(unfolded('export const A = ({on}) => on ? <View><Text>a</Text></View> : <View><Text>b</Text></View>;'), 0);
+});
+
+test('a variable that can hold an element is a hole of its Text, not a text slot', () => {
+  const slots = source => /_loom\.x\(/.test(compile(RN + source));
+  assert.ok(!slots('export function A({on, s}) { const label = on ? s : <Text>b</Text>; return <View><Text>{label}</Text></View>; }'));
+  assert.ok(!slots('export function A({on, s}) { let label = s; if (on) { label = <Text>b</Text>; } return <View><Text>{label}</Text></View>; }'));
+  assert.ok(slots('export function A({on, s}) { const label = on ? s : "b"; return <View><Text>{label}</Text></View>; }'));
+});
+
+test('a ternary a list cell splits into its branches stays one child outside a cell', () => {
+  const row = (a, b) =>
+    compile(
+      RN + "import {Input} from './Input';\nimport {LoomList} from '@react-native-loom/list';\n" +
+        `function Row({item}) { return <View><Text>{item.t}</Text>{item.on ? ${a} : ${b}}</View>; }\n` +
+        'export const L = ({d}) => <LoomList data={d} renderItem={({item}) => <Row item={item} />} />;',
+      {listBind: true},
+    );
+  assert.match(row('<View a={1}><Input n={item.n} /></View>', '<View a={2}><Input n={item.n} /></View>'), /: item\.on \? /);
+  assert.doesNotMatch(row('<Text>a</Text>', '<Text>b</Text>'), /: item\.on \? /);
+});

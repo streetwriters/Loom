@@ -16,7 +16,8 @@
  * Children that are not nodes (a component with children, a fragment, any expression) are holes: they stay as they were
  * and become the block's direct React children. Anything the plugin cannot decide leaves the JSX untouched:
  * spread props, props `View` rewrites (aria-*, id, ...), props `Text` handles itself (accessibility, press, selection),
- * a string child of a View, a key below the root. In development each such tree is reported with its reason and
+ * a string child of a View, a key below the root, and the elements around a component that React keeps when one tree
+ * replaces another (switches.js). In development each such tree is reported with its reason and
  * file:line (LoomBlockRuntime `fallback`).
  *
  * Text: static string children are baked in; a dynamic child of a Text is a text slot (a string, a number or a
@@ -399,7 +400,7 @@ module.exports = function foldFeature(api, settings = {}) {
 
   /** Whether the expression, used as a child of a Text, is an element or a list rather than a string. */
   function looksLikeElements(node) {
-    let found = false;
+    let found = node.extra?.loomElements === true;
     const visit = inner => {
       if (found || inner === null || typeof inner !== 'object') {
         return;
@@ -1053,7 +1054,7 @@ module.exports = function foldFeature(api, settings = {}) {
         return;
       }
       const fold = state.loomFold;
-      if (!consumed(path, state)) {
+      if (path.node.extra?.loomUnfolded === true || !consumed(path, state)) {
         markProven(path, fold);
         return;
       }

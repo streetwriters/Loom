@@ -34,6 +34,7 @@ module.exports = function loomBabel(api, options) {
   const paint = optionalFeature('@react-native-loom/paint/babel');
   const settings = {reactive: true, fold: true, signals: true, listBind: listBind !== null, paint: paint !== null, ...(options || {})};
   const features = [];
+  const markSwitches = require('./switches')(api.types);
   if (settings.reactive !== false) {
     features.push(require('./reactive')(api, settings));
   }
@@ -55,6 +56,7 @@ module.exports = function loomBabel(api, options) {
     visitor: {
       Program: {
         enter(path, state) {
+          markSwitches(path); // on the source as written: the features move branches
           for (const feature of features) {
             feature.programEnter(path, state);
           }

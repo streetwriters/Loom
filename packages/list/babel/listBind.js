@@ -1044,6 +1044,38 @@ module.exports = function listBindFeature(api) {
       }
     }
 
+    /**
+     * Outside a cell React keeps a component that both branches have at the same position (`extra.loomUnfolded`, set by
+     * the core's babel/switches.js), so such a conditional stays one child there: the first container holds the source's
+     * conditional, the others nothing.
+     */
+    function keepOutsideCell(containers, consequent, alternate, original, inCell) {
+      if (!switches(consequent) || !switches(alternate)) {
+        return;
+      }
+      containers.forEach((container, i) => {
+        foldInCell(container.expression);
+        container.expression = t.conditionalExpression(inCell(), container.expression, i === 0 ? original : t.nullLiteral());
+      });
+    }
+
+    function switches(node) {
+      return (
+        node.extra?.loomUnfolded === true ||
+        (t.isConditionalExpression(node) && (switches(node.consequent) || switches(node.alternate))) ||
+        (t.isLogicalExpression(node) && switches(node.right))
+      );
+    }
+
+    /** A cell renders every branch, so none replaces another. */
+    function foldInCell(node) {
+      t.traverseFast(node, inner => {
+        if (inner.extra?.loomUnfolded === true) {
+          inner.extra = {...inner.extra, loomUnfolded: false};
+        }
+      });
+    }
+
     /** `{cond && <El/>}`, `{cond ? <A/> : <B/>}`: every branch renders in a cell, each with its visibility. */
     function compileShow(container) {
       if (container.node.loomShow === true) {
@@ -1089,6 +1121,10 @@ module.exports = function listBindFeature(api) {
           out.push(t.jsxExpressionContainer(t.conditionalExpression(shown, replacement.element.node, t.nullLiteral())));
         }
         rewrites.push(() => {
+          if (expression.isConditionalExpression()) {
+            const {consequent, alternate} = expression.node;
+            keepOutsideCell(out, consequent, alternate, t.cloneNode(expression.node, true), () => guard(site));
+          }
           replacements.forEach(replacement => safeBranch(replacement.element, site));
           container.replaceWithMultiple(out.length === 0 ? [t.jsxExpressionContainer(t.nullLiteral())] : out);
         });
@@ -1491,6 +1527,7 @@ module.exports = function listBindFeature(api) {
         const dynamic = dynamicTest(cond, site);
         rewrites.push(() => {
           const original = t.cloneNode(expression.node, true);
+          shown.forEach(foldInCell);
           expression.replaceWith(t.conditionalExpression(dynamic, t.jsxFragment(t.jsxOpeningFragment(), t.jsxClosingFragment(), shown), original));
           safeBranch(expression.get('consequent'), null);
         });
@@ -2121,13 +2158,17 @@ module.exports = function listBindFeature(api) {
           .filter(([, , branch]) => !(t.isNullLiteral(branch) || t.isBooleanLiteral(branch) || (t.isIdentifier(branch) && branch.name === 'undefined')))
           .map(([test, negate, branch]) => ({test: t.cloneNode(test, true), negate, branch}));
         if (choice.container !== null && choice.container.node) {
-          choice.container.replaceWithMultiple(
-            shown.map(({test, negate, branch}) =>
-              t.jsxExpressionContainer(t.conditionalExpression(t.logicalExpression('||', inCell(), negate ? t.unaryExpression('!', test) : test), branch, t.nullLiteral())),
-            ),
+          const original = t.cloneNode(path.node, true);
+          const containers = shown.map(({test, negate, branch}) =>
+            t.jsxExpressionContainer(t.conditionalExpression(t.logicalExpression('||', inCell(), negate ? t.unaryExpression('!', test) : test), branch, t.nullLiteral())),
           );
+          if (path.isConditionalExpression()) {
+            keepOutsideCell(containers, path.node.consequent, path.node.alternate, original, inCell);
+          }
+          choice.container.replaceWithMultiple(containers);
         } else {
           const original = t.cloneNode(path.node, true);
+          shown.forEach(({branch}) => foldInCell(branch));
           const all = t.jsxFragment(t.jsxOpeningFragment(), t.jsxClosingFragment(), shown.map(({branch}) => (t.isJSXElement(branch) || t.isJSXFragment(branch) ? branch : t.jsxExpressionContainer(branch))));
           path.replaceWith(t.conditionalExpression(inCell(), all, original));
         }

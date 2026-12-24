@@ -354,6 +354,47 @@ add('display-none-text', 'texts, inputs and scroll views hidden with display non
 });
 examples[examples.length - 1].controls = ['toggle'];
 
+// ---- state across a switch of the tree ------------------------------------------------------------------------------------
+let keepMounts = 0;
+/** Shows which mount it is: a new letter means React unmounted it. */
+function Keep({id}) {
+  const [mount] = React.useState(() => ++keepMounts);
+  const first = React.useRef(mount);
+  const [changes, setChanges] = React.useState(0);
+  React.useEffect(() => setChanges(1), []);
+  return <T id={`keep-${id}`}>{`${id}: ${changes === 1 && first.current === mount ? `mount ${mount}` : ''}`}</T>;
+}
+const wide = {padding: 8, backgroundColor: '#fde3c8'};
+const narrow = {padding: 2, backgroundColor: '#d5e8fb'};
+const KeepTernary = ({on}) => (on ? <View style={wide}><Keep id="ternary" /></View> : <View style={narrow}><Keep id="ternary" /></View>);
+function KeepReturn({on}) {
+  if (on) {
+    return <View style={wide}><Text>wide</Text><Keep id="return" /></View>;
+  }
+  return <View style={narrow}><Text>narrow</Text><Keep id="return" /></View>;
+}
+const KeepChildren = ({on, children}) => <View>{on ? <View style={wide}>{children}</View> : <View style={narrow}>{children}</View>}</View>;
+function KeepLabel({on}) {
+  const label = on ? 'a string' : <Text style={{fontWeight: 'bold'}}>an element</Text>;
+  return <View style={narrow}><Text>{label}</Text><Keep id="label" /></View>;
+}
+add('state-across-branches', 'components in the same place of two trees keep their state when one replaces the other', () => {
+  const C = () => {
+    const [on, setOn] = React.useState(true);
+    return (
+      <View testID="state-across-branches-root">
+        <KeepTernary on={on} />
+        <KeepReturn on={on} />
+        <KeepChildren on={on}><Keep id="children" /></KeepChildren>
+        <KeepLabel on={on} />
+        <Btn id="state-across-branches-toggle" title="Switch" onPress={() => setOn(o => !o)} />
+      </View>
+    );
+  };
+  return <C />;
+});
+examples[examples.length - 1].controls = ['toggle'];
+
 // ---- LayoutAnimation -------------------------------------------------------------------------------------------------------
 add('layout-animation-delete-then-change', 'views added and removed while a deleted sibling still animates out', () => {
   const colors = {a: '#d94a4a', b: '#4a90d9', c: '#4ad97a', d: '#d9b84a', e: '#904ad9'};
