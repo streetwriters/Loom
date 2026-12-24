@@ -577,7 +577,6 @@ class LoomRenderer final {
     /** Reads a mounted view's live origin relative to its surface root. */
     LoomFunction<std::optional<std::pair<float, float>>(SurfaceId, Tag)>
         getViewLocationInSurface;
-    LoomFunction<void(SurfaceId, Tag)> reportUnsupportedTransform;
     LoomFunction<void(SurfaceId, Tag, const std::string&)>
         reportUnsupportedIntrinsicMeasurement;
     /**

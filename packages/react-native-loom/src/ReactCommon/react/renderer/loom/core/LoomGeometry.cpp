@@ -12,6 +12,7 @@
 #include <react/renderer/runtimescheduler/LoomMainThreadCalls.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <react/renderer/loom/core/LoomFunction.h>
@@ -193,8 +194,7 @@ transformStep(const LoomTransform& transform, const LoomTransform::Operation& op
       next.b = std::tan(static_cast<float>(LoomTransform::radians(op)));
       break;
     case Op::Matrix: {
-      // React Native supplies a 4x4 column-major matrix. The direct renderer is 2D today, so
-      // preserve its affine projection.
+      // React Native supplies a 4x4 column-major matrix; one that leaves the plane goes through `projectedTransform`.
       const auto& m = transform.matrices[op.matrix];
       next.a = static_cast<float>(m[0]);
       next.b = static_cast<float>(m[1]);
@@ -210,6 +210,66 @@ transformStep(const LoomTransform& transform, const LoomTransform::Operation& op
   return next;
 }
 
+/** An op that leaves the plane: later ops see it through z. */
+bool leavesPlane(const LoomTransform& transform, const LoomTransform::Operation& op) {
+  using Op = LoomTransform::Op;
+  if (op.op == Op::Matrix) {
+    const auto& m = transform.matrices[op.matrix];
+    return m[2] != 0 || m[3] != 0 || m[6] != 0 || m[7] != 0 || m[8] != 0 || m[9] != 0 || m[11] != 0 || m[14] != 0 ||
+        m[15] != 1;
+  }
+  return op.op == Op::Perspective || op.op == Op::RotateX || op.op == Op::RotateY;
+}
+
+/** The ops multiplied as 4x4 matrices, then the x and y they give the view's plane: what Fabric measures. */
+DirectTransform projectedTransform(const LoomTransform& transform, float width, float height) {
+  using Op = LoomTransform::Op;
+  using Matrix = std::array<double, 16>;
+  constexpr Matrix kIdentity{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+  auto result = kIdentity;
+  for (const auto& op : transform.operations) {
+    auto next = kIdentity;
+    if (op.op == Op::RotateX || op.op == Op::RotateY) {
+      const auto angle = LoomTransform::radians(op);
+      const auto cosine = std::cos(angle);
+      const auto sine = std::sin(angle);
+      next[10] = cosine;
+      if (op.op == Op::RotateX) {
+        next[5] = cosine;
+        next[6] = sine;
+        next[9] = -sine;
+      } else {
+        next[0] = cosine;
+        next[2] = -sine;
+        next[8] = sine;
+      }
+    } else if (op.op == Op::Perspective) {
+      next[11] = op.value != 0 ? -1 / op.value : 0;
+    } else if (op.op == Op::Matrix) {
+      std::copy_n(transform.matrices[op.matrix].begin(), 16, next.begin());
+    } else {
+      const auto step = transformStep(transform, op, width, height);
+      next[0] = step.a;
+      next[1] = step.b;
+      next[4] = step.c;
+      next[5] = step.d;
+      next[12] = step.tx;
+      next[13] = step.ty;
+    }
+    Matrix product{};
+    for (size_t column = 0; column < 4; ++column) {
+      for (size_t row = 0; row < 4; ++row) {
+        for (size_t k = 0; k < 4; ++k) {
+          product[column * 4 + row] += result[k * 4 + row] * next[column * 4 + k];
+        }
+      }
+    }
+    result = product;
+  }
+  const auto at = [&result](size_t index) { return static_cast<float>(result[index]); };
+  return DirectTransform{at(0), at(1), at(4), at(5), at(12), at(13)};
+}
+
 DirectTransform transformOf(const LoomProps& props, float width, float height) {
   const auto* transformProp = props.get(LoomKey::Transform);
   if (transformProp == nullptr) {
@@ -218,6 +278,9 @@ DirectTransform transformOf(const LoomProps& props, float width, float height) {
   DirectTransform result;
   if (const auto* parsed = transformProp->transform()) {
     for (const auto& op : parsed->operations) {
+      if (leavesPlane(*parsed, op)) {
+        return projectedTransform(*parsed, width, height);
+      }
       result = multiplyTransform(result, transformStep(*parsed, op, width, height));
     }
     return result;
@@ -282,59 +345,6 @@ DirectTransform transformOf(const LoomProps& props, float width, float height) {
     result = multiplyTransform(result, next);
   }
   return result;
-}
-
-bool matrixIsNotAffine(const std::vector<double>& m) {
-  // The Loom renderer supports the affine 2D projection only. Any non-affine/perspective entries
-  // require the platform transform model.
-  for (const auto index : {3, 7, 11, 14, 15}) {
-    if ((index == 15 && m[index] != 1.0) || (index != 15 && m[index] != 0.0)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool hasUnsupportedTransform(const LoomProps& props) {
-  const auto* transformProp = props.get(LoomKey::Transform);
-  if (transformProp == nullptr) {
-    return false;
-  }
-  if (const auto* parsed = transformProp->transform()) {
-    using Op = LoomTransform::Op;
-    for (const auto& op : parsed->operations) {
-      if (op.op == Op::Perspective || op.op == Op::RotateX || op.op == Op::RotateY ||
-          (op.op == Op::Matrix && matrixIsNotAffine(parsed->matrices[op.matrix]))) {
-        return true;
-      }
-    }
-    return false;
-  }
-  const auto* array = transformProp->array();
-  if (array == nullptr) {
-    return false;
-  }
-  for (const auto& operation : array->items) {
-    if (!operation.isObject()) {
-      continue;
-    }
-    for (const auto* name : {"perspective", "rotateX", "rotateY", "translateZ", "scaleZ"}) {
-      if (operation.get(name) != nullptr) {
-        return true;
-      }
-    }
-    const auto* matrix = operation.get("matrix");
-    if (matrix != nullptr && matrix->isArray() && matrix->array()->items.size() >= 16) {
-      std::vector<double> m;
-      for (const auto& element : matrix->array()->items) {
-        m.push_back(element.isNumber() ? element.asDouble() : (m.size() == 15 ? 1.0 : 0.0));
-      }
-      if (matrixIsNotAffine(m)) {
-        return true;
-      }
-    }
-  }
-  return false;
 }
 
 float transformOriginPart(
@@ -559,12 +569,6 @@ Tag LoomRenderer::findNodeAtPoint(Tag tag, float x, float y) const {
   if (pointerEvents == kPointerEventsNone) {
     return 0;
   }
-  if (hasUnsupportedTransform(node->props)) {
-    if (operations_.reportUnsupportedTransform) {
-      operations_.reportUnsupportedTransform(surfaceId_, node->tag);
-    }
-    return 0;
-  }
   const bool canBeTarget = (pointerEvents == kPointerEventsAuto ||
                             pointerEvents == kPointerEventsBoxOnly) &&
       !node->hostOwned;
@@ -776,12 +780,6 @@ bool LoomRenderer::metricsAlong(
       translateX += current.left;
       translateY += current.top;
       DirectTransform local{1, 0, 0, 1, current.left, current.top};
-      if (includeTransform && hasUnsupportedTransform(*current.props)) {
-        if (operations_.reportUnsupportedTransform) {
-          operations_.reportUnsupportedTransform(surfaceId_, current.tag);
-        }
-        return false;
-      }
       if (includeTransform) {
         local = multiplyTransform(local, transformAroundOrigin(*current.props, current.width, current.height));
       }
@@ -1003,7 +1001,7 @@ bool LoomRenderer::observedRect(
   };
   while (current.tag != ancestorTag) {
     const auto* node = find(current.tag);
-    if (node->displayNone || hasUnsupportedTransform(*current.props)) {
+    if (node->displayNone) {
       return false;
     }
     if (current.hasFrame && !current.rootNodeKind) {

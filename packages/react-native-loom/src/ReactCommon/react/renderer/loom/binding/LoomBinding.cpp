@@ -1279,13 +1279,6 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
         },
         std::nullopt);
   };
-  operations.reportUnsupportedTransform = [](SurfaceId surface, Tag tag) {
-    std::fprintf(
-        stderr,
-        "LOOM_RENDERER does not support perspective/3D transform metrics for tag %d on surface %d\n",
-        static_cast<int>(tag),
-        static_cast<int>(surface));
-  };
   operations.reportUnsupportedIntrinsicMeasurement = [](SurfaceId surface,
                                                         Tag tag,
                                                         const std::string&
@@ -1396,8 +1389,6 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
       return true;
     };
   }
-  operations.reportUnsupportedTransform =
-      worker_->defer(std::move(operations.reportUnsupportedTransform));
   operations.reportUnsupportedIntrinsicMeasurement = worker_->defer(
       std::move(operations.reportUnsupportedIntrinsicMeasurement));
   operations.updateState = worker_->defer(std::move(operations.updateState));

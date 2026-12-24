@@ -3915,25 +3915,29 @@ TEST(LoomRendererTest, MetricsComposeAffineTransformsAroundOrigin) {
   EXPECT_FLOAT_EQ(metrics.height, 20);
 }
 
-TEST(LoomRendererTest, UnsupportedPerspectiveMetricsAreReported) {
-  Tag reportedTag = 0;
-  auto operations = testOperations();
-  operations.reportUnsupportedTransform = [&reportedTag](SurfaceId, Tag tag) {
-    reportedTag = tag;
-  };
-  LoomRenderer renderer(1, std::move(operations));
+TEST(LoomRendererTest, MetricsProjectThreeDimensionalTransforms) {
+  LoomRenderer renderer(1, testOperations());
   makeRoot(renderer, 100, 100);
   auto props = sizedProps(40);
-  props["transform"] =
-      folly::dynamic::array(folly::dynamic::object("perspective", 500.0));
+  props["transform"] = folly::dynamic::array(
+      folly::dynamic::object("perspective", 500.0), folly::dynamic::object("rotateX", "60deg"),
+      folly::dynamic::object("rotateY", "180deg"));
   renderer.createNode(2, "RCTView", props);
   renderer.completeRoot(1, {2});
 
   LoomRenderer::Metrics metrics;
-  EXPECT_FALSE(renderer.metricsRelativeTo(2, 0, metrics));
-  EXPECT_EQ(reportedTag, 2);
+  ASSERT_TRUE(renderer.metricsRelativeTo(2, 0, metrics));
+  EXPECT_NEAR(metrics.y, 5, 0.01);
+  EXPECT_NEAR(metrics.width, 40, 0.01);
+  EXPECT_NEAR(metrics.height, 10, 0.01);
+  ASSERT_TRUE(renderer.metricsRelativeTo(3, 0, metrics));
+  EXPECT_NEAR(metrics.x, 20, 0.01);
+  EXPECT_NEAR(metrics.width, 20, 0.01);
+  EXPECT_NEAR(metrics.height, 10, 0.01);
 }
 
+  renderer.createNode(3, "RCTView", sizedProps(20));
+  renderer.setChildren(2, {3});
 TEST(LoomRendererTest, MetricsUseLiveNativeScrollOffsets) {
   auto operations = testOperations();
   operations.getScrollOffset = [](SurfaceId, Tag tag) {
