@@ -898,6 +898,13 @@ static UIImage *RCTLoomDecodedImage(UIImage *image)
   if (hit.source == image) {
     return hit.decoded;
   }
+  // The decoded copy is one image: a catalog image with a dark variant is left to UIKit, which switches it.
+  UIImageAsset *asset = image.imageAsset;
+  UIImage *light = [asset imageWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight]];
+  UIImage *dark = [asset imageWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]];
+  if (light != dark && light.CGImage != dark.CGImage) {
+    return image;
+  }
   UIImage *prepared = [image imageByPreparingForDisplay];
   if (prepared == nil) {
     return image;
