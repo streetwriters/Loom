@@ -290,6 +290,7 @@ static LoomPlatformTraits LoomIOSTraits()
   traits.republishTextStateOnResize = true;
   traits.rtlScrollContentAtOrigin = true;
   traits.clearLaunchText = RCTLoomClearLaunchText;
+  traits.layoutAppliesInsets = true;
   traits.inPlatformAnimation = [] { return [UIView inheritedAnimationDuration] > 0; };
   traits.measureReadsLivePosition = false;
   traits.liveScrollOffsetsOnAnyThread = true;

@@ -495,9 +495,10 @@ void LoomRenderer::emitLayout(
   const bool nativePositionChanged =
       std::abs(nativeLeft - node.mountedNativeLeft) > epsilon ||
       std::abs(nativeTop - node.mountedNativeTop) > epsilon;
-  const bool insetsChanged = !node.hasMountedInsets ||
+  const bool contentBoxChanged = !node.hasMountedInsets ||
       contentInsets != node.mountedInsets().content ||
-      borderWidths != node.mountedInsets().border ||
+      borderWidths != node.mountedInsets().border;
+  const bool insetsChanged = contentBoxChanged ||
       (!keepLastFrame && overflowInsets != node.mountedInsets().overflow);
   if (node.layoutOnlyNode) {
     if (frameChanged) {
@@ -560,7 +561,7 @@ void LoomRenderer::emitLayout(
     stateUpdates_.push_back(node.tag);
   }
 
-  if (!changed) {
+  if (!changed && !(contentBoxChanged && LoomPlatformTraits::current().layoutAppliesInsets)) {
     return;
   }
 

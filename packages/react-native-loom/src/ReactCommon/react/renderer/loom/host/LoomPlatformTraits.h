@@ -201,6 +201,12 @@ struct LoomPlatformTraits {
    */
   bool (*sendsPropDiffs)(const std::string& hostName){nullptr};
 
+  /**
+   * The host applies the padding and border widths of a view with its layout, so a change of either sends the layout
+   * again even when the frame is the same.
+   */
+  bool layoutAppliesInsets{false};
+
   /** Deletes the launch text the host saved (the `launchText` setting) and stops saving in this process. Null: none is saved. */
   void (*clearLaunchText)(){nullptr};
 
