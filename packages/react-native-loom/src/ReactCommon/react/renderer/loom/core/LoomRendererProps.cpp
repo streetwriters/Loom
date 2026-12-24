@@ -585,6 +585,11 @@ bool formsView(const ViewProps& viewProps) {
 }
 
 bool formsStackingContextOfProps(const LoomProps& props) {
+  // The platform's own answer may not depend on the props (a desktop host keeps every view's children inside it).
+  static const bool always = formsStackingContext(ViewProps{});
+  if (always) {
+    return true;
+  }
   bool needsParse = false;
   for (const auto& entry : props) {
     const auto flags = LoomPropKeys::flagsOf(entry.key);
