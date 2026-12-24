@@ -120,6 +120,9 @@ static NSSet<NSNumber *> *gLoomWarmSeen;
 // Hashes of the paragraphs this launch measured without a warm layout; the replay skips them.
 static std::unordered_set<size_t> gLoomMeasured;
 static std::atomic<bool> gLoomRecording{true};
+// Held while the file is written or deleted; set once nothing may be saved in this process.
+static std::mutex gLoomFileMutex;
+static bool gLoomSavingStopped = false;
 
 static size_t LoomWarmKey(NSAttributedString *identity, CGFloat width)
 {
@@ -237,7 +240,38 @@ static void LoomEndTextRecord()
     saved[@"archive"] = archive;
     saved[@"widths"] = widths;
   }
-  [saved writeToFile:path atomically:YES];
+  std::lock_guard<std::mutex> lock(gLoomFileMutex);
+  if (!gLoomSavingStopped) {
+    [saved writeToFile:path atomically:YES];
+  }
+}
+
+void RCTLoomClearLaunchText()
+{
+  gLoomRecording = false;
+  gLoomWarmOpen = false;
+  {
+    std::lock_guard<std::mutex> lock(gLoomRecordMutex);
+    gLoomRecord = nil;
+  }
+  {
+    std::lock_guard<std::mutex> lock(gLoomWarmMutex);
+    gLoomWarm.clear();
+  }
+  std::lock_guard<std::mutex> lock(gLoomFileMutex);
+  gLoomSavingStopped = true;
+  [[NSFileManager defaultManager] removeItemAtPath:LoomTextWarmPath() error:nil];
+}
+
+// `launchText` in the Info.plist `Loom` dictionary, overridden by the `LoomLaunchText` user default.
+static bool LoomLaunchTextEnabled()
+{
+  id value = [NSUserDefaults.standardUserDefaults objectForKey:@"LoomLaunchText"];
+  if (![value respondsToSelector:@selector(boolValue)]) {
+    NSDictionary *loom = [NSBundle.mainBundle objectForInfoDictionaryKey:@"Loom"];
+    value = [loom isKindOfClass:NSDictionary.class] ? loom[@"launchText"] : nil;
+  }
+  return ![value respondsToSelector:@selector(boolValue)] || [value boolValue];
 }
 
 static void LoomRecordText(NSAttributedString *identity, CGFloat width, bool hit)
@@ -294,7 +328,11 @@ static void LoomRecordText(NSAttributedString *identity, CGFloat width, bool hit
   if (self = [super init]) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-      [self _replayTextWarm];
+      if (LoomLaunchTextEnabled()) {
+        [self _replayTextWarm];
+      } else {
+        RCTLoomClearLaunchText();
+      }
     });
   }
   return self;

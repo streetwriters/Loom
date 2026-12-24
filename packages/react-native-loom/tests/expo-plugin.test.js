@@ -75,7 +75,8 @@ test('plugin options: snapshot, snapshotTrace and jsFold are booleans; snapshot 
   assert.equal(options.snapshotTrace, false);
   assert.equal(options.jsFold, true);
   assert.equal(options.snapshotIgnoreSystemScheme, false);
-  for (const key of ['snapshot', 'snapshotTrace', 'snapshotIgnoreSystemScheme', 'jsFold']) {
+  assert.equal(options.launchText, true);
+  for (const key of ['snapshot', 'snapshotTrace', 'snapshotIgnoreSystemScheme', 'jsFold', 'launchText']) {
     assert.throws(() => plugin.resolveOptions({[key]: 'yes'}), new RegExp(`"${key}" must be true or false`));
   }
 });
@@ -88,7 +89,7 @@ test('plugin writes the runtime settings to the manifest and Info.plist, replaci
   });
   const config = plugin.withLoomRuntimeSettings(
     base(),
-    plugin.resolveOptions({jsRenderer: 'loom', jsFold: true, snapshot: true, snapshotTrace: true, snapshotIgnoreSystemScheme: true}),
+    plugin.resolveOptions({jsRenderer: 'loom', jsFold: true, snapshot: true, snapshotTrace: true, snapshotIgnoreSystemScheme: true, launchText: false}),
   );
   const meta = Object.fromEntries(
     config.manifest.application['meta-data'].map(item => [item.$['android:name'], item.$['android:value']]),
@@ -100,6 +101,7 @@ test('plugin writes the runtime settings to the manifest and Info.plist, replaci
     'loom.snapshot': '1',
     'loom.snapshotTrace': '1',
     'loom.snapshotIgnoreSystemScheme': '1',
+    'loom.launchText': '0',
   });
   assert.deepEqual(config.infoPlist.Loom, {
     earlyCreate: false,
@@ -108,6 +110,7 @@ test('plugin writes the runtime settings to the manifest and Info.plist, replaci
     snapshot: true,
     snapshotTrace: true,
     snapshotIgnoreSystemScheme: true,
+    launchText: false,
   });
   // Defaults write explicit off values, so a later prebuild can turn a setting back off.
   const off = plugin.withLoomRuntimeSettings(base(), plugin.resolveOptions({}));

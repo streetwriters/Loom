@@ -273,6 +273,9 @@ static void LoomLog(LoomLogLevel level, const char *tag, const char *message)
 
 static void LoomFlushEventsNow();
 
+// RCTTextLayoutManager.mm: deletes the text saved for the next launch and stops saving in this process.
+void RCTLoomClearLaunchText();
+
 // RCTScrollViewComponentView: the scroll position of a mounted ScrollView, on any thread.
 extern "C" bool RCTLoomScrollOffset(NSInteger tag, CGPoint *offset);
 
@@ -286,6 +289,7 @@ static LoomPlatformTraits LoomIOSTraits()
   // Paragraph views lay their text out in the state's content size.
   traits.republishTextStateOnResize = true;
   traits.rtlScrollContentAtOrigin = true;
+  traits.clearLaunchText = RCTLoomClearLaunchText;
   traits.inPlatformAnimation = [] { return [UIView inheritedAnimationDuration] > 0; };
   traits.measureReadsLivePosition = false;
   traits.liveScrollOffsetsOnAnyThread = true;

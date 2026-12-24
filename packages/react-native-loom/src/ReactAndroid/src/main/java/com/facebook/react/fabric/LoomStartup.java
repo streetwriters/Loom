@@ -221,7 +221,7 @@ public final class LoomStartup {
     return cached;
   }
 
-  private static int metaDataIntFor(android.content.Context mReactApplicationContext, String key, int absent) {
+  static int metaDataIntFor(android.content.Context mReactApplicationContext, String key, int absent) {
     try {
       Object value = metaData(mReactApplicationContext).get(key);
       if (value instanceof Boolean) {

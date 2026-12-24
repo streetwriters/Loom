@@ -18,6 +18,7 @@
 #include <react/renderer/runtimescheduler/LoomSettings.h>
 #include <react/renderer/loom/binding/LoomBinding.h>
 #include <react/renderer/loom/host/LoomViewManagerNames.h>
+#include <react/renderer/textlayoutmanager/LoomTextWarm.h>
 #include <sys/syscall.h>
 #include <sys/system_properties.h>
 #include <unistd.h>
@@ -172,6 +173,7 @@ LoomPlatformTraits LoomAndroidHost::platformTraits() {
   traits.components = loomViewManagerComponentTable();
   traits.sendsPropDiffs = loomSendsPropDiffs;
   traits.hasPreparedTextLayout = true;
+  traits.clearLaunchText = LoomTextWarm::clear;
   traits.paragraphHoistsAttachments = true;
   // PreparedLayoutTextView draws the prepared layout as built, at the width it was built for, so a
   // paragraph whose box changes without its text changing (a tab label whose tab is sized after

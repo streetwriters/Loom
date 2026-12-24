@@ -18,6 +18,7 @@
 #include <glog/logging.h>
 
 #include "../core/LoomMarks.h"
+#include "../host/LoomPlatformTraits.h"
 
 namespace facebook::react {
 
@@ -586,6 +587,9 @@ std::pair<size_t, uint64_t> LoomSnapshotStore::storedSize() {
 }
 
 void LoomSnapshotStore::clearAll() {
+  if (const auto clearLaunchText = LoomPlatformTraits::current().clearLaunchText) {
+    clearLaunchText();
+  }
   std::lock_guard lock(mutex_);
   launchKeys_.clear();
   routes_.clear();

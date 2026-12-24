@@ -60,10 +60,16 @@ internal object LoomTextWarm {
   private val uiManagerReady = CountDownLatch(1)
   @Volatile private var uiManager: WeakReference<FabricUIManager>? = null
   @Volatile private var app: Context? = null
+  @Volatile private var enabled = true
 
   /** Background thread, after React Native's native libraries are loaded. */
   fun onNativeReady(context: Context) {
     val application = context.applicationContext
+    // The `launchText` setting: off, nothing is saved and what an earlier version saved is deleted.
+    if (LoomStartup.metaDataIntFor(application, "loom.launchText", 1) == 0) {
+      clear(application)
+      return
+    }
     app = application
     application.registerComponentCallbacks(
         object : ComponentCallbacks {
@@ -108,8 +114,23 @@ internal object LoomTextWarm {
   /** After they changed: the set of the configuration now in effect is replayed and recorded. */
   @JvmStatic
   fun onDisplayMetricsChanged() {
+    if (!enabled) {
+      return
+    }
     val current = generation.get()
     executor.execute { activate(current) }
+  }
+
+  /** Deletes the saved text and saves nothing more in this process. Any thread, also before the native libraries load. */
+  @JvmStatic
+  fun clear(context: Context) {
+    enabled = false
+    try {
+      nativeClear()
+    } catch (notLoaded: UnsatisfiedLinkError) {
+      // Nothing was laid out yet.
+    }
+    File(context.noBackupFilesDir, DIR_NAME).deleteRecursively()
   }
 
   private fun activate(expected: Long) {
@@ -119,6 +140,9 @@ internal object LoomTextWarm {
         return
       }
       val context = app ?: return
+      if (!enabled) {
+        return
+      }
       if (generation.get() != expected || activated == expected) {
         return
       }
@@ -209,6 +233,8 @@ internal object LoomTextWarm {
   @JvmStatic
   fun measure(layout: PreparedLayout, minWidth: Float, maxWidth: Float, minHeight: Float, maxHeight: Float): Long =
       checkNotNull(uiManager?.get()).measurePreparedLayoutSize(layout, minWidth, maxWidth, minHeight, maxHeight)
+
+  @JvmStatic private external fun nativeClear()
 
   @JvmStatic private external fun nativeFontsChanged()
 

@@ -60,6 +60,9 @@ Recording begin(const PreparedTextCacheKey& key, const MapBuffer& attributedStri
 /** After the platform prepared the layout: records its inputs. */
 void commit(Recording&& recording);
 
+/** Deletes the saved sets and saves nothing more in this process. */
+void clear();
+
 /** A font family was registered or replaced in the app's font registry. */
 void fontsChanged();
 

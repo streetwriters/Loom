@@ -15,6 +15,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -211,8 +212,16 @@ std::vector<uint8_t> readFile(const std::string& path) {
   return data;
 }
 
+// Held while a set is written or the sets are deleted; set once nothing may be saved in this process.
+std::mutex gFileMutex;
+bool gSavingStopped{false};
+
 void write(const std::string& path, const std::string& config, const std::vector<Entry>& entries) {
   if (path.empty() || entries.empty()) {
+    return;
+  }
+  std::lock_guard lock(gFileMutex);
+  if (gSavingStopped) {
     return;
   }
   const std::string partial = path + ".tmp";
@@ -413,6 +422,12 @@ void invalidate(uint64_t generation) {
 }
 
 bool activate(const std::string& path, const std::string& config, uint64_t generation, bool replaySet) {
+  {
+    std::lock_guard lock(gFileMutex);
+    if (gSavingStopped) {
+      return false;
+    }
+  }
   PendingWrite pending;
   {
     std::lock_guard lock(gMutex);
@@ -450,6 +465,27 @@ void finishWindow(uint64_t generation) {
 }
 
 } // namespace
+
+void clear() {
+  std::string path;
+  {
+    std::lock_guard lock(gMutex);
+    gRecorded.clear();
+    gWindowOpen = false;
+    gRecording.store(false, std::memory_order_release);
+    gPending = {};
+    clearSetLocked();
+    path = gPath;
+  }
+  std::lock_guard lock(gFileMutex);
+  gSavingStopped = true;
+  if (const auto slash = path.rfind('/'); slash != std::string::npos) {
+    std::error_code error;
+    for (const auto& entry : std::filesystem::directory_iterator(path.substr(0, slash), error)) {
+      std::filesystem::remove(entry.path(), error);
+    }
+  }
+}
 
 void fontsChanged() {
   gFontGeneration.fetch_add(1, std::memory_order_acq_rel);
@@ -545,6 +581,10 @@ void commit(Recording&& recording) {
 }
 
 } // namespace facebook::react::LoomTextWarm
+
+extern "C" JNIEXPORT void JNICALL Java_com_facebook_react_fabric_LoomTextWarm_nativeClear(JNIEnv*, jclass) {
+  facebook::react::LoomTextWarm::clear();
+}
 
 extern "C" JNIEXPORT void JNICALL Java_com_facebook_react_fabric_LoomTextWarm_nativeFontsChanged(JNIEnv*, jclass) {
   facebook::react::LoomTextWarm::fontsChanged();

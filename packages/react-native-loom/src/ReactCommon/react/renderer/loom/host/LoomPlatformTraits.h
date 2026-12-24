@@ -201,6 +201,9 @@ struct LoomPlatformTraits {
    */
   bool (*sendsPropDiffs)(const std::string& hostName){nullptr};
 
+  /** Deletes the launch text the host saved (the `launchText` setting) and stops saving in this process. Null: none is saved. */
+  void (*clearLaunchText)(){nullptr};
+
   /**
    * The host draws text in the size of the published state, so a resize must
    * republish the text state even when the text is unchanged.

@@ -91,8 +91,9 @@ public final class LoomSnapshotEvents {
     }
   }
 
-  /** Deletes every stored snapshot (a logout, or content the app knows changed). */
+  /** Deletes every stored snapshot and the saved launch text (a logout, or content the app knows changed). */
   public static void clearAll(android.content.Context context) {
+    LoomTextWarm.clear(context);
     java.io.File[] files =
         new java.io.File(context.getFilesDir(), "loom-snapshots").listFiles();
     if (files != null) {

@@ -46,7 +46,7 @@ export interface LoomSnapshotApi {
   capture(routeKey: string, options?: LoomSnapshotCaptureOptions): void;
   /** Forgets the route's snapshot now. */
   disable(routeKey: string): void;
-  /** Deletes every stored snapshot (the next launch is a normal one and captures again). */
+  /** Deletes every stored snapshot and the saved launch text (the next launch is a normal one and captures again). */
   clearAll(): void;
   /**
    * Names the app's variant (a theme, a plan). Snapshots are kept per variant: the key is saved and

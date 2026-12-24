@@ -19,11 +19,11 @@ function loadConfigPlugins() {
 const {withSettingsGradle, withAppBuildGradle, withGradleProperties, withPodfile, withPodfileProperties, withDangerousMod, withFinalizedMod, withAndroidManifest, withInfoPlist, withXcodeProject, AndroidConfig} =
   loadConfigPlugins();
 
-const DEFAULTS = {renderer: true, js: 'background', jsRenderer: 'loom', jsFold: true, snapshot: false, snapshotTrace: false, snapshotIgnoreSystemScheme: false, snapshots: null, compileFromSource: null, releaseProfiling: false, initialHermesHeapSize: null};
+const DEFAULTS = {renderer: true, js: 'background', jsRenderer: 'loom', jsFold: true, snapshot: false, snapshotTrace: false, snapshotIgnoreSystemScheme: false, snapshots: null, compileFromSource: null, releaseProfiling: false, initialHermesHeapSize: null, launchText: true};
 
 function resolveOptions(props) {
   const options = {...DEFAULTS, ...(props || {})};
-  for (const key of ['renderer', 'jsFold', 'snapshot', 'snapshotTrace', 'snapshotIgnoreSystemScheme', 'compileFromSource', 'releaseProfiling']) {
+  for (const key of ['renderer', 'jsFold', 'snapshot', 'snapshotTrace', 'snapshotIgnoreSystemScheme', 'compileFromSource', 'releaseProfiling', 'launchText']) {
     if (typeof options[key] !== 'boolean' && !(key === 'compileFromSource' && options[key] == null)) {
       throw new Error(`react-native-loom: "${key}" must be true or false, got ${JSON.stringify(options[key])}`);
     }
@@ -79,6 +79,7 @@ function runtimeSettings(options) {
     snapshot: options.snapshot,
     snapshotTrace: options.snapshotTrace,
     snapshotIgnoreSystemScheme: options.snapshotIgnoreSystemScheme,
+    launchText: options.launchText,
   };
 }
 
@@ -311,6 +312,7 @@ function withLoomMetro(config, options) {
  *   compileFromSource  boolean  build Loom from source instead of the prebuilt (default: the prebuilt when one is published)
  *   releaseProfiling   boolean  Release builds keep DevTools and tracing (default false)
  *   initialHermesHeapSize number  Hermes' initial heap in MB (default: Hermes' own, 32)
+ *   launchText         boolean  save the first screen's text to lay it out ahead in the next launch (default true)
  *
  *   ["react-native-loom", {"js": "main"}]
  */

@@ -19,6 +19,9 @@
 #import <react/renderer/runtimescheduler/LoomSettings.h>
 #import <react/utils/FollyConvert.h>
 
+// RCTTextLayoutManager.mm: deletes the text saved for the next launch and stops saving in this process. Any thread.
+void RCTLoomClearLaunchText();
+
 static NSString *gLoomSnapshotLaunchKey = nil;
 static NSString *gLoomSnapshotLaunchURL = nil;
 static NSString *gLoomSnapshotVariant = nil;
@@ -202,6 +205,7 @@ extern "C" void LoomSnapshotNoteBundle(const char *identity)
 
 + (void)loomClearSnapshots
 {
+  RCTLoomClearLaunchText(); // before the first surface the renderer's own clear is not installed yet
   LoomIOSConfigureSnapshots(); // the directory must be set
   facebook::react::LoomSnapshotStore::shared().clearAll();
 }

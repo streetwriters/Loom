@@ -584,7 +584,7 @@ function disable(routeKey) {
   }
 }
 
-/** Deletes every stored snapshot (a logout, or a content reset the app knows about). */
+/** Deletes every stored snapshot and the saved launch text (a logout, or a content reset the app knows about). */
 function clearAll() {
   const ui = host();
   if (ui != null && typeof ui.loomSnapshotClearAll === 'function') {
