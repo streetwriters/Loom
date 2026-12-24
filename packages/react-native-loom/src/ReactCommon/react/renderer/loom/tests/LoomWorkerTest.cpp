@@ -586,6 +586,50 @@ TEST(LoomWorkerTest, RunIfIdleStillBorrowsTheUIThread) {
   EXPECT_TRUE(ranOnUI.get_future().get());
 }
 
+TEST(LoomWorkerTest, RunIfIdleInsideAnApplyDoesNotReportTheJobAsRun) {
+  LoomWorker worker([] { return true; });
+  bool ran = true;
+  bool computedInside = false;
+  bool computed = false;
+  auto outer = std::make_unique<LoomWorker::Job>();
+  outer->synchronous = true;
+  outer->compute = [&] {
+    auto job = std::make_unique<LoomWorker::Job>();
+    job->synchronous = true;
+    job->compute = [&] { computed = true; };
+    if (!worker.runIfIdle(job, &ran)) {
+      ran = false;
+      worker.submit(std::move(job));
+    }
+    computedInside = computed;
+  };
+  bool outerRan = false;
+  ASSERT_TRUE(worker.runIfIdle(outer, &outerRan));
+  EXPECT_TRUE(outerRan);
+  EXPECT_EQ(ran, computedInside);
+  worker.synchronize();
+  EXPECT_TRUE(computed);
+}
+
+TEST(LoomWorkerTest, AwaitComputedWaitsForASynchronousJobsCompute) {
+  FakeUIThread ui;
+  LoomWorker worker([] { return true; }, [&] { return ui.isUIThread(); });
+  if (!worker.computesAhead()) {
+    GTEST_SKIP();
+  }
+  std::atomic<bool> computed{false};
+  auto job = std::make_unique<LoomWorker::Job>();
+  job->synchronous = true;
+  job->compute = [&] { computed = true; };
+  worker.submit(std::move(job));
+  ui.post([&] {
+    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    worker.synchronize();
+  });
+  EXPECT_TRUE(worker.awaitComputed());
+  EXPECT_TRUE(computed.load());
+}
+
 TEST(LoomWorkerTest, ApplyReadyIgnoresNonUICallers) {
   FakeUIThread ui;
   LoomWorker worker([] { return true; }, [&] { return ui.isUIThread(); });

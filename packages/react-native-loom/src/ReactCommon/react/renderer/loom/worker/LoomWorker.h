@@ -543,8 +543,12 @@ class LoomWorker final {
       std::lock_guard lock(mutex_);
       if (stopping_)
         return;
+      const bool synchronous = job->synchronous;
       jobs_.push_back(std::move(job));
       ++submitted_;
+      if (synchronous) {
+        lastSynchronous_ = submitted_;
+      }
     }
     wake_.notify_all();
   }
@@ -558,9 +562,10 @@ class LoomWorker final {
    * Returns false when the worker still owns work, in which case the caller must
    * submit the job as usual: ordering against an in-flight or queued job is the
    * worker's job, not the caller's. The job is taken only when this returns
-   * true; otherwise the caller still owns it.
+   * true; otherwise the caller still owns it. \p ran: whether the job ran before this returned; called inside an
+   * apply it runs when that apply is done.
    */
-  bool runIfIdle(std::unique_ptr<Job>& job) {
+  bool runIfIdle(std::unique_ptr<Job>& job, bool* ran = nullptr) {
     // A job borrowed off the UI thread would apply its effects there. Queueing
     // it instead lets the worker hand it to the UI thread like any other result.
     if (!job || !job->synchronous || !onUIThread())
@@ -578,6 +583,7 @@ class LoomWorker final {
         job->profileId = ++profileSequence_;
       }
       ++submitted_;
+      lastSynchronous_ = submitted_;
       if (forget()) {
         ++computed_;
         ready_.push_back({std::move(job), std::make_unique<Result>()});
@@ -588,6 +594,9 @@ class LoomWorker final {
       }
     }
     applyReady();
+    if (ran != nullptr) {
+      *ran = !applying_ && !stalled_;
+    }
     runHandedOffCalls();
     return true;
   }
@@ -1127,7 +1136,8 @@ class LoomWorker final {
 
   /**
    * Any thread except the UI thread, and only when `computesAhead()`. Blocks until every job
-   * submitted before this call has finished computing; none of them need to have been applied. A
+   * submitted before this call has finished computing; none of them need to have been applied, except a synchronous
+   * one, which computes in its apply. A
    * reader that only needs layout (the renderer's own state) can then read it under `readLock()`
    * without waiting for the UI thread to mount anything. Returns false, having waited for nothing,
    * when it cannot be used.
@@ -1136,13 +1146,27 @@ class LoomWorker final {
     if (!forget() || onUIThread()) {
       return false;
     }
+    uint64_t synchronous;
+    {
+      std::lock_guard lock(mutex_);
+      synchronous = acknowledged_ < lastSynchronous_ ? lastSynchronous_ : 0;
+    }
+    if (synchronous != 0) {
+      // Its apply cannot wait for this thread's task to end.
+      endTask(latestTask_.load(std::memory_order_relaxed));
+    }
+    return awaitCounted(synchronous);
+  }
+
+  /** `awaitComputed`, counting a synchronous job as computed once it is queued for its apply, up to job \p applied. */
+  bool awaitCounted(uint64_t applied) {
     using namespace std::chrono_literals;
     LOOM_TRACE("loomWait.awaitComputed");
     std::unique_lock lock(mutex_);
     const auto target = submitted_;
     // Bounded like `awaitApplied`: a stuck worker is reported by the watchdog there, not here.
-    return wake_.wait_for(lock, 6000ms, [this, target] {
-      return stopping_ || computed_ >= target;
+    return wake_.wait_for(lock, 6000ms, [this, target, applied] {
+      return stopping_ || (computed_ >= target && acknowledged_ >= applied);
     });
   }
 
@@ -1210,7 +1234,7 @@ class LoomWorker final {
       std::lock_guard lock(mutex_);
       pending = submitted_ != computed_ || !ready_.empty();
     }
-    if (pending && awaitComputed()) {
+    if (pending && awaitCounted(0)) {
       bool ready;
       {
         std::lock_guard lock(mutex_);
@@ -1826,6 +1850,7 @@ class LoomWorker final {
   }
 
   /**
+  uint64_t lastSynchronous_{0}; // the latest synchronous job, as a count of `submitted_`
    * `post` for a finished result. Calls kept by `handOffLater` are dispatched right after and must find the apply
    * queued, which a notification another thread is still sending does not promise.
    */

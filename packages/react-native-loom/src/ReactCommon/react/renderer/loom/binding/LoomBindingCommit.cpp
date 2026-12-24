@@ -81,16 +81,13 @@ void LoomBinding::submitWorkerJob(
   // A forced-sync commit computes on the UI thread either way. Running it here
   // when the worker is idle skips the worker round trip; when the worker still
   // owns work the job is queued behind it, which is what preserves ordering.
-  if (job->synchronous && worker_->runIfIdle(job)) {
+  if (job->insideApply && worker_->runInsideApply(job)) {
     if (ranSynchronously != nullptr) {
       *ranSynchronously = true;
     }
     return;
   }
-  if (job->insideApply && worker_->runInsideApply(job)) {
-    if (ranSynchronously != nullptr) {
-      *ranSynchronously = true;
-    }
+  if (job->synchronous && worker_->runIfIdle(job, ranSynchronously)) {
     return;
   }
   // A small commit costs less than the worker hand-off, so it is computed right
