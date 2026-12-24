@@ -107,6 +107,11 @@ LoomBinding::LoomBinding(
     }
     uiExecutor([weakLifetime] {
       if (auto lifetime = weakLifetime.lock()) {
+        // With JavaScript on its own thread the runtime can go away meanwhile: the destructor waits for this.
+        std::shared_lock gate(lifetime->gate, std::defer_lock);
+        if (!LoomWorker::javaScriptOnUIThread()) {
+          gate.lock();
+        }
         // Result application can stop/restart a surface synchronously. The
         // runtime owns this binding throughout the callback; no registry
         // lock is held across UI effects.
