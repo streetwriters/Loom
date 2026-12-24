@@ -231,7 +231,9 @@ internal class ReactInstance(
         Thread({
               try {
                 resolver.createUnindexedPackages()
-              } catch (ignored: Throwable) {}
+              } catch (error: Throwable) {
+                FLog.w(TAG, "Creating view managers off the JS thread failed; retried when one is needed", error)
+              }
             }, "LoomViewManagers")
             .start()
       }
@@ -675,7 +677,14 @@ internal class ReactInstance(
         return
       }
       created[index] = true
-      for (viewManager in eagerPackages[index].createViewManagers(context)) {
+      val viewManagers =
+          try {
+            eagerPackages[index].createViewManagers(context)
+          } catch (error: Throwable) {
+            created[index] = false
+            throw error
+          }
+      for (viewManager in viewManagers) {
         val name = viewManager.name
         val previous = managerOwner[name]
         if (previous == null || previous <= index) {
