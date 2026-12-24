@@ -616,6 +616,12 @@ void LoomRenderer::emitLayout(
 
 template <typename Payload>
 void LoomRenderer::sendPayload(Tag tag, const char* type, std::shared_ptr<Payload> payload) {
+  if (layoutEventBatch_ != nullptr) {
+    if (const auto* node = find(tag); node != nullptr && node->instanceHandle != nullptr) {
+      layoutEventBatch_->push_back({node->instanceHandle, type, std::move(payload)});
+      return;
+    }
+  }
   if (operations_.dispatchPayload) {
     operations_.dispatchPayload(surfaceId_, tag, type, std::move(payload), RawEvent::Category::Unspecified, false);
   } else {
@@ -670,6 +676,8 @@ void LoomRenderer::dispatchTextLayoutEvent(Tag tag) {
 }
 
 void LoomRenderer::emitLayoutEvents() {
+  std::vector<LoomLayoutEvent> batch;
+  layoutEventBatch_ = operations_.dispatchLayoutEvents ? &batch : nullptr;
   // Fabric sends these while it lays the paragraph out, so ahead of every `onLayout`.
   for (const auto tag : textLayoutEvents_) {
     if (!isSurfaceActive()) {
@@ -687,6 +695,14 @@ void LoomRenderer::emitLayoutEvents() {
     dispatchLayoutEvent(tag);
   }
   layoutEvents_.clear();
+  layoutEventBatch_ = nullptr;
+  if (batch.empty() || !isSurfaceActive() || operations_.dispatchLayoutEvents(surfaceId_, batch)) {
+    return;
+  }
+  for (auto& event : batch) {
+    operations_.dispatchPayload(
+        surfaceId_, event.handle->getTag(), event.type, std::move(event.payload), RawEvent::Category::Unspecified, false);
+  }
 }
 
 void LoomRenderer::reportLayoutOfAdopted(Tag tag) {

@@ -251,7 +251,7 @@ struct LoomPlatformTraits {
    * fields, not state that only the UI thread may touch. A JavaScript-thread
    * measurement then reads the scroll positions on its own thread, and only a
    * view's location (which walks the view hierarchy) goes to the UI thread.
-   * Android sets it, where a scroll position is `View.getScrollX()`.
+   * Android sets it, where a scroll position is `View.getScrollX()`, and iOS, which keeps a table of them.
    */
   bool liveScrollOffsetsOnAnyThread{false};
 
@@ -305,11 +305,17 @@ struct LoomPlatformTraits {
    */
   LoomFunction<void()> presentNow;
   /**
-   * UI thread, JavaScript on its own thread. Hands the events queued so far (the layout events of the
+   * Any thread, JavaScript on its own thread. Hands the events queued so far (the layout events of the
    * results just applied) to JavaScript now, instead of when the run loop turn ends, so JavaScript does
    * not wait on whatever else the turn runs. Null: events go at the end of the turn.
    */
   LoomFunction<void()> flushEvents;
+  /**
+   * With JavaScript on its own thread, a commit's layout events go to JavaScript from the thread that computed it, as
+   * soon as its result is queued for the UI thread, as Fabric sends them from the commit. Off: they are sent when the UI
+   * thread applies the commit, so a UI thread that is drawing holds them up. Needs `flushEvents`.
+   */
+  bool layoutEventsFromCompute{false};
   /**
    * Called on the worker, ahead of an early-create batch's hand-off to the UI thread, with the plain and text views the
    * batch creates: a host that builds views off the UI thread starts doing so before the UI thread reaches the batch.

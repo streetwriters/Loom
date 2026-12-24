@@ -273,6 +273,9 @@ static void LoomLog(LoomLogLevel level, const char *tag, const char *message)
 
 static void LoomFlushEventsNow();
 
+// RCTScrollViewComponentView: the scroll position of a mounted ScrollView, on any thread.
+extern "C" bool RCTLoomScrollOffset(NSInteger tag, CGPoint *offset);
+
 static LoomPlatformTraits LoomIOSTraits()
 {
   LoomPlatformTraits traits;
@@ -285,6 +288,7 @@ static LoomPlatformTraits LoomIOSTraits()
   traits.rtlScrollContentAtOrigin = true;
   traits.inPlatformAnimation = [] { return [UIView inheritedAnimationDuration] > 0; };
   traits.measureReadsLivePosition = false;
+  traits.liveScrollOffsetsOnAnyThread = true;
   // ParagraphComponentView draws attributed-string state through TextLayoutManager; the
   // measurement API has no renderable prepared-layout handle to publish.
   traits.hasPreparedTextLayout = false;
@@ -298,6 +302,7 @@ static LoomPlatformTraits LoomIOSTraits()
   // `presentFirst`: hand the frame to the render server at once, not at the end of the run loop turn.
   traits.presentNow = [] { [CATransaction flush]; };
   traits.flushEvents = [] { LoomFlushEventsNow(); };
+  traits.layoutEventsFromCompute = true;
   traits.isUIThread = [] { return pthread_main_np() != 0; };
   // std::thread's 512 KB default is too small for Yoga plus the worker's recursive tree
   // walks; the stack is at least as large as the JS thread's, which React Native doubles
@@ -639,8 +644,13 @@ class LoomIOSHost final : public LoomHost {
 
   std::pair<float, float> getScrollOffset(SurfaceId surfaceId, Tag tag) override
   {
-    RCTSurfacePresenter *presenter = presenter_;
     CGPoint offset;
+    if (!NSThread.isMainThread) {
+      return RCTLoomScrollOffset(tag, &offset)
+          ? std::pair<float, float>{static_cast<float>(offset.x), static_cast<float>(offset.y)}
+          : std::pair<float, float>{0, 0};
+    }
+    RCTSurfacePresenter *presenter = presenter_;
     if (!presenter || ![presenter schedulerDirectRendererScrollOffset:surfaceId tag:tag offset:&offset]) {
       return {0, 0};
     }
@@ -673,6 +683,8 @@ class LoomIOSHost final : public LoomHost {
 #endif
 
 extern "C" void LoomTextSetApplyingAnimationFrame(bool animationFrame);
+// A commit may have moved the texts left undrawn far from the screen.
+extern "C" void LoomTextPlacesChanged();
 
 // Loom: a view Loom dropped lets go of its event emitter (see `directDropFinalize:`).
 @interface RCTViewComponentView (LoomDroppedView)
@@ -696,9 +708,9 @@ class LoomAppleEventBeat final : public facebook::react::AppleEventBeat {
   using AppleEventBeat::AppleEventBeat;
 
   /**
-   * Main thread. Flushes the queued events now instead of at the end of the run loop's turn. With
-   * \p synchronous the handlers run before this returns (main-thread mode: the runtime is this thread's);
-   * otherwise their task is queued on the JavaScript thread.
+   * Flushes the queued events now instead of at the end of the run loop's turn. With \p synchronous (main thread
+   * only) the handlers run before this returns (main-thread mode: the runtime is this thread's); otherwise, on any
+   * thread, their task is queued on the JavaScript thread.
    */
   void flushNow(bool synchronous) const
   {
@@ -709,7 +721,7 @@ class LoomAppleEventBeat final : public facebook::react::AppleEventBeat {
   }
 };
 
-/** Finds the scheduler's event beat once its factory made it; main thread only. */
+/** Finds the scheduler's event beat once its factory made it. */
 struct LoomEventBeatHandle {
   std::shared_ptr<facebook::react::EventBeat::OwnerBox> ownerBox;
   const LoomAppleEventBeat *beat{nullptr};
@@ -2335,6 +2347,9 @@ static void RCTLoomNoteFirstMount()
   _directBatchFrames.clear();
   [self directFinalizeUpdates];
   LoomTextSetApplyingAnimationFrame(false);
+  if (!batch.animationFrame) {
+    LoomTextPlacesChanged();
+  }
   // Views this batch created had no ancestors before it ran, and ones it deleted have none now: an observer
   // is touched if either walk reached it.
   NSHashTable *touchedAfter = [self directObserversTouchedBy:batch surfaceId:surfaceId registry:registry];
@@ -3300,6 +3315,8 @@ static void RCTLoomNoteFirstMount()
                                                 eventBeat:loomEventBeat];
     objc_setAssociatedObject(scheduler, &kLoomInputFrameSyncKey, inputFrameSync, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   }
+  // The first commit's layout events are sent before the main thread applies it.
+  [self directEventManager:scheduler];
 #endif
 
   return scheduler;

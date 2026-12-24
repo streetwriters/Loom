@@ -1384,6 +1384,18 @@ std::shared_ptr<LoomRenderer> LoomBinding::renderer(SurfaceId surfaceId) {
       worker_->defer(std::move(operations.dispatchEvent));
   operations.dispatchPayload =
       worker_->defer(std::move(operations.dispatchPayload));
+  if (LoomPlatformTraits::current().layoutEventsFromCompute && !LoomWorker::javaScriptOnUIThread()) {
+    operations.dispatchLayoutEvents = [this](SurfaceId surface, std::vector<LoomLayoutEvent>& events) {
+      if (!LoomEventManager::canDispatchLayoutEvents()) {
+        return false;
+      }
+      worker_->afterQueued([surface, events = std::move(events)]() mutable {
+        LoomEventManager::dispatchLayoutEvents(surface, std::move(events));
+        LoomPlatformTraits::current().flushEvents();
+      });
+      return true;
+    };
+  }
   operations.reportUnsupportedTransform =
       worker_->defer(std::move(operations.reportUnsupportedTransform));
   operations.reportUnsupportedIntrinsicMeasurement = worker_->defer(

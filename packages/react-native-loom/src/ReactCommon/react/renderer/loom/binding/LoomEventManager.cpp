@@ -410,6 +410,34 @@ void LoomEventManager::dispatchPayload(
   enqueue(target, type, std::move(payload), category, unique, HighResTimeStamp::now());
 }
 
+bool LoomEventManager::canDispatchLayoutEvents() {
+  std::lock_guard lock(instanceMutex_);
+  return instance_ != nullptr && instance_->eventDispatcher_ != nullptr;
+}
+
+void LoomEventManager::dispatchLayoutEvents(SurfaceId surfaceId, std::vector<LoomLayoutEvent> events) {
+  EventDispatcher::Shared dispatcher;
+  {
+    std::lock_guard lock(instanceMutex_);
+    if (instance_ == nullptr || instance_->eventDispatcher_ == nullptr) {
+      return;
+    }
+    dispatcher = instance_->eventDispatcher_;
+  }
+  for (auto& event : events) {
+    auto target = std::make_shared<EventTarget>(std::move(event.handle), surfaceId);
+    target->setEnabled(true);
+    dispatcher->dispatchEvent(RawEvent(
+        event.type,
+        std::move(event.payload),
+        std::move(target),
+        std::weak_ptr<const ShadowNodeFamily>{},
+        RawEvent::Category::Unspecified,
+        false,
+        HighResTimeStamp::now()));
+  }
+}
+
 void LoomEventManager::deliver(
     SurfaceId surfaceId,
     Tag tag,

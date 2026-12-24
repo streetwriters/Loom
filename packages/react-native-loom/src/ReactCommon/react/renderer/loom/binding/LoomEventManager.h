@@ -11,11 +11,20 @@
 #include <folly/dynamic.h>
 #include <react/renderer/core/EventDispatcher.h>
 #include <react/renderer/core/EventEmitter.h>
+#include <react/renderer/core/EventPayload.h>
+#include <react/renderer/core/InstanceHandle.h>
 #include <react/renderer/core/RawEvent.h>
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/components/view/TouchEventEmitter.h>
 
 namespace facebook::react {
+
+/** A layout event of a node, with the handle JavaScript gave the node. */
+struct LoomLayoutEvent {
+  InstanceHandle::Shared handle;
+  const char* type;
+  SharedEventPayload payload;
+};
 
 /** Direct-renderer event target and pointer-capture registry. */
 class RuntimeScheduler;
@@ -49,6 +58,10 @@ class LoomEventManager final {
   EventDispatcher::Shared replayDispatcher(RuntimeScheduler& runtimeScheduler);
   /** An event whose payload the caller built (layout events): no map, no pointer-capture handling. */
   void dispatchPayload(SurfaceId, Tag, const std::string&, SharedEventPayload, RawEvent::Category, bool unique);
+  /** Any thread. Sends layout events by handle: a node's target is registered only when its commit is applied. */
+  static void dispatchLayoutEvents(SurfaceId, std::vector<LoomLayoutEvent> events);
+  /** Any thread. Whether there is a manager to send them. */
+  static bool canDispatchLayoutEvents();
 
   /** Handles an event that came through the replay dispatcher: parked under its node. Always true (swallowed). */
   bool parkReplayEmitted(const RawEvent& event);

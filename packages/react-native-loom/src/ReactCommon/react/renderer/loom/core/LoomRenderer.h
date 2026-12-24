@@ -497,6 +497,11 @@ class LoomRenderer final {
     /** An event whose payload the core built (layout events): delivered without a map in between. Unset on a host with only `dispatchEvent`. */
     LoomFunction<void(SurfaceId, Tag, const std::string&, SharedEventPayload, RawEvent::Category, bool)> dispatchPayload;
     /**
+     * All layout events of a commit that have a handle, in order, instead of `dispatchPayload` for each. Optional; takes
+     * the events and returns true, or leaves them and returns false when they have to go through `dispatchPayload`.
+     */
+    LoomFunction<bool(SurfaceId, std::vector<LoomLayoutEvent>&)> dispatchLayoutEvents;
+    /**
      * Parses a node's text props through React Native's own props parser,
      * applying them on top of `inherited`. `outParagraphAttributes` is only
      * filled for paragraph components.
@@ -2516,6 +2521,8 @@ class LoomRenderer final {
   TagSet layoutEvents_;
   /** Paragraphs laid out in this commit whose props ask for `onTextLayout`. */
   TagSet textLayoutEvents_;
+  /** While `emitLayoutEvents` runs with `dispatchLayoutEvents`: the events it sends together. */
+  std::vector<LoomLayoutEvent>* layoutEventBatch_{nullptr};
   Tag rootTag_{0};
   /** `applyAnimationFrame` is committing: its batch is an animation frame. */
   bool animationFrameCommit_{false};

@@ -30,8 +30,11 @@
 #import <react/renderer/loom/core/LoomInteraction.h>
 #import <react/renderer/loom/core/LoomSources.h>
 
-// RCTParagraphComponentView: draws the texts waiting off screen that are near it now.
+// RCTParagraphComponentView: draws the texts left undrawn far from the screen that are near it now.
 extern "C" void LoomTextPaintNearScreen();
+
+#include <mutex>
+#include <unordered_map>
 #endif
 
 using namespace facebook::react;
@@ -43,6 +46,22 @@ static NSString *kOnScrollEndEvent = @"onScrollEnded";
 static const CGFloat kClippingLeeway = 44.0;
 
 #if LOOM_RENDERER
+// The scroll position of every mounted ScrollView, for a measurement on another thread: JavaScript would otherwise wait
+// for the main thread, which may be drawing a frame.
+static std::mutex gLoomScrollOffsetsMutex;
+static std::unordered_map<NSInteger, CGPoint> gLoomScrollOffsets;
+
+extern "C" bool RCTLoomScrollOffset(NSInteger tag, CGPoint *offset)
+{
+  std::lock_guard lock(gLoomScrollOffsetsMutex);
+  const auto entry = gLoomScrollOffsets.find(tag);
+  if (entry == gLoomScrollOffsets.end()) {
+    return false;
+  }
+  *offset = entry->second;
+  return true;
+}
+
 // Loom: once a style reads `env(keyboard-inset-height)` the layout itself makes room for the keyboard, so a scroll view
 // that shrinks (or whose input starts editing) keeps the focused input visible.
 static __weak UIView *RCTLoomEditingView;
@@ -178,6 +197,10 @@ RCTSendScrollEventForNativeAnimations_DEPRECATED(UIScrollView *scrollView, NSInt
   BOOL _avoidAdjustmentForMaintainVisibleContentPosition;
 
   RCTVirtualViewContainerState *_virtualViewContainerState;
+#if LOOM_RENDERER
+  // The tag its scroll position is kept under, 0 for none: a view loses its tag before it is recycled.
+  NSInteger _loomNotedTag;
+#endif
 }
 
 + (RCTScrollViewComponentView *_Nullable)findScrollViewComponentViewForView:(UIView *)view
@@ -226,6 +249,9 @@ RCTSendScrollEventForNativeAnimations_DEPRECATED(UIScrollView *scrollView, NSInt
   // Removing all delegates from the splitter nils the actual delegate which prevents a crash on UIScrollView
   // deallocation.
   [self.scrollViewDelegateSplitter removeAllDelegates];
+#if LOOM_RENDERER
+  [self _loomForgetScrollOffset];
+#endif
 }
 
 #if TARGET_OS_IOS
@@ -742,8 +768,33 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   return [super focusItemsInRect:rect];
 }
 
+#if LOOM_RENDERER
+- (void)_loomNoteScrollOffset
+{
+  if (self.tag == 0) {
+    return; // in the recycle pool
+  }
+  _loomNotedTag = self.tag;
+  std::lock_guard lock(gLoomScrollOffsetsMutex);
+  gLoomScrollOffsets[_loomNotedTag] = _scrollView.contentOffset;
+}
+
+- (void)_loomForgetScrollOffset
+{
+  if (_loomNotedTag == 0) {
+    return;
+  }
+  std::lock_guard lock(gLoomScrollOffsetsMutex);
+  gLoomScrollOffsets.erase(_loomNotedTag);
+  _loomNotedTag = 0;
+}
+#endif
+
 - (void)_updateStateWithContentOffset
 {
+#if LOOM_RENDERER
+  [self _loomNoteScrollOffset];
+#endif
   if (!_state) {
     return;
   }
@@ -804,6 +855,9 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   _firstVisibleView = nil;
   _firstVisibleViewTag = 0;
   _virtualViewContainerState = nil;
+#if LOOM_RENDERER
+  [self _loomForgetScrollOffset];
+#endif
 }
 
 #pragma mark - UIScrollViewDelegate
@@ -840,6 +894,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 #if LOOM_RENDERER
   // Native sources and sticky views follow the offset in this frame, before any event reaches JavaScript.
   loom_sources::scrolled((Tag)self.tag, scrollView.contentOffset.x, scrollView.contentOffset.y);
+  [self _loomNoteScrollOffset];
   LoomTextPaintNearScreen();
 #endif
   auto scrollMetrics = [self _scrollViewMetrics];

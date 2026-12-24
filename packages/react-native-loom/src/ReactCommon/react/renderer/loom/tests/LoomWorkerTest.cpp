@@ -1373,6 +1373,36 @@ TEST(LoomWorkerTest, AResultWaitsForItsTaskAFrameAtMost) {
   EXPECT_EQ(applied, (std::vector<int>{1, 2}));
 }
 
+// Layout events go to JavaScript from the computing thread: once the result is queued for the UI thread, so that work
+// JavaScript sends there in answer comes after it, and without waiting for the UI thread to apply it.
+TEST(LoomWorkerTest, AfterQueuedRunsWhenTheResultIsQueuedAndBeforeItIsApplied) {
+  ScopedSetting setting(LoomSettingId::ComputeAhead, 1);
+  std::atomic<int> queued{0};
+  LoomWorker worker([&queued] {
+    ++queued;
+    return true;
+  });
+  std::atomic<int> queuedBefore{-1};
+  std::atomic<bool> applied{false};
+  bool appliedBefore = true;
+  auto job = std::make_unique<LoomWorker::Job>();
+  job->applied = [&] { applied = true; };
+  job->compute = [&] {
+    worker.afterQueued([&] {
+      appliedBefore = applied;
+      queuedBefore = queued.load();
+    });
+  };
+  worker.submit(std::move(job));
+  for (int i = 0; i < 1000 && queuedBefore < 0; ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  EXPECT_EQ(queuedBefore, 1);
+  EXPECT_FALSE(appliedBefore);
+  worker.synchronizeFor(std::chrono::milliseconds(50));
+  EXPECT_TRUE(applied);
+}
+
 // A JavaScript that commits in every task for as long as it runs (a looping animation, a timer) must still have each
 // task's result applied once the task ends: held results never wait for a later task to finish.
 TEST(LoomWorkerTest, ContinuousTasksEachApplyWhenTheyEnd) {

@@ -176,6 +176,8 @@ class LoomWorker final {
 
   struct Result {
     std::vector<Effect> effects;
+    // Run by the computing thread once the result is queued for the UI thread (`afterQueued`).
+    std::vector<LoomFunction<void()>> afterQueued;
     std::exception_ptr error;
     LoomWorkerProfile::Metrics profile;
     LoomWorkerProfile::Clock::time_point computeStart{},
@@ -714,6 +716,7 @@ class LoomWorker final {
       result->error = std::current_exception();
     }
     building_ = previousBuilding;
+    const auto afterQueued = std::move(result->afterQueued);
     if (owned->profileId) {
       result->computeEnd = LoomWorkerProfile::Clock::now();
       result->profile = LoomWorkerProfile::metrics();
@@ -736,6 +739,9 @@ class LoomWorker final {
       applyReady();
     else
       postResult();
+    for (const auto& work : afterQueued) {
+      work();
+    }
     runHandedOffCalls();
     return true;
   }
@@ -1432,6 +1438,18 @@ class LoomWorker final {
   }
 
   /**
+   * Runs `work` on the computing thread as soon as the result being computed is queued for the UI thread, without
+   * waiting for the UI thread to apply it. Outside a computation it runs now.
+   */
+  void afterQueued(LoomFunction<void()> work) {
+    if (building_) {
+      building_->afterQueued.push_back(std::move(work));
+    } else {
+      work();
+    }
+  }
+
+  /**
    * Capture native effects during worker computation for ordered UI replay.
    * Arguments the caller passes as temporaries are moved into the effect.
    */
@@ -1684,6 +1702,7 @@ class LoomWorker final {
         result->error = std::current_exception();
       }
       building_ = nullptr;
+      const auto afterQueued = std::move(result->afterQueued);
       if (job->profileId) {
         result->computeEnd = LoomWorkerProfile::Clock::now();
         result->profile = LoomWorkerProfile::metrics();
@@ -1708,6 +1727,9 @@ class LoomWorker final {
       }
       wake_.notify_all();
       postResult();
+      for (const auto& work : afterQueued) {
+        work();
+      }
       runHandedOffCalls();
     }
   }
