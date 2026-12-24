@@ -1566,7 +1566,6 @@ void LoomRenderer::setConstraints(
   }
 #if LOOM_PROFILE
   if (LoomWorkerProfile::enabled()) {
-    // TEMPORARY DIAGNOSTIC: what viewport did the host actually hand us?
     loomLog(
         LoomLogLevel::Profile,
         "LoomConstraints",
