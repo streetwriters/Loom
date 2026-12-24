@@ -21,6 +21,7 @@ import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.Shader.TileMode
 import android.graphics.drawable.Animatable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import com.facebook.cache.disk.DiskStorageCache
@@ -30,7 +31,10 @@ import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.drawee.controller.AbstractDraweeControllerBuilder
 import com.facebook.drawee.controller.ControllerListener
 import com.facebook.drawee.controller.ForwardingControllerListener
+import com.facebook.drawee.drawable.ArrayDrawable
 import com.facebook.drawee.drawable.AutoRotateDrawable
+import com.facebook.drawee.drawable.DrawableParent
+import com.facebook.drawee.drawable.RoundedBitmapDrawable
 import com.facebook.drawee.drawable.ScalingUtils
 import com.facebook.drawee.generic.GenericDraweeHierarchyBuilder
 import com.facebook.drawee.generic.RoundingParams
@@ -376,7 +380,7 @@ public class ReactImageView(
   public override fun onDraw(canvas: Canvas) {
     BackgroundStyleApplicator.clipToPaddingBoxWithAntiAliasing(this, canvas) {
       try {
-        super.onDraw(canvas)
+        if (canvas.isHardwareAccelerated) super.onDraw(canvas) else drawInSoftware(canvas)
       } catch (e: RuntimeException) {
         // Only provide updates if downloadListener is set (shouldNotify is true)
         if (downloadListener != null) {
@@ -387,6 +391,50 @@ public class ReactImageView(
         }
       }
     }
+  }
+
+  /** Set while [drawInSoftware] swaps drawables, which must not ask for another draw. */
+  private var swappingDrawables = false
+
+  /**
+   * Loom: a software canvas (a picture of the view, a map marker, a software layer) rejects hardware bitmaps, so the
+   * image is drawn from a copy of its pixels there, dropped after the draw.
+   */
+  private fun drawInSoftware(canvas: Canvas) {
+    val swapped = ArrayList<Pair<DrawableParent, Drawable>>(1)
+    swappingDrawables = true
+    try {
+      hierarchy.topLevelDrawable?.let { swapHardwareBitmaps(it, swapped) }
+      super.onDraw(canvas)
+    } finally {
+      for ((parent, original) in swapped) parent.setDrawable(original)
+      swappingDrawables = false
+    }
+  }
+
+  private fun swapHardwareBitmaps(drawable: Drawable, swapped: MutableList<Pair<DrawableParent, Drawable>>) {
+    if (drawable is ArrayDrawable) {
+      for (i in 0 until drawable.numberOfLayers) drawable.getDrawable(i)?.let { swapHardwareBitmaps(it, swapped) }
+      return
+    }
+    val parent = drawable as? DrawableParent ?: return
+    val child = parent.drawable ?: return
+    val bitmap =
+        when (child) {
+          is RoundedBitmapDrawable -> child.bitmap
+          is BitmapDrawable -> child.bitmap
+          else -> null
+        }
+    if (bitmap == null) {
+      swapHardwareBitmaps(child, swapped)
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
+      parent.setDrawable(BitmapDrawable(resources, bitmap.copy(Bitmap.Config.ARGB_8888, false)))
+      swapped.add(parent to child)
+    }
+  }
+
+  override fun invalidateDrawable(drawable: Drawable) {
+    if (!swappingDrawables) super.invalidateDrawable(drawable)
   }
 
   public fun maybeUpdateView() {
