@@ -16,6 +16,7 @@ internal object LoomPaintFeature : LoomAndroidFeature {
 
   override fun hostResumed(context: Context?) {
     LoomPaintHost.install(context)
+    LoomPaintRenderer.assets = context?.applicationContext?.assets ?: LoomPaintRenderer.assets
   }
 
   override fun rootTouch(root: ViewGroup, event: MotionEvent) {

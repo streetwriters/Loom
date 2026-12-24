@@ -7,6 +7,7 @@
 
 package com.facebook.react.views.view.paint
 
+import android.content.res.AssetManager
 import android.graphics.BlendMode
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -23,6 +24,7 @@ import android.graphics.Shader
 import android.graphics.SweepGradient
 import android.graphics.Typeface
 import android.os.Build
+import com.facebook.react.common.assets.ReactFontManager
 
 /**
  * Rasterizes a `paint` frame (the float stream `LoomPaint::frameFor` produces) with the platform canvas. Points are
@@ -338,7 +340,11 @@ internal class LoomPaintRenderer {
       for (i in familyAt until familyAt + familyLength) family.appendCodePoint(f[i].toInt())
       val text = StringBuilder()
       for (i in textAt until textAt + textLength) text.appendCodePoint(f[i].toInt())
-      val base = if (family.isEmpty()) Typeface.DEFAULT else Typeface.create(family.toString(), Typeface.NORMAL)
+      val fonts = assets
+      val base =
+          if (family.isEmpty()) Typeface.DEFAULT
+          else if (fonts == null) Typeface.create(family.toString(), Typeface.NORMAL)
+          else ReactFontManager.getInstance().getTypeface(family.toString(), weight.toInt().coerceIn(1, 1000), false, fonts)
       textPaint.typeface =
           if (Build.VERSION.SDK_INT >= 28) Typeface.create(base, weight.toInt().coerceIn(1, 1000), false)
           else if (weight >= 600f) Typeface.create(base, Typeface.BOLD) else base
@@ -708,6 +714,9 @@ internal class LoomPaintRenderer {
   internal companion object {
     /** The renderer of every view's draw: it keeps nothing between draws except caches, and draws run one at a time on the UI thread. */
     @JvmField val shared = LoomPaintRenderer()
+
+    /** The app's assets, for the fonts it bundles. */
+    @Volatile @JvmField var assets: AssetManager? = null
 
     const val HEADER = 12
     const val BLEED_T = 1
