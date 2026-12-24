@@ -42,9 +42,12 @@ function parserPlugins(filename) {
   return ['jsx', 'flow', 'decorators-legacy'];
 }
 
-/** What the file can need Loom for: it names React Native (which `@react-native-loom/*` and `react-native-loom` contain). */
-function mentionsReactNative(source) {
-  return source.includes('react-native');
+/**
+ * Whether Loom's compiler can have work in the file: any of the app's own (a component may read a signal or a store it
+ * imports from another file), and a library's that names React Native.
+ */
+function concernsLoom(filename, source) {
+  return !filename.includes(`${path.sep}node_modules${path.sep}`) || source.includes('react-native');
 }
 
 module.exports = function loomRspackLoader(source, inputSourceMap) {
@@ -52,7 +55,7 @@ module.exports = function loomRspackLoader(source, inputSourceMap) {
   const options = this.getOptions();
   const filename = this.resourcePath;
   const text = typeof source === 'string' ? source : source.toString('utf8');
-  if (!mentionsReactNative(text) || filename.includes(`${path.sep}direct-shims${path.sep}`)) {
+  if (!concernsLoom(filename, text) || filename.includes(`${path.sep}direct-shims${path.sep}`)) {
     callback(null, source, inputSourceMap);
     return;
   }
