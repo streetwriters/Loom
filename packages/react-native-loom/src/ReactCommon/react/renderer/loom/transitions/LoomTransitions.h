@@ -85,6 +85,11 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
   /** The animation `armNext` armed, applied to the batch that creates, lays out or removes views (called while armed). */
   void applyNextBatch(SurfaceId surfaceId, loom::MountBatch& batch, const loom::MountGeometry& geometry);
 
+  /** Whether a removed view stays mounted until its delete animation has run: every batch then goes through `aroundHeld`. */
+  static bool holdsViews();
+  /** Fits a batch to the parents that still have held views: React's child indices do not count those. */
+  void aroundHeld(loom::MountBatch& batch);
+
   /** Whether `armNext`'s animation still moves a text somewhere: later commits then go through `continueTexts`. */
   static bool followsTexts();
   /** A commit while it does: a moving text it published again keeps its size on screen, and goes on toward its content. */
@@ -152,6 +157,22 @@ class LoomTransitions : public std::enable_shared_from_this<LoomTransitions> {
     double at;
   };
   std::vector<HeldRemoval> heldRemovals_;
+  /**
+   * The root of a held removal: still in `parent` natively, after `before` of the children React has there. Entries of
+   * one parent are in native order.
+   */
+  struct HeldView {
+    Tag parent;
+    Tag tag;
+    size_t before;
+  };
+  std::vector<HeldView> heldViews_;
+  void hold(Tag parent, Tag tag, size_t index);
+  size_t nativeIndex(Tag parent, size_t index, bool insert);
+  void placeHeld(HeldRemoval& removal);
+  std::vector<HeldRemoval> releaseHeldInDeleted(const loom::MountBatch& batch);
+  void mapIndices(loom::MountBatch& batch);
+  void applyRemovals(std::vector<HeldRemoval>& removals);
   loom::Subscription subscription_;
   bool running_{false};
   int followingTexts_{0};

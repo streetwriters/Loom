@@ -2,6 +2,7 @@
 
 #include "LoomTransitions.h"
 #include <react/renderer/loom/core/LoomFunction.h>
+#include <react/renderer/loom/mounting/LoomMountBatch.h>
 
 
 #include <algorithm>
@@ -491,10 +492,13 @@ LoomTransitions::LoomTransitions(Host host) : host_(std::move(host)) {}
 namespace {
 /** Followers of every instance that animate a text. */
 std::atomic<int> gFollowingTexts{0};
+/** Views of every instance held for their delete animation. */
+std::atomic<int> gHeldViews{0};
 } // namespace
 
 LoomTransitions::~LoomTransitions() {
   gFollowingTexts.fetch_sub(followingTexts_, std::memory_order_relaxed);
+  gHeldViews.fetch_sub(static_cast<int>(heldViews_.size()), std::memory_order_relaxed);
 }
 
 namespace {
@@ -772,6 +776,11 @@ bool LoomTransitions::applyNext(
           }
         }
         auto held = batch.extract([&take](size_t index) { return take[index]; });
+        for (size_t index = 0; index < held.size(); ++index) {
+          if (held.op(index) == MountOp::Remove && deleted.count(held.parentTag(index)) == 0) {
+            hold(held.parentTag(index), held.tag(index), held.childIndex(index));
+          }
+        }
         const double at = now + config.delay + config.duration;
         heldRemovals_.push_back(HeldRemoval{surfaceId, std::move(held), at});
         latest = std::max(latest, at);
@@ -803,10 +812,135 @@ void LoomTransitions::applyNextBatch(
     SurfaceId surfaceId,
     loom::MountBatch& batch,
     const loom::MountGeometry& geometry) {
-  std::lock_guard<std::mutex> lock(mutex_);
-  dropInactiveSurfaces(surfaceId);
-  if (applyNext(surfaceId, batch, geometry, nowSeconds())) {
-    ensureRunning();
+  std::vector<HeldRemoval> released;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    dropInactiveSurfaces(surfaceId);
+    released = releaseHeldInDeleted(batch);
+    if (applyNext(surfaceId, batch, geometry, nowSeconds())) {
+      ensureRunning();
+    }
+    mapIndices(batch);
+  }
+  applyRemovals(released);
+}
+
+bool LoomTransitions::holdsViews() {
+  return gHeldViews.load(std::memory_order_relaxed) > 0;
+}
+
+void LoomTransitions::aroundHeld(loom::MountBatch& batch) {
+  std::vector<HeldRemoval> released;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    released = releaseHeldInDeleted(batch);
+    mapIndices(batch);
+  }
+  applyRemovals(released);
+}
+
+/** React removed `tag` from place `index` of `parent`; it stays there natively. */
+void LoomTransitions::hold(Tag parent, Tag tag, size_t index) {
+  auto place = heldViews_.end();
+  for (auto view = heldViews_.begin(); view != heldViews_.end(); ++view) {
+    if (view->parent == parent && view->before > index) {
+      --view->before;
+      if (place == heldViews_.end()) {
+        place = view;
+      }
+    }
+  }
+  heldViews_.insert(place, HeldView{parent, tag, index});
+  gHeldViews.fetch_add(1, std::memory_order_relaxed);
+}
+
+/** The native place of React's child index `index`, for a child put there or taken from there now. */
+size_t LoomTransitions::nativeIndex(Tag parent, size_t index, bool insert) {
+  size_t native = index;
+  for (auto& view : heldViews_) {
+    if (view.parent != parent) {
+      continue;
+    }
+    if (insert ? view.before < index : view.before <= index) {
+      ++native;
+    } else {
+      view.before += insert ? 1 : -1;
+    }
+  }
+  return native;
+}
+
+void LoomTransitions::mapIndices(loom::MountBatch& batch) {
+  if (heldViews_.empty() || batch.size() == 0) {
+    return;
+  }
+  for (auto& operation : batch.internalBatch().operations) {
+    if (auto* remove = std::get_if<DirectRemoveOperation>(&operation)) {
+      remove->index = nativeIndex(remove->parentTag, remove->index, false);
+    } else if (auto* insert = std::get_if<DirectInsertOperation>(&operation)) {
+      insert->index = nativeIndex(insert->parentTag, insert->index, true);
+    }
+  }
+}
+
+/** The removal runs now: its views leave the places they have natively. */
+void LoomTransitions::placeHeld(HeldRemoval& removal) {
+  for (auto& operation : removal.batch.internalBatch().operations) {
+    auto* remove = std::get_if<DirectRemoveOperation>(&operation);
+    if (remove == nullptr) {
+      continue;
+    }
+    size_t earlier = 0;
+    for (auto view = heldViews_.begin(); view != heldViews_.end(); ++view) {
+      if (view->parent != remove->parentTag) {
+        continue;
+      }
+      if (view->tag == remove->tag) {
+        remove->index = view->before + earlier;
+        heldViews_.erase(view);
+        gHeldViews.fetch_sub(1, std::memory_order_relaxed);
+        break;
+      }
+      ++earlier;
+    }
+  }
+}
+
+/** A deleted parent takes the views it still holds with it, first. */
+std::vector<LoomTransitions::HeldRemoval> LoomTransitions::releaseHeldInDeleted(const loom::MountBatch& batch) {
+  std::vector<HeldRemoval> released;
+  for (size_t index = 0; index < batch.size() && !heldViews_.empty(); ++index) {
+    if (batch.op(index) != loom::MountOp::Delete) {
+      continue;
+    }
+    const Tag parent = batch.tag(index);
+    for (auto removal = heldRemovals_.begin(); removal != heldRemovals_.end();) {
+      bool inParent = false;
+      for (size_t i = 0; i < removal->batch.size() && !inParent; ++i) {
+        inParent = removal->batch.op(i) == loom::MountOp::Remove && removal->batch.parentTag(i) == parent;
+      }
+      if (!inParent) {
+        ++removal;
+        continue;
+      }
+      placeHeld(*removal);
+      if (auto surface = surfaces_.find(removal->surface); surface != surfaces_.end()) {
+        for (size_t i = 0; i < removal->batch.size(); ++i) {
+          surface->second.views.erase(removal->batch.tag(i));
+        }
+      }
+      released.push_back(std::move(*removal));
+      removal = heldRemovals_.erase(removal);
+    }
+  }
+  return released;
+}
+
+void LoomTransitions::applyRemovals(std::vector<HeldRemoval>& removals) {
+  for (auto& removal : removals) {
+    if (!host_.isSurfaceActive || host_.isSurfaceActive(removal.surface)) {
+      host_.applyBatch(removal.surface, std::move(removal.batch));
+    }
   }
 }
 
@@ -1283,6 +1417,7 @@ void LoomTransitions::frame() {
     }
     for (auto held = heldRemovals_.begin(); held != heldRemovals_.end();) {
       if (now >= held->at) {
+        placeHeld(*held);
         dueRemovals.push_back(std::move(*held));
         held = heldRemovals_.erase(held);
       } else {
@@ -1329,11 +1464,7 @@ void LoomTransitions::frame() {
   for (auto& [surfaceId, batch] : frames) {
     host_.applyBatch(surfaceId, std::move(batch));
   }
-  for (auto& removal : dueRemovals) {
-    if (!host_.isSurfaceActive || host_.isSurfaceActive(removal.surface)) {
-      host_.applyBatch(removal.surface, std::move(removal.batch));
-    }
-  }
+  applyRemovals(dueRemovals);
   for (auto& end : ends) {
     end();
   }
