@@ -115,6 +115,8 @@ public class ReactImageView(
   private var headers: ReadableMap? = null
   private var resizeMultiplier = 1.0f
   private var resizeMethod = ImageResizeMethod.AUTO
+  /** Loom: the size the image was last decoded for; null for its full size. */
+  private var decodedSize: ResizeOptions? = null
 
   init {
     // Workaround Android bug where ImageView visibility is not propagated to the Drawable, so you
@@ -485,12 +487,13 @@ public class ReactImageView(
       }
       hierarchy.roundingParams = roundingParams
     }
-    maybeUpdateViewFromRequest(doResize)
+    maybeUpdateViewFromRequest(doResize, null)
 
     isDirty = false
   }
 
-  private fun maybeUpdateViewFromRequest(doResize: Boolean) {
+  /** [smaller]: the size the same image is decoded for now. It stays on screen until the new one is ready. */
+  private fun maybeUpdateViewFromRequest(doResize: Boolean, smaller: ResizeOptions?) {
     val imageSource = this.imageSource ?: return
     val uri = imageSource.uri
     val cacheControl = imageSource.cacheControl
@@ -506,9 +509,10 @@ public class ReactImageView(
     val decodeOptions = if (postprocessorList.isEmpty()) hardwareDecodeOptions else null
 
     val resizeOptions = if (doResize) resizeOptions else null
+    decodedSize = resizeOptions
 
+    val imagePipeline = Fresco.getImagePipeline()
     if (cacheControl == ImageCacheControl.RELOAD) {
-      val imagePipeline = Fresco.getImagePipeline()
       imagePipeline.evictFromCache(uri)
     }
 
@@ -526,11 +530,18 @@ public class ReactImageView(
     val imageRequest: ImageRequest =
         ReactNetworkImageRequest.fromBuilderWithHeaders(imageRequestBuilder, headers, cacheControl)
 
+    // Null when that one has not loaded yet: this request then takes its place, load events included.
+    val shownRequest =
+        smaller
+            ?.let { ImageRequestBuilder.fromRequest(imageRequest).setResizeOptions(it).build() }
+            ?.takeIf { imagePipeline.isInBitmapMemoryCache(it) }
+
     hierarchy.fadeDuration =
         when {
+          shownRequest != null -> 0
           fadeDurationMs >= 0 -> fadeDurationMs
           imageSource.isResource -> 0
-          isStoredLocally(Fresco.getImagePipeline(), imageRequest) -> 0
+          isStoredLocally(imagePipeline, imageRequest) -> 0
           else -> REMOTE_IMAGE_FADE_DURATION_MS
         }
 
@@ -551,6 +562,7 @@ public class ReactImageView(
     builder.reset()
 
     builder.setImageRequest(imageRequest).setAutoPlayAnimations(true).setOldController(controller)
+    shownRequest?.let { builder.setLowResImageRequest(it) }
 
     callerContext?.let { builder.setCallerContext(it) }
 
@@ -566,6 +578,7 @@ public class ReactImageView(
       builder.setLowResImageRequest(cachedImageRequestBuilder.build())
     }
 
+    val downloadListener = if (shownRequest != null) null else downloadListener
     if (downloadListener != null && controllerForTesting != null) {
       val combinedListener: ForwardingControllerListener<ImageInfo> =
           ForwardingControllerListener<ImageInfo>()
@@ -601,6 +614,12 @@ public class ReactImageView(
     if (w > 0 && h > 0) {
       isDirty = isDirty || hasMultipleSources() || isTiled
       maybeUpdateView()
+      val decoded = decodedSize
+      if (decoded != null &&
+          (w * resizeMultiplier > decoded.width * REDECODE_GROWTH ||
+              h * resizeMultiplier > decoded.height * REDECODE_GROWTH)) {
+        maybeUpdateViewFromRequest(true, decoded)
+      }
     }
   }
 
@@ -718,6 +737,9 @@ public class ReactImageView(
 
   public companion object {
     public const val REMOTE_IMAGE_FADE_DURATION_MS: Int = 300
+
+    /** How far a view grows past the size its image was decoded for before the image is decoded again. */
+    private const val REDECODE_GROWTH = 1.25f
 
     // Fresco lacks support for repeating images, see https://github.com/facebook/fresco/issues/1575
     // We implement it here as a postprocessing step.
