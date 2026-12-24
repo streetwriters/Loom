@@ -29,6 +29,9 @@
 #if LOOM_RENDERER
 #import <react/renderer/loom/core/LoomInteraction.h>
 #import <react/renderer/loom/core/LoomSources.h>
+
+// RCTParagraphComponentView: draws the texts waiting off screen that are near it now.
+extern "C" void LoomTextPaintNearScreen();
 #endif
 
 using namespace facebook::react;
@@ -837,6 +840,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 #if LOOM_RENDERER
   // Native sources and sticky views follow the offset in this frame, before any event reaches JavaScript.
   loom_sources::scrolled((Tag)self.tag, scrollView.contentOffset.x, scrollView.contentOffset.y);
+  LoomTextPaintNearScreen();
 #endif
   auto scrollMetrics = [self _scrollViewMetrics];
 

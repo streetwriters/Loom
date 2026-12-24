@@ -77,6 +77,11 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 - (void)loomFlushDisplay;
 // Draws a text that was held back for this frame.
 - (void)loomPaintHeldBack;
+// The first drawing of a text far from the screen: asked by its layer, YES leaves it to LoomTextPaintPacer.
+- (BOOL)loomLeavesDisplay;
+- (BOOL)loomIsNearScreen;
+// Draws a text left by loomLeavesDisplay now.
+- (void)loomPaintLeft;
 // The view is being recycled: drop what it shows and any held drawing.
 - (void)loomReset;
 #endif
@@ -608,20 +613,29 @@ static BOOL LoomTextNeedsSynchronousDraw(const AttributedString &attributedStrin
 
 // How much of a frame the main thread may have used before a text drawing is left to the next one.
 static constexpr CFTimeInterval kLoomTextPaintBudget = 0.010;
+// How much of a frame goes to drawing texts that are far from the screen.
+static constexpr CFTimeInterval kLoomFarTextPaintBudget = 0.004;
 
 // Text is drawn on the main thread by UIKit, as any view. A frame that has used up its budget when a text asks to be
 // drawn leaves it to the start of the next frame, so that drawing the text does not make the frame that mounts it miss
 // a vsync. Nothing is held in the background: no frames come there, and iOS takes the app switcher's pictures. The
 // frame's work starts when the main run loop wakes; the vsync grid comes from the last display link
 // timestamp, and the display link runs only while texts are waiting.
+// In such a frame, a text more than half a screen away from the screen is not drawn before the frame shows: a long
+// document would draw every paragraph before its first one shows. Such texts are drawn over the next frames, a few
+// milliseconds in each frame that is on time, and at once when they come near the screen.
 @interface LoomTextPaintPacer : NSObject
 + (instancetype)shared;
 - (BOOL)frameBudgetSpent;
+- (BOOL)frameHasTime;
 - (void)hold:(RCTParagraphTextView *)view;
+- (void)leave:(RCTParagraphTextView *)view;
+- (void)paintNear;
 @end
 
 @implementation LoomTextPaintPacer {
   NSMutableArray<RCTParagraphTextView *> *_held;
+  NSMutableArray<RCTParagraphTextView *> *_far;
   CADisplayLink *_link;
   CFTimeInterval _reference;
   CFTimeInterval _period;
@@ -642,6 +656,7 @@ static constexpr CFTimeInterval kLoomTextPaintBudget = 0.010;
 {
   if ((self = [super init])) {
     _held = [NSMutableArray new];
+    _far = [NSMutableArray new];
     _period = 1.0 / 60;
     __weak LoomTextPaintPacer *weakSelf = self;
     CFRunLoopObserverRef observer = CFRunLoopObserverCreateWithHandler(
@@ -654,7 +669,7 @@ static constexpr CFTimeInterval kLoomTextPaintBudget = 0.010;
     CFRunLoopAddObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
     CFRelease(observer);
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(paintHeld)
+                                             selector:@selector(paintAll)
                                                  name:UIApplicationDidEnterBackgroundNotification
                                                object:nil];
   }
@@ -687,18 +702,71 @@ static constexpr CFTimeInterval kLoomTextPaintBudget = 0.010;
   return (sinceVsync < 0 ? sinceVsync + _period : sinceVsync) > budget;
 }
 
+// Known to be within the budget: before the first frame has been timed (the launch), it is not.
+- (BOOL)frameHasTime
+{
+  return _reference != 0 && ![self frameBudgetSpent];
+}
+
 - (void)hold:(RCTParagraphTextView *)view
 {
   [_held addObject:view];
   [self ensureLink];
 }
 
+- (void)leave:(RCTParagraphTextView *)view
+{
+  [_far addObject:view];
+  [self ensureLink];
+}
+
 - (void)frame:(CADisplayLink *)link
 {
+  const CFTimeInterval sinceLast = link.timestamp - _reference;
   _reference = link.timestamp;
   _period = link.duration > 0 ? link.duration : _period;
-  link.paused = YES;
   [self paintHeld];
+  if (_far.count > 0) {
+    [self paintNear];
+    if (sinceLast < 1.5 * _period) {
+      [self paintFarWithin:MIN(kLoomFarTextPaintBudget, 0.25 * _period)];
+    }
+  }
+  link.paused = _far.count == 0;
+}
+
+- (void)paintNear
+{
+  if (_far.count == 0) {
+    return;
+  }
+  NSMutableArray<RCTParagraphTextView *> *far = [NSMutableArray arrayWithCapacity:_far.count];
+  for (RCTParagraphTextView *view in _far) {
+    if ([view loomIsNearScreen]) {
+      [view loomPaintLeft];
+    } else {
+      [far addObject:view];
+    }
+  }
+  _far = far;
+}
+
+- (void)paintFarWithin:(CFTimeInterval)budget
+{
+  const CFTimeInterval start = CACurrentMediaTime();
+  NSUInteger painted = 0;
+  while (painted < _far.count && CACurrentMediaTime() - start < budget) {
+    @autoreleasepool {
+      [_far[painted++] loomPaintLeft];
+    }
+  }
+  [_far removeObjectsInRange:NSMakeRange(0, painted)];
+}
+
+- (void)paintAll
+{
+  [self paintHeld];
+  [self paintFarWithin:INFINITY];
 }
 
 - (void)paintHeld
@@ -707,6 +775,25 @@ static constexpr CFTimeInterval kLoomTextPaintBudget = 0.010;
   [_held removeAllObjects];
   for (RCTParagraphTextView *view in views) {
     [view loomPaintHeldBack];
+  }
+}
+
+@end
+
+extern "C" void LoomTextPaintNearScreen()
+{
+  [[LoomTextPaintPacer shared] paintNear];
+}
+
+@interface LoomTextLayer : CALayer
+@end
+
+@implementation LoomTextLayer
+
+- (void)display
+{
+  if (![(RCTParagraphTextView *)self.delegate loomLeavesDisplay]) {
+    [super display];
   }
 }
 
@@ -725,10 +812,59 @@ static constexpr CFTimeInterval kLoomTextPaintBudget = 0.010;
   CFTimeInterval _loomLastResizeTime;
   // Waiting in LoomTextPaintPacer for the next frame.
   BOOL _loomHeld;
+  // Waiting in LoomTextPaintPacer, far from the screen.
+  BOOL _loomLeft;
 #endif
 }
 
 #if LOOM_RENDERER
++ (Class)layerClass
+{
+  return LoomTextLayer.class;
+}
+
+- (BOOL)loomIsNearScreen
+{
+  UIWindow *window = self.window;
+  if (window == nil) {
+    return NO;
+  }
+  const CGRect screen = window.bounds;
+  return CGRectIntersectsRect(
+      [self convertRect:self.bounds toView:nil],
+      CGRectInset(screen, -0.5 * screen.size.width, -0.5 * screen.size.height));
+}
+
+- (BOOL)loomLeavesDisplay
+{
+  if (_loomShown || _state == nullptr || _selectable || self.window == nil ||
+      (!_loomLeft && [[LoomTextPaintPacer shared] frameHasTime]) || [self loomIsNearScreen] ||
+      RCTSharedApplication().applicationState == UIApplicationStateBackground ||
+      LoomTextNeedsSynchronousDraw(_state->getData().attributedString)) {
+    _loomLeft = NO;
+    return NO;
+  }
+  if (!_loomLeft) {
+    _loomLeft = YES;
+    [[LoomTextPaintPacer shared] leave:self];
+  }
+  return YES;
+}
+
+- (void)loomPaintLeft
+{
+  if (!_loomLeft) {
+    return;
+  }
+  _loomLeft = NO;
+  [super setNeedsDisplay];
+  if (self.window != nil) {
+    // Drawn whether or not it is near by now.
+    _loomShown = YES;
+    [self.layer displayIfNeeded];
+  }
+}
+
 - (void)loomMarkNeedsDisplay
 {
   _loomDirty = YES;
@@ -737,6 +873,7 @@ static constexpr CFTimeInterval kLoomTextPaintBudget = 0.010;
 - (void)loomReset
 {
   _loomHeld = NO;
+  _loomLeft = NO;
   _loomDirty = NO;
   _loomShown = NO;
   // The next text of a recycled view may be held back: it must not show this one meanwhile.
