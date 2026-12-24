@@ -307,6 +307,16 @@ void LoomBinding::loomCommit(
       owner->setInstanceHandle(commit->surface, documentHandle);
     }
     owner->setAnimationFrameCommit(false);
+    if (loom::internal::wantsLayoutCommitted(*apiInstance_)) {
+      std::vector<Tag> changed;
+      changed.reserve(commit->ops.size());
+      for (const auto& op : commit->ops) {
+        changed.push_back(op.tag);
+      }
+      std::sort(changed.begin(), changed.end());
+      changed.erase(std::unique(changed.begin(), changed.end()), changed.end());
+      loom::internal::notifyLayoutCommitted(*apiInstance_, commit->surface, std::move(changed));
+    }
     if (smallCommit) {
       const double ms = std::chrono::duration<double, std::milli>(
                             std::chrono::steady_clock::now() - computeStart)
