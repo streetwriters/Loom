@@ -390,7 +390,7 @@ function patchDependencies(projectRoot, log) {
     log(`loom: warning: expo-modules-core CoreModule.kt: ${result.warning}; loom.js=main may deadlock at startup`);
   }
   if (result.contents !== before) {
-    fs.writeFileSync(file, result.contents);
+    placeContent(file, result.contents); // a new file: the installed one may be a hard link into a package store
   }
 }
 
