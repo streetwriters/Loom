@@ -53,6 +53,7 @@ RCT_EXTERN void RCTLoomListSetPublishers(RCTLoomListPublishers publishers);
 @property (nonatomic, copy, nullable) NSString *contentInsetAdjustmentBehavior;
 @property (nonatomic, assign) BOOL automaticallyAdjustContentInsets;
 @property (nonatomic, assign) CGFloat scrollEventThrottle;
+@property (nonatomic, assign) BOOL scrollsToTop;
 @property (nonatomic, assign) CGFloat loomContentSize;
 @property (nonatomic, copy, nullable) NSArray<NSNumber *> *loomMap;
 @property (nonatomic, copy, nullable) NSArray<NSNumber *> *loomOffset;

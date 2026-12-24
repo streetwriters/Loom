@@ -141,6 +141,7 @@ using LoomListViewComponentDescriptor = ConcreteComponentDescriptor<LoomListView
   _host.scrollEventThrottle = newProps.scrollEventThrottle;
   if (newProps.hasContentInset) {
     _host.contentInset = UIEdgeInsetsMake(
+  _host.scrollsToTop = newProps.scrollsToTop;
         newProps.contentInset[0], newProps.contentInset[1], newProps.contentInset[2], newProps.contentInset[3]);
   }
   if (newProps.hasScrollIndicatorInsets) {

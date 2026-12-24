@@ -123,6 +123,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   NSUInteger _posMismatch;
   NSUInteger _staleContent;
   double _blankPxFrames;
+  BOOL _scrollingToTop;
+  NSNumber *_pendingAnimation; // where to scroll once the offset and the shift waiting for layout are applied
   // Pull-to-refresh: a plain UIRefreshControl driven by the JS component's refreshControl props.
   UIRefreshControl *_refreshControl;
 }
@@ -137,7 +139,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     _scrollView = [[RCTLoomListScrollView alloc] initWithFrame:self.bounds];
     _scrollView.delegate = self;
     _scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
-    _scrollView.scrollsToTop = NO;  // the status-bar tap goes through scrollViewShouldScrollToTop: below
+    _scrollsToTop = YES;
     if (@available(iOS 13.0, *)) {
       // VoiceOver treats the rows as a list; row text and roles are the rows' own, unchanged from React rows.
       _scrollView.accessibilityContainerType = UIAccessibilityContainerTypeList;
@@ -272,6 +274,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   [self applySticky];
   [self checkRows];
   // The viewport changed: the core plans again around the same anchor (once it owns the position).
+  [self startPendingAnimation];
   [self publishScroll:0];
 }
 
@@ -299,6 +302,15 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 - (void)setScrollEnabled:(BOOL)value
 {
   _scrollEnabled = value;
+/** Only a vertical list takes the status-bar tap: UIKit gives it to none when two scroll views ask for it. */
+- (void)setScrollsToTop:(BOOL)value
+{
+  _scrollsToTop = value;
+  if (_scrollView.scrollsToTop != (value && !_horizontal)) {
+    _scrollView.scrollsToTop = value && !_horizontal;
+  }
+}
+
   _scrollView.scrollEnabled = value;
 }
 
@@ -555,6 +567,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   [self stopMomentum];
   // Applied in layoutSubviews, after the rows of the same batch are placed, so both reach the screen together.
   _pendingOffset = value;
+  _pendingAnimation = nil;
+  _scrollingToTop = NO;
   [self setNeedsLayout];
 }
 
@@ -577,7 +591,23 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
   _animateSeq = value[1].integerValue;
   _coreOffsetApplied = YES;
-  const CGFloat native = value[0].doubleValue - [self mainInset];
+  _pendingAnimation = value[0];
+  _scrollingToTop = NO;
+  if (_pendingOffset != nil || _hasPendingShift) {
+    // UIKit adds a jump made during the animation to where it ends: it starts after the ones waiting for layout.
+    [self setNeedsLayout];
+  } else {
+    [self startPendingAnimation];
+  }
+}
+
+- (void)startPendingAnimation
+{
+  if (_pendingAnimation == nil) {
+    return;
+  }
+  const CGFloat native = _pendingAnimation.doubleValue - [self mainInset];
+  _pendingAnimation = nil;
   CGPoint target = _horizontal ? CGPointMake([self mirroredOffsetX:native], 0) : CGPointMake(0, native);
   [_scrollView setContentOffset:target animated:YES];
 }
@@ -901,6 +931,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
   CGSize viewport = _scrollView.bounds.size;
   block(@{
+  _scrollingToTop = NO;
     @"contentOffset" : @{@"x" : @(_horizontal ? offset : 0), @"y" : @(_horizontal ? 0 : offset)},
     @"contentSize" : @{@"width" : @(_horizontal ? _contentSize : viewport.width), @"height" : @(_horizontal ? viewport.height : _contentSize)},
     @"layoutMeasurement" : @{@"width" : @(viewport.width), @"height" : @(viewport.height)},
@@ -948,6 +979,26 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   [self emitScroll:_onScrollEndDrag];
   if (!decelerate) {
     _velocity = 0;
+- (void)animateToTop
+{
+  [_scrollView setContentOffset:CGPointMake(0, -[self mainInset]) animated:YES];
+}
+
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView
+{
+  if (_dragging) {
+    return;
+  }
+  if (_scrollingToTop && [self mainOffset] > 0.5) {
+    [self animateToTop]; // rows measured on the way moved the end
+    return;
+  }
+  _scrollingToTop = NO;
+  _velocity = 0;
+  [self publishScroll:0];
+  [self emitScroll:_onMomentumScrollEnd];
+}
+
     [self publishScroll:0];
   }
 }
@@ -980,7 +1031,8 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 // The status-bar tap is a jump like any other: the core prepares the start before the offset moves.
 - (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView
 {
-  [_scrollView setContentOffset:CGPointZero animated:YES];
+  _scrollingToTop = YES;
+  [self animateToTop];
   return NO;
 }
 

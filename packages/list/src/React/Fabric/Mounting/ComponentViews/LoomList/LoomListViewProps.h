@@ -51,6 +51,7 @@ class LoomListViewProps final : public ViewProps {
   bool automaticallyAdjustContentInsetsPresent{false};
   bool automaticallyAdjustContentInsets{true};
   float scrollEventThrottle{0};
+  bool scrollsToTop{true};
 
   // The static store and the core's commands. A JS commit rebuilds this props object from the
   // JS-side tree, where the core's writes never appear, so each `has*` flag records whether this update actually

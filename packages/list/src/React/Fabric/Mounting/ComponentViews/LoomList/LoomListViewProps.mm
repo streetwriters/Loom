@@ -38,6 +38,7 @@ LoomListViewProps::LoomListViewProps(
       automaticallyAdjustContentInsets(sourceProps.automaticallyAdjustContentInsets),
       scrollEventThrottle(sourceProps.scrollEventThrottle),
       hold(sourceProps.hold),
+      scrollsToTop(sourceProps.scrollsToTop),
       contentSize(sourceProps.contentSize),
       map(sourceProps.map),
       offset(sourceProps.offset),
@@ -76,16 +77,17 @@ LoomListViewProps::LoomListViewProps(
     return true;
   };
 
-  horizontal = boolOf("horizontal", horizontal);
-  scrollEnabled = boolOf("scrollEnabled", scrollEnabled);
-  showsIndicator = boolOf("showsIndicator", showsIndicator);
-  bounces = boolOf("bounces", bounces);
-  reorderable = boolOf("reorderable", reorderable);
-  snapToInterval = numberOf("snapToInterval", snapToInterval);
-  snapToItems = boolOf("snapToItems", snapToItems);
-  pagingEnabled = boolOf("pagingEnabled", pagingEnabled);
-  decelerationRate = numberOf("decelerationRate", decelerationRate);
-  scrollEventThrottle = static_cast<float>(numberOf("scrollEventThrottle", scrollEventThrottle));
+  horizontal = boolOf("horizontal", horizontal, false);
+  scrollEnabled = boolOf("scrollEnabled", scrollEnabled, true);
+  showsIndicator = boolOf("showsIndicator", showsIndicator, true);
+  bounces = boolOf("bounces", bounces, true);
+  reorderable = boolOf("reorderable", reorderable, false);
+  snapToInterval = numberOf("snapToInterval", snapToInterval, 0);
+  snapToItems = boolOf("snapToItems", snapToItems, false);
+  pagingEnabled = boolOf("pagingEnabled", pagingEnabled, false);
+  decelerationRate = numberOf("decelerationRate", decelerationRate, 0.998);
+  scrollEventThrottle = static_cast<float>(numberOf("scrollEventThrottle", scrollEventThrottle, 0));
+  scrollsToTop = boolOf("scrollsToTop", scrollsToTop, true);
 
   if (const auto* value = raw.get_ptr("snapToOffsets"); value != nullptr && value->isArray()) {
     hasSnapToOffsets = true;

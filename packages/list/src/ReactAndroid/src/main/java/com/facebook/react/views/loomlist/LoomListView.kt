@@ -1011,6 +1011,22 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     animator = ValueAnimator.ofInt(from, clamped).apply {
       duration = 260
       interpolator = DecelerateInterpolator()
+      addListener(
+          object : AnimatorListenerAdapter() {
+            private var cancelled = false
+
+            override fun onAnimationCancel(animation: Animator) {
+              cancelled = true
+            }
+
+            override fun onAnimationEnd(animation: Animator) {
+              if (!cancelled) {
+                publishScroll(0.0)
+                emitScroll(ScrollEventType.MOMENTUM_END)
+              }
+            }
+          }
+      )
       var last = from
       addUpdateListener {
         val value = it.animatedValue as Int
