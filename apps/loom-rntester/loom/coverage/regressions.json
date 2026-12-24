@@ -188,6 +188,21 @@
     "doc:docs/start/what-is-loom.md#Where JavaScript runs": [
       "LoomRenderer/which-renderer-runs",
       "LoomRenderer/fewer-fibers"
+    ],
+    "doc:docs/rendering/observers.md#Turn them on for Android": [
+      "LoomRegressions/observers"
+    ],
+    "doc:docs/rendering/observers.md#Turn them on for iOS": [
+      "LoomRegressions/observers"
+    ],
+    "doc:docs/rendering/observers.md#When entries arrive": [
+      "LoomRegressions/observers"
+    ],
+    "doc:docs/rendering/observers.md#Differences from Fabric": [
+      "LoomRegressions/observers"
+    ],
+    "doc:docs/rendering/async-text.md#iOS": [
+      "LoomRegressions/text-draw-paragraphs"
     ]
   },
   "ignore": {

@@ -1,0 +1,12 @@
+{
+  "TurboModule": "needs the sample TurboModules (NativeModuleExample, NativeCxxModuleExample) built into the app; Loom does not change TurboModules",
+  "TestLibrary": "needs react-native-test-library-apple, a native test library with its own pod",
+  "Snapshot": "iOS-only snapshot view built for RNTester's own screenshot tests",
+  "RCTRootView": "needs RNTester's native root-view host app code",
+  "SetPropertiesExample": "needs RNTester's native root-view host app code",
+  "RootViewSizeFlexibilityExample": "needs RNTester's native root-view host app code",
+  "NewArchitecture": "demo of the NativeComponentExample sample native component",
+  "ContentURLAndroid": "needs a content provider only RNTester's Android app ships",
+  "PhotoPickerAndroid": "needs system photo picker content on the device",
+  "PushNotificationIOS": "needs notification entitlements"
+}

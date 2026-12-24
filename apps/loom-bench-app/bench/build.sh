@@ -20,7 +20,9 @@ mkdir -p "$OUT"
 (cd "$APP" && npx loom materialize --force >/dev/null)
 cd "$APP/android"
 ARCH=${ARCH:-arm64-v8a}
-COMMON="-PreactNativeArchitectures=$ARCH --console=plain $GRADLE_EXTRA"
+COMMON=("-PreactNativeArchitectures=$ARCH" --console=plain $GRADLE_EXTRA)
+# GRADLE_JVMARGS overrides the daemon JVM arguments for this build (e.g. a larger Metaspace) without touching gradle.properties.
+[ -n "${GRADLE_JVMARGS:-}" ] && COMMON+=("-Dorg.gradle.jvmargs=$GRADLE_JVMARGS")
 for variant in ${@:-stock js on}; do
   {
     start=$(date +%s)
@@ -28,10 +30,14 @@ for variant in ${@:-stock js on}; do
     # JavaScript overrides are materialized; drop its outputs so every build re-bundles.
     rm -rf app/build/generated/assets/react app/build/generated/res/react \
       app/build/generated/sourcemaps/react app/build/intermediates/sourcemaps/react
+    # The cached list of linked libraries does not know the variant: stock links none of Loom's packages.
+    rm -rf build/generated/autolinking
     case $variant in
-      stock) env LOOM_BENCH_STOCK=1 ./gradlew :app:assembleRelease -PbenchVariant=stock $COMMON ;;
-      js) ./gradlew :app:assembleRelease -PbenchVariant=js -Ploom.js=background -Ploom.renderer=true -Ploom.compileFromSource=true $COMMON ;;
-      on) ./gradlew :app:assembleRelease -PbenchVariant=on -Ploom.js=main -Ploom.renderer=true -Ploom.compileFromSource=true $COMMON ;;
+      stock) env LOOM_BENCH_STOCK=1 ./gradlew :app:assembleRelease -PbenchVariant=stock "${COMMON[@]}" ;;
+      js) ./gradlew :app:assembleRelease -PbenchVariant=js -Ploom.js=background -Ploom.renderer=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
+      jsprof) ./gradlew :app:assembleRelease -PbenchVariant=jsprof -Ploom.js=background -Ploom.renderer=true -Ploom.profile=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
+      jsold) ./gradlew :app:assembleRelease -PbenchVariant=jsold -Ploom.js=background -Ploom.renderer=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
+      on) ./gradlew :app:assembleRelease -PbenchVariant=on -Ploom.js=main -Ploom.renderer=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
       *) echo "unknown variant $variant" >&2; exit 1 ;;
     esac
     cp app/build/outputs/apk/release/app-release.apk "$OUT/app-$variant.apk"

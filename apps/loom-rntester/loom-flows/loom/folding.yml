@@ -1,0 +1,235 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/LoomFolding/static-tree
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/static-tree'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-static-a'
+    optional: true
+- assertVisible:
+    id: 'fold-static-b'
+    optional: true
+- assertVisible:
+    id: 'fold-static-mode'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/dynamic-slots
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/dynamic-slots'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-card-footer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/pressable-row
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/pressable-row'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-pressable-title'
+    optional: true
+- assertVisible:
+    id: 'fold-pressable-body'
+    optional: true
+- assertVisible:
+    id: 'fold-pressable-presses'
+    optional: true
+- assertVisible:
+    id: 'fold-pressable-longs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/pressable-unfolded
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/pressable-unfolded'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-pressable-ripple-presses'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/spread-props
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/spread-props'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-spread-a'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/string-child
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/string-child'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-string-a'
+    optional: true
+- assertVisible:
+    id: 'fold-string-note'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/key-below-root
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/key-below-root'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- tapOn:
+    id: 'fold-key-reverse'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- openLink: ${SCHEME}://example/LoomFolding/observed-element
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/observed-element'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-observed-child'
+    optional: true
+- assertVisible:
+    id: 'fold-observed-count'
+    optional: true
+- tapOn:
+    id: 'fold-observed-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'fold-observed-child'
+    optional: true
+- assertVisible:
+    id: 'fold-observed-count'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/ref-on-folded
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/ref-on-folded'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-ref-out'
+    optional: true
+- tapOn:
+    id: 'fold-ref-measure'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'fold-ref-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/state-survives
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/state-survives'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-state-parent'
+    optional: true
+- tapOn:
+    id: 'fold-state-parent-update'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'fold-state-parent'
+    optional: true
+- tapOn:
+    id: 'fold-state-key'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'fold-state-parent'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/container-allowlist
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/container-allowlist'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-containers-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/capitalized-function
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/capitalized-function'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-fn-note'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/template-repeat
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/template-repeat'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-template-count'
+    optional: true
+- tapOn:
+    id: 'fold-template-more'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'fold-template-count'
+    optional: true
+- tapOn:
+    id: 'fold-template-fewer'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'fold-template-count'
+    optional: true
+- openLink: ${SCHEME}://example/LoomFolding/template-root-extras
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomFolding/template-root-extras'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fold-root-extras-a'
+    optional: true

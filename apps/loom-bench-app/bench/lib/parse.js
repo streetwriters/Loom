@@ -36,7 +36,8 @@ function parseLines(lines) {
       try { needs.push(JSON.parse(m[1])); } catch {}
     } else if ((m = line.match(/^\[bench\] progress (\{.*\})/))) {
       try { progress.push(JSON.parse(m[1])); } catch {}
-    } else if (/^\[bench\] done/.test(line)) done = true;
+    } else if (/^\[(bench|glyphs)\] done/.test(line) || line.startsWith('listscroll end')) done = true;
+    else if (line.startsWith('listscroll none')) error = 'no scroll view';
     else if ((m = line.match(/^\[bench\] error (.*)/))) error = m[1];
     else if ((m = line.match(/^(mark|arm|content_in_window|content_drawn|frame_committed|list_attached|list_first_row|list_filled|down|frames|cpu|blank|mem|window_start|launched)\b(.*)/))) {
       const f = kv(m[2]);
@@ -102,7 +103,7 @@ function buildMetrics(parsed, extra = {}) {
       else add(`nav.${e.id}.${short}`, e.t - base);
     } else if (e.kind === 'frames') {
       const n = stepName(e.label);
-      for (const k of ['p50', 'p90', 'p99', 'max', 'over32', 'missed', 'n']) add(`frames.${n}.${k}`, Number(e[k]));
+      for (const k of ['p50', 'p90', 'p99', 'max', 'over32', 'missed', 'n', 'shown']) add(`frames.${n}.${k}`, Number(e[k]));
       // jank: share of frames over the budget, comparable across refresh rates
       if (Number(e.n) > 0) add(`frames.${n}.jankPct`, (Number(e.missed) / Number(e.n)) * 100);
       // FPS over the window (frames the display actually drew per second) and the frame count for per-frame CPU
@@ -118,10 +119,11 @@ function buildMetrics(parsed, extra = {}) {
       for (const k of ['samples', 'blankFrames', 'maxPx', 'px_frames', 'meanPct']) add(`blank.${n}.${k}`, Number(e[k]));
       if (Number(e.samples) > 0) add(`blank.${n}.blankFramePct`, (Number(e.blankFrames) / Number(e.samples)) * 100);
     } else if (e.kind === 'mem') {
-      for (const k of ['pssKb', 'nativeKb', 'javaKb', 'footprintKb', 'heapKb']) if (e[k] !== undefined) add(`mem.${stepName(e.label)}.${k}`, Number(e[k]));
+      for (const k of ['pssKb', 'nativeKb', 'javaKb', 'footprintKb', 'heapKb', 'pssJavaKb', 'pssNativeKb', 'pssCodeKb', 'pssStackKb', 'pssGraphicsKb', 'pssOtherKb', 'pssSystemKb']) if (e[k] !== undefined) add(`mem.${stepName(e.label)}.${k}`, Number(e[k]));
     }
   }
   for (const p of parsed.progress) if (p.step) add(`js.${stepName(p.step)}.ms`, p.ms);
+  for (const r of parsed.results) if (r.pointerLoad) for (const k of ['medianMs', 'p95Ms', 'maxMs', 'moves']) add(`pointer.${k}`, r.pointerLoad[k]);
   for (const [k, v] of Object.entries(extra)) add(k, v);
   return [...out.entries()].map(([metric, samples]) => ({metric, value: median(samples), samples}));
 }

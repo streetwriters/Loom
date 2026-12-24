@@ -1,0 +1,3 @@
+{
+  "PlatformColorExample": "stock Android throws when none of a PlatformColor's resource_paths resolves (ColorValue: None of the paths in the resource_paths array resolved to a color resource); Loom resolves to transparent"
+}

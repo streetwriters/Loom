@@ -13,6 +13,7 @@ type Native = {
   windowStart?: (label: string, onTouch: boolean) => void;
   windowStop?: (label: string) => void;
   mem?: (label: string) => void;
+  faults?: (label: string) => void;
   log?: (line: string) => void;
   now?: () => number;
   getLog?: () => string;
@@ -39,6 +40,8 @@ export type LaunchConfig = {
   freezePresence?: boolean;
   /** Bench-only (4b): which list the llbench screens render, `loom` or `legend` (system property debug.loom.bench_list_arm). */
   listArm?: string;
+  /** iOS: the native probe scrolls the list and reports; no suite runs beside it. */
+  listScroll?: boolean;
   /** Bench-only (snapshot-check.sh): 1 changes one label of the notes screen so its snapshot no longer hydrates; 2 clears all snapshots. */
   snapshotVariant?: number;
   round?: number;
@@ -87,6 +90,10 @@ export function windowStop(label: string) {
 
 export function memory(label: string) {
   native.mem?.(label);
+}
+
+export function faults(label: string) {
+  native.faults?.(label);
 }
 
 export function log(line: string) {

@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/KeyboardAvoidingViewExample
+- runFlow: helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      notVisible: 'Keyboard Avoiding View with different behaviors'
+    commands:
+      - openLink: ${SCHEME}://example/KeyboardAvoidingViewExample
+      - waitForAnimationToEnd:
+          timeout: 3000
+- tapOn: 'Keyboard Avoiding View with different behaviors'
+- tapOn:
+    point: 50%,70%
+- takeScreenshot: kav-open
+- hideKeyboard
+- takeScreenshot: kav-dismissed
+- openLink: ${SCHEME}://probe/dump/kav-dismissed
+- runFlow: helpers/confirm-open.yml

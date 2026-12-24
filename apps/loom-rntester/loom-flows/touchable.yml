@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+---
+# Touchable wrappers, accessible and click-handling views around static children: which keep their view.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://probe/touchable
+- runFlow: helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- openLink: ${SCHEME}://probe/dump/touchable
+- runFlow: helpers/confirm-open.yml
+- takeScreenshot: touchable

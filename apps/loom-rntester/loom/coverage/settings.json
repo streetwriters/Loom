@@ -114,6 +114,9 @@
     "doc:reference/cli.md#loom doctor": [
       "script:cli"
     ],
+    "doc:reference/cli.md#loom check-apk <file.apk>": [
+      "script:cli"
+    ],
     "doc:reference/cli.md#loom validate": [
       "script:cli"
     ],

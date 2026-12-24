@@ -21,7 +21,7 @@ const merged = mergeConfig(getDefaultConfig(__dirname), linked, stock
         resolveRequest: (context, moduleName, platform) =>
           moduleName === 'react-native-loom/internals'
             ? {type: 'sourceFile', filePath: path.join(__dirname, 'src/bench/loomInternalsStub.js')}
-            : moduleName === 'react-native-loom' || moduleName === 'react-native/Libraries/Loom' || moduleName.startsWith('react-native/Libraries/Renderer/loom/')
+            : moduleName === 'react-native-loom' || moduleName.startsWith('@react-native-loom/') || moduleName === 'react-native/Libraries/Loom' || moduleName.startsWith('react-native/Libraries/Renderer/loom/')
               ? {type: 'sourceFile', filePath: path.join(__dirname, 'src/bench/loomStub.js')}
               : context.resolveRequest(context, moduleName, platform),
       },

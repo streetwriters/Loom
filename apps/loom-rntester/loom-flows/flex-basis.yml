@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+---
+# A flex child's border changes in a second commit; the repro reports the parent's heights (131 for a fresh layout).
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://probe/flex-basis
+- runFlow: helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: flex-basis-parent
+    timeout: 10000
+- takeScreenshot: flex-basis

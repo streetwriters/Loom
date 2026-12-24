@@ -1,0 +1,7 @@
+node_modules/
+upstream/
+android/build/
+android/app/build/
+ios/build/
+ios/Pods/
+android/.gradle/

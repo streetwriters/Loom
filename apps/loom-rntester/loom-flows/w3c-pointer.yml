@@ -1,0 +1,70 @@
+appId: ${APP_ID}
+---
+# W3C pointer events: the host dispatches them only when launched with the flag (iOS); Android always does.
+- launchApp:
+    stopApp: true
+    arguments:
+      loomW3CPointerEvents: 'YES'
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://probe/pointer/pointerevent_click_touch
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    point: 50%,30%
+- openLink: ${SCHEME}://probe/dump/w3c-click
+- runFlow: helpers/confirm-open.yml
+- openLink: ${SCHEME}://probe/pointer/pointerevent_click_touch_hierarchy
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    point: 50%,30%
+- openLink: ${SCHEME}://probe/dump/w3c-click-hierarchy
+- runFlow: helpers/confirm-open.yml
+- openLink: ${SCHEME}://probe/pointer/pointerevent_pointermove_across
+- waitForAnimationToEnd:
+    timeout: 2000
+- swipe:
+    start: 20%,30%
+    end: 80%,60%
+    duration: 800
+- openLink: ${SCHEME}://probe/dump/w3c-move-across
+- runFlow: helpers/confirm-open.yml
+- openLink: ${SCHEME}://probe/pointer/pointerevent_pointerover_out
+- waitForAnimationToEnd:
+    timeout: 2000
+- swipe:
+    start: 20%,30%
+    end: 80%,60%
+    duration: 800
+- openLink: ${SCHEME}://probe/dump/w3c-over-out
+- runFlow: helpers/confirm-open.yml
+- openLink: ${SCHEME}://probe/pointer/pointerevent_caapture_mouse
+- waitForAnimationToEnd:
+    timeout: 2000
+- swipe:
+    start: 30%,30%
+    end: 70%,60%
+    duration: 800
+- openLink: ${SCHEME}://probe/dump/w3c-capture
+- runFlow: helpers/confirm-open.yml
+- openLink: ${SCHEME}://probe/pointer/pointerevent_pointermove_event_order
+- waitForAnimationToEnd:
+    timeout: 2000
+- swipe:
+    start: 20%,30%
+    end: 80%,60%
+    duration: 800
+- openLink: ${SCHEME}://probe/dump/w3c-event-order
+- runFlow: helpers/confirm-open.yml
+- openLink: ${SCHEME}://probe/pointer/absolute
+- waitForAnimationToEnd:
+    timeout: 2000
+- swipe:
+    start: 20%,20%
+    end: 80%,40%
+    duration: 800
+- openLink: ${SCHEME}://probe/dump/w3c-absolute
+- runFlow: helpers/confirm-open.yml
+- takeScreenshot: w3c-pointer

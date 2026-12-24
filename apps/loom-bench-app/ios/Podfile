@@ -25,6 +25,9 @@ target 'LoomBenchApp' do
   # react-native-nitro-web-image (Swift) imports SDWebImage, which needs a module map when pods are static.
   pod 'SDWebImage', :modular_headers => true
 
+  # The Nitro (Swift) pods import React-FabricImage, which has no module map when pods are static.
+  pod 'React-FabricImage', :path => Pathname.new(RN_PATH).relative_path_from(Pathname.new(__dir__)).to_s + "/ReactCommon", :modular_headers => true
+
   use_react_native!(
     :path => RN_PATH,
     :app_path => "#{Pod::Config.instance.installation_root}/.."
@@ -39,13 +42,5 @@ target 'LoomBenchApp' do
       # identical C/C++/ObjC files hit the cache across worktrees.
       :ccache_enabled => true,
     )
-    # Xcode supports iOS 15 and later: pods that declare an older minimum (resource bundles included) do not build.
-    installer.pods_project.targets.each do |target|
-      target.build_configurations.each do |config|
-        if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.1
-          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
-        end
-      end
-    end
   end
 end

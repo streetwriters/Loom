@@ -88,9 +88,14 @@ node apps/loom-bench-app/bench/run.js --platform ios --device 00008020-001D158E0
   --variants stock,js,on --suites tti:home --network wifi --rounds 6
 ```
 
+With a free signing team (three apps on the phone), build every variant for one app slot and let the runner install them over
+each other, one round per build: `BUNDLE_SLOT=on bench/build-ios.sh <variant>`, then `--slot on`. `--host usb` reaches the Mac
+over the cable. With `BENCH_IOS_CONSOLE=1` suites without touches run without XCUITest.
+
 Useful flags: `--suites tti` (cold launch into every screen), `tti:home,chat-thread` (subset),
 `feed,chat,search,shop,notes,editor,reader,sheets,dashboard,theme,stress`, `nav-tti`,
-`busy:<suite>`, `soak`; `--no-install` (reuse installed apps), `--out file.jsonl`, `--timeout <s>`
+`busy:<suite>`, `soak`, `glyphs` (text updates), `balls-reanimated,balls-core` (animation), `mem-control,mem-mount-view,mem-mount-text`,
+`scroll:ll-feed` (iOS: the scripted list scroll); `--no-install` (reuse installed apps), `--out file.jsonl`, `--timeout <s>`
 (per case, default 180).
 
 Direct launch of a screen or suite without the runner:
@@ -127,7 +132,9 @@ into metrics. All times are ms since process start unless noted.
 - `nav.<screen>.drawn|committed`: warm navigation / sheet / modal open, from the touch-down (or the
   navigation start) to the draw/commit marks.
 - `frames.<step>.p50|p90|p99|max|over32|missed|jankPct`, `cpu.<step>.mainMs|jsMs|totalMs`: windows
-  around steps (starting at the first touch for touch steps).
+  around steps (starting at the first touch for touch steps). On iOS a frame is a display refresh; `frames.glyphs.shown` counts
+  those where the text changed.
+- `blank.<step>.meanPct`: the share of the list's viewport that no row covers, averaged over the frames.
 - `mem.<label>.*`: PSS / native heap / Java heap (Android), phys_footprint (iOS).
 - `step.<name>.ms`, `js.<step>.ms`, `launch.total_time_ms` (Android `am start -W`).
 

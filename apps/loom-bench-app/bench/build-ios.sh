@@ -12,6 +12,7 @@
 #   DD_ROOT           DerivedData root (default <repo>/.local/bench/real-world/ios-dd)
 #   CONFIGURATION     Xcode configuration (default Release; Debug gives a development build for Metro and the devtools)
 #   CLEAN_DD=1        delete the variant's DerivedData after copying the app (saves ~11 GB each)
+#   BUNDLE_SLOT       the bundle id suffix, for run.js --slot (default the variant): every variant built for one app slot
 #   SKIP_POD=1        reuse the Pods project of the previous run (ignored when it was installed for another variant)
 #   XCODE_ARGS        extra xcodebuild arguments (default CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES so
 #                     Instruments can attach to the Release build)
@@ -103,7 +104,7 @@ cd ios || exit 1
 xcodebuild -workspace LoomBenchApp.xcworkspace -scheme LoomBenchApp -configuration ${CONFIGURATION:-Release} \
   -destination "$DEST" -derivedDataPath "$DD_ROOT/dd-$CONFIG" \
   "${SIGN[@]}" \
-  PRODUCT_BUNDLE_IDENTIFIER=com.loombenchapp.bench.$CONFIG \
+  PRODUCT_BUNDLE_IDENTIFIER=com.loombenchapp.bench.${BUNDLE_SLOT:-$CONFIG} \
   "GCC_PREPROCESSOR_DEFINITIONS=\$(inherited) $DEFS" \
   ${XCODE_ARGS-CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES} build >> "$LOG" 2>&1
 STATUS=$?

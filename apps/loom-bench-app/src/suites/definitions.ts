@@ -1,13 +1,5 @@
 import type {Step, Suite} from './types';
 
-const tapNav = (id: string, name?: string): Step => ({
-  action: 'tap',
-  target: `drawer-link-${id}`,
-  arm: id,
-  until: {ready: id},
-  measure: {nav: id},
-  name: name ?? `nav-${id}`,
-});
 const openMenu: Step = {action: 'tap', target: 'menu', until: {ms: 450}};
 
 const NAV_SCREENS = ['home-legend', 'feed-detail', 'chats', 'chat-thread', 'shop', 'product', 'search', 'notes', 'editor', 'reader', 'dashboard', 'calendar', 'settings', 'profile', 'media', 'sheets', 'onboarding', 'map', 'stress-mount'];
@@ -17,14 +9,12 @@ export const SUITES: Record<string, Suite> = {
 
   'nav-tti': {
     id: 'nav-tti',
-    description: 'From home, open each screen through the sidebar and return (warm navigation TTI).',
+    description: 'From home, open each screen from JavaScript and return (warm navigation TTI, no touches).',
     start: 'home',
     steps: NAV_SCREENS.flatMap<Step>(id => [
-      openMenu,
-      tapNav(id),
+      {action: 'goto', target: id, until: {ready: id}, measure: {nav: id}, name: `nav-${id}`},
       {action: 'wait', ms: 800},
-      openMenu,
-      {action: 'tap', target: 'drawer-link-home', arm: 'home', until: {ready: 'home'}, name: 'back-home'},
+      {action: 'goto', target: 'home', until: {ms: 800}, name: 'back-home'},
     ]),
   },
 
@@ -45,7 +35,7 @@ export const SUITES: Record<string, Suite> = {
     id: 'commits-burst',
     description: 'Update 100 rows at once, 40 times: a couple of props and a style change per row.',
     start: 'commits',
-    steps: [{action: 'js', controller: 'commits', method: 'burst', args: [40], name: 'update-burst', measure: {frames: true}}],
+    steps: [{action: 'js', controller: 'commits', method: 'burst', args: [40], name: 'update-burst', until: {ms: 1000}, measure: {frames: true}}],
   },
   'commits-burst-hold': {
     id: 'commits-burst-hold',
@@ -147,6 +137,7 @@ export const SUITES: Record<string, Suite> = {
     ],
   },
 
+  // The window of a step stays open after its JavaScript ends (`until`), so views mounted from another thread count.
   // Synthetic per-commit scenarios (screens/commits.tsx): 1,000 cells, each step waits for the last
   // cell (or measure), so a step time is the work itself; setup steps are unmeasured.
 
@@ -156,11 +147,11 @@ export const SUITES: Record<string, Suite> = {
     start: 'commits',
     steps: [
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-1'},
-      {action: 'js', controller: 'commits', method: 'mount1k', args: ['view'], name: 'mount1k-view-cold', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'mount1k', args: ['view'], name: 'mount1k-view-cold', until: {ms: 2500}, measure: {frames: true}},
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-2'},
-      {action: 'js', controller: 'commits', method: 'mount1k', args: ['view'], name: 'mount1k-view-warm1', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'mount1k', args: ['view'], name: 'mount1k-view-warm1', until: {ms: 2500}, measure: {frames: true}},
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-3'},
-      {action: 'js', controller: 'commits', method: 'mount1k', args: ['view'], name: 'mount1k-view-warm2', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'mount1k', args: ['view'], name: 'mount1k-view-warm2', until: {ms: 2500}, measure: {frames: true}},
     ],
   },
 
@@ -170,11 +161,11 @@ export const SUITES: Record<string, Suite> = {
     start: 'commits',
     steps: [
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-1'},
-      {action: 'js', controller: 'commits', method: 'mount1k', args: ['text'], name: 'mount1k-text-cold', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'mount1k', args: ['text'], name: 'mount1k-text-cold', until: {ms: 2500}, measure: {frames: true}},
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-2'},
-      {action: 'js', controller: 'commits', method: 'mount1k', args: ['text'], name: 'mount1k-text-warm1', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'mount1k', args: ['text'], name: 'mount1k-text-warm1', until: {ms: 2500}, measure: {frames: true}},
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-3'},
-      {action: 'js', controller: 'commits', method: 'mount1k', args: ['text'], name: 'mount1k-text-warm2', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'mount1k', args: ['text'], name: 'mount1k-text-warm2', until: {ms: 2500}, measure: {frames: true}},
     ],
   },
 
@@ -184,7 +175,7 @@ export const SUITES: Record<string, Suite> = {
     start: 'commits',
     steps: [
       {action: 'js', controller: 'commits', method: 'prepare1k', args: ['props'], name: 'prepare'},
-      {action: 'js', controller: 'commits', method: 'update1k', args: [20], name: 'update1k-props', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'update1k', args: [20], name: 'update1k-props', until: {ms: 1000}, measure: {frames: true}},
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-1'},
     ],
   },
@@ -195,7 +186,7 @@ export const SUITES: Record<string, Suite> = {
     start: 'commits',
     steps: [
       {action: 'js', controller: 'commits', method: 'prepare1k', args: ['text-unique'], name: 'prepare'},
-      {action: 'js', controller: 'commits', method: 'update1k', args: [20], name: 'update1k-text-unique', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'update1k', args: [20], name: 'update1k-text-unique', until: {ms: 1000}, measure: {frames: true}},
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-1'},
     ],
   },
@@ -206,7 +197,7 @@ export const SUITES: Record<string, Suite> = {
     start: 'commits',
     steps: [
       {action: 'js', controller: 'commits', method: 'prepare1k', args: ['resize'], name: 'prepare'},
-      {action: 'js', controller: 'commits', method: 'update1k', args: [20], name: 'update1k-resize', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'update1k', args: [20], name: 'update1k-resize', until: {ms: 1000}, measure: {frames: true}},
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-1'},
     ],
   },
@@ -217,7 +208,7 @@ export const SUITES: Record<string, Suite> = {
     start: 'commits',
     steps: [
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-1'},
-      {action: 'js', controller: 'commits', method: 'measureEffect', args: [50], name: 'measure-effect', measure: {frames: true}},
+      {action: 'js', controller: 'commits', method: 'measureEffect', args: [50], name: 'measure-effect', until: {ms: 2500}, measure: {frames: true}},
       {action: 'js', controller: 'commits', method: 'reset1k', name: 'reset-2'},
     ],
   },
@@ -274,6 +265,27 @@ export const SUITES: Record<string, Suite> = {
       {action: 'repeat', times: 6, steps: [{action: 'fling', dir: 'down', span: 0.7, ms: 60, until: {ms: 700}, measure: {frames: true}, name: 'fling-fast'}]},
       {action: 'fling', dir: 'down', count: 14, gapMs: 120, span: 0.7, ms: 60, until: {ms: 1500}, measure: {frames: true}, name: 'burst-fast'},
       {action: 'fling', dir: 'up', count: 14, gapMs: 120, span: 0.7, ms: 60, until: {ms: 1500}, measure: {frames: true}, name: 'burst-back'},
+    ],
+  },
+
+  'pressable-list': {
+    id: 'pressable-list',
+    description: '200 function-style Pressables: mount, parent re-render, then idle.',
+    start: 'pressable-list',
+    steps: [{action: 'wait', ms: 6000}],
+  },
+
+  'pointer-load': {
+    id: 'pointer-load',
+    description: 'A pointer-move handler under a 50 ms re-render of 300 rows: ten swipes across it, then the handler lag.',
+    start: 'pointer-load',
+    steps: [
+      {action: 'wait', ms: 2000},
+      {action: 'repeat', times: 5, steps: [
+        {action: 'swipe', target: 'ptr', dir: 'right', ms: 500, until: {ms: 700}},
+        {action: 'swipe', target: 'ptr', dir: 'left', ms: 500, until: {ms: 700}},
+      ]},
+      {action: 'wait', ms: 3000},
     ],
   },
 
@@ -455,6 +467,13 @@ export const SUITES: Record<string, Suite> = {
       {action: 'goto', target: 'calendar', until: {ready: 'calendar'}},
       {action: 'repeat', times: 12, steps: [{action: 'tap', target: 'next-month', until: {event: 'month'}, measure: {frames: true}, name: 'month'}]},
     ],
+  },
+
+  hiddenheavy: {
+    id: 'hiddenheavy',
+    description: 'Forty panels of twenty-five views, one visible, swapped sixty times.',
+    start: 'hiddenheavy',
+    steps: [{action: 'wait', ms: 6000}],
   },
 
   soak: {

@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/FabricInteropLayer
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: 'add-marker-btn'
+    timeout: 30000
+- takeScreenshot: interop-initial
+- openLink: ${SCHEME}://probe/dump/interop-initial
+- runFlow: ../helpers/confirm-open.yml
+- tapOn:
+    id: 'add-marker-btn'
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'marker_5'
+- takeScreenshot: interop-added
+- openLink: ${SCHEME}://probe/dump/interop-added
+- runFlow: ../helpers/confirm-open.yml

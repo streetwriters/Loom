@@ -2,6 +2,8 @@
 // Android device adapter: store-like install, cold launch, log collection and the native input
 // driver. Every adb call has a deadline (wireless adb can stall forever).
 const {execFileSync} = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -50,7 +52,8 @@ class AndroidDevice {
   // then speed-profile ahead-of-time compilation (as apps/loom-test-app/bench/run.js does).
   installLikeStore(variant, apk) {
     this.trySh(`pm uninstall ${this.pkg(variant)}`);
-    this.adb(300_000, 'install', apk);
+    // An incremental install (adb's default beside an .idsig file) has no place for compiled code: the app stays uncompiled.
+    this.adb(300_000, 'install', '--no-incremental', apk);
     this.trySh(`am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE -n ${this.pkg(variant)}/androidx.profileinstaller.ProfileInstallReceiver`);
     sleep(1500);
     this.sh(`am force-stop ${this.pkg(variant)}`);
@@ -139,6 +142,22 @@ class AndroidDevice {
     return (this.trySh(`logcat -b crash -d -v raw -t 30`) || '').slice(0, 600);
   }
 
+  /** A case that stopped making progress: what the app and the device show, kept so a repeat names its cause. */
+  captureHang(session, dir) {
+    fs.mkdirSync(dir, {recursive: true});
+    const pid = session.pid;
+    const keep = (name, text) => fs.writeFileSync(path.join(dir, name), text ?? '(unavailable)');
+    keep('logcat.txt', this.trySh(`logcat -d -v threadtime --pid=${pid} -t 3000`));
+    keep('activity-top.txt', this.trySh('dumpsys activity top'));
+    keep('threads.txt', this.trySh(`ps -T -o TID,NAME,S,WCHAN:24 -p ${pid}`));
+    keep('meminfo.txt', this.trySh(`dumpsys meminfo ${pid}`));
+    keep('views.xml', this.trySh('uiautomator dump /dev/tty'));
+    try {
+      this.trySh('screencap -p /sdcard/hang.png');
+      this.adb(60_000, 'pull', '/sdcard/hang.png', path.join(dir, 'screen.png'));
+    } catch {}
+  }
+
   stop(session) {
     this.trySh(`am force-stop ${this.pkg(session.variant)}`);
   }
@@ -208,8 +227,11 @@ class AndroidDevice {
           const b = this.find(need.target, false) || at(need.target);
           this.sh(`input tap ${b.x} ${b.y}`);
         }
-        for (const ch of need.text) {
-          this.sh(`input text ${ch === ' ' ? '%s' : ch}`);
+        // `input text` starts a process per call (about a second on a slow phone), so the keys go out in a few chunks:
+        // the step measures the app's handling of the keys, not adb.
+        for (let i = 0; i < need.text.length; i += 12) {
+          const chunk = need.text.slice(i, i + 12).replace(/ /g, '%s').replace(/[^A-Za-z0-9%._-]/g, c => `\\${c}`);
+          this.sh(`input text ${chunk}`);
           if (need.delayMs) sleep(need.delayMs);
         }
         break;

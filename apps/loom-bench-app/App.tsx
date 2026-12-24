@@ -16,6 +16,7 @@ import {Splash} from './src/Splash';
 import {useApp} from './src/store';
 import {LoomSnapshot} from '@react-native-loom/startup';
 import {SUITES} from './src/suites/definitions';
+import './src/suites/memorySuites';
 import {ThemeProvider, useTheme} from './src/theme';
 import {useSession} from './src/store';
 

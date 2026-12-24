@@ -1,5 +1,5 @@
-import React, {createContext, useCallback, useContext, useMemo, useRef, useState} from 'react';
-import {FlatList, Modal, Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {BackHandler, FlatList, Modal, Pressable, StyleSheet, Text, View} from 'react-native';
 import {BottomSheetBackdrop, BottomSheetFlatList, BottomSheetModal, BottomSheetModalProvider} from '@gorhom/bottom-sheet';
 import {GestureDetector, useLongPressGesture} from 'react-native-gesture-handler';
 import Animated, {FadeInDown, FadeOutDown} from 'react-native-reanimated';
@@ -30,6 +30,14 @@ export function SheetsProvider({children}: {children: React.ReactNode}) {
   }, []);
   const openPostSheet = useCallback((p: Post) => openSheet(`${p.author.name}'s post`, POST_ACTIONS), [openSheet]);
   const closeSheet = useCallback(() => ref.current?.dismiss(), []);
+  useEffect(() => {
+    if (!open) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeSheet();
+      return true;
+    });
+    return () => back.remove();
+  }, [open, closeSheet]);
   const value = useMemo(() => ({openPostSheet, openSheet, closeSheet}), [openPostSheet, openSheet, closeSheet]);
 
   return (

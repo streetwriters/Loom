@@ -1,0 +1,10 @@
+# header-inset
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://probe/dump/cold-launch-inset
+- runFlow: helpers/confirm-open.yml

@@ -28,15 +28,22 @@ const at = (key: string) =>
     view.measureInWindow((x: number, _y: number, w: number) => resolve([Math.round(x), Math.round(x + w)]));
   });
 
+const cellViews = new Map<string, Set<any>>();
+const spanOf = (view: any) =>
+  new Promise<number[]>(resolve => view.measureInWindow((x: number, _y: number, w: number) => resolve([Math.round(x), Math.round(x + w)])));
+
 /** Where the shown cells of a LoomList are, from the right: a ref points at a cell, whichever item it shows. */
 const cells = async (tag: string) => {
-  const spans = await Promise.all([...refs.keys()].filter(key => key.startsWith(`${tag}:`)).map(at));
+  const spans = await Promise.all([...(cellViews.get(tag) ?? [])].map(spanOf));
   return spans.filter(([from, to]) => to > from && to > 0 && from < Dimensions.get('window').width).sort((a, b) => b[0] - a[0]);
 };
 
 function Cell({tag, id, style}: {tag: string; id: string; style?: any}) {
   return (
-    <View ref={v => { refs.set(`${tag}:${id}`, v); }} style={[styles.cell, style]} collapsable={false}>
+    <View ref={v => {
+      refs.set(`${tag}:${id}`, v);
+      if (v != null) cellViews.set(tag, (cellViews.get(tag) ?? new Set()).add(v));
+    }} testID={`rtl-${tag}-${id}`} style={[styles.cell, style]} collapsable={false}>
       <Text>{id}</Text>
     </View>
   );
@@ -95,6 +102,7 @@ export function RtlLayoutsScreen() {
         <LoomList style={styles.row} horizontal inverted data={DATA} keyExtractor={d => d.id} estimatedItemSize={80} renderItem={({item}) => <Cell tag="il" id={item.id} />} />
         <Text style={styles.label}>sticky first row</Text>
         <LoomList ref={sticky} style={styles.row} horizontal stickyHeaderIndices={[0]} data={DATA} keyExtractor={d => d.id} estimatedItemSize={80} renderItem={({item}) => <Cell tag="s" id={item.id} style={item.id === '0' ? styles.sticky : null} />} />
+        <Text style={styles.label} testID="rtl-order">{order.map(d => d.id).join(',')}</Text>
         <Text style={styles.label}>reorder (drag 0 toward the left)</Text>
         <LoomList
           style={styles.row}

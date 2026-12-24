@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/InputAccessoryViewExample
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    point: 50%,50%
+- takeScreenshot: input-accessory
+- openLink: ${SCHEME}://probe/dump/input-accessory
+- runFlow: ../helpers/confirm-open.yml

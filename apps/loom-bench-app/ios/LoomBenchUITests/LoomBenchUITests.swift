@@ -191,6 +191,43 @@ final class LoomBenchUITests: XCTestCase {
     app.terminate()
   }
 
+  /// A reorder drag under right-to-left: the first row sits at the right edge, so dragging it toward the left passes the
+  /// rows after it. The screen forces RTL on its first launch, so it is launched twice.
+  func testLoomListReorderRtl() throws {
+    let env = ProcessInfo.processInfo.environment
+    let bundle = env["BENCH_BUNDLE"] ?? "com.loombenchapp.bench.js"
+    func launch() -> XCUIApplication {
+      let app = XCUIApplication(bundleIdentifier: bundle)
+      app.launchArguments = ["-BenchScreen", "rtlx", "-LoomJsRenderer", "loom"]
+      app.launch()
+      return app
+    }
+    func any(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+      return app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+    var app = launch()
+    XCTAssertTrue(any(app, "rtl-order").waitForExistence(timeout: 20), "rtlx did not open")
+    sleep(5)
+    app.terminate()
+    app = launch()
+    let order = any(app, "rtl-order")
+    XCTAssertTrue(order.waitForExistence(timeout: 20), "rtlx did not open after the relaunch")
+    sleep(4)
+    let first = any(app, "rtl-r-0")
+    let third = any(app, "rtl-r-2")
+    XCTAssertTrue(first.waitForExistence(timeout: 10) && third.waitForExistence(timeout: 10), "reorder rows missing")
+    XCTAssertGreaterThan(first.frame.midX, third.frame.midX, "row 0 is not at the right in RTL")
+    // Past the middle of the third row (its left side in RTL): a drop on the exact middle may count as either side.
+    first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .press(forDuration: 0.9, thenDragTo: third.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)))
+    let expected = "1,2,0,3,4,5,6,7"
+    let done = NSPredicate(format: "label == %@", expected)
+    expectation(for: done, evaluatedWith: order, handler: nil)
+    waitForExpectations(timeout: 12)
+    print("LOOMLIST rtl reorder \(order.label)")
+    app.terminate()
+  }
+
   /// Snapping and content insets on the LoomList iOS host (plan 6.4): a fling ends exactly on a placed row or on an
   /// interval/offset target, and a top inset shows up in the event offset as -80. Matrix values come from the bench
   /// screens: rows are 100 tall, cards 120 wide, offsets [0, 250, 700].
@@ -389,6 +426,38 @@ final class LoomBenchUITests: XCTestCase {
     }
   }
 
+  /// kav: samples the bar's top edge while the keyboard opens. Prints `KAV <bundle> y=[...]`.
+  func testKav() throws {
+    let env = ProcessInfo.processInfo.environment
+    let app = XCUIApplication(bundleIdentifier: env["BENCH_BUNDLE"] ?? "com.loombenchapp.bench.js")
+    app.launchArguments = ["-BenchScreen", "kav", "-BenchServer", env["BENCH_SERVER"] ?? "http://localhost:8099"]
+    app.launch()
+    let field = app.descendants(matching: .any).matching(identifier: "kav-input").firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 30))
+    Thread.sleep(forTimeInterval: 1.0)
+    var ys: [Int] = [Int(field.frame.minY)]
+    field.tap()
+    let end = Date().addingTimeInterval(2.0)
+    while Date() < end {
+      ys.append(Int(field.frame.minY))
+    }
+    var compact: [Int] = []
+    for y in ys where compact.last != y { compact.append(y) }
+    print("KAV \(env["BENCH_BUNDLE"] ?? "js") y=\(compact)")
+  }
+
+  /// safe-area: the top of the content inside a SafeAreaView. Prints `SAFE <bundle> y=<minY>`.
+  func testSafeArea() throws {
+    let env = ProcessInfo.processInfo.environment
+    let app = XCUIApplication(bundleIdentifier: env["BENCH_BUNDLE"] ?? "com.loombenchapp.bench.js")
+    app.launchArguments = ["-BenchScreen", "safe-area", "-BenchServer", env["BENCH_SERVER"] ?? "http://localhost:8099"]
+    app.launch()
+    let inner = app.descendants(matching: .any).matching(identifier: "safe-inner").firstMatch
+    XCTAssertTrue(inner.waitForExistence(timeout: 30))
+    Thread.sleep(forTimeInterval: 1.0)
+    print("SAFE \(env["BENCH_BUNDLE"] ?? "js") y=\(Int(inner.frame.minY)) height=\(Int(inner.frame.height))")
+  }
+
   /// The signals demo screen: display-only state must not re-render, a render-body read must, and
   /// the loomComponent row body must run once. Values are printed as `SIGNALS ...` for the report.
   ///   TEST_RUNNER_BENCH_BUNDLE=com.loombenchapp.bench.js xcodebuild test -only-testing:LoomBenchUITests/LoomBenchUITests/testSignals
@@ -521,8 +590,11 @@ final class LoomBenchUITests: XCTestCase {
     case "fling":
       let count = need["count"] as? Int ?? 1
       let gap = need["gapMs"] as? Double ?? 600
+      // The finger speed of the Android driver's swipe: `span` of the screen height in `ms`.
+      let distance = (need["span"] as? Double ?? 0.5) * Double(app.frame.height)
+      let velocity = XCUIGestureVelocity(CGFloat(distance / ((need["ms"] as? Double ?? 110) / 1000)))
       for i in 0..<count {
-        if need["dir"] as? String == "up" { app.swipeUp(velocity: .fast) } else { app.swipeDown(velocity: .fast) }
+        if need["dir"] as? String == "up" { app.swipeUp(velocity: velocity) } else { app.swipeDown(velocity: velocity) }
         if i < count - 1 { usleep(UInt32(gap * 1000)) }
       }
     case "swipe":

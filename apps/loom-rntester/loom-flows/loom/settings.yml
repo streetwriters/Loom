@@ -1,0 +1,3527 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-earlyCreate
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-earlyCreate'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-earlyCreate-root'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-value'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-target'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-earlyCreate-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-earlyCreate-root'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-value'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-target'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-earlyCreate-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-earlyCreate-root'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-value'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-target'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-earlyCreate-root'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-value'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-target'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-earlyCreate-root'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-value'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-target'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-earlyCreate-root'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-value'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-target'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-earlyCreate-root'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-value'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-target'
+    optional: true
+- assertVisible:
+    id: 'setting-earlyCreate-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-parallelText
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-parallelText'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-parallelText-root'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-value'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-target'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-parallelText-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-parallelText-root'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-value'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-target'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-parallelText-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-parallelText-root'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-value'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-target'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-parallelText-root'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-value'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-target'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-parallelText-root'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-value'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-target'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-parallelText-root'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-value'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-target'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-parallelText-root'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-value'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-target'
+    optional: true
+- assertVisible:
+    id: 'setting-parallelText-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-jankReporter
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-jankReporter'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-jankReporter-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-jankReporter-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankReporter-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-jankReporter-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankReporter-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankReporter-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankReporter-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankReporter-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankReporter-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankReporter-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-jankBudgetMs
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-jankBudgetMs'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-jankBudgetMs-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-jankBudgetMs-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankBudgetMs-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-jankBudgetMs-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankBudgetMs-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankBudgetMs-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankBudgetMs-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankBudgetMs-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-jankBudgetMs-root'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-value'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-target'
+    optional: true
+- assertVisible:
+    id: 'setting-jankBudgetMs-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-profileWorker
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-profileWorker'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-profileWorker-root'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-value'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-target'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-profileWorker-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-profileWorker-root'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-value'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-target'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-profileWorker-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-profileWorker-root'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-value'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-target'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-profileWorker-root'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-value'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-target'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-profileWorker-root'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-value'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-target'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-profileWorker-root'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-value'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-target'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-profileWorker-root'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-value'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-target'
+    optional: true
+- assertVisible:
+    id: 'setting-profileWorker-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-asyncMeasure
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-asyncMeasure'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-asyncMeasure-root'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-value'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-target'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-asyncMeasure-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-asyncMeasure-root'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-value'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-target'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-asyncMeasure-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-asyncMeasure-root'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-value'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-target'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-asyncMeasure-root'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-value'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-target'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-asyncMeasure-root'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-value'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-target'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-asyncMeasure-root'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-value'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-target'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-asyncMeasure-root'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-value'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-target'
+    optional: true
+- assertVisible:
+    id: 'setting-asyncMeasure-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-deferHiddenViews
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-deferHiddenViews'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-deferHiddenViews-root'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-value'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-target'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-deferHiddenViews-hidden'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-deferHiddenViews-root'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-value'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-target'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-deferHiddenViews-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-deferHiddenViews-root'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-value'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-target'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-deferHiddenViews-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-deferHiddenViews-root'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-value'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-target'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-deferHiddenViews-root'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-value'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-target'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-deferHiddenViews-root'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-value'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-target'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-deferHiddenViews-root'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-value'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-target'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-deferHiddenViews-root'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-value'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-target'
+    optional: true
+- assertVisible:
+    id: 'setting-deferHiddenViews-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-computeAhead
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-computeAhead'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-computeAhead-root'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-value'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-target'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-computeAhead-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-computeAhead-root'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-value'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-target'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-computeAhead-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-computeAhead-root'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-value'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-target'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-computeAhead-root'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-value'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-target'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-computeAhead-root'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-value'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-target'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-computeAhead-root'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-value'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-target'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-computeAhead-root'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-value'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-target'
+    optional: true
+- assertVisible:
+    id: 'setting-computeAhead-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-inlineCommits
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-inlineCommits'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-inlineCommits-root'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-value'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-target'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-inlineCommits-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-inlineCommits-root'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-value'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-target'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-inlineCommits-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-inlineCommits-root'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-value'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-target'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-inlineCommits-root'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-value'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-target'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-inlineCommits-root'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-value'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-target'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-inlineCommits-root'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-value'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-target'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-inlineCommits-root'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-value'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-target'
+    optional: true
+- assertVisible:
+    id: 'setting-inlineCommits-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-presentFirst
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-presentFirst'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-presentFirst-root'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-value'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-target'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-presentFirst-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-presentFirst-root'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-value'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-target'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-presentFirst-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-presentFirst-root'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-value'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-target'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-presentFirst-root'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-value'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-target'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-presentFirst-root'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-value'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-target'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-presentFirst-root'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-value'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-target'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-presentFirst-root'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-value'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-target'
+    optional: true
+- assertVisible:
+    id: 'setting-presentFirst-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-propCheck
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-propCheck'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-propCheck-root'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-value'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-target'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-propCheck-bad'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-propCheck-root'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-value'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-target'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-propCheck-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-propCheck-root'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-value'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-target'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-propCheck-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-propCheck-root'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-value'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-target'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-propCheck-root'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-value'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-target'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-propCheck-root'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-value'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-target'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-propCheck-root'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-value'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-target'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-propCheck-root'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-value'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-target'
+    optional: true
+- assertVisible:
+    id: 'setting-propCheck-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-transitions
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-transitions'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-state'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-textGlyphBounds
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-textGlyphBounds'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-textGlyphBounds-text'
+- assertVisible:
+    id: 'setting-textGlyphBounds-root'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-value'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-target'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-textGlyphBounds-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-textGlyphBounds-text'
+- assertVisible:
+    id: 'setting-textGlyphBounds-root'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-value'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-target'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-textGlyphBounds-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-textGlyphBounds-text'
+- assertVisible:
+    id: 'setting-textGlyphBounds-root'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-value'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-target'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-textGlyphBounds-text'
+- assertVisible:
+    id: 'setting-textGlyphBounds-root'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-value'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-target'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-textGlyphBounds-text'
+- assertVisible:
+    id: 'setting-textGlyphBounds-root'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-value'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-target'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-textGlyphBounds-text'
+- assertVisible:
+    id: 'setting-textGlyphBounds-root'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-value'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-target'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-textGlyphBounds-text'
+- assertVisible:
+    id: 'setting-textGlyphBounds-root'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-value'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-target'
+    optional: true
+- assertVisible:
+    id: 'setting-textGlyphBounds-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-transitions-instant
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-transitions-instant'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-transitions-instant-state'
+- assertVisible:
+    id: 'setting-transitions-instant-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-instant-state'
+- assertVisible:
+    id: 'setting-transitions-instant-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-instant-state'
+- assertVisible:
+    id: 'setting-transitions-instant-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-instant-state'
+- assertVisible:
+    id: 'setting-transitions-instant-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-instant-state'
+- assertVisible:
+    id: 'setting-transitions-instant-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-transitions-instant-state'
+- assertVisible:
+    id: 'setting-transitions-instant-root'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-value'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-target'
+    optional: true
+- assertVisible:
+    id: 'setting-transitions-instant-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-invalid-writes
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-invalid-writes'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-invalid-writes-root'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-value'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-target'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-writes-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-invalid-writes-root'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-value'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-target'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-writes-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-invalid-writes-root'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-value'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-target'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-invalid-writes-root'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-value'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-target'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-invalid-writes-root'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-value'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-target'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-invalid-writes-root'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-value'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-target'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-invalid-writes-root'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-value'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-target'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-invalid-writes-root'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-value'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-target'
+    optional: true
+- assertVisible:
+    id: 'setting-invalid-writes-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-unknown-key
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-unknown-key'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-unknown-key-root'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-value'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-target'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-key-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-unknown-key-root'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-value'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-target'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-key-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-unknown-key-root'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-value'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-target'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-unknown-key-root'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-value'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-target'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-unknown-key-root'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-value'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-target'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-unknown-key-root'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-value'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-target'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-unknown-key-root'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-value'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-target'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-unknown-key-root'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-value'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-target'
+    optional: true
+- assertVisible:
+    id: 'setting-unknown-key-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-all
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-all'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-all-root'
+    optional: true
+- assertVisible:
+    id: 'setting-all-value'
+    optional: true
+- assertVisible:
+    id: 'setting-all-target'
+    optional: true
+- assertVisible:
+    id: 'setting-all-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-all-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-all-root'
+    optional: true
+- assertVisible:
+    id: 'setting-all-value'
+    optional: true
+- assertVisible:
+    id: 'setting-all-target'
+    optional: true
+- assertVisible:
+    id: 'setting-all-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-all-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-all-root'
+    optional: true
+- assertVisible:
+    id: 'setting-all-value'
+    optional: true
+- assertVisible:
+    id: 'setting-all-target'
+    optional: true
+- assertVisible:
+    id: 'setting-all-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-all-root'
+    optional: true
+- assertVisible:
+    id: 'setting-all-value'
+    optional: true
+- assertVisible:
+    id: 'setting-all-target'
+    optional: true
+- assertVisible:
+    id: 'setting-all-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-all-root'
+    optional: true
+- assertVisible:
+    id: 'setting-all-value'
+    optional: true
+- assertVisible:
+    id: 'setting-all-target'
+    optional: true
+- assertVisible:
+    id: 'setting-all-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-all-root'
+    optional: true
+- assertVisible:
+    id: 'setting-all-value'
+    optional: true
+- assertVisible:
+    id: 'setting-all-target'
+    optional: true
+- assertVisible:
+    id: 'setting-all-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-all-root'
+    optional: true
+- assertVisible:
+    id: 'setting-all-value'
+    optional: true
+- assertVisible:
+    id: 'setting-all-target'
+    optional: true
+- assertVisible:
+    id: 'setting-all-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/setting-top-of-index
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/setting-top-of-index'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'setting-top-of-index-root'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-value'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-target'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-top-of-index-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-top-of-index-root'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-value'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-target'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-top-of-index-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-top-of-index-root'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-value'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-target'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-top-of-index-root'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-value'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-target'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-transitions-instant-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-top-of-index-root'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-value'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-target'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-invalid-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-top-of-index-root'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-value'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-target'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-paragraphs'
+    optional: true
+- tapOn:
+    id: 'setting-unknown-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'setting-top-of-index-root'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-value'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-target'
+    optional: true
+- assertVisible:
+    id: 'setting-top-of-index-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/info-renderer
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/info-renderer'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'info-renderer-values'
+- assertVisible:
+    id: 'info-renderer-root'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-value'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-target'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-renderer-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-renderer-values'
+- assertVisible:
+    id: 'info-renderer-root'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-value'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-target'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-renderer-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-renderer-values'
+- assertVisible:
+    id: 'info-renderer-root'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-value'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-target'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-renderer-values'
+- assertVisible:
+    id: 'info-renderer-root'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-value'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-target'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/info-jsRenderer
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/info-jsRenderer'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'info-jsRenderer-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-jsRenderer-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsRenderer-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-jsRenderer-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsRenderer-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsRenderer-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsRenderer-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/info-jsFold
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/info-jsFold'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'info-jsFold-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-jsFold-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsFold-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-jsFold-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsFold-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsFold-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsFold-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/info-jsOnMainThread
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/info-jsOnMainThread'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'info-jsOnMainThread-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-jsOnMainThread-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsOnMainThread-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-jsOnMainThread-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsOnMainThread-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-jsOnMainThread-root'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-value'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-target'
+    optional: true
+- assertVisible:
+    id: 'info-jsOnMainThread-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/info-worker
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/info-worker'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'info-worker-root'
+    optional: true
+- assertVisible:
+    id: 'info-worker-value'
+    optional: true
+- assertVisible:
+    id: 'info-worker-target'
+    optional: true
+- assertVisible:
+    id: 'info-worker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-worker-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-worker-root'
+    optional: true
+- assertVisible:
+    id: 'info-worker-value'
+    optional: true
+- assertVisible:
+    id: 'info-worker-target'
+    optional: true
+- assertVisible:
+    id: 'info-worker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-worker-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-worker-root'
+    optional: true
+- assertVisible:
+    id: 'info-worker-value'
+    optional: true
+- assertVisible:
+    id: 'info-worker-target'
+    optional: true
+- assertVisible:
+    id: 'info-worker-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-worker-root'
+    optional: true
+- assertVisible:
+    id: 'info-worker-value'
+    optional: true
+- assertVisible:
+    id: 'info-worker-target'
+    optional: true
+- assertVisible:
+    id: 'info-worker-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/info-version
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/info-version'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'info-version-root'
+    optional: true
+- assertVisible:
+    id: 'info-version-value'
+    optional: true
+- assertVisible:
+    id: 'info-version-target'
+    optional: true
+- assertVisible:
+    id: 'info-version-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-version-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-version-root'
+    optional: true
+- assertVisible:
+    id: 'info-version-value'
+    optional: true
+- assertVisible:
+    id: 'info-version-target'
+    optional: true
+- assertVisible:
+    id: 'info-version-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-version-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-version-root'
+    optional: true
+- assertVisible:
+    id: 'info-version-value'
+    optional: true
+- assertVisible:
+    id: 'info-version-target'
+    optional: true
+- assertVisible:
+    id: 'info-version-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-version-root'
+    optional: true
+- assertVisible:
+    id: 'info-version-value'
+    optional: true
+- assertVisible:
+    id: 'info-version-target'
+    optional: true
+- assertVisible:
+    id: 'info-version-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/info-renderer-values
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/info-renderer-values'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'info-renderer-values-root'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-value'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-target'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-renderer-values-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-renderer-values-root'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-value'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-target'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-renderer-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-renderer-values-root'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-value'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-target'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-renderer-values-root'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-value'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-target'
+    optional: true
+- assertVisible:
+    id: 'info-renderer-values-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/info-read-only
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/info-read-only'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'info-read-only-out'
+- assertVisible:
+    id: 'info-read-only-root'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-value'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-target'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-run'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-read-only-out'
+- assertVisible:
+    id: 'info-read-only-root'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-value'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-target'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-read-only-out'
+- assertVisible:
+    id: 'info-read-only-root'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-value'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-target'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-paragraphs'
+    optional: true
+- tapOn:
+    id: 'info-read-only-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'info-read-only-out'
+- assertVisible:
+    id: 'info-read-only-root'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-value'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-target'
+    optional: true
+- assertVisible:
+    id: 'info-read-only-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/startup-setting-snapshot
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/startup-setting-snapshot'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'startup-setting-snapshot-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-paragraphs'
+    optional: true
+- tapOn:
+    id: 'startup-setting-snapshot-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'startup-setting-snapshot-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-paragraphs'
+    optional: true
+- tapOn:
+    id: 'startup-setting-snapshot-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'startup-setting-snapshot-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshot-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/startup-setting-snapshotTrace
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/startup-setting-snapshotTrace'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-paragraphs'
+    optional: true
+- tapOn:
+    id: 'startup-setting-snapshotTrace-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-paragraphs'
+    optional: true
+- tapOn:
+    id: 'startup-setting-snapshotTrace-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotTrace-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/startup-setting-snapshotIgnoreSystemScheme
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/startup-setting-snapshotIgnoreSystemScheme'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-paragraphs'
+    optional: true
+- tapOn:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-paragraphs'
+    optional: true
+- tapOn:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-root'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-value'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-target'
+    optional: true
+- assertVisible:
+    id: 'startup-setting-snapshotIgnoreSystemScheme-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/startup-settings-read
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/startup-settings-read'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'startup-settings-read-root'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-value'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-target'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-paragraphs'
+    optional: true
+- tapOn:
+    id: 'startup-settings-read-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'startup-settings-read-root'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-value'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-target'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-paragraphs'
+    optional: true
+- tapOn:
+    id: 'startup-settings-read-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'startup-settings-read-root'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-value'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-target'
+    optional: true
+- assertVisible:
+    id: 'startup-settings-read-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/mode-report
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/mode-report'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'mode-report-out'
+- assertVisible:
+    id: 'mode-report-root'
+    optional: true
+- assertVisible:
+    id: 'mode-report-value'
+    optional: true
+- assertVisible:
+    id: 'mode-report-target'
+    optional: true
+- assertVisible:
+    id: 'mode-report-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-report-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-report-out'
+- assertVisible:
+    id: 'mode-report-root'
+    optional: true
+- assertVisible:
+    id: 'mode-report-value'
+    optional: true
+- assertVisible:
+    id: 'mode-report-target'
+    optional: true
+- assertVisible:
+    id: 'mode-report-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-report-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-report-out'
+- assertVisible:
+    id: 'mode-report-root'
+    optional: true
+- assertVisible:
+    id: 'mode-report-value'
+    optional: true
+- assertVisible:
+    id: 'mode-report-target'
+    optional: true
+- assertVisible:
+    id: 'mode-report-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-tap-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-report-out'
+- assertVisible:
+    id: 'mode-report-root'
+    optional: true
+- assertVisible:
+    id: 'mode-report-value'
+    optional: true
+- assertVisible:
+    id: 'mode-report-target'
+    optional: true
+- assertVisible:
+    id: 'mode-report-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-slow-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-report-out'
+- assertVisible:
+    id: 'mode-report-root'
+    optional: true
+- assertVisible:
+    id: 'mode-report-value'
+    optional: true
+- assertVisible:
+    id: 'mode-report-target'
+    optional: true
+- assertVisible:
+    id: 'mode-report-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/mode-tap-latency
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/mode-tap-latency'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'mode-tap-latency-root'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-value'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-target'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-tap-latency-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-tap-latency-root'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-value'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-target'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-tap-latency-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-tap-latency-root'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-value'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-target'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-tap-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-tap-latency-root'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-value'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-target'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-slow-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-tap-latency-root'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-value'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-target'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-tap-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-tap-latency-root'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-value'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-target'
+    optional: true
+- assertVisible:
+    id: 'mode-tap-latency-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/mode-slow-js
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/mode-slow-js'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'mode-slow-js-root'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-value'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-target'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-slow-js-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-slow-js-root'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-value'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-target'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-slow-js-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-slow-js-root'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-value'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-target'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-tap-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-slow-js-root'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-value'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-target'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-slow-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-slow-js-root'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-value'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-target'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-paragraphs'
+    optional: true
+- tapOn:
+    id: 'mode-slow-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mode-slow-js-root'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-value'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-target'
+    optional: true
+- assertVisible:
+    id: 'mode-slow-js-paragraphs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomSettingsModule/store-set-key
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomSettingsModule/store-set-key'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'store-set-key-out'
+- assertVisible:
+    id: 'store-set-key-root'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-value'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-target'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'store-set-key-set'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-set-key-out'
+- assertVisible:
+    id: 'store-set-key-root'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-value'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-target'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'store-set-key-new'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-set-key-out'
+- assertVisible:
+    id: 'store-set-key-root'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-value'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-target'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'store-set-key-delete'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-set-key-out'
+- assertVisible:
+    id: 'store-set-key-root'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-value'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-target'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'store-set-key-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-set-key-out'
+- assertVisible:
+    id: 'store-set-key-root'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-value'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-target'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-paragraphs'
+    optional: true
+- tapOn:
+    id: 'store-set-key-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-set-key-out'
+- assertVisible:
+    id: 'store-set-key-root'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-value'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-target'
+    optional: true
+- assertVisible:
+    id: 'store-set-key-paragraphs'
+    optional: true

@@ -47,6 +47,12 @@ class BenchProbeModule(reactContext: ReactApplicationContext) : ReactContextBase
     return true
   }
 
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  fun faults(label: String): Boolean {
+    BenchProbe.faults(label)
+    return true
+  }
+
   @ReactMethod
   fun log(line: String) {
     BenchProbe.line(line)

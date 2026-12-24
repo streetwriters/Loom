@@ -20,11 +20,12 @@ function armArgs(request) {
     : request.screen ? `loombench://screen/${request.screen}` : null;
   if (key) args.push('-LoomSnapshotLaunchKey', key);
   if (request.listArm) args.push('-BenchListArm', request.listArm);
+  if (request.listScroll) args.push('-BenchListScroll', '1');
   return args;
 }
 
 class IosDevice {
-  constructor(device, {products, bundlePrefix = 'com.loombenchapp.bench', team, udid, ddRoot, simulator = false} = {}) {
+  constructor(device, {products, bundlePrefix = 'com.loombenchapp.bench', slot, team, udid, ddRoot, simulator = false} = {}) {
     this.simulator = simulator;
     this.device = device; // devicectl (CoreDevice) identifier
     this.udid = udid || device; // xcodebuild destination id
@@ -32,7 +33,10 @@ class IosDevice {
     this.ddRoot = ddRoot;
     this.testrun = null;
     this.products = products;
-    this.bundle = v => `${bundlePrefix}.${v}`;
+    // `slot`: every variant is built with this one bundle id and installed over the others (a free team allows three apps).
+    this.slot = slot;
+    this.installed = null;
+    this.bundle = v => `${bundlePrefix}.${slot || v}`;
   }
 
   devicectl(timeoutMs, ...cmd) {
@@ -48,6 +52,7 @@ class IosDevice {
     const app = path.join(this.products, variant, 'LoomBenchApp.app');
     if (this.simulator) execFileSync('xcrun', ['simctl', 'install', this.device, app], {stdio: 'ignore'});
     else this.devicectl(300_000, 'device', 'install', 'app', '--device', this.device, app);
+    this.installed = variant;
   }
 
   stopAll(variants) {
@@ -115,7 +120,7 @@ class IosDevice {
   // addresses change whenever it is reopened, so the Mac's end is looked up at each launch (the phone is
   // `<prefix>::1`, the Mac `<prefix>::2`). The data server must also listen on IPv6 there (a proxy on `::`).
   usbHost() {
-    const read = () => /tunnelIPAddress:\s*(\S+)::1\b/.exec(this.devicectl(30_000, 'device', 'info', 'details', '--device', this.device));
+    const read = () => /tunnel ?IP ?Address:\s*(\S+)::1\b/i.exec(this.devicectl(30_000, 'device', 'info', 'details', '--device', this.device));
     let m = read();
     // An idle tunnel is closed; a command that needs it (the process list) opens it again.
     if (!m) { this.devicectl(30_000, 'device', 'info', 'processes', '--device', this.device); m = read(); }

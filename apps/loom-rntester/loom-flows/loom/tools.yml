@@ -1,0 +1,5345 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/LoomTools/perf-start-stop
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-start-stop'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-start-stop-root'
+    optional: true
+- assertVisible:
+    id: 'perf-start-stop-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-long-frames
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-long-frames'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-long-frames-out'
+- assertVisible:
+    id: 'perf-long-frames-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-launch-timings
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-launch-timings'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-launch-timings-root'
+    optional: true
+- assertVisible:
+    id: 'perf-launch-timings-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-memory-counters
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-memory-counters'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-counters-root'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-counters-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-memory-grows
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-memory-grows'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-memory-grows-out'
+- assertVisible:
+    id: 'perf-memory-grows-root'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-scrolling-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-marks
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-marks'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-marks-root'
+    optional: true
+- assertVisible:
+    id: 'perf-marks-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-profiling-session
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-profiling-session'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-profiling-defaults
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-profiling-defaults'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-profiling-defaults-root'
+    optional: true
+- assertVisible:
+    id: 'perf-profiling-defaults-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-report-without-session
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-report-without-session'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-report-without-session-root'
+    optional: true
+- assertVisible:
+    id: 'perf-report-without-session-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-reporter
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-reporter'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-reporter-ui'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-reporter-ui
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-reporter-ui'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-reporter-ui-root'
+    optional: true
+- assertVisible:
+    id: 'perf-reporter-ui-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/jank-block-20
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/jank-block-20'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-set'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-on'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-raf'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-promise'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-render-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-20-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-20-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/jank-block-80
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/jank-block-80'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-set'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-on'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-raf'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-promise'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-render-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-80-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-80-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/jank-block-250
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/jank-block-250'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-set'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-on'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-raf'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-promise'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-render-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-block-250-root'
+    optional: true
+- assertVisible:
+    id: 'jank-block-250-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/jank-budget
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/jank-budget'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-budget-set'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-budget-block'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-budget-restore'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-off-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-off-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-off-on'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-timer-raf'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-timer-promise'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-render-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-budget-out'
+- assertVisible:
+    id: 'jank-budget-root'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/jank-off
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/jank-off'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-off-off'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-off-block'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-off-on'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-budget-set'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-budget-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-budget-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-timer-raf'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-timer-promise'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-render-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-off-out'
+- assertVisible:
+    id: 'jank-off-root'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-render-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/jank-timer-and-raf
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/jank-timer-and-raf'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-set'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-on'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-raf'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-promise'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-render-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-timer-and-raf-root'
+    optional: true
+- assertVisible:
+    id: 'jank-timer-and-raf-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/jank-render
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/jank-render'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-render-run'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-set'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-on'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-raf'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-promise'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-render-text'
+- assertVisible:
+    id: 'jank-render-root'
+    optional: true
+- assertVisible:
+    id: 'jank-render-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/jank-view-apply
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/jank-view-apply'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-set'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-budget-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-off'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-off-on'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-timeout'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-raf'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-timer-promise'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-render-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- tapOn:
+    id: 'jank-apply-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'jank-view-apply-root'
+    optional: true
+- assertVisible:
+    id: 'jank-view-apply-out'
+    optional: true
+- assertVisible:
+    id: 'jank-budget-out'
+    optional: true
+- assertVisible:
+    id: 'jank-off-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/devtools-events
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/devtools-events'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'devtools-events-count'
+- assertVisible:
+    id: 'devtools-events-out'
+- assertVisible:
+    id: 'devtools-events-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-available'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-text'
+    optional: true
+- tapOn:
+    id: 'devtools-events-write'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-events-count'
+- assertVisible:
+    id: 'devtools-events-out'
+- assertVisible:
+    id: 'devtools-events-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-available'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-text'
+    optional: true
+- tapOn:
+    id: 'devtools-events-read'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-events-count'
+- assertVisible:
+    id: 'devtools-events-out'
+- assertVisible:
+    id: 'devtools-events-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-available'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-text'
+    optional: true
+- tapOn:
+    id: 'devtools-events-clear'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-events-count'
+- assertVisible:
+    id: 'devtools-events-out'
+- assertVisible:
+    id: 'devtools-events-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-available'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-text'
+    optional: true
+- tapOn:
+    id: 'devtools-events-verbose'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-events-count'
+- assertVisible:
+    id: 'devtools-events-out'
+- assertVisible:
+    id: 'devtools-events-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-available'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-text'
+    optional: true
+- tapOn:
+    id: 'devtools-events-seen'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-events-count'
+- assertVisible:
+    id: 'devtools-events-out'
+- assertVisible:
+    id: 'devtools-events-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-available'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-text'
+    optional: true
+- tapOn:
+    id: 'devtools-events-available'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-events-count'
+- assertVisible:
+    id: 'devtools-events-out'
+- assertVisible:
+    id: 'devtools-events-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-available'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-text'
+    optional: true
+- tapOn:
+    id: 'devtools-list-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-events-count'
+- assertVisible:
+    id: 'devtools-events-out'
+- assertVisible:
+    id: 'devtools-events-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-available'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/devtools-list-signals
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/devtools-list-signals'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'devtools-list-signals-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-signals-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-list-signals-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-signals-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-list-signals-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-signals-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-list-signals-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-signals-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-verbose'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-list-signals-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-signals-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-list-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-list-signals-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-signals-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-list-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-list-signals-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-list-signals-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/devtools-highlight
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/devtools-highlight'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'devtools-highlight-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-highlight-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-highlight-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-highlight-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-highlight-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-highlight-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-highlight-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-highlight-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-verbose'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-highlight-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-highlight-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-list-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-highlight-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-highlight-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/devtools-production-null
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/devtools-production-null'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'devtools-production-null-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-production-null-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-production-null-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-production-null-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-production-null-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-production-null-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-production-null-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-production-null-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-verbose'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-production-null-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-production-null-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-list-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-production-null-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-production-null-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/devtools-overlay
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/devtools-overlay'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'devtools-overlay-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-overlay-bottom'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-verbose'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-list-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/devtools-overlay-bottom
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/devtools-overlay-bottom'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'devtools-overlay-bottom-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-bottom-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-bottom-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-bottom-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-bottom-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-bottom-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-bottom-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-bottom-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-verbose'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-bottom-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-bottom-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-list-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-overlay-bottom-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-overlay-bottom-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/devtools-style-mistake
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/devtools-style-mistake'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'devtools-style-mistake-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-style-mistake-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-style-mistake-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-style-mistake-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-style-mistake-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-style-mistake-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-style-mistake-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-style-mistake-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-events-verbose'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-style-mistake-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-style-mistake-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- tapOn:
+    id: 'devtools-list-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'devtools-style-mistake-root'
+    optional: true
+- assertVisible:
+    id: 'devtools-style-mistake-out'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-count'
+    optional: true
+- assertVisible:
+    id: 'devtools-events-seen'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/internals-entry
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/internals-entry'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'internals-entry-root'
+    optional: true
+- assertVisible:
+    id: 'internals-entry-out'
+    optional: true
+- assertVisible:
+    id: 'internals-signals'
+    optional: true
+- assertVisible:
+    id: 'internals-buffer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/internals-signal-table
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/internals-signal-table'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'internals-signal-table-root'
+    optional: true
+- assertVisible:
+    id: 'internals-signal-table-out'
+    optional: true
+- assertVisible:
+    id: 'internals-signals'
+    optional: true
+- assertVisible:
+    id: 'internals-buffer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomTools/perf-while-scrolling
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomTools/perf-while-scrolling'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-block'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-long-frames-again'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-remove'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-memory-grows-read'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-work'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-report'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-profiling-after'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true
+- tapOn:
+    id: 'perf-scrolling-start'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'perf-while-scrolling-root'
+    optional: true
+- assertVisible:
+    id: 'perf-while-scrolling-out'
+    optional: true
+- assertVisible:
+    id: 'perf-long-frames-out'
+    optional: true
+- assertVisible:
+    id: 'perf-memory-grows-out'
+    optional: true

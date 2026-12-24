@@ -5,6 +5,7 @@ import {BindingsCutoffScreen} from '../screens/bindingsCutoff';
 import {BindingsCheckNativeScreen, BindingsCheckScreen} from '../screens/bindingsCheck';
 import {RtlHorizontalScreen} from '../screens/rtlHorizontal';
 import {RtlLayoutsScreen} from '../screens/rtlLayouts';
+import {HiddenHeavyScreen} from '../screens/hiddenHeavy';
 import {ElementsScreen} from '../screens/elements';
 import React, {useState} from 'react';
 import {JankTestScreen, SourceLayoutScreen} from '../screens/jankTest';
@@ -30,6 +31,7 @@ import {Search} from '../screens/search';
 import {Notes, Editor, Reader} from '../screens/notes';
 import {InlineViews} from '../screens/inline';
 import {NestedText} from '../screens/nestedText';
+import {IssueChecks} from '../screens/issueChecks';
 import {TextOverflow} from '../screens/textOverflow';
 import {LineSpacing} from '../screens/lineSpacing';
 import {SignalsScreen} from '../screens/signals';
@@ -68,9 +70,11 @@ import {PaintTiltScreen} from '../screens/paintTilt';
 import {PaintListScreen, PaintStaticScreen} from '../screens/paintStatic';
 import {WarpKidScreen, WarpListScreen, WarpLiveScreen, WarpOffScreen, WarpScreen} from '../screens/warp';
 import {AnimLoomApiScreen, AnimTextScreen} from '../screens/animLoomApi';
-import {InputFormatScreen, InputFormatSignalScreen, InputFormatMultilineScreen, InputFormatSignalMultilineScreen, InputUpperSingleScreen, InputUpperMultilineScreen, InputUpperStateSingleScreen, InputUpperStateMultilineScreen, InputUpperNativeSingleScreen, InputUpperNativeMultilineScreen, InputTypingScreen, InputTypingLargeScreen, InputGrowScreen, PressableThemeScreen} from '../screens/inputFormat';
+import {InputFormatScreen, InputFormatSignalScreen, InputFormatMultilineScreen, InputFormatSignalMultilineScreen, InputUpperSingleScreen, InputUpperMultilineScreen, InputUpperStateSingleScreen, InputUpperStateMultilineScreen, InputUpperNativeSingleScreen, InputUpperNativeMultilineScreen, InputTypingScreen, InputTypingLargeScreen, InputGrowScreen, PressableThemeScreen, KavScreen, SafeAreaScreen} from '../screens/inputFormat';
 import {FeatTransitionScreen, FeatWhenScreen, FeatMeasureScreen, FeatActivityScreen, FeatPerfScreen} from '../screens/features';
 import {FeatTextChurnScreen, FeatSpringScreen, FeatScreenSnapshotScreen, FeatVtFlashScreen, FeatVtLegendScreen, FeatViewTransitionScreen, FeatEnvChatScreen, FeatEnvFormScreen, FeatEnvScreen, FeatSourcesHeaderScreen, FeatSourcesKbScreen, FeatSourcesPanScreen, FeatSourcesStickyScreen, FeatSourceHorizontalScreen, FeatPrerenderScreen, FeatPrerenderOpenScreen, FeatStatesScreen, FeatSourcesScreen, FeatStickyListScreen, FeatCountersScreen, FeatFlashReverseScreen, FeatPreloadNavScreen, FeatPreloadNavTargetScreen, FeatValuesFeedScreen, FeatListScrollSourceScreen, FeatReaRowScreen, FeatInvertedScreen} from '../screens/features3';
+import {PressableListScreen} from '../screens/pressableList';
+import {PointerLoadScreen} from '../screens/pointerLoad';
 import {TrackCostScreen} from '../screens/trackcost';
 import {LongList} from '../screens/longlist';
 import {LLBenchChat, LLBenchFeed} from '../screens/llbench';
@@ -177,6 +181,7 @@ const NotesStack = makeStack([['notes', () => Notes], ['editor', () => Editor], 
 const PROFILE_SCREENS: [string, () => React.ComponentType<any>][] = [
   ['inline', () => InlineViews],
   ['nested-text', () => NestedText],
+  ['issue-checks', () => IssueChecks],
   ['text-overflow', () => TextOverflow],
   ['line-spacing', () => LineSpacing],
   ['signals', () => SignalsScreen],
@@ -239,6 +244,8 @@ const PROFILE_SCREENS: [string, () => React.ComponentType<any>][] = [
   ['input-typing-large', () => InputTypingLargeScreen],
   ['input-grow', () => InputGrowScreen],
   ['pressable-theme', () => PressableThemeScreen],
+  ['kav', () => KavScreen],
+  ['safe-area', () => SafeAreaScreen],
   ['feat-transition', () => FeatTransitionScreen],
   ['feat-when', () => FeatWhenScreen],
   ['feat-measure', () => FeatMeasureScreen],
@@ -313,6 +320,8 @@ const PROFILE_SCREENS: [string, () => React.ComponentType<any>][] = [
   ['rea-layout', () => ReaLayoutScreen],
   ['layout-anim', () => LayoutAnimScreen],
   ['trackcost', () => TrackCostScreen],
+  ['pressable-list', () => PressableListScreen],
+  ['pointer-load', () => PointerLoadScreen],
   ['ll-feed', () => LLBenchFeed],
   ['ll-chat', () => LLBenchChat],
   ['ll-state-feed', () => LLStateFeed],
@@ -338,6 +347,7 @@ const PROFILE_SCREENS: [string, () => React.ComponentType<any>][] = [
   ['bindcheckn', () => BindingsCheckNativeScreen],
   ['rtlh', () => RtlHorizontalScreen],
   ['rtlx', () => RtlLayoutsScreen],
+  ['hiddenheavy', () => HiddenHeavyScreen],
   ['elements', () => ElementsScreen],
   ['loomlist-reorder-nested', () => LoomListReorderNested],
   ['loomlist-carousels', () => LoomListCarousels],

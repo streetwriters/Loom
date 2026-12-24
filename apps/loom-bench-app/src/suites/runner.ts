@@ -1,6 +1,9 @@
 import {SOAK_ORDER, SUITES} from './definitions';
+import './memorySuites';
 import type {Step, Suite, Until} from './types';
-import {arm, getLog, launchConfig, log, loomProfile, memory, mark, need, nowMs, progress, result, windowStart, windowStop} from '../bench/probe';
+
+import {sampleMemory} from '../bench/hermesHeap';
+import {faults, arm, getLog, launchConfig, log, loomProfile, mark, need, nowMs, progress, result, windowStart, windowStop} from '../bench/probe';
 import {eventCount, waitForEvent, emit} from '../bench/events';
 import {callController} from '../bench/bridge';
 import {goToScreen} from '../nav/registry';
@@ -100,9 +103,18 @@ async function runStep(step: Step, path: string): Promise<void> {
       goToScreen(step.target, step.params);
       break;
     case 'js': {
+      const gcStats = () => {
+        const s = (globalThis as any).HermesInternal?.getInstrumentedStats?.() ?? {};
+        return `${s.js_numGCs}/${Math.round((s.js_gcTime ?? 0) * 1000)}ms/${Math.round((s.js_totalAllocatedBytes ?? 0) / 1024)}KB`;
+      };
+      const before = gcStats();
+      faults(`${label}:before`);
       const t = nowMs();
       const out = await callController(step.controller, step.method, ...(step.args ?? []));
-      progress({step: label, ms: nowMs() - t, out: typeof out === 'number' ? out : undefined});
+      const ms = nowMs() - t;
+      faults(`${label}:after`);
+      log(`[hostdump] hstep ${label} before=${before} after=${gcStats()}`);
+      progress({step: label, ms, out: typeof out === 'number' ? out : undefined});
       break;
     }
     case 'server':
@@ -121,7 +133,7 @@ async function runStep(step: Step, path: string): Promise<void> {
     loomProfile(label);
   }
   if (m?.memory) {
-    memory(label);
+    await sampleMemory(label);
   }
 }
 
@@ -142,12 +154,12 @@ export async function runSuite(spec: string): Promise<void> {
     steps = SOAK_ORDER.flatMap(s => SUITES[s].steps);
   }
   const timer = busy || suite.busy ? setInterval(burn, 50) : null;
-  memory('suite-start');
+  await sampleMemory('suite-start');
   try {
     for (const [i, step] of steps.entries()) {
       await runStep(step, `${i}:`);
       if (id === 'soak') {
-        memory(`soak-${i}`);
+        await sampleMemory(`soak-${i}`);
       }
     }
   } finally {
@@ -155,7 +167,7 @@ export async function runSuite(spec: string): Promise<void> {
       clearInterval(timer);
     }
   }
-  memory('suite-end');
+  await sampleMemory('suite-end');
   result({suite: spec, ok: true, steps: steps.length});
   log('[bench] done');
   await flushLog();
@@ -174,7 +186,7 @@ async function flushLog() {
 export async function runTti(screen: string): Promise<void> {
   await waitReady(screen);
   await new Promise<void>(r => setTimeout(r, 1500));
-  memory('tti');
+  await sampleMemory('tti');
   result({suite: 'tti', screen, ok: true});
   log('[bench] done');
 }

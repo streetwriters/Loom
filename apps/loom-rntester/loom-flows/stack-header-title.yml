@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/TextExample
+- runFlow: helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: header-title
+- openLink: ${SCHEME}://probe/dump/header-title
+- runFlow: helpers/confirm-open.yml

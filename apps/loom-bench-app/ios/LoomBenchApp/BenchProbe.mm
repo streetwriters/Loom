@@ -204,6 +204,12 @@ static CpuSnapshot ReadCpu()
 @property double startedAt;
 @property CpuSnapshot cpu;
 @property std::vector<double> *intervals;
+// The scripted list scroll: the viewport no visible row covers, sampled each frame (pixels, and percent of the viewport).
+@property int blankSamples, blankFrames, blankMax;
+@property double blankPx, blankPct;
+// The text stress screen: display frames whose cells differ from the frame before.
+@property int shown;
+@property uint64_t signature;
 @end
 @implementation LoomWindow
 @end
@@ -408,6 +414,87 @@ static void FindVerticalScrollViews(UIView *view, NSMutableArray<UIScrollView *>
     if (scroll.contentSize.height > scroll.bounds.size.height + 1 && scroll.window != nil) [out addObject:scroll];
   }
   for (UIView *child in view.subviews) FindVerticalScrollViews(child, out);
+}
+
+static __weak UIScrollView *gScrolledList;
+
+static bool IsScrollIndicator(UIView *view)
+{
+  return [NSStringFromClass(view.class) containsString:@"ScrollIndicator"];
+}
+
+// Rows are the visible children; a child that spans most of the container is a wrapper (BenchProbe.kt, the same rules).
+static void CollectRows(UIView *group, double height, std::vector<std::pair<double, double>> &out, int depth, double origin)
+{
+  for (UIView *child in group.subviews) {
+    const CGRect frame = child.frame;
+    if (child.hidden || child.alpha < 0.05 || frame.size.width <= 0 || frame.size.height <= 0 || IsScrollIndicator(child)) continue;
+    const double top = origin + frame.origin.y;
+    if (depth < 2 && height > 0 && child.subviews.count > 0 && frame.size.height >= height * 0.8) {
+      if (child.backgroundColor != nil) out.push_back({top, top + frame.size.height});
+      CollectRows(child, frame.size.height, out, depth + 1, top);
+      continue;
+    }
+    out.push_back({top, top + frame.size.height});
+  }
+}
+
+/** The points of the list's viewport that no visible row covers. */
+static double BlankPoints(UIScrollView *list)
+{
+  UIView *content = list;
+  double height = list.contentSize.height, origin = 0;
+  UIView *only = nil;
+  int children = 0;
+  for (UIView *child in list.subviews) {
+    if (!IsScrollIndicator(child)) {
+      only = child;
+      children++;
+    }
+  }
+  if (children == 1) {
+    content = only;
+    height = only.frame.size.height;
+    origin = only.frame.origin.y;
+  }
+  std::vector<std::pair<double, double>> spans;
+  CollectRows(content, height, spans, 0, origin);
+  std::sort(spans.begin(), spans.end());
+  double cursor = list.bounds.origin.y, covered = 0;
+  const double bottom = cursor + list.bounds.size.height;
+  for (const auto &span : spans) {
+    const double from = MAX(span.first, cursor), to = MIN(span.second, bottom);
+    if (to > from) covered += to - from;
+    cursor = MAX(cursor, to);
+  }
+  return MAX(0, list.bounds.size.height - covered);
+}
+
+static UIView *LargestGroup(UIView *view)
+{
+  UIView *best = view;
+  for (UIView *child in view.subviews) {
+    UIView *found = LargestGroup(child);
+    if (found.subviews.count > best.subviews.count) best = found;
+  }
+  return best;
+}
+
+/** What the text stress screen shows: the opacity of every cell. Each rewrite of a cell changes it. */
+static uint64_t CellSignature()
+{
+  static __weak UIView *cells;
+  if (cells.window == nil) {
+    UIView *best = nil;
+    for (UIWindow *window in UIApplication.sharedApplication.windows) {
+      UIView *found = LargestGroup(window);
+      if (best == nil || found.subviews.count > best.subviews.count) best = found;
+    }
+    cells = best;
+  }
+  uint64_t hash = 1469598103934665603ULL;
+  for (UIView *cell in cells.subviews) hash = (hash ^ (uint64_t)(cell.layer.opacity * 1e6)) * 1099511628211ULL;
+  return hash;
 }
 
 @implementation LoomBenchProbe {
@@ -718,6 +805,7 @@ static void BenchScheduleShots(void)
   static LoomListScroller *scroller;
   scroller = [LoomListScroller new];
   scroller.view = best;
+  gScrolledList = best;
   BenchLine([NSString stringWithFormat:@"listscroll start class=%@ t=%.1f", NSStringFromClass(best.class), Since()]);
   [self windowStart:@"listscroll" onTouch:NO];
   __weak LoomBenchProbe *weakSelf = self;
@@ -754,6 +842,20 @@ static void BenchScheduleShots(void)
       for (LoomWindow *w in _windows.allValues) {
         if (w.active) {
           w.intervals->push_back(ms);
+          if ([w.label isEqualToString:@"listscroll"] && gScrolledList != nil) {
+            UIScrollView *list = gScrolledList;
+            const double points = BlankPoints(list);
+            const int px = (int)lround(points * list.window.screen.scale);
+            w.blankSamples++;
+            if (px > 4) w.blankFrames++;
+            w.blankMax = MAX(w.blankMax, px);
+            w.blankPx += px;
+            w.blankPct += 100.0 * points / MAX(1, list.bounds.size.height);
+          } else if ([w.label isEqualToString:@"glyphs"]) {
+            const uint64_t signature = CellSignature();
+            if (signature != w.signature) w.shown++;
+            w.signature = signature;
+          }
         }
       }
     }
@@ -813,8 +915,13 @@ static void BenchScheduleShots(void)
     if (v >= 32.0) over32++;
     if (v > _budgetMs * 1.5) missed++;
   }
-  BenchLine([NSString stringWithFormat:@"frames label=%@ n=%zu p50=%.1f p90=%.1f p99=%.1f max=%.1f over32=%d missed=%d budget=%.2f windowMs=%.0f",
-             label, d.size(), q(0.5), q(0.9), q(0.99), d.empty() ? 0.0 : d.back(), over32, missed, _budgetMs, NowEpochMs() - w.startedAt]);
+  BenchLine([NSString stringWithFormat:@"frames label=%@ n=%zu p50=%.1f p90=%.1f p99=%.1f max=%.1f over32=%d missed=%d budget=%.2f windowMs=%.0f%@",
+             label, d.size(), q(0.5), q(0.9), q(0.99), d.empty() ? 0.0 : d.back(), over32, missed, _budgetMs, NowEpochMs() - w.startedAt,
+             w.shown > 0 ? [NSString stringWithFormat:@" shown=%d", w.shown] : @""]);
+  if (w.blankSamples > 0) {
+    BenchLine([NSString stringWithFormat:@"blank label=%@ samples=%d blankFrames=%d maxPx=%d px_frames=%.0f meanPct=%.3f noList=0",
+               label, w.blankSamples, w.blankFrames, w.blankMax, w.blankPx, w.blankPct / w.blankSamples]);
+  }
   CpuSnapshot now = ReadCpu();
   CpuSnapshot base = w.cpu;
   BenchLine([NSString stringWithFormat:@"cpu label=%@ mainMs=%.0f jsMs=%.0f totalMs=%.0f", label, now.main - base.main, now.js - base.js, now.total - base.total]);

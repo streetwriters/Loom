@@ -1,3 +1,6 @@
 {
-  "ignore": {}
+  "ignore": {
+    "doc:docs/compatibility/fabric-bugs.md#An idle Android app that wakes on every frame": "Nothing to see on screen: JavaTimerManagerTest covers the timers, and the wake-ups are counted from /proc.",
+    "doc:docs/compatibility/fabric-bugs.md#Decoded images kept when Android asks for memory": "Needs a memory signal from the system (am send-trim-memory), not an example."
+  }
 }

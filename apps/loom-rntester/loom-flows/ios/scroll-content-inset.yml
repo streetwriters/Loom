@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/ScrollViewExample
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: scroll-content-inset-top
+- openLink: ${SCHEME}://probe/dump/scroll-content-inset-top
+- runFlow: ../helpers/confirm-open.yml
+- scroll
+- waitForAnimationToEnd:
+    timeout: 1000
+- openLink: ${SCHEME}://probe/dump/scroll-content-inset-scrolled
+- runFlow: ../helpers/confirm-open.yml

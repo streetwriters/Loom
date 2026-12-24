@@ -61,6 +61,7 @@ function parseArgs(argv) {
     else if (k === '--simulator') a.simulator = true; // --device is then a simulator UDID; no signing, host defaults to localhost
     else if (k === '--products') a.products = next();
     else if (k === '--apk-dir') a.apkDir = next();
+    else if (k === '--slot') a.slot = next(); // iOS: all variants share this bundle id, reinstalled over each other per round
     else if (k === '--no-warm') a.noWarm = true;
     else if (k === '--timeout') a.timeout = Number(next());
     else if (k === '--out') a.out = next();
@@ -87,7 +88,9 @@ function expandCases(suites) {
     // tti-net: the same cold start with the persisted query cache cleared, so the first viewport waits on the network.
     else if (s === 'tti-net') for (const screen of SCREENS) cases.push({suite: 'tti-net', screen, noCache: true});
     else if (s.startsWith('tti-net:')) for (const screen of s.slice(8).split(',')) cases.push({suite: 'tti-net', screen, noCache: true});
-    else cases.push({suite: s});
+    // iOS: a list screen under the scripted scroll of the native probe, without touches.
+    else if (s.startsWith('scroll:')) for (const screen of s.slice(7).split(',')) cases.push({suite: 'scroll', screen, listScroll: true});
+    else cases.push({suite: s, screen: s === 'glyphs' ? 'glyphs' : undefined}); // the text stress screen measures itself, without a suite
   }
   return cases;
 }
@@ -118,6 +121,8 @@ const JS_RENDERER_ARMS = {
   'list-stock-images': {build: 'stock', listArm: 'legend-images'},
   'list-stock-fastimage': {build: 'stock', listArm: 'legend-fastimage'},
   'loom-fold': {build: 'js', jsRenderer: 'loom', fold: true},
+  'loom-old': {build: 'jsold', jsRenderer: 'loom', fold: true},
+  'loom-base': {build: 'jsbase', jsRenderer: 'loom', fold: true},
   // First-screen snapshots on (the store keeps the capture between launches; the first launch of a case captures).
   'loom-snap': {build: 'js', jsRenderer: 'loom', fold: true, snapshot: true},
   'loom-fold-prof': {build: 'jsprof', jsRenderer: 'loom', fold: true},
@@ -145,9 +150,10 @@ function gitInfo() {
 // Runs one case on one variant. Resolves {valid, reason, metrics, parsed}.
 async function runCase(dev, args, variant, c, ctx) {
   await server.reset(args.port, args.network);
-  const request = {...c, suite: c.suite.startsWith('tti') ? 'tti' : c.suite, allVariants: [...new Set(args.variants.map(buildOf))], jsRenderer: JS_RENDERER_ARMS[variant]?.jsRenderer, fold: JS_RENDERER_ARMS[variant]?.fold === true, listArm: JS_RENDERER_ARMS[variant]?.listArm, snapshot: JS_RENDERER_ARMS[variant]?.snapshot === true};
+  const request = {...c, suite: c.suite.startsWith('tti') ? 'tti' : c.suite === 'glyphs' || c.suite === 'scroll' ? undefined : c.suite, allVariants: [...new Set(args.variants.map(buildOf))], jsRenderer: JS_RENDERER_ARMS[variant]?.jsRenderer, fold: JS_RENDERER_ARMS[variant]?.fold === true, listArm: JS_RENDERER_ARMS[variant]?.listArm, snapshot: JS_RENDERER_ARMS[variant]?.snapshot === true};
   const session = dev.launch(buildOf(variant), request, {port: args.port, network: args.network, host: args.host, timeoutSec: args.timeout});
-  const deadline = Date.now() + args.timeout * 1000;
+  // The timeout is the time without progress: a case of many host-driven steps (one adb process per typed key) runs for minutes.
+  let deadline = Date.now() + args.timeout * 1000;
   const handled = new Set();
   let parsed = parseLines([]);
   let invalid = null;
@@ -170,6 +176,7 @@ async function runCase(dev, args, variant, c, ctx) {
       for (const need of parsed.needs) {
         if (handled.has(need.id)) continue;
         handled.add(need.id);
+        deadline = Date.now() + args.timeout * 1000;
         try {
           dev.perform(need);
         } catch (e) {
@@ -186,6 +193,11 @@ async function runCase(dev, args, variant, c, ctx) {
       }
       if (Date.now() > deadline) {
         invalid = `timed out after ${args.timeout}s (screen never reached its ready condition?)`;
+        if (dev.captureHang) {
+          const dir = path.join(OUT_DIR, 'hangs', `${Date.now()}-${variant}-${c.suite}${c.screen ? '-' + c.screen : ''}`);
+          dev.captureHang(session, dir);
+          invalid += ` [captured in ${dir}]`;
+        }
         break;
       }
       await new Promise(r => setTimeout(r, 250));
@@ -203,10 +215,19 @@ async function runCase(dev, args, variant, c, ctx) {
   return {valid: !invalid, reason: invalid, metrics: buildMetrics(parsed, extra), parsed, launchState: session.launchState};
 }
 
+// The device holds one build at a time (`--slot`): install the variant's build when another one is there, then launch it
+// once uncounted, since the first launch after an install also builds the system's launch caches.
+async function ensureInstalled(dev, args, variant) {
+  if (!args.slot || dev.installed === buildOf(variant)) return;
+  dev.installLikeStore(buildOf(variant));
+  const r = await runCase(dev, args, variant, {suite: 'prime'}, {});
+  if (!r.valid) console.log(`  prime ${variant} failed: ${r.reason}`);
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   fs.mkdirSync(OUT_DIR, {recursive: true});
-  const dev = args.platform === 'android' ? new AndroidDevice(args.device) : new IosDevice(args.device, {products: args.products, team: args.team, udid: args.udid, simulator: args.simulator, ddRoot: path.join(OUT_DIR, 'ios-dd')});
+  const dev = args.platform === 'android' ? new AndroidDevice(args.device) : new IosDevice(args.device, {products: args.products, slot: args.slot, team: args.team, udid: args.udid, simulator: args.simulator, ddRoot: path.join(OUT_DIR, 'ios-dd')});
   const srv = await server.ensureServer(args.port);
   console.log(srv.attached ? `attached to the data server on :${args.port}` : `started the data server on :${args.port}`);
   if (!(await server.healthy(args.port))) throw new Error('data server is not reachable');
@@ -215,7 +236,7 @@ async function main() {
   if (args.platform === 'android' && !args.host) dev.reverse(args.port);
   dev.prepare();
 
-  if (!args.noInstall) {
+  if (!args.noInstall && !args.slot) {
     for (const v of new Set(args.variants.map(buildOf))) {
       const artifact = args.platform === 'android' ? path.join(args.apkDir || OUT_DIR, `app-${v}.apk`) : v;
       console.log(`installing ${v}`);
@@ -243,11 +264,11 @@ async function main() {
   // Each screen's first launch fills the persisted query cache (the app is local-first); the measured
   // cold starts then draw their first viewport from it. `tti-net` cases clear it instead.
   if (!args.noWarm) {
-    for (const c of cases.filter(x => x.suite === 'tti')) {
-      for (const v of args.variants) {
-        const r = await runCase(dev, args, v, c, {}).catch(e => ({valid: false, reason: String(e.message || e)}));
-        if (!r.valid) console.log(`  warm-up ${v}/${c.screen} failed: ${r.reason}`);
-      }
+    const warm = cases.filter(x => x.suite === 'tti');
+    for (const [c, v] of args.slot ? args.variants.flatMap(v => warm.map(c => [c, v])) : warm.flatMap(c => args.variants.map(v => [c, v]))) {
+      await ensureInstalled(dev, args, v);
+      const r = await runCase(dev, args, v, c, {}).catch(e => ({valid: false, reason: String(e.message || e)}));
+      if (!r.valid) console.log(`  warm-up ${v}/${c.screen} failed: ${r.reason}`);
     }
   }
 
@@ -257,28 +278,38 @@ async function main() {
   for (let round = 0; round < args.rounds; round++) {
     // Rotate the variant order every round: A B C, B C A, C A B ...
     const order = args.variants.map((_, i) => args.variants[(i + round) % args.variants.length]);
-    for (const c of cases) {
-      for (const variant of order) {
-        let r;
-        // iOS can hand the app a prewarmed process (ActivePrewarm); that is not a cold start, so relaunch.
-        for (let attempt = 0; attempt < 3; attempt++) {
-          try {
-            r = await runCase(dev, args, variant, c, {});
-          } catch (e) {
-            r = {valid: false, reason: String(e.message || e), metrics: [], parsed: {}};
-          }
-          if (!r.metrics.some(m => m.metric === 'startup.prewarm' && m.value === 1)) break;
-          console.log(`  ${variant}/${c.suite}: prewarmed launch, retrying`);
-          r = {...r, valid: false, reason: 'prewarmed launch'};
+    // With one slot a round is every case on one build, then every case on the next.
+    const pairs = args.slot ? order.flatMap(v => cases.map(c => [c, v])) : cases.flatMap(c => order.map(v => [c, v]));
+    for (const [c, variant] of pairs) {
+      await ensureInstalled(dev, args, variant);
+      let r;
+      // iOS can hand the app a prewarmed process (ActivePrewarm); that is not a cold start, so relaunch.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          r = await runCase(dev, args, variant, c, {});
+        } catch (e) {
+          r = {valid: false, reason: String(e.message || e), metrics: [], parsed: {}};
         }
-        const key = `${variant}/${c.suite}${c.screen ? ':' + c.screen : ''}`;
-        if (!r.valid) invalid[key] = (invalid[key] || 0) + 1;
-        const base = {ts: new Date().toISOString(), round, variant, loom: {...(LOOM_SETTINGS[buildOf(variant)] ?? {}), jsRenderer: JS_RENDERER_ARMS[variant]?.jsRenderer ?? null}, suite: c.suite, screen: c.screen ?? null, order: order.join('>'), valid: r.valid, reason: r.reason ?? undefined, ...meta};
-        const lines = r.metrics.length ? r.metrics : [{metric: 'run', value: r.valid ? 1 : 0, samples: []}];
-        for (const m of lines) fs.appendFileSync(out, JSON.stringify({...base, metric: m.metric, value: m.value, samples: m.samples}) + '\n');
-        const headline = r.metrics.find(m => /^tti\..*\.committed$/.test(m.metric));
-        console.log(`round ${round} ${key}: ${r.valid ? 'ok' : 'INVALID ' + r.reason}${headline ? ` ${headline.metric}=${headline.value.toFixed(0)}ms` : ''}`);
+        if (!r.metrics.some(m => m.metric === 'startup.prewarm' && m.value === 1)) break;
+        console.log(`  ${variant}/${c.suite}: prewarmed launch, retrying`);
+        r = {...r, valid: false, reason: 'prewarmed launch'};
       }
+      const key = `${variant}/${c.suite}${c.screen ? ':' + c.screen : ''}`;
+      // An infrastructure failure (the app's SQLite busy, a screen that never became ready) gets one more try.
+      if (!r.valid && /busy|timed out/.test(r.reason || '')) {
+        console.log(`  ${key}: ${r.reason.slice(0, 80)}, retrying once`);
+        try {
+          r = await runCase(dev, args, variant, c, {});
+        } catch (e) {
+          r = {valid: false, reason: String(e.message || e), metrics: [], parsed: {}};
+        }
+      }
+      if (!r.valid) invalid[key] = (invalid[key] || 0) + 1;
+      const base = {ts: new Date().toISOString(), round, variant, loom: {...(LOOM_SETTINGS[buildOf(variant)] ?? {}), jsRenderer: JS_RENDERER_ARMS[variant]?.jsRenderer ?? null}, suite: c.suite, screen: c.screen ?? null, order: order.join('>'), valid: r.valid, reason: r.reason ?? undefined, ...meta};
+      const lines = r.metrics.length ? r.metrics : [{metric: 'run', value: r.valid ? 1 : 0, samples: []}];
+      for (const m of lines) fs.appendFileSync(out, JSON.stringify({...base, metric: m.metric, value: m.value, samples: m.samples}) + '\n');
+      const headline = r.metrics.find(m => /^tti\..*\.committed$/.test(m.metric));
+      console.log(`round ${round} ${key}: ${r.valid ? 'ok' : 'INVALID ' + r.reason}${headline ? ` ${headline.metric}=${headline.value.toFixed(0)}ms` : ''}`);
     }
   }
   console.log(`\nresults: ${out}`);

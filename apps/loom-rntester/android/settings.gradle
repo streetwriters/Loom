@@ -1,0 +1,10 @@
+pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
+plugins { id("com.facebook.react.settings") }
+// LOOM_RNTESTER_STOCK=1 builds stock react-native; otherwise Loom's overrides are materialized and its prebuilt artifacts substituted.
+if (System.getenv("LOOM_RNTESTER_STOCK") != "1") {
+  apply from: file("../node_modules/react-native-loom/integration/android/loom.settings.gradle")
+}
+extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
+rootProject.name = 'LoomRNTester'
+include ':app'
+includeBuild('../node_modules/@react-native/gradle-plugin')

@@ -8,7 +8,13 @@ const exampleLibrary = {
   },
 };
 
+const stock = process.env.LOOM_BENCH_STOCK === '1';
+// The stock app has no Loom, so the native code of Loom's packages is not linked into it.
+const withoutLoomPackages = Object.fromEntries(
+  ['list', 'motion', 'paint', 'startup', 'transitions'].map(name => [`@react-native-loom/${name}`, {platforms: {android: null, ios: null}}]),
+);
+
 module.exports = {
-  ...(process.env.LOOM_BENCH_STOCK === '1' ? {} : {reactNativePath: './node_modules/.loom/react-native'}),
-  dependencies: exampleLibrary,
+  ...(stock ? {} : {reactNativePath: './node_modules/.loom/react-native'}),
+  dependencies: {...exampleLibrary, ...(stock ? withoutLoomPackages : {})},
 };

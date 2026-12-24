@@ -373,13 +373,37 @@ object BenchProbe {
     return Pair(times, names)
   }
 
+  /** Page faults and CPU ticks of this process so far. */
+  fun faults(label: String) {
+    val stat = java.io.File("/proc/self/stat").readText().substringAfterLast(')').trim().split(' ')
+    line("[hostdump] faults label=$label minflt=${stat[7]} majflt=${stat[9]} utime=${stat[11]} stime=${stat[12]}")
+    val (times, names) = cpuSnapshot()
+    line("[hostdump] threads label=$label " + times.entries.filter { it.value > 1_000_000L }.joinToString(" ") { "${it.key}:${names[it.key]?.replace(' ', '_')}:${it.value / 1_000_000}" })
+  }
+
   fun memory(label: String) {
+    // Collect first: unreachable objects (the shadow nodes stock holds until a collection) must not count.
+    // Native peers of collected Java objects are freed by cleaners after the collection: repeat until the native heap settles.
+    var previous = -1L
+    for (pass in 0 until 10) {
+      // Not System.gc(): on Android it collects only after System.runFinalization().
+      Runtime.getRuntime().gc()
+      Runtime.getRuntime().runFinalization()
+      Thread.sleep(300)
+      val now = Debug.getNativeHeapAllocatedSize()
+      if (previous >= 0 && Math.abs(now - previous) < 256 * 1024) break
+      previous = now
+    }
     val info = Debug.MemoryInfo()
     Debug.getMemoryInfo(info)
     val rt = Runtime.getRuntime()
     line(
         "mem label=$label pssKb=${info.totalPss} nativeKb=${Debug.getNativeHeapAllocatedSize() / 1024} " +
-            "javaKb=${(rt.totalMemory() - rt.freeMemory()) / 1024} t=${since()}")
+            "javaKb=${(rt.totalMemory() - rt.freeMemory()) / 1024} " +
+            "pssJavaKb=${info.getMemoryStat("summary.java-heap")} pssNativeKb=${info.getMemoryStat("summary.native-heap")} " +
+            "pssCodeKb=${info.getMemoryStat("summary.code")} pssStackKb=${info.getMemoryStat("summary.stack")} " +
+            "pssGraphicsKb=${info.getMemoryStat("summary.graphics")} pssOtherKb=${info.getMemoryStat("summary.private-other")} " +
+            "pssSystemKb=${info.getMemoryStat("summary.system")} t=${since()}")
   }
 
   /** What one window saw of the list's blank area (viewport pixels no visible, opaque row covers). */

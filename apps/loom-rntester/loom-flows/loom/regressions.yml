@@ -1,0 +1,4027 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/LoomRegressions/bug-space-around-absolute
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/bug-space-around-absolute'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'bug-space-around-absolute-layout'
+- assertVisible:
+    id: 'bug-space-around-absolute-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-absolute-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-space-around-absolute-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-space-around-absolute-layout'
+- assertVisible:
+    id: 'bug-space-around-absolute-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-absolute-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-space-around-absolute-layout'
+- assertVisible:
+    id: 'bug-space-around-absolute-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-absolute-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-space-around-absolute-layout'
+- assertVisible:
+    id: 'bug-space-around-absolute-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-absolute-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-space-around-absolute-layout'
+- assertVisible:
+    id: 'bug-space-around-absolute-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-absolute-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/bug-space-around-empty
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/bug-space-around-empty'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'bug-space-around-empty-layout'
+- assertVisible:
+    id: 'bug-space-around-empty-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-empty-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-space-around-empty-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-space-around-empty-layout'
+- assertVisible:
+    id: 'bug-space-around-empty-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-empty-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-space-around-empty-layout'
+- assertVisible:
+    id: 'bug-space-around-empty-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-empty-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-space-around-empty-layout'
+- assertVisible:
+    id: 'bug-space-around-empty-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-empty-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-space-around-empty-layout'
+- assertVisible:
+    id: 'bug-space-around-empty-root'
+    optional: true
+- assertVisible:
+    id: 'bug-space-around-empty-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/bug-baseline-measure
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/bug-baseline-measure'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'bug-baseline-measure-layout'
+- assertVisible:
+    id: 'bug-baseline-measure-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-measure-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-baseline-measure-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-baseline-measure-layout'
+- assertVisible:
+    id: 'bug-baseline-measure-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-measure-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-baseline-measure-layout'
+- assertVisible:
+    id: 'bug-baseline-measure-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-measure-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-baseline-measure-layout'
+- assertVisible:
+    id: 'bug-baseline-measure-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-measure-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-baseline-measure-layout'
+- assertVisible:
+    id: 'bug-baseline-measure-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-measure-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/bug-baseline-after-resize
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/bug-baseline-after-resize'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'bug-baseline-after-resize-layout'
+- assertVisible:
+    id: 'bug-baseline-after-resize-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-after-resize-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-baseline-after-resize-toggle'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-baseline-after-resize-layout'
+- assertVisible:
+    id: 'bug-baseline-after-resize-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-after-resize-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-baseline-after-resize-layout'
+- assertVisible:
+    id: 'bug-baseline-after-resize-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-after-resize-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-baseline-after-resize-layout'
+- assertVisible:
+    id: 'bug-baseline-after-resize-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-after-resize-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-baseline-after-resize-layout'
+- assertVisible:
+    id: 'bug-baseline-after-resize-root'
+    optional: true
+- assertVisible:
+    id: 'bug-baseline-after-resize-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-width'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/bug-cached-measure-margin
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/bug-cached-measure-margin'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'bug-cached-measure-margin-root'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-cached-measure-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-cached-measure-margin-root'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-cached-measure-margin-root'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-cached-measure-margin-root'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-cached-measure-margin-root'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-cached-measure-margin-root'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-target'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-measure-margin-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/bug-stale-flex-basis
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/bug-stale-flex-basis'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'bug-stale-flex-basis-root'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-target'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-stale-flex-basis-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-stale-flex-basis-root'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-target'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-stale-flex-basis-root'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-target'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-stale-flex-basis-root'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-target'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-stale-flex-basis-root'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-target'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-stale-flex-basis-root'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-target'
+    optional: true
+- assertVisible:
+    id: 'bug-stale-flex-basis-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/bug-platform-color-unresolved
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/bug-platform-color-unresolved'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'bug-platform-color-unresolved-root'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-target'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-unresolved-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-platform-color-unresolved-root'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-target'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-platform-color-unresolved-root'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-target'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-platform-color-unresolved-root'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-target'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-platform-color-unresolved-root'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-target'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-platform-color-unresolved-root'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-target'
+    optional: true
+- assertVisible:
+    id: 'bug-platform-color-unresolved-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/bug-first-mount-event
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/bug-first-mount-event'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'bug-first-mount-event-root'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-target'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-first-mount-event-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-first-mount-event-root'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-target'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-cached-margin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-first-mount-event-root'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-target'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-flex-basis-pad'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-first-mount-event-root'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-target'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- tapOn:
+    id: 'bug-platform-color-show'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'bug-first-mount-event-root'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-target'
+    optional: true
+- assertVisible:
+    id: 'bug-first-mount-event-layout'
+    optional: true
+- assertVisible:
+    id: 'bug-cached-margin-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-native-state
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-native-state'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-native-state-root'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-target'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-native-state-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-native-state-root'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-target'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-native-state-root'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-target'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-native-state-root'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-target'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-native-state-root'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-target'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-native-state-root'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-target'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-native-state-root'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-target'
+    optional: true
+- assertVisible:
+    id: 'parity-native-state-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-hidden-views
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-hidden-views'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-hidden-views-root'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-views-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-hidden-views-root'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-hidden-views-root'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-hidden-views-root'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-hidden-views-root'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-hidden-views-root'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-hidden-views-root'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-hidden-views-root'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-views-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-display-contents
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-display-contents'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-display-contents-root'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-target'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-display-contents-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-display-contents-root'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-target'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-display-contents-root'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-target'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-display-contents-root'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-target'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-display-contents-root'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-target'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-display-contents-root'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-target'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-display-contents-root'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-target'
+    optional: true
+- assertVisible:
+    id: 'parity-display-contents-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-mount-order
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-mount-order'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-mount-order-root'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-target'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-mount-order-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-mount-order-root'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-target'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-mount-order-root'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-target'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-mount-order-root'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-target'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-mount-order-root'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-target'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-mount-order-root'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-target'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-mount-order-root'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-target'
+    optional: true
+- assertVisible:
+    id: 'parity-mount-order-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-pointer-events
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-pointer-events'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-pointer-events-root'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-target'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-events-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-pointer-events-root'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-target'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-pointer-events-root'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-target'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-pointer-events-root'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-target'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-pointer-events-root'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-target'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-pointer-events-root'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-target'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-pointer-events-root'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-target'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-pointer-events-root'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-target'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-events-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-transform-rejected
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-transform-rejected'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-transform-rejected-layout'
+- assertVisible:
+    id: 'parity-transform-rejected-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-rejected-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-transform-rejected-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-rejected-layout'
+- assertVisible:
+    id: 'parity-transform-rejected-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-rejected-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-rejected-layout'
+- assertVisible:
+    id: 'parity-transform-rejected-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-rejected-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-rejected-layout'
+- assertVisible:
+    id: 'parity-transform-rejected-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-rejected-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-rejected-layout'
+- assertVisible:
+    id: 'parity-transform-rejected-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-rejected-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-rejected-layout'
+- assertVisible:
+    id: 'parity-transform-rejected-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-rejected-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-rejected-layout'
+- assertVisible:
+    id: 'parity-transform-rejected-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-rejected-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-transform-unknown
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-transform-unknown'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-transform-unknown-layout'
+- assertVisible:
+    id: 'parity-transform-unknown-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-unknown-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-transform-unknown-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-unknown-layout'
+- assertVisible:
+    id: 'parity-transform-unknown-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-unknown-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-unknown-layout'
+- assertVisible:
+    id: 'parity-transform-unknown-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-unknown-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-unknown-layout'
+- assertVisible:
+    id: 'parity-transform-unknown-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-unknown-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-unknown-layout'
+- assertVisible:
+    id: 'parity-transform-unknown-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-unknown-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-unknown-layout'
+- assertVisible:
+    id: 'parity-transform-unknown-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-unknown-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-unknown-layout'
+- assertVisible:
+    id: 'parity-transform-unknown-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-unknown-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-transform-matrix9
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-transform-matrix9'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-transform-matrix9-layout'
+- assertVisible:
+    id: 'parity-transform-matrix9-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-matrix9-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-transform-matrix9-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-matrix9-layout'
+- assertVisible:
+    id: 'parity-transform-matrix9-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-matrix9-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-matrix9-layout'
+- assertVisible:
+    id: 'parity-transform-matrix9-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-matrix9-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-matrix9-layout'
+- assertVisible:
+    id: 'parity-transform-matrix9-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-matrix9-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-matrix9-layout'
+- assertVisible:
+    id: 'parity-transform-matrix9-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-matrix9-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-matrix9-layout'
+- assertVisible:
+    id: 'parity-transform-matrix9-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-matrix9-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-matrix9-layout'
+- assertVisible:
+    id: 'parity-transform-matrix9-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-matrix9-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-transform-origin
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-transform-origin'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-transform-origin-layout'
+- assertVisible:
+    id: 'parity-transform-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-transform-origin-prop'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-layout'
+- assertVisible:
+    id: 'parity-transform-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-transform-origin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-layout'
+- assertVisible:
+    id: 'parity-transform-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-layout'
+- assertVisible:
+    id: 'parity-transform-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-layout'
+- assertVisible:
+    id: 'parity-transform-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-layout'
+- assertVisible:
+    id: 'parity-transform-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-layout'
+- assertVisible:
+    id: 'parity-transform-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-layout'
+- assertVisible:
+    id: 'parity-transform-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-pointer-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-transform-origin-prop
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-transform-origin-prop'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-transform-origin-prop-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-target'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-transform-origin-prop-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-prop-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-target'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-prop-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-target'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-prop-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-target'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-prop-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-target'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-prop-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-target'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-transform-origin-prop-root'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-target'
+    optional: true
+- assertVisible:
+    id: 'parity-transform-origin-prop-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-bad-values
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-bad-values'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-bad-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-bad-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-bad-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-bad-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-bad-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-bad-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-bad-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-lengths
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-lengths'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-lengths-root'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-target'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-lengths-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-lengths-root'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-target'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-lengths-root'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-target'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-lengths-root'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-target'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-lengths-root'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-target'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-lengths-root'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-target'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-lengths-root'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-target'
+    optional: true
+- assertVisible:
+    id: 'parity-lengths-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-platform-color-shadow
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-platform-color-shadow'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-platform-color-shadow-root'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-target'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-platform-color-shadow-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-platform-color-shadow-root'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-target'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-platform-color-shadow-root'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-target'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-platform-color-shadow-root'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-target'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-platform-color-shadow-root'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-target'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-platform-color-shadow-root'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-target'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-platform-color-shadow-root'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-target'
+    optional: true
+- assertVisible:
+    id: 'parity-platform-color-shadow-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-on-layout-once
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-on-layout-once'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-on-layout-once-root'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-target'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-on-layout-once-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-on-layout-once-root'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-target'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-on-layout-once-root'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-target'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-on-layout-once-root'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-target'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-on-layout-once-root'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-target'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-on-layout-once-root'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-target'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-on-layout-once-root'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-target'
+    optional: true
+- assertVisible:
+    id: 'parity-on-layout-once-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-measure-origin
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-measure-origin'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-origin-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-measure-origin-root'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-target'
+    optional: true
+- assertVisible:
+    id: 'parity-measure-origin-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/parity-undefined-layout-values
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/parity-undefined-layout-values'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'parity-undefined-layout-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-undefined-layout-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-undefined-layout-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-hidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-undefined-layout-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-pointer-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-undefined-layout-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-bad-values-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-undefined-layout-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-undefined-layout-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- tapOn:
+    id: 'parity-measure-window'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'parity-undefined-layout-values-root'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-target'
+    optional: true
+- assertVisible:
+    id: 'parity-undefined-layout-values-layout'
+    optional: true
+- assertVisible:
+    id: 'parity-hidden-layout'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/limit-concurrent-root
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/limit-concurrent-root'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'limit-concurrent-root-root'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-target'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-concurrent-root-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-concurrent-root-root'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-target'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-hidden-text-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-concurrent-root-root'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-target'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-style-mutate'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-concurrent-root-root'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-target'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-listeners-next'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-concurrent-root-root'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-target'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-root-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/limit-hidden-text
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/limit-hidden-text'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'limit-hidden-text-root'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-target'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-hidden-text-unsupported'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-hidden-text-root'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-target'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-hidden-text-mode'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-hidden-text-root'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-target'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-hidden-text-toggle'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-hidden-text-root'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-target'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-style-mutate'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-hidden-text-root'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-target'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-listeners-next'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-hidden-text-root'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-target'
+    optional: true
+- assertVisible:
+    id: 'limit-hidden-text-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/limit-style-frozen
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/limit-style-frozen'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'limit-style-frozen-root'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-target'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-style-frozen-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-style-frozen-root'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-target'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-hidden-text-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-style-frozen-root'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-target'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-style-mutate'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-style-frozen-root'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-target'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-listeners-next'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-style-frozen-root'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-target'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-style-mutate'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-style-frozen-root'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-target'
+    optional: true
+- assertVisible:
+    id: 'limit-style-frozen-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/limit-event-listeners
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/limit-event-listeners'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'limit-event-listeners-root'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-target'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-event-listeners-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-event-listeners-root'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-target'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-hidden-text-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-event-listeners-root'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-target'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-style-mutate'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-event-listeners-root'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-target'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-listeners-next'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-event-listeners-root'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-target'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- tapOn:
+    id: 'limit-listeners-next'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'limit-event-listeners-root'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-target'
+    optional: true
+- assertVisible:
+    id: 'limit-event-listeners-layout'
+    optional: true
+- assertVisible:
+    id: 'limit-concurrent-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/extras-view-transition-flag
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/extras-view-transition-flag'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'extras-view-transition-flag-root'
+    optional: true
+- assertVisible:
+    id: 'extras-view-transition-flag-target'
+    optional: true
+- assertVisible:
+    id: 'extras-view-transition-flag-layout'
+    optional: true
+- assertVisible:
+    id: 'extras-vt-out'
+    optional: true
+- tapOn:
+    id: 'extras-view-transition-flag-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'extras-view-transition-flag-root'
+    optional: true
+- assertVisible:
+    id: 'extras-view-transition-flag-target'
+    optional: true
+- assertVisible:
+    id: 'extras-view-transition-flag-layout'
+    optional: true
+- assertVisible:
+    id: 'extras-vt-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/nested-border-radius
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/nested-border-radius'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-border-radius-root'
+    optional: true
+- assertVisible:
+    id: 'nested-border-radius-target'
+    optional: true
+- assertVisible:
+    id: 'nested-border-radius-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- tapOn:
+    id: 'nested-border-radius-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-border-radius-root'
+    optional: true
+- assertVisible:
+    id: 'nested-border-radius-target'
+    optional: true
+- assertVisible:
+    id: 'nested-border-radius-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/nested-corner-radius
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/nested-corner-radius'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-corner-radius-root'
+    optional: true
+- assertVisible:
+    id: 'nested-corner-radius-target'
+    optional: true
+- assertVisible:
+    id: 'nested-corner-radius-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- tapOn:
+    id: 'nested-corner-radius-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-corner-radius-root'
+    optional: true
+- assertVisible:
+    id: 'nested-corner-radius-target'
+    optional: true
+- assertVisible:
+    id: 'nested-corner-radius-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/nested-border-width
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/nested-border-width'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-border-width-root'
+    optional: true
+- assertVisible:
+    id: 'nested-border-width-target'
+    optional: true
+- assertVisible:
+    id: 'nested-border-width-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- tapOn:
+    id: 'nested-border-width-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-border-width-root'
+    optional: true
+- assertVisible:
+    id: 'nested-border-width-target'
+    optional: true
+- assertVisible:
+    id: 'nested-border-width-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/nested-border-sides
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/nested-border-sides'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-border-sides-root'
+    optional: true
+- assertVisible:
+    id: 'nested-border-sides-target'
+    optional: true
+- assertVisible:
+    id: 'nested-border-sides-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- tapOn:
+    id: 'nested-border-sides-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-border-sides-root'
+    optional: true
+- assertVisible:
+    id: 'nested-border-sides-target'
+    optional: true
+- assertVisible:
+    id: 'nested-border-sides-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/nested-padding-horizontal
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/nested-padding-horizontal'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-padding-horizontal-root'
+    optional: true
+- assertVisible:
+    id: 'nested-padding-horizontal-target'
+    optional: true
+- assertVisible:
+    id: 'nested-padding-horizontal-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- tapOn:
+    id: 'nested-padding-horizontal-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-padding-horizontal-root'
+    optional: true
+- assertVisible:
+    id: 'nested-padding-horizontal-target'
+    optional: true
+- assertVisible:
+    id: 'nested-padding-horizontal-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/nested-padding-sides
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/nested-padding-sides'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-padding-sides-root'
+    optional: true
+- assertVisible:
+    id: 'nested-padding-sides-target'
+    optional: true
+- assertVisible:
+    id: 'nested-padding-sides-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- tapOn:
+    id: 'nested-padding-sides-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-padding-sides-root'
+    optional: true
+- assertVisible:
+    id: 'nested-padding-sides-target'
+    optional: true
+- assertVisible:
+    id: 'nested-padding-sides-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/nested-pressed
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/nested-pressed'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-pressed-root'
+    optional: true
+- assertVisible:
+    id: 'nested-pressed-target'
+    optional: true
+- assertVisible:
+    id: 'nested-pressed-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- tapOn:
+    id: 'nested-pressed-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-pressed-root'
+    optional: true
+- assertVisible:
+    id: 'nested-pressed-target'
+    optional: true
+- assertVisible:
+    id: 'nested-pressed-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/nested-wrapping
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/nested-wrapping'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-wrapping-root'
+    optional: true
+- assertVisible:
+    id: 'nested-wrapping-target'
+    optional: true
+- assertVisible:
+    id: 'nested-wrapping-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- tapOn:
+    id: 'nested-wrapping-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-wrapping-root'
+    optional: true
+- assertVisible:
+    id: 'nested-wrapping-target'
+    optional: true
+- assertVisible:
+    id: 'nested-wrapping-layout'
+    optional: true
+- assertVisible:
+    id: 'nested-wrap-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/line-spacing-nested
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/line-spacing-nested'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'line-spacing-nested-outer'
+- assertVisible:
+    id: 'line-spacing-nested-root'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-target'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-layout'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-inner'
+    optional: true
+- tapOn:
+    id: 'line-spacing-nested-inner'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'line-spacing-nested-outer'
+- assertVisible:
+    id: 'line-spacing-nested-root'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-target'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-layout'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-inner'
+    optional: true
+- tapOn:
+    id: 'line-spacing-nested-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'line-spacing-nested-outer'
+- assertVisible:
+    id: 'line-spacing-nested-root'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-target'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-layout'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-inner'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/line-spacing-line-height-keeps
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/line-spacing-line-height-keeps'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'line-spacing-line-height-keeps-root'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-line-height-keeps-target'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-line-height-keeps-layout'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-outer'
+    optional: true
+- tapOn:
+    id: 'line-spacing-line-height-keeps-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'line-spacing-line-height-keeps-root'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-line-height-keeps-target'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-line-height-keeps-layout'
+    optional: true
+- assertVisible:
+    id: 'line-spacing-nested-outer'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/text-draw-paragraphs
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/text-draw-paragraphs'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'text-draw-paragraphs-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-paragraphs-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-paragraphs-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- tapOn:
+    id: 'text-draw-paragraphs-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'text-draw-paragraphs-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-paragraphs-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-paragraphs-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- tapOn:
+    id: 'text-draw-resize-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'text-draw-paragraphs-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-paragraphs-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-paragraphs-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/text-draw-resize
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/text-draw-resize'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'text-draw-resize-text'
+- assertVisible:
+    id: 'text-draw-resize-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-first-text'
+    optional: true
+- tapOn:
+    id: 'text-draw-resize-toggle'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'text-draw-resize-text'
+- assertVisible:
+    id: 'text-draw-resize-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-first-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/text-draw-first-draw
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/text-draw-first-draw'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'text-draw-first-draw-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-first-draw-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-first-draw-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- tapOn:
+    id: 'text-draw-first-draw-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'text-draw-first-draw-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-first-draw-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-first-draw-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- tapOn:
+    id: 'text-draw-resize-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'text-draw-first-draw-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-first-draw-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-first-draw-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/text-draw-image-and-text
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/text-draw-image-and-text'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'text-draw-image-and-text-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-image-and-text-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-image-and-text-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- tapOn:
+    id: 'text-draw-image-and-text-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'text-draw-image-and-text-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-image-and-text-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-image-and-text-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- tapOn:
+    id: 'text-draw-resize-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'text-draw-image-and-text-root'
+    optional: true
+- assertVisible:
+    id: 'text-draw-image-and-text-target'
+    optional: true
+- assertVisible:
+    id: 'text-draw-image-and-text-layout'
+    optional: true
+- assertVisible:
+    id: 'text-draw-resize-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomRegressions/observers
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomRegressions/observers'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'observers-size'
+- assertVisible:
+    id: 'observers-visible'
+- assertVisible:
+    id: 'observers-added'
+- assertVisible:
+    id: 'observers-root'
+    optional: true
+- assertVisible:
+    id: 'observers-target'
+    optional: true
+- assertVisible:
+    id: 'observers-layout'
+    optional: true
+- tapOn:
+    id: 'observers-grow'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'observers-size'
+- assertVisible:
+    id: 'observers-visible'
+- assertVisible:
+    id: 'observers-added'
+- assertVisible:
+    id: 'observers-root'
+    optional: true
+- assertVisible:
+    id: 'observers-target'
+    optional: true
+- assertVisible:
+    id: 'observers-layout'
+    optional: true
+- tapOn:
+    id: 'observers-size'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'observers-size'
+- assertVisible:
+    id: 'observers-visible'
+- assertVisible:
+    id: 'observers-added'
+- assertVisible:
+    id: 'observers-root'
+    optional: true
+- assertVisible:
+    id: 'observers-target'
+    optional: true
+- assertVisible:
+    id: 'observers-layout'
+    optional: true
+- tapOn:
+    id: 'observers-visible'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'observers-size'
+- assertVisible:
+    id: 'observers-visible'
+- assertVisible:
+    id: 'observers-added'
+- assertVisible:
+    id: 'observers-root'
+    optional: true
+- assertVisible:
+    id: 'observers-target'
+    optional: true
+- assertVisible:
+    id: 'observers-layout'
+    optional: true
+- tapOn:
+    id: 'observers-added'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'observers-size'
+- assertVisible:
+    id: 'observers-visible'
+- assertVisible:
+    id: 'observers-added'
+- assertVisible:
+    id: 'observers-root'
+    optional: true
+- assertVisible:
+    id: 'observers-target'
+    optional: true
+- assertVisible:
+    id: 'observers-layout'
+    optional: true
+- tapOn:
+    id: 'observers-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'observers-size'
+- assertVisible:
+    id: 'observers-visible'
+- assertVisible:
+    id: 'observers-added'
+- assertVisible:
+    id: 'observers-root'
+    optional: true
+- assertVisible:
+    id: 'observers-target'
+    optional: true
+- assertVisible:
+    id: 'observers-layout'
+    optional: true

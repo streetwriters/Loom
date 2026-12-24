@@ -29,7 +29,7 @@ for spec in "$@"; do
   (cd "$TMP" && zip -q -0 u.apk assets/index.android.bundle)
   "$BT/zipalign" -f -p 4 "$TMP/u.apk" "$TMP/a.apk"
   "$BT/apksigner" sign --ks android/app/debug.keystore --ks-pass pass:android \
-    --ks-key-alias androiddebugkey --key-pass pass:android --out "$out" "$TMP/a.apk"
+    --ks-key-alias androiddebugkey --key-pass pass:android --v4-signing-enabled false --out "$out" "$TMP/a.apk"
   echo "repacked $out ($variant)"
 done
 rm -rf "$TMP"

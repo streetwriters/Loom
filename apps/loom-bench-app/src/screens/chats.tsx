@@ -175,6 +175,9 @@ export function ChatThread() {
   // Inverted list: index 0 is the newest message.
   const data = useMemo(() => [...live].reverse().concat(history), [live, history]);
   const hit = useReadyAfter('chat-thread', 20, history.length >= 20);
+  useEffect(() => {
+    if (text) mark('key-committed', String(text.length));
+  }, [text]);
 
   useEffect(() => {
     const off = wsSubscribe(msg => {
@@ -238,7 +241,10 @@ export function ChatThread() {
           <TextInput
             testID="composer"
             value={text}
-            onChangeText={setText}
+            onChangeText={t => {
+              mark('key', String(t.length));
+              setText(t);
+            }}
             placeholder="Message"
             placeholderTextColor={colors.sub}
             style={[styles.input, {color: colors.text, backgroundColor: colors.bg}]}

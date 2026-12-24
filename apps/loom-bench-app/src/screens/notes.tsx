@@ -11,7 +11,7 @@ import {api} from '../api';
 import {queryNotes, syncNotes} from '../db';
 import {Body, ErrorScreen, ReadyMark, Screen, Separator, Sub, Title, timeAgo, useReadyAfter, useScreenReady} from '../components/common';
 import {registerController} from '../bench/bridge';
-import {launchConfig} from '../bench/probe';
+import {launchConfig, mark} from '../bench/probe';
 import {emit} from '../bench/events';
 import {useApp} from '../store';
 import {useTheme} from '../theme';
@@ -153,6 +153,9 @@ export function Editor() {
       }),
     [],
   );
+  useEffect(() => {
+    if (text) mark('key-committed', String(text.length));
+  }, [text]);
   const html = useMemo(
     () =>
       `<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:-apple-system,sans-serif;padding:12px;color:${colors.text};background:${colors.bg}}</style></head><body>${text
@@ -170,13 +173,14 @@ export function Editor() {
     if (history.current.length < 500) {
       history.current.push(text);
     }
+    mark('key', String(t.length));
     setText(t);
     emit('typed');
   };
   return (
     <Screen>
       <View style={styles.toolbar}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 8, padding: 8}}>
+        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{gap: 8, padding: 8}}>
           <Pressable testID="toggle-preview" onPress={() => setPreview(p => !p)} style={[styles.tool, {backgroundColor: colors.primary}]}>
             <Text style={{color: '#fff', fontWeight: '700'}}>{preview ? 'Edit' : 'Preview'}</Text>
           </Pressable>

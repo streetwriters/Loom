@@ -1,0 +1,14 @@
+# header-inset
+# prelaunch
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/TextInputExample
+- runFlow: helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: prefilled
+- openLink: ${SCHEME}://probe/dump/prefilled
+- runFlow: helpers/confirm-open.yml

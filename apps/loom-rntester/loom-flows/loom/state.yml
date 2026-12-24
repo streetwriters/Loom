@@ -1,0 +1,4276 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Components'
+    timeout: 30000
+- openLink: ${SCHEME}://example/LoomState/signal-default
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-default'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-default-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-default-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-zero
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-zero'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-zero-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-zero-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-negative
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-negative'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-negative-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-negative-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-negative-zero
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-negative-zero'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-negative-zero-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-negative-zero-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-nan
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-nan'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-nan-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-nan-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-empty
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-empty'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-empty-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-empty-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-null
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-null'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-null-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-null-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-undefined
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-undefined'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-undefined-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-undefined-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-huge
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-huge'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-huge-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-huge-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-fraction
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-fraction'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-fraction-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-fraction-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-object
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-object'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-object-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-object-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-array
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-array'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-array-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-array-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-boolean
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-boolean'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-boolean-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-boolean-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-long-string
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-long-string'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-edge-long-string-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-edge-long-string-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-peek-subscribe
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-peek-subscribe'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'peek-peek'
+    optional: true
+- assertVisible:
+    id: 'peek-log'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'peek-peek'
+    optional: true
+- assertVisible:
+    id: 'peek-log'
+    optional: true
+- tapOn:
+    id: 'peek-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'peek-peek'
+    optional: true
+- assertVisible:
+    id: 'peek-log'
+    optional: true
+- tapOn:
+    id: 'peek-unsub'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'peek-peek'
+    optional: true
+- assertVisible:
+    id: 'peek-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-outside
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-outside'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'outside-seen'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'outside-seen'
+    optional: true
+- tapOn:
+    id: 'outside-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'outside-seen'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-rapid
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-rapid'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-rapid-batched'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-rapid-batched
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-rapid-batched'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-remount
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-remount'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'remount-value'
+    optional: true
+- assertVisible:
+    id: 'remount-gone'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'remount-value'
+    optional: true
+- assertVisible:
+    id: 'remount-gone'
+    optional: true
+- tapOn:
+    id: 'remount-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'remount-value'
+    optional: true
+- assertVisible:
+    id: 'remount-gone'
+    optional: true
+- tapOn:
+    id: 'remount-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'remount-value'
+    optional: true
+- assertVisible:
+    id: 'remount-gone'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-initializer
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-initializer'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'init-value'
+    optional: true
+- assertVisible:
+    id: 'init-calls'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'init-value'
+    optional: true
+- assertVisible:
+    id: 'init-calls'
+    optional: true
+- tapOn:
+    id: 'init-force'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'init-value'
+    optional: true
+- assertVisible:
+    id: 'init-calls'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-markers
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-markers'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'markers-signal'
+    optional: true
+- assertVisible:
+    id: 'markers-computed'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'markers-signal'
+    optional: true
+- assertVisible:
+    id: 'markers-computed'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/signal-as-primitive
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/signal-as-primitive'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'primitive-out'
+    optional: true
+- tapOn:
+    id: 'signal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'primitive-out'
+    optional: true
+- tapOn:
+    id: 'primitive-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'signal-text'
+    optional: true
+- assertVisible:
+    id: 'signal-renders'
+    optional: true
+- assertVisible:
+    id: 'primitive-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/computed-basic
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/computed-basic'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- tapOn:
+    id: 'computed-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- tapOn:
+    id: 'computed-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/computed-basic-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/computed-basic-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- tapOn:
+    id: 'computed-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- tapOn:
+    id: 'computed-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/computed-chain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/computed-chain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'chain-quad'
+    optional: true
+- tapOn:
+    id: 'computed-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'chain-quad'
+    optional: true
+- tapOn:
+    id: 'computed-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'chain-quad'
+    optional: true
+- tapOn:
+    id: 'chain-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'chain-quad'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/computed-diamond
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/computed-diamond'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'diamond-join'
+    optional: true
+- tapOn:
+    id: 'computed-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'diamond-join'
+    optional: true
+- tapOn:
+    id: 'computed-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'diamond-join'
+    optional: true
+- tapOn:
+    id: 'diamond-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'diamond-join'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/computed-conditional
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/computed-conditional'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'conditional-value'
+    optional: true
+- tapOn:
+    id: 'computed-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'conditional-value'
+    optional: true
+- tapOn:
+    id: 'computed-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'conditional-value'
+    optional: true
+- tapOn:
+    id: 'conditional-flip'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'conditional-value'
+    optional: true
+- tapOn:
+    id: 'conditional-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'conditional-value'
+    optional: true
+- tapOn:
+    id: 'conditional-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- assertVisible:
+    id: 'conditional-value'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/computed-closure
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/computed-closure'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- tapOn:
+    id: 'computed-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- tapOn:
+    id: 'computed-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/computed-closure-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/computed-closure-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- tapOn:
+    id: 'computed-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- tapOn:
+    id: 'computed-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'computed-sum'
+    optional: true
+- assertVisible:
+    id: 'computed-runs'
+    optional: true
+- assertVisible:
+    id: 'computed-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/effect-cleanup
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/effect-cleanup'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- tapOn:
+    id: 'effect-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- tapOn:
+    id: 'effect-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/effect-dispose
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/effect-dispose'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'dispose-runs'
+    optional: true
+- tapOn:
+    id: 'effect-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'dispose-runs'
+    optional: true
+- tapOn:
+    id: 'dispose-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'dispose-runs'
+    optional: true
+- tapOn:
+    id: 'dispose-stop'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'dispose-runs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/effect-layout-order
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/effect-layout-order'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'order-log'
+    optional: true
+- tapOn:
+    id: 'effect-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'order-log'
+    optional: true
+- tapOn:
+    id: 'order-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'effect-log'
+    optional: true
+- assertVisible:
+    id: 'order-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/mount-cleanup
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/mount-cleanup'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'mountcleanup-child'
+    optional: true
+- assertVisible:
+    id: 'mountcleanup-log'
+    optional: true
+- tapOn:
+    id: 'mountcleanup-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mountcleanup-child'
+    optional: true
+- assertVisible:
+    id: 'mountcleanup-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/batch-untracked
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/batch-untracked'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'batch-sum'
+    optional: true
+- assertVisible:
+    id: 'batch-runs'
+    optional: true
+- assertVisible:
+    id: 'batch-return'
+    optional: true
+- assertVisible:
+    id: 'batch-seen'
+    optional: true
+- tapOn:
+    id: 'batch-both'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'batch-sum'
+    optional: true
+- assertVisible:
+    id: 'batch-runs'
+    optional: true
+- assertVisible:
+    id: 'batch-return'
+    optional: true
+- assertVisible:
+    id: 'batch-seen'
+    optional: true
+- tapOn:
+    id: 'batch-nested'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'batch-sum'
+    optional: true
+- assertVisible:
+    id: 'batch-runs'
+    optional: true
+- assertVisible:
+    id: 'batch-return'
+    optional: true
+- assertVisible:
+    id: 'batch-seen'
+    optional: true
+- tapOn:
+    id: 'batch-hidden'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'batch-sum'
+    optional: true
+- assertVisible:
+    id: 'batch-runs'
+    optional: true
+- assertVisible:
+    id: 'batch-return'
+    optional: true
+- assertVisible:
+    id: 'batch-seen'
+    optional: true
+- tapOn:
+    id: 'batch-both'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'batch-sum'
+    optional: true
+- assertVisible:
+    id: 'batch-runs'
+    optional: true
+- assertVisible:
+    id: 'batch-return'
+    optional: true
+- assertVisible:
+    id: 'batch-seen'
+    optional: true
+- tapOn:
+    id: 'batch-nested'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'batch-sum'
+    optional: true
+- assertVisible:
+    id: 'batch-runs'
+    optional: true
+- assertVisible:
+    id: 'batch-return'
+    optional: true
+- assertVisible:
+    id: 'batch-seen'
+    optional: true
+- tapOn:
+    id: 'batch-hidden'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'batch-sum'
+    optional: true
+- assertVisible:
+    id: 'batch-runs'
+    optional: true
+- assertVisible:
+    id: 'batch-return'
+    optional: true
+- assertVisible:
+    id: 'batch-seen'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/state-keys
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/state-keys'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'keys-name'
+    optional: true
+- assertVisible:
+    id: 'keys-age'
+    optional: true
+- tapOn:
+    id: 'keys-name-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'keys-name'
+    optional: true
+- assertVisible:
+    id: 'keys-age'
+    optional: true
+- tapOn:
+    id: 'keys-age-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'keys-name'
+    optional: true
+- assertVisible:
+    id: 'keys-age'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/store-basic
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/store-basic'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-rename'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-push'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-pop'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-splice'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-length'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/store-basic-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/store-basic-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-rename'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-push'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-pop'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-splice'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- tapOn:
+    id: 'store-length'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/store-keys
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/store-keys'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- tapOn:
+    id: 'store-rename'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- tapOn:
+    id: 'store-push'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- tapOn:
+    id: 'store-pop'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- tapOn:
+    id: 'store-splice'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- tapOn:
+    id: 'store-length'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- tapOn:
+    id: 'storekeys-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- tapOn:
+    id: 'storekeys-delete'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- tapOn:
+    id: 'storekeys-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'storekeys-keys'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/store-snapshot
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/store-snapshot'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'store-rename'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'store-push'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'store-pop'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'store-splice'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'store-length'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'snapshot-take'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'snapshot-change-other'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'snapshot-change-item'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- tapOn:
+    id: 'snapshot-plain'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'snapshot-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/store-global
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/store-global'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'global-count'
+    optional: true
+- tapOn:
+    id: 'store-rename'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'global-count'
+    optional: true
+- tapOn:
+    id: 'store-push'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'global-count'
+    optional: true
+- tapOn:
+    id: 'store-pop'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'global-count'
+    optional: true
+- tapOn:
+    id: 'store-splice'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'global-count'
+    optional: true
+- tapOn:
+    id: 'store-length'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'global-count'
+    optional: true
+- tapOn:
+    id: 'global-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'global-count'
+    optional: true
+- tapOn:
+    id: 'global-nested'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'store-name'
+    optional: true
+- assertVisible:
+    id: 'store-todos'
+    optional: true
+- assertVisible:
+    id: 'store-renders'
+    optional: true
+- assertVisible:
+    id: 'global-count'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/component-props
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/component-props'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- tapOn:
+    id: 'component-amount'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- tapOn:
+    id: 'component-label'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- tapOn:
+    id: 'component-amount'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- tapOn:
+    id: 'component-label'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/component-runs-once
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/component-runs-once'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- assertVisible:
+    id: 'once-runs'
+    optional: true
+- tapOn:
+    id: 'component-amount'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- assertVisible:
+    id: 'once-runs'
+    optional: true
+- tapOn:
+    id: 'component-label'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- assertVisible:
+    id: 'once-runs'
+    optional: true
+- tapOn:
+    id: 'once-change'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- assertVisible:
+    id: 'once-runs'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/propsig
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/propsig'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'propsig-value'
+- tapOn:
+    id: 'propsig-set'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'propsig-value'
+- extendedWaitUntil:
+    visible:
+      id: 'propsig-value'
+      text: '2'
+    timeout: 5000
+- openLink: ${SCHEME}://example/LoomState/ctxsig
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/ctxsig'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'ctxsig-value'
+- tapOn:
+    id: 'ctxsig-set'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'ctxsig-value'
+- extendedWaitUntil:
+    visible:
+      id: 'ctxsig-value'
+      text: '2'
+    timeout: 5000
+- openLink: ${SCHEME}://example/LoomState/hooksig
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/hooksig'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'hooksig-value'
+- tapOn:
+    id: 'hooksig-set'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'hooksig-value'
+- extendedWaitUntil:
+    visible:
+      id: 'hooksig-value'
+      text: '2'
+    timeout: 5000
+- openLink: ${SCHEME}://example/LoomState/storepath
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/storepath'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'storepath-value'
+- tapOn:
+    id: 'storepath-set'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'storepath-value'
+- extendedWaitUntil:
+    visible:
+      id: 'storepath-value'
+      text: 'Bob'
+    timeout: 5000
+- openLink: ${SCHEME}://example/LoomState/stylearray
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/stylearray'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'stylearray-value'
+- tapOn:
+    id: 'stylearray-box'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'stylearray-value'
+- tapOn:
+    id: 'stylearray-set'
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'stylearray-value'
+- extendedWaitUntil:
+    visible:
+      id: 'stylearray-value'
+      text: 'width 80'
+    timeout: 5000
+- openLink: ${SCHEME}://example/LoomState/component-passing-signals
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/component-passing-signals'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- assertVisible:
+    id: 'passing-child'
+    optional: true
+- tapOn:
+    id: 'component-amount'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- assertVisible:
+    id: 'passing-child'
+    optional: true
+- tapOn:
+    id: 'component-label'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- assertVisible:
+    id: 'passing-child'
+    optional: true
+- tapOn:
+    id: 'passing-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'component-price'
+    optional: true
+- assertVisible:
+    id: 'passing-child'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/reading-binding
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/reading-binding'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'binding-text'
+    optional: true
+- assertVisible:
+    id: 'binding-renders'
+    optional: true
+- tapOn:
+    id: 'binding-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'binding-text'
+    optional: true
+- assertVisible:
+    id: 'binding-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/reading-tracked
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/reading-tracked'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'tracked-state'
+    optional: true
+- assertVisible:
+    id: 'tracked-renders'
+    optional: true
+- assertVisible:
+    id: 'tracked-state'
+    optional: true
+- assertVisible:
+    id: 'tracked-renders'
+    optional: true
+- tapOn:
+    id: 'tracked-in'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'tracked-state'
+    optional: true
+- assertVisible:
+    id: 'tracked-renders'
+    optional: true
+- assertVisible:
+    id: 'tracked-state'
+    optional: true
+- assertVisible:
+    id: 'tracked-renders'
+    optional: true
+- tapOn:
+    id: 'tracked-out'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'tracked-state'
+    optional: true
+- assertVisible:
+    id: 'tracked-renders'
+    optional: true
+- assertVisible:
+    id: 'tracked-state'
+    optional: true
+- assertVisible:
+    id: 'tracked-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/reading-choose
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/reading-choose'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'choose-empty'
+    optional: true
+- assertVisible:
+    id: 'choose-parent-renders'
+    optional: true
+- assertVisible:
+    id: 'choose-empty-renders'
+    optional: true
+- tapOn:
+    id: 'choose-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'choose-empty'
+    optional: true
+- assertVisible:
+    id: 'choose-parent-renders'
+    optional: true
+- assertVisible:
+    id: 'choose-empty-renders'
+    optional: true
+- tapOn:
+    id: 'choose-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'choose-empty'
+    optional: true
+- assertVisible:
+    id: 'choose-parent-renders'
+    optional: true
+- assertVisible:
+    id: 'choose-empty-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/reading-handler
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/reading-handler'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'handler-out'
+    optional: true
+- assertVisible:
+    id: 'handler-renders'
+    optional: true
+- tapOn:
+    id: 'handler-submit'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'handler-out'
+    optional: true
+- assertVisible:
+    id: 'handler-renders'
+    optional: true
+- tapOn:
+    id: 'handler-edit'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'handler-out'
+    optional: true
+- assertVisible:
+    id: 'handler-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/reading-dependency
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/reading-dependency'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'dependency-double'
+    optional: true
+- assertVisible:
+    id: 'dependency-log'
+    optional: true
+- tapOn:
+    id: 'dependency-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'dependency-double'
+    optional: true
+- assertVisible:
+    id: 'dependency-log'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-opacity
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-opacity'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-opacity-js
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-opacity-js'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-width
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-width'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-width-js
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-width-js'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-color
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-color'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-color-js
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-color-js'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-text
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-text'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-text-js
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-text-js'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-background
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-background'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-background-js
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-background-js'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-transform
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-transform'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-transform-js
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-transform-js'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-fallback
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-fallback'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'fallback-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'fallback-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'fallback-renders'
+    optional: true
+- tapOn:
+    id: 'fallback-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'fallback-renders'
+    optional: true
+- tapOn:
+    id: 'fallback-null'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'fallback-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/native-body-read
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/native-body-read'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'nativeread-body'
+    optional: true
+- assertVisible:
+    id: 'nativeread-renders'
+    optional: true
+- tapOn:
+    id: 'native-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'nativeread-body'
+    optional: true
+- assertVisible:
+    id: 'nativeread-renders'
+    optional: true
+- tapOn:
+    id: 'native-reset'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'nativeread-body'
+    optional: true
+- assertVisible:
+    id: 'nativeread-renders'
+    optional: true
+- tapOn:
+    id: 'nativeread-write'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'native-target'
+    optional: true
+- assertVisible:
+    id: 'native-renders'
+    optional: true
+- assertVisible:
+    id: 'nativeread-body'
+    optional: true
+- assertVisible:
+    id: 'nativeread-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/input-follows-signal
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/input-follows-signal'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- tapOn:
+    id: 'input-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- tapOn:
+    id: 'input-upper'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- tapOn:
+    id: 'input-clear'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- tapOn:
+    id: 'input-upper'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- assertVisible:
+    id: 'input-mirror'
+    optional: true
+- assertVisible:
+    id: 'input-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/pattern-filtering
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-filtering'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'filter-mirror'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/pattern-global
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-global'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'pg-tab'
+    optional: true
+- tapOn:
+    id: 'pg-b'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'pg-tab'
+    optional: true
+- tapOn:
+    id: 'pg-a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'pg-tab'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/pattern-screen
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-screen'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'ps-step'
+    optional: true
+- assertVisible:
+    id: 'ps-done'
+    optional: true
+- tapOn:
+    id: 'ps-next'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'ps-step'
+    optional: true
+- assertVisible:
+    id: 'ps-done'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/pattern-form
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-form'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'pf-valid'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/pattern-list
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-list'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- tapOn:
+    id: 'plist-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- tapOn:
+    id: 'plist-reverse'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- openLink: ${SCHEME}://example/LoomState/pattern-frequent
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-frequent'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'pfreq-ticks'
+    optional: true
+- assertVisible:
+    id: 'pfreq-renders'
+    optional: true
+- tapOn:
+    id: 'pfreq-run'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'pfreq-ticks'
+    optional: true
+- assertVisible:
+    id: 'pfreq-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/pattern-animation
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-animation'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- tapOn:
+    id: 'panim-move'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- tapOn:
+    id: 'panim-back'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- openLink: ${SCHEME}://example/LoomState/pattern-context
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-context'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'pctx-theme'
+    optional: true
+- tapOn:
+    id: 'pctx-flip'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'pctx-theme'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/pattern-persist
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-persist'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'ppersist-out'
+    optional: true
+- tapOn:
+    id: 'ppersist-save'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'ppersist-out'
+    optional: true
+- tapOn:
+    id: 'ppersist-change'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'ppersist-out'
+    optional: true
+- tapOn:
+    id: 'ppersist-restore'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'ppersist-out'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/pattern-hidden
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/pattern-hidden'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'phidden-count'
+    optional: true
+- tapOn:
+    id: 'phidden-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'phidden-count'
+    optional: true
+- tapOn:
+    id: 'phidden-toggle'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'phidden-count'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/compiler-surfaces
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/compiler-surfaces'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'compiler-template'
+    optional: true
+- assertVisible:
+    id: 'compiler-condition'
+    optional: true
+- assertVisible:
+    id: 'compiler-plain'
+    optional: true
+- assertVisible:
+    id: 'compiler-renders'
+    optional: true
+- tapOn:
+    id: 'compiler-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'compiler-template'
+    optional: true
+- assertVisible:
+    id: 'compiler-condition'
+    optional: true
+- assertVisible:
+    id: 'compiler-plain'
+    optional: true
+- assertVisible:
+    id: 'compiler-renders'
+    optional: true
+- tapOn:
+    id: 'compiler-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'compiler-template'
+    optional: true
+- assertVisible:
+    id: 'compiler-condition'
+    optional: true
+- assertVisible:
+    id: 'compiler-plain'
+    optional: true
+- assertVisible:
+    id: 'compiler-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/compiler-row
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/compiler-row'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'compiler-template'
+    optional: true
+- assertVisible:
+    id: 'compiler-condition'
+    optional: true
+- assertVisible:
+    id: 'compiler-plain'
+    optional: true
+- assertVisible:
+    id: 'compiler-renders'
+    optional: true
+- tapOn:
+    id: 'compiler-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'compiler-template'
+    optional: true
+- assertVisible:
+    id: 'compiler-condition'
+    optional: true
+- assertVisible:
+    id: 'compiler-plain'
+    optional: true
+- assertVisible:
+    id: 'compiler-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/compiler-missed
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/compiler-missed'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'compiler-template'
+    optional: true
+- assertVisible:
+    id: 'compiler-condition'
+    optional: true
+- assertVisible:
+    id: 'compiler-plain'
+    optional: true
+- assertVisible:
+    id: 'compiler-renders'
+    optional: true
+- tapOn:
+    id: 'compiler-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'compiler-template'
+    optional: true
+- assertVisible:
+    id: 'compiler-condition'
+    optional: true
+- assertVisible:
+    id: 'compiler-plain'
+    optional: true
+- assertVisible:
+    id: 'compiler-renders'
+    optional: true
+- tapOn:
+    id: 'missed-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'compiler-template'
+    optional: true
+- assertVisible:
+    id: 'compiler-condition'
+    optional: true
+- assertVisible:
+    id: 'compiler-plain'
+    optional: true
+- assertVisible:
+    id: 'compiler-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/migrate-plain
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/migrate-plain'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'mp-total'
+    optional: true
+- assertVisible:
+    id: 'mp-renders'
+    optional: true
+- tapOn:
+    id: 'mp-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'mp-total'
+    optional: true
+- assertVisible:
+    id: 'mp-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/migrate-loom
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/migrate-loom'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'ml-total'
+    optional: true
+- assertVisible:
+    id: 'ml-renders'
+    optional: true
+- tapOn:
+    id: 'ml-add'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'ml-total'
+    optional: true
+- assertVisible:
+    id: 'ml-renders'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/context-scroll
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/context-scroll'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- openLink: ${SCHEME}://example/LoomState/context-modal
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/context-modal'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'modal-value'
+    optional: true
+- tapOn:
+    id: 'modal-open'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'modal-value'
+    optional: true
+- tapOn:
+    id: 'modal-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'modal-value'
+    optional: true
+- tapOn:
+    id: 'modal-close'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'modal-value'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/context-nested-text
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/context-nested-text'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'nested-outer'
+    optional: true
+- assertVisible:
+    id: 'nested-inner'
+    optional: true
+- tapOn:
+    id: 'nested-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'nested-outer'
+    optional: true
+- assertVisible:
+    id: 'nested-inner'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/context-rtl
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/context-rtl'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'rtl-value'
+    optional: true
+- assertVisible:
+    id: 'rtl-forced'
+    optional: true
+- tapOn:
+    id: 'rtl-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'rtl-value'
+    optional: true
+- assertVisible:
+    id: 'rtl-forced'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/context-font-scale
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/context-font-scale'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'fontscale-value'
+    optional: true
+- assertVisible:
+    id: 'fontscale-scaled'
+    optional: true
+- tapOn:
+    id: 'fontscale-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'fontscale-value'
+    optional: true
+- assertVisible:
+    id: 'fontscale-scaled'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/context-transform
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/context-transform'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'transform-value'
+    optional: true
+- tapOn:
+    id: 'transform-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'transform-value'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/context-display
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/context-display'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'display-value'
+    optional: true
+- tapOn:
+    id: 'display-inc'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'display-value'
+    optional: true
+- tapOn:
+    id: 'display-none'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'display-value'
+    optional: true
+- tapOn:
+    id: 'display-contents'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'display-value'
+    optional: true
+- tapOn:
+    id: 'display-flex'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'display-value'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/combo-native-progress
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/combo-native-progress'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- tapOn:
+    id: 'combo-half'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- tapOn:
+    id: 'combo-full'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- tapOn:
+    id: 'combo-half'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- tapOn:
+    id: 'combo-full'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- openLink: ${SCHEME}://example/LoomState/combo-mixed
+- runFlow: ../helpers/confirm-open.yml
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertVisible:
+    id: 'loom-example-LoomState/combo-mixed'
+- assertNotVisible:
+    text: 'A set test cases for the Fabric Interop Layer.'
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'mixed-total'
+    optional: true
+- tapOn:
+    id: 'combo-half'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'mixed-total'
+    optional: true
+- tapOn:
+    id: 'combo-full'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'mixed-total'
+    optional: true
+- tapOn:
+    id: 'mixed-signal'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'mixed-total'
+    optional: true
+- tapOn:
+    id: 'mixed-store'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'mixed-total'
+    optional: true
+- tapOn:
+    id: 'mixed-react'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- assertVisible:
+    id: 'combo-text'
+    optional: true
+- assertVisible:
+    id: 'mixed-total'
+    optional: true

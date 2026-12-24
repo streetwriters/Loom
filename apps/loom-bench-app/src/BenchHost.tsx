@@ -20,6 +20,7 @@ export function BenchHost({initial}: {initial: string}) {
         if (spec === 'prime') {
           await syncNotes();
         }
+        if (launchConfig.listScroll) return;
         if (!spec || spec.startsWith('tti')) {
           if (launchConfig.screen) {
             await runTti(initial);
