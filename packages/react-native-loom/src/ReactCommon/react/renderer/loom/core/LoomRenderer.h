@@ -692,7 +692,11 @@ class LoomRenderer final {
   }
   /** What the paragraph `tag` draws, laid out as the last commit left it; null for any other node. */
   LoomSharedTextContent textContentOf(Tag tag) const;
-  void setAnimatedText(Tag tag, std::string text);
+  /**
+   * An animated `children` or `text` value: the content of a text or text input. \p prop: the value of `text`, which a
+   * component that draws no text of its own takes as that prop; null for `children`.
+   */
+  void setAnimatedText(Tag tag, std::string text, const LoomValue& prop = {});
   /** Attaches the NativeDOM document-element handle before/at first commit. */
   void setInstanceHandle(Tag tag, InstanceHandle::Shared instanceHandle);
   /** Stable React host identity, distinct from a potentially reused tag. */

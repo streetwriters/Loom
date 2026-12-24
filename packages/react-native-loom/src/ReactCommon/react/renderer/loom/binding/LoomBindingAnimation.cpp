@@ -140,18 +140,18 @@ void LoomBinding::recordAnimationProps(
   recordNativePropsImpl(tag, std::move(props), viewApplied, viewApplied);
 }
 
-void LoomBinding::recordAnimatedText(Tag tag, std::string text) {
+void LoomBinding::recordAnimatedText(Tag tag, std::string text, LoomValue prop) {
   // Tag only, like the platform's view writes: the binding that has the tag mounted takes it.
   for (const auto& lifetime : bindingSnapshot()) {
     std::shared_lock lock(lifetime->gate);
     auto* binding = lifetime->binding;
-    if (binding != nullptr && binding->recordAnimatedTextHere(tag, text)) {
+    if (binding != nullptr && binding->recordAnimatedTextHere(tag, text, prop)) {
       return;
     }
   }
 }
 
-bool LoomBinding::recordAnimatedTextHere(Tag tag, std::string& text) {
+bool LoomBinding::recordAnimatedTextHere(Tag tag, std::string& text, LoomValue& prop) {
   std::shared_ptr<SurfaceToken> token;
   std::shared_ptr<LoomRenderer> renderer;
   uint64_t identity = 0;
@@ -171,9 +171,9 @@ bool LoomBinding::recordAnimatedTextHere(Tag tag, std::string& text) {
   }
   // Text is measured: it takes a job (layout, then mount), never the synchronous paint lane.
   submitWorkerOperation(
-      std::move(token), [renderer, tag, identity, text = std::move(text)]() mutable {
+      std::move(token), [renderer, tag, identity, text = std::move(text), prop = std::move(prop)]() mutable {
         if (renderer->identityOf(tag) == identity) {
-          renderer->setAnimatedText(tag, std::move(text));
+          renderer->setAnimatedText(tag, std::move(text), prop);
         }
       });
   return true;

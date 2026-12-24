@@ -59,7 +59,7 @@ void installLoomFabricBridge();
 void loomRecordAnimationProps(Tag tag, LoomProps props, bool viewApplied);
 
 /** `LoomBinding::recordAnimatedText`, for the animation backend. */
-void loomRecordAnimatedText(Tag tag, std::string text);
+void loomRecordAnimatedText(Tag tag, std::string text, LoomValue prop);
 
 /** `LoomBinding::applyPaintFrame`, for the animation backend. */
 void loomApplyPaintFrame(std::vector<std::pair<Tag, LoomProps>> frame);

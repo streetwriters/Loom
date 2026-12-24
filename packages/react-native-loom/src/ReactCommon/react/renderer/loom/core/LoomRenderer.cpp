@@ -415,7 +415,7 @@ void LoomRenderer::updateRawText(Tag tag, std::string text) {
   }
 }
 
-void LoomRenderer::setAnimatedText(Tag tag, std::string text) {
+void LoomRenderer::setAnimatedText(Tag tag, std::string text, const LoomValue& prop) {
   auto* node = find(tag);
   if (node == nullptr) {
     return;
@@ -439,6 +439,11 @@ void LoomRenderer::setAnimatedText(Tag tag, std::string text) {
       }
       return;
     }
+  }
+  if (!prop.isNull() && !node->componentRoles.carriesText()) {
+    LoomProps patch;
+    patch.set(LoomPropKeys::idOf("text"), prop);
+    applyAnimationFrame({}, {{tag, std::move(patch)}});
   }
 }
 

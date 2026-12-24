@@ -253,7 +253,7 @@ class LoomBinding final : public UIManagerBinding {
    * first raw text child by a job for its surface, which lays the paragraph out again and mounts it,
    * as Fabric's backend commits it.
    */
-  static void recordAnimatedText(Tag tag, std::string text);
+  static void recordAnimatedText(Tag tag, std::string text, LoomValue prop = {});
   /**
    * The values an animation library has for `tag` at the React commit being built, such as a CSS
    * transition React's own change just started: on Fabric, the library's commit hook merges them into
@@ -720,7 +720,7 @@ class LoomBinding final : public UIManagerBinding {
       /** Set when the job ran on the UI thread instead of being queued. */
       bool* ranSynchronously = nullptr);
   /** `recordAnimatedText` for the binding that has `tag` mounted; false when it has not. */
-  bool recordAnimatedTextHere(Tag tag, std::string& text);
+  bool recordAnimatedTextHere(Tag tag, std::string& text, LoomValue& prop);
   bool stageCommitAnimationPropsHere(SurfaceId surfaceId, Tag tag, LoomProps& props);
   /** Moves out what `stageCommitAnimationProps` kept for the next commit of `surfaceId` (null when nothing). */
   std::shared_ptr<const TagMap<LoomProps>> takeCommitAnimationProps(SurfaceId surfaceId);

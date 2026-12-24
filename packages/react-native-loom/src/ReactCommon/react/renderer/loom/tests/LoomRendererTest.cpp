@@ -3573,6 +3573,13 @@ TEST(LoomRendererTest, AnimatedTextWritesTheFirstRawTextChildAndMeasuresAgain) {
   // A node with no raw text child keeps its children.
   renderer.setAnimatedText(1, "x");
   EXPECT_EQ(renderer.textContent(2), "42 lb left");
+
+  // A component with a `text` prop of its own gets the value as that prop.
+  renderer.createNode(7, "Gauge", sizedProps(20));
+  renderer.completeRoot(1, {2, 7});
+  renderer.setAnimatedText(7, "9", LoomValue(9.0));
+  ASSERT_NE(renderer.propsOf(7)->get(LoomPropKeys::idOf("text")), nullptr);
+  EXPECT_EQ(renderer.propsOf(7)->get(LoomPropKeys::idOf("text"))->asDouble(), 9);
 }
 
 TEST(
@@ -3923,6 +3930,8 @@ TEST(LoomRendererTest, MetricsProjectThreeDimensionalTransforms) {
       folly::dynamic::object("perspective", 500.0), folly::dynamic::object("rotateX", "60deg"),
       folly::dynamic::object("rotateY", "180deg"));
   renderer.createNode(2, "RCTView", props);
+  renderer.createNode(3, "RCTView", sizedProps(20));
+  renderer.setChildren(2, {3});
   renderer.completeRoot(1, {2});
 
   LoomRenderer::Metrics metrics;
@@ -3936,8 +3945,6 @@ TEST(LoomRendererTest, MetricsProjectThreeDimensionalTransforms) {
   EXPECT_NEAR(metrics.height, 10, 0.01);
 }
 
-  renderer.createNode(3, "RCTView", sizedProps(20));
-  renderer.setChildren(2, {3});
 TEST(LoomRendererTest, MetricsUseLiveNativeScrollOffsets) {
   auto operations = testOperations();
   operations.getScrollOffset = [](SurfaceId, Tag tag) {
