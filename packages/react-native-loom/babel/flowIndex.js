@@ -18,9 +18,9 @@ const crypto = require('crypto');
 const flow = require('./flow');
 
 const INDEX_VERSION = 1;
-const SKIP_DIRS = new Set([
-  'node_modules', 'android', 'ios', 'build', 'dist', 'coverage', 'Pods', 'vendor', '__tests__', '__mocks__', 'web-build',
-]);
+const SKIP_DIRS = new Set(['node_modules', 'Pods', '__tests__', '__mocks__']);
+/** Skipped only beside a package.json: deeper, these are names an app gives its own folders. */
+const SKIP_PACKAGE_DIRS = new Set(['android', 'ios', 'build', 'dist', 'coverage', 'vendor', 'web-build']);
 
 function cacheDir(root) {
   return nodePath.join(root, 'node_modules', '.cache', 'react-native-loom', 'flow');
@@ -36,13 +36,14 @@ function listFiles(root) {
     } catch (error) {
       return;
     }
+    const isPackage = dir === root || entries.some(entry => entry.name === 'package.json');
     for (const entry of entries) {
       if (entry.name[0] === '.') {
         continue;
       }
       const full = nodePath.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!SKIP_DIRS.has(entry.name)) {
+        if (!SKIP_DIRS.has(entry.name) && !(isPackage && SKIP_PACKAGE_DIRS.has(entry.name))) {
           walk(full);
         }
       } else if (/\.(jsx?|tsx?)$/.test(entry.name) && !entry.name.endsWith('.d.ts') && !/\.(test|spec)\.[jt]sx?$/.test(entry.name)) {
