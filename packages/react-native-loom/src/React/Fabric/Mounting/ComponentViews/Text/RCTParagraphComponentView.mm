@@ -258,6 +258,12 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 }
 
 #if LOOM_RENDERER
+- (void)invalidate
+{
+  [super invalidate];
+  [_textView loomReset]; // off the far texts, which would keep it
+}
+
 - (CGFloat)_glyphOverflowInset
 {
   if (_overflowInsetState == _textView.state) {
