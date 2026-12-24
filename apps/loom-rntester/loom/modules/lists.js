@@ -285,6 +285,32 @@ function Refreshing() {
 }
 cases.push({name: 'refresh-control', title: 'LOOM: refreshControl', render: Refreshing});
 
+function RefreshStyle() {
+  const [styled, setStyled] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
+  return (
+    <View testID="refresh-style-case">
+      <ListCase
+        id="refresh-style"
+        n={20}
+        props={{
+          keyboardDismissMode: styled ? 'on-drag' : undefined,
+          showsIndicator: styled ? false : undefined,
+          refreshControl: <RefreshControl refreshing={refreshing} tintColor={styled ? 'tomato' : undefined} colors={undefined} title={styled ? 'Loading' : undefined} titleColor={styled ? 'rgb(0, 128, 0)' : undefined} onRefresh={() => setRefreshing(true)} />,
+        }}
+      />
+      <Btn id="refresh-style-refresh" title="Start or stop refreshing" onPress={() => setRefreshing(on => !on)} />
+      <Btn id="refresh-style-toggle" title="Remove the colors and the title" onPress={() => setStyled(on => !on)} />
+    </View>
+  );
+}
+cases.push({name: 'refresh-style', title: 'LOOM: refreshControl with named colors, then without', render: RefreshStyle});
+add('scroll-end', 'an animated scroll reports its end and the rows it stopped at', {
+  n: 60,
+  props: ctx => ({onMomentumScrollEnd: e => ctx.log(`end ${Math.round(e.nativeEvent.contentOffset.y)}`), onItemsShown: keys => ctx.log(`shown ${keys.length}`)}),
+  children: scrollControls('scroll-end'),
+});
+
 // ---- visibility -----------------------------------------------------------------------------------------------
 const viewableLog = ctx => ({onViewableItemsChanged: ({viewableItems, changed}) => ctx.log(`v${viewableItems.length} c${changed.length}`)});
 add('viewable', 'onViewableItemsChanged', {n: 40, props: viewableLog}, {twin: true});

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {Button, Image, Platform, PlatformColor, ScrollView, Text, View} from 'react-native';
+import {Button, Image, LayoutAnimation, Platform, PlatformColor, SafeAreaView, ScrollView, Text, TextInput, View} from 'react-native';
 
 // Target: 40 examples, written: 45. Each Fabric parity point and each known Fabric bug is a case with the numbers it reports as testIDs.
 // Every case runs on both flavors: Loom must report the documented value, and the oracle compares against stock where Fabric agrees.
@@ -285,6 +285,99 @@ add('text-draw-first-draw', 'the first paragraph of the screen draws', () => <Te
 add('text-draw-image-and-text', 'text next to an image draws with the image', () => (
   <View testID="text-draw-image-root" style={{flexDirection: 'row', alignItems: 'center'}}><Image source={{uri: 'data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs='}} style={{width: 24, height: 24}} /><Text testID="text-draw-image-text" style={{fontSize: 16}}> beside an image</Text></View>
 ));
+
+// ---- components with a descriptor of their own ---------------------------------------------------------------------------------
+add('own-descriptor-style-reset', 'a style key taken away from a SafeAreaView goes back to its default', () => {
+  const C = () => {
+    const [on, setOn] = React.useState(true);
+    return (
+      <View testID="own-descriptor-style-reset-root">
+        <SafeAreaView testID="own-descriptor-style-reset-layered" style={[chip, on && {opacity: 0.4, marginLeft: 40}]} />
+        <SafeAreaView testID="own-descriptor-style-reset-plain" style={on ? {...chip, opacity: 0.4, borderWidth: 3} : chip} />
+        <Btn id="own-descriptor-style-reset-toggle" title="Take the keys away" onPress={() => setOn(o => !o)} />
+      </View>
+    );
+  };
+  return <C />;
+});
+examples[examples.length - 1].controls = ['toggle'];
+
+add('border-width-fixed-size', 'a border and padding that change without changing the size of the view', () => {
+  const C = () => {
+    const [on, setOn] = React.useState(true);
+    return (
+      <View testID="border-width-fixed-size-root">
+        <View testID="border-width-fixed-size-target" style={{...chip, borderWidth: on ? 6 : 1, borderColor: '#d94a4a'}} />
+        <TextInput testID="border-width-fixed-size-input" defaultValue="text" style={{width: 160, height: 40, borderWidth: 1, paddingLeft: on ? 40 : 4}} />
+        <Btn id="border-width-fixed-size-toggle" title="Change border and padding" onPress={() => setOn(o => !o)} />
+      </View>
+    );
+  };
+  return <C />;
+});
+examples[examples.length - 1].controls = ['toggle'];
+
+add('image-grows', 'an image is as sharp after its view grows as when it starts large', () => {
+  const C = () => {
+    const [large, setLarge] = React.useState(false);
+    const source = require('../../upstream/js/assets/large-image-1.png');
+    return (
+      <View testID="image-grows-root">
+        <Image testID="image-grows-target" source={source} style={{width: large ? 280 : 28, height: large ? 280 : 28}} />
+        <Btn id="image-grows-toggle" title="Grow" onPress={() => setLarge(on => !on)} />
+      </View>
+    );
+  };
+  return <C />;
+});
+examples[examples.length - 1].controls = ['toggle'];
+
+add('display-none-text', 'texts, inputs and scroll views hidden with display none come back with their content', () => {
+  const C = () => {
+    const [shown, setShown] = React.useState(true);
+    const hidden = {display: shown ? 'flex' : 'none'};
+    return (
+      <View testID="display-none-text-root">
+        <Text testID="display-none-text-itself" style={hidden}>hidden itself</Text>
+        <View style={hidden}>
+          <Text testID="display-none-text-inside">inside a hidden view</Text>
+          <TextInput testID="display-none-text-input" defaultValue="an input" style={{height: 40, borderWidth: 1}} />
+          <ScrollView testID="display-none-text-scroll" style={{height: 60}}>
+            {[0, 1, 2, 3, 4, 5].map(i => <Text key={i} style={{height: 30}}>line {i}</Text>)}
+          </ScrollView>
+        </View>
+        <Btn id="display-none-text-toggle" title="Hide or show" onPress={() => setShown(on => !on)} />
+      </View>
+    );
+  };
+  return <C />;
+});
+examples[examples.length - 1].controls = ['toggle'];
+
+// ---- LayoutAnimation -------------------------------------------------------------------------------------------------------
+add('layout-animation-delete-then-change', 'views added and removed while a deleted sibling still animates out', () => {
+  const colors = {a: '#d94a4a', b: '#4a90d9', c: '#4ad97a', d: '#d9b84a', e: '#904ad9'};
+  const C = () => {
+    const [keys, setKeys] = React.useState(['a', 'b', 'c', 'd']);
+    const run = () => {
+      LayoutAnimation.configureNext({duration: 600, delete: {type: 'linear', property: 'opacity'}});
+      setKeys(['a', 'c', 'd']);
+      setTimeout(() => setKeys(['e', 'a', 'd']), 150);
+      setTimeout(() => setKeys(['e', 'd']), 300);
+    };
+    return (
+      <View testID="layout-animation-delete-then-change-root">
+        <View style={{flexDirection: 'row'}}>
+          {keys.map(k => <View key={k} testID={`layout-animation-delete-then-change-${k}`} style={{...chip, backgroundColor: colors[k]}} />)}
+        </View>
+        <T id="layout-animation-delete-then-change-keys">{keys.join(',')}</T>
+        <Btn id="layout-animation-delete-then-change-toggle" title="Delete, then change" onPress={run} />
+      </View>
+    );
+  };
+  return <C />;
+});
+examples[examples.length - 1].controls = ['toggle'];
 
 // ---- observers ---------------------------------------------------------------------------------------------------------------
 // `<scheme>://probe/observers` compares every entry with stock; this is what an app sees.
