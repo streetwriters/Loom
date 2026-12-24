@@ -12,6 +12,12 @@
 
 #include <double-conversion/double-conversion.h>
 
+#if defined(__APPLE__)
+#include <CoreFoundation/CoreFoundation.h>
+#elif defined(__ANDROID__)
+#include <fbjni/fbjni.h>
+#endif
+
 namespace facebook::react::loom_list {
 namespace {
 
@@ -138,6 +144,42 @@ bool isJsWhitespace(char16_t c) {
       c == 0x3000;
 }
 
+/** Unicode case mapping, the same in every locale as JavaScript's. */
+std::u16string mapCase(const std::u16string& in, bool upper) {
+  std::u16string out;
+#if defined(__APPLE__)
+  auto text = CFStringCreateMutable(nullptr, 0);
+  CFStringAppendCharacters(text, reinterpret_cast<const UniChar*>(in.data()), static_cast<CFIndex>(in.size()));
+  upper ? CFStringUppercase(text, nullptr) : CFStringLowercase(text, nullptr);
+  out.resize(static_cast<size_t>(CFStringGetLength(text)));
+  CFStringGetCharacters(
+      text, CFRangeMake(0, static_cast<CFIndex>(out.size())), reinterpret_cast<UniChar*>(out.data()));
+  CFRelease(text);
+#elif defined(__ANDROID__)
+  auto* env = jni::Environment::ensureCurrentThreadIsAttached();
+  static const auto stringClass = jni::findClassStatic("java/lang/String");
+  static const auto localeClass = jni::findClassStatic("java/util/Locale");
+  static const jobject root = env->NewGlobalRef(env->GetStaticObjectField(
+      localeClass.get(), env->GetStaticFieldID(localeClass.get(), "ROOT", "Ljava/util/Locale;")));
+  static const jmethodID toUpper =
+      env->GetMethodID(stringClass.get(), "toUpperCase", "(Ljava/util/Locale;)Ljava/lang/String;");
+  static const jmethodID toLower =
+      env->GetMethodID(stringClass.get(), "toLowerCase", "(Ljava/util/Locale;)Ljava/lang/String;");
+  auto text = jni::adopt_local(
+      env->NewString(reinterpret_cast<const jchar*>(in.data()), static_cast<jsize>(in.size())));
+  jni::throwPendingJniExceptionAsCppException();
+  auto mapped = jni::adopt_local(
+      static_cast<jstring>(env->CallObjectMethod(text.get(), upper ? toUpper : toLower, root)));
+  jni::throwPendingJniExceptionAsCppException();
+  out.resize(static_cast<size_t>(env->GetStringLength(mapped.get())));
+  env->GetStringRegion(
+      mapped.get(), 0, static_cast<jsize>(out.size()), reinterpret_cast<jchar*>(out.data()));
+#else
+  out = in;
+#endif
+  return out;
+}
+
 loom::PropValue stringMethod(const std::string& name, const std::string& receiver, const std::vector<loom::PropValue>& args) {
   const auto arg = [&](size_t i) -> const loom::PropValue& {
     static const loom::PropValue undefinedValue;
@@ -145,9 +187,11 @@ loom::PropValue stringMethod(const std::string& name, const std::string& receive
   };
   const auto has = [&](size_t i) { return i < args.size() && !args[i].isNull(); };
   if (name == "toUpperCase" || name == "toLowerCase") {
-    // ASCII case mapping; anything else is left as it is (the dev overlay lists non-ASCII data as a risk).
-    std::string out = receiver;
     const bool upper = name == "toUpperCase";
+    if (std::any_of(receiver.begin(), receiver.end(), [](char ch) { return static_cast<unsigned char>(ch) >= 0x80; })) {
+      return toUtf8(mapCase(toUtf16(receiver), upper));
+    }
+    std::string out = receiver;
     for (auto& ch : out) {
       if (upper && ch >= 'a' && ch <= 'z') {
         ch = static_cast<char>(ch - 32);
@@ -257,6 +301,39 @@ loom::PropValue numberMethod(const std::string& name, double receiver, const std
   }
   if (name == "valueOf") {
     return receiver;
+  }
+  return nullptr; // a method this receiver does not have: the value is undefined, as in JavaScript
+}
+
+loom::PropValue arrayMethod(
+    const std::string& name,
+    const loom::PropValue& receiver,
+    const std::vector<loom::PropValue>& args) {
+  const auto length = static_cast<int64_t>(receiver.size());
+  if (name == "includes" || name == "indexOf") {
+    const auto needle = args.empty() ? loom::PropValue() : args[0];
+    const bool includes = name == "includes";
+    // `includes` finds NaN, `indexOf` does not.
+    const bool nan = includes && needle.isNumber() && std::isnan(needle.asNumber());
+    for (int64_t i = args.size() > 1 ? relativeIndex(jsToNumber(args[1]), length) : 0; i < length; ++i) {
+      const auto item = receiver.at(static_cast<size_t>(i));
+      if (jsStrictEquals(item, needle) || (nan && item.isNumber() && std::isnan(item.asNumber()))) {
+        return includes ? loom::PropValue(true) : loom::PropValue(static_cast<double>(i));
+      }
+    }
+    return includes ? loom::PropValue(false) : loom::PropValue(-1.0);
+  }
+  if (name == "slice") {
+    const int64_t from = !args.empty() && !args[0].isNull() ? relativeIndex(jsToNumber(args[0]), length) : 0;
+    const int64_t to = args.size() > 1 && !args[1].isNull() ? relativeIndex(jsToNumber(args[1]), length) : length;
+    loom::ArrayBuilder out;
+    for (int64_t i = from; i < to; ++i) {
+      out.push(receiver.at(static_cast<size_t>(i)));
+    }
+    return out.build();
+  }
+  if (name == "toString") {
+    return jsToString(receiver);
   }
   return nullptr; // a method this receiver does not have: the value is undefined, as in JavaScript
 }
@@ -531,6 +608,9 @@ loom::PropValue evaluate(const Expr& e, const EvalContext& c) {
       }
       if (receiver.isNumber()) {
         return numberMethod(e.name, receiver.asNumber(), args);
+      }
+      if (receiver.isArray()) {
+        return arrayMethod(e.name, receiver, args);
       }
       return nullptr; // a method of null: JS would throw; the compiler made the read null-safe
     }

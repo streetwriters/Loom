@@ -118,6 +118,13 @@ TEST(LoomListBindTest, OperatorsFollowJavaScript) {
   EXPECT_EQ(run(R"(["&&",["p",0,"empty"],["l","x"]])", fields).asString(), "");
   EXPECT_EQ(run(R"(["call","charAt",["p",0,"name"],["l",0]])", fields).asString(), "A");
   EXPECT_EQ(run(R"(["call","toUpperCase",["p",0,"name"]])", fields).asString(), "ANA");
+  EXPECT_EQ(run(R"(["call","toUpperCase",["l","\u00e9l\u00e8ve \u0436 stra\u00dfe"]])", fields).asString(), "ÉLÈVE Ж STRASSE");
+  EXPECT_EQ(run(R"(["call","toLowerCase",["l","\u00c9COLE \u0416"]])", fields).asString(), "école ж");
+  EXPECT_TRUE(run(R"(["call","includes",["l",["a","b"]],["l","b"]])", fields).asBool());
+  EXPECT_FALSE(run(R"(["call","includes",["l",[1,2]],["l","2"]])", fields).asBool());
+  EXPECT_EQ(run(R"(["call","indexOf",["l",[4,5,6]],["l",6]])", fields).asDouble(), 2);
+  EXPECT_EQ(run(R"(["call","indexOf",["l",[4,5,4]],["l",4],["l",1]])", fields).asDouble(), 2);
+  EXPECT_EQ(run(R"(["get",["call","slice",["l",[4,5,6]],["l",-2]],"length"])", fields).asDouble(), 2);
   EXPECT_EQ(run(R"(["get",["p",0,"name"],"length"])", fields).asDouble(), 3);
   EXPECT_EQ(run(R"(["tpl",["p",0,"n"],["l","!"]])", fields).asString(), "null!"); // a template literal's ToString
   EXPECT_EQ(run(R"(["cat",["p",0,"n"],["l","!"]])", fields).asString(), "!"); // a Text's children show nothing for null

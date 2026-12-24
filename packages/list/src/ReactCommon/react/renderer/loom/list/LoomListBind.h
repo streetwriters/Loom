@@ -21,7 +21,7 @@
 //   ["tpl", a, b, ...]       a template literal: the parts' ToString, concatenated
 //   ["cat", a, b, ...]       a Text's children: what React shows for each part (nothing for null), concatenated
 //   ["get", a, key]          a property of a computed value (`length`, an object's key)
-//   ["call", name, recv, args...]   a pure string or number method (charAt, slice, toUpperCase, toFixed, ...)
+//   ["call", name, recv, args...]   a pure string, number or array method (charAt, slice, toUpperCase, toFixed, ...)
 //   ["obj", k, v, ...] ["arr", a, ...]
 
 #include <cstdint>

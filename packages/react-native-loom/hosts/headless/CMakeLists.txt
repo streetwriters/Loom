@@ -213,7 +213,7 @@ target_sources(loom-core-tests PRIVATE
     "${LOOM_PACKAGES_DIR}/paint/src/ReactCommon/react/renderer/loom/tests/LoomPaintTest.cpp"
     "${REACT_COMMON_DIR}/react/renderer/loom/tests/LoomSnapshotTest.cpp")
 target_compile_reactnative_options(loom-core-tests PRIVATE)
-target_link_libraries(loom-core-tests PRIVATE loom-core GTest::gtest_main)
+target_link_libraries(loom-core-tests PRIVATE loom-core GTest::gtest_main $<$<PLATFORM_ID:Darwin>:-Wl,-framework,CoreFoundation>)
 # Every suite runs once per mode: JavaScript on the UI thread (main) and on its own thread
 # (background); LOOM_TEST_JS_THREAD selects it (see LoomTestMode.h).
 foreach(mode main background)

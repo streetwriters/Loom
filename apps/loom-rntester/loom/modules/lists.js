@@ -38,6 +38,26 @@ function add(name, title, config, {twin = false, platform} = {}) {
   if (twin) cases.push({name: `${name}-flatlist`, title: `LOOM: ${title} (FlatList twin)`, platform, controls, outs: LIST_OUTS, render: () => <ListCase id={`${name}-flatlist`} twin {...config} />});
 }
 
+// ---- expressions over an item, evaluated natively for the rows a cell is recycled for --------------------------------------
+const tagged = Array.from({length: 40}, (_, i) => ({id: `t${i}`, title: `élève ß ж ${i}`, tags: i % 2 ? ['new', 'sale'] : ['old']}));
+function ExpressionRow({item}) {
+  return (
+    <View testID={`expr-${item.id}`} style={{height: 48, justifyContent: 'center', backgroundColor: item.tags.includes('sale') ? '#cfe8cf' : '#f3f3f3'}}>
+      <Text testID={`expr-title-${item.id}`}>{item.title.toUpperCase()}</Text>
+      <Text testID={`expr-tags-${item.id}`} style={{fontSize: 10}}>{item.tags.includes('sale') ? 'on sale' : 'full price'} at {item.tags.indexOf('sale')} of {item.tags.slice(0, 1).length}</Text>
+    </View>
+  );
+}
+cases.push({
+  name: 'row-expressions',
+  title: 'LOOM: array and Unicode string methods in recycled rows',
+  render: () => (
+    <View testID="row-expressions-root" style={{height: 300}}>
+      {supported ? <LoomList testID="row-expressions-list" data={tagged} keyExtractor={item => item.id} renderItem={({item}) => <ExpressionRow item={item} />} /> : null}
+    </View>
+  ),
+});
+
 // ---- renders React throws away: a row's host views register with their cell only once the commit creates them ----------
 const interrupted = {renders: 0, commits: 0};
 // Counts the row's renders and commits, and takes a couple of milliseconds so a render yields to the timer below.

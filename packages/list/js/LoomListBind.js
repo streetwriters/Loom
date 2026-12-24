@@ -52,12 +52,16 @@ const STRING_METHODS = new Set([
   'endsWith', 'includes', 'indexOf', 'padStart', 'padEnd', 'repeat', 'toString', 'valueOf',
 ]);
 const NUMBER_METHODS = new Set(['toFixed', 'toString', 'valueOf']);
+const ARRAY_METHODS = new Set(['includes', 'indexOf', 'slice', 'toString']);
 
 function callMethod(name, receiver, args) {
   if (typeof receiver === 'string' && STRING_METHODS.has(name)) {
     return (receiver)[name](...args);
   }
   if (typeof receiver === 'number' && NUMBER_METHODS.has(name)) {
+    return (receiver)[name](...args);
+  }
+  if (Array.isArray(receiver) && ARRAY_METHODS.has(name)) {
     return (receiver)[name](...args);
   }
   return undefined;
