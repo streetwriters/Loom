@@ -67,9 +67,7 @@ RCT_EXTERN void RCTLoomListSetPublishers(RCTLoomListPublishers publishers);
 // The JS component's refreshControl props: the host's UIRefreshControl, no RN RefreshControl view needed.
 @property (nonatomic, assign) BOOL loomRefresh;
 @property (nonatomic, assign) BOOL loomRefreshing;
-@property (nonatomic, copy, nullable) NSString *loomRefreshTint;
-@property (nonatomic, copy, nullable) NSString *loomRefreshTitle;
-@property (nonatomic, copy, nullable) NSString *loomRefreshTitleColor;
+- (void)setRefreshTint:(nullable UIColor *)tint title:(nullable NSString *)title titleColor:(nullable UIColor *)titleColor;
 @property (nonatomic, copy, nullable) RCTDirectEventBlock onScroll;
 @property (nonatomic, copy, nullable) RCTDirectEventBlock onScrollBeginDrag;
 @property (nonatomic, copy, nullable) RCTDirectEventBlock onScrollEndDrag;

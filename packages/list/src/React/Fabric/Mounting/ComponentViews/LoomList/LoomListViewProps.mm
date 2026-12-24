@@ -9,6 +9,7 @@
 
 #include <folly/dynamic.h>
 #include <react/renderer/core/RawProps.h>
+#include <react/renderer/core/graphicsConversions.h>
 
 namespace facebook::react {
 
@@ -37,8 +38,8 @@ LoomListViewProps::LoomListViewProps(
       contentInsetAdjustmentBehavior(sourceProps.contentInsetAdjustmentBehavior),
       automaticallyAdjustContentInsets(sourceProps.automaticallyAdjustContentInsets),
       scrollEventThrottle(sourceProps.scrollEventThrottle),
-      hold(sourceProps.hold),
       scrollsToTop(sourceProps.scrollsToTop),
+      hold(sourceProps.hold),
       contentSize(sourceProps.contentSize),
       map(sourceProps.map),
       offset(sourceProps.offset),
@@ -59,13 +60,33 @@ LoomListViewProps::LoomListViewProps(
   if (!raw.isObject()) {
     return;
   }
-  const auto boolOf = [&](const char* key, bool fallback) {
+  // A key that is not in the update keeps its value; a removed one arrives as null and goes back to its default.
+  const auto boolOf = [&](const char* key, bool current, bool initial) {
     const auto* value = raw.get_ptr(key);
-    return value != nullptr && value->isBool() ? value->asBool() : fallback;
+    return value == nullptr ? current : value->isBool() ? value->asBool() : value->isNull() ? initial : current;
   };
-  const auto numberOf = [&](const char* key, double fallback) {
+  const auto numberOf = [&](const char* key, double current, double initial) {
     const auto* value = raw.get_ptr(key);
-    return value != nullptr && value->isNumber() ? value->asDouble() : fallback;
+    return value == nullptr ? current : value->isNumber() ? value->asDouble() : value->isNull() ? initial : current;
+  };
+  const auto stringOf = [&](const char* key, std::string& into, const char* initial) {
+    const auto* value = raw.get_ptr(key);
+    if (value == nullptr || (!value->isString() && !value->isNull())) {
+      return false;
+    }
+    into = value->isString() ? value->getString() : initial;
+    return true;
+  };
+  const auto colorOf = [&](const char* key, SharedColor& into) {
+    const auto* value = raw.get_ptr(key);
+    if (value == nullptr) {
+      return false;
+    }
+    into = {};
+    if (!value->isNull()) {
+      fromRawValue(context, RawValue(*value), into);
+    }
+    return true;
   };
   const auto arrayOf2 = [&](const char* key, std::array<double, 2>& into) {
     const auto* value = raw.get_ptr(key);
@@ -89,7 +110,8 @@ LoomListViewProps::LoomListViewProps(
   scrollEventThrottle = static_cast<float>(numberOf("scrollEventThrottle", scrollEventThrottle, 0));
   scrollsToTop = boolOf("scrollsToTop", scrollsToTop, true);
 
-  if (const auto* value = raw.get_ptr("snapToOffsets"); value != nullptr && value->isArray()) {
+  if (const auto* value = raw.get_ptr("snapToOffsets");
+      value != nullptr && (value->isArray() || value->isNull())) {
     hasSnapToOffsets = true;
     snapToOffsets.clear();
     snapToOffsets.reserve(value->size());
@@ -97,21 +119,21 @@ LoomListViewProps::LoomListViewProps(
       snapToOffsets.push_back(item.asDouble());
     }
   }
-  if (const auto* value = raw.get_ptr("snapToAlignment"); value != nullptr && value->isString()) {
-    const auto& word = value->getString();
+  if (const auto* value = raw.get_ptr("snapToAlignment");
+      value != nullptr && (value->isString() || value->isNull())) {
+    const auto& word = value->isString() ? value->getString() : std::string{};
     snapToAlignment = word == "center" ? 1 : word == "end" ? 2 : word == "start" ? 0 : -1;
   }
-  if (const auto* value = raw.get_ptr("keyboardDismissMode"); value != nullptr && value->isString()) {
-    keyboardDismissMode = value->getString();
-    keyboardDismissModePresent = true;
-  }
-  if (const auto* value = raw.get_ptr("keyboardShouldPersistTaps"); value != nullptr && value->isString()) {
-    keyboardShouldPersistTaps = value->getString();
-  }
+  keyboardDismissModePresent = stringOf("keyboardDismissMode", keyboardDismissMode, "none");
+  stringOf("keyboardShouldPersistTaps", keyboardShouldPersistTaps, "never");
   const auto insetsOf = [&](const char* key, std::array<double, 4>& into) {
     const auto* value = raw.get_ptr(key);
-    if (value == nullptr || !value->isObject()) {
+    if (value == nullptr || (!value->isObject() && !value->isNull())) {
       return false;
+    }
+    into = {};
+    if (value->isNull()) {
+      return true;
     }
     const auto read = [&](const char* edge, size_t index) {
       if (const auto* number = value->get_ptr(edge); number != nullptr && number->isNumber()) {
@@ -126,23 +148,20 @@ LoomListViewProps::LoomListViewProps(
   };
   hasContentInset = insetsOf("contentInset", contentInset);
   hasScrollIndicatorInsets = insetsOf("scrollIndicatorInsets", scrollIndicatorInsets);
-  if (const auto* value = raw.get_ptr("contentInsetAdjustmentBehavior");
-      value != nullptr && value->isString()) {
-    contentInsetAdjustmentBehavior = value->getString();
-    contentInsetAdjustmentBehaviorPresent = true;
-  }
+  contentInsetAdjustmentBehaviorPresent =
+      stringOf("contentInsetAdjustmentBehavior", contentInsetAdjustmentBehavior, "never");
   if (const auto* value = raw.get_ptr("automaticallyAdjustContentInsets");
-      value != nullptr && value->isBool()) {
-    automaticallyAdjustContentInsets = value->asBool();
+      value != nullptr && (value->isBool() || value->isNull())) {
+    automaticallyAdjustContentInsets = value->isBool() && value->asBool();
     automaticallyAdjustContentInsetsPresent = true;
   }
 
   if (raw.get_ptr("loomHold") != nullptr) {
-    hold = boolOf("loomHold", hold);
+    hold = boolOf("loomHold", hold, hold);
     hasHold = true;
   }
   if (raw.get_ptr("loomContentSize") != nullptr) {
-    contentSize = static_cast<float>(numberOf("loomContentSize", contentSize));
+    contentSize = static_cast<float>(numberOf("loomContentSize", contentSize, contentSize));
     hasContentSize = true;
   }
   hasMap = arrayOf2("loomMap", map);
@@ -173,17 +192,12 @@ LoomListViewProps::LoomListViewProps(
     hasBlankPx = true;
     blankPx = value->asDouble();
   }
-  refresh = boolOf("loomRefresh", refresh);
-  refreshing = boolOf("loomRefreshing", refreshing);
-  if (const auto* value = raw.get_ptr("loomRefreshTint"); value != nullptr && value->isString()) {
-    refreshTint = value->getString();
-  }
-  if (const auto* value = raw.get_ptr("loomRefreshTitle"); value != nullptr && value->isString()) {
-    refreshTitle = value->getString();
-  }
-  if (const auto* value = raw.get_ptr("loomRefreshTitleColor"); value != nullptr && value->isString()) {
-    refreshTitleColor = value->getString();
-  }
+  refresh = boolOf("loomRefresh", refresh, false);
+  refreshing = boolOf("loomRefreshing", refreshing, false);
+  const bool hasTint = colorOf("loomRefreshTint", refreshTint);
+  const bool hasTitle = stringOf("loomRefreshTitle", refreshTitle, "");
+  const bool hasTitleColor = colorOf("loomRefreshTitleColor", refreshTitleColor);
+  hasRefreshStyle = hasTint || hasTitle || hasTitleColor;
 }
 
 } // namespace facebook::react

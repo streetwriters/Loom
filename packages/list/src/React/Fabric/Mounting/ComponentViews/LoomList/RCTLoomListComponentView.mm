@@ -9,6 +9,7 @@
 
 #import <React/RCTComponentViewFactory.h>
 #import "RCTLoomListView.h"
+#import <React/RCTConversions.h>
 #import <React/UIView+React.h>
 
 #import <react/renderer/components/view/ConcreteViewShadowNode.h>
@@ -135,13 +136,14 @@ using LoomListViewComponentDescriptor = ConcreteComponentDescriptor<LoomListView
   _host.snapToAlignment = newProps.snapToAlignment;
   _host.pagingEnabled = newProps.pagingEnabled;
   _host.decelerationRate = newProps.decelerationRate;
-  _host.keyboardDismissMode =
-      newProps.keyboardDismissModePresent ? @(newProps.keyboardDismissMode.c_str()) : nil;
+  if (newProps.keyboardDismissModePresent) {
+    _host.keyboardDismissMode = @(newProps.keyboardDismissMode.c_str());
+  }
   _host.keyboardShouldPersistTaps = @(newProps.keyboardShouldPersistTaps.c_str());
   _host.scrollEventThrottle = newProps.scrollEventThrottle;
+  _host.scrollsToTop = newProps.scrollsToTop;
   if (newProps.hasContentInset) {
     _host.contentInset = UIEdgeInsetsMake(
-  _host.scrollsToTop = newProps.scrollsToTop;
         newProps.contentInset[0], newProps.contentInset[1], newProps.contentInset[2], newProps.contentInset[3]);
   }
   if (newProps.hasScrollIndicatorInsets) {
@@ -195,11 +197,13 @@ using LoomListViewComponentDescriptor = ConcreteComponentDescriptor<LoomListView
   if (newProps.hasBlankPx) {
     _host.loomBlank = newProps.blankPx;
   }
+  if (newProps.hasRefreshStyle) {
+    [_host setRefreshTint:RCTUIColorFromSharedColor(newProps.refreshTint)
+                    title:newProps.refreshTitle.empty() ? nil : @(newProps.refreshTitle.c_str())
+               titleColor:RCTUIColorFromSharedColor(newProps.refreshTitleColor)];
+  }
   _host.loomRefresh = newProps.refresh;
   _host.loomRefreshing = newProps.refreshing;
-  _host.loomRefreshTint = newProps.refreshTint.empty() ? nil : @(newProps.refreshTint.c_str());
-  _host.loomRefreshTitle = newProps.refreshTitle.empty() ? nil : @(newProps.refreshTitle.c_str());
-  _host.loomRefreshTitleColor = newProps.refreshTitleColor.empty() ? nil : @(newProps.refreshTitleColor.c_str());
   [super updateProps:props oldProps:oldProps];
 }
 

@@ -110,7 +110,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     }
   }
 
-  fun setRefreshTint(value: String?) {
+  fun setRefreshTint(value: Int?) {
     refreshTint = value
     applyRefreshColors()
   }
@@ -133,13 +133,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
 
   private fun applyRefreshColors() {
     val colors = refreshColors?.takeIf { it.isNotEmpty() }
-        ?: refreshTint?.let { tint ->
-          try {
-            intArrayOf(android.graphics.Color.parseColor(tint))
-          } catch (error: IllegalArgumentException) {
-            null
-          }
-        }
+        ?: refreshTint?.let { intArrayOf(it) }
         ?: intArrayOf(android.graphics.Color.BLACK)
     refreshSpinner.setColorSchemeColors(*colors)
     invalidate()
@@ -189,7 +183,7 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
   // top of the content, consumed only at the top and only for a drag (a fling, a nested scroll or a row drag never pull).
   private var refreshEnabled = false
   private var refreshing = false
-  private var refreshTint: String? = null
+  private var refreshTint: Int? = null
   private var refreshColors: IntArray? = null
   private var refreshOffset = 0f
   private val refreshSpinner =
@@ -1011,6 +1005,12 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
     animator = ValueAnimator.ofInt(from, clamped).apply {
       duration = 260
       interpolator = DecelerateInterpolator()
+      var last = from
+      addUpdateListener {
+        val value = it.animatedValue as Int
+        scrollByInternal(value - last)
+        last = value
+      }
       addListener(
           object : AnimatorListenerAdapter() {
             private var cancelled = false
@@ -1027,12 +1027,6 @@ internal class LoomListView(context: Context) : ReactViewGroup(context), NestedS
             }
           }
       )
-      var last = from
-      addUpdateListener {
-        val value = it.animatedValue as Int
-        scrollByInternal(value - last)
-        last = value
-      }
       start()
     }
   }

@@ -127,6 +127,9 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   NSNumber *_pendingAnimation; // where to scroll once the offset and the shift waiting for layout are applied
   // Pull-to-refresh: a plain UIRefreshControl driven by the JS component's refreshControl props.
   UIRefreshControl *_refreshControl;
+  UIColor *_refreshTint;
+  NSString *_refreshTitle;
+  UIColor *_refreshTitleColor;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame
@@ -271,10 +274,10 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     _hasPendingShift = NO;
     [self applyShift:_pendingShift];
   }
+  [self startPendingAnimation];
   [self applySticky];
   [self checkRows];
   // The viewport changed: the core plans again around the same anchor (once it owns the position).
-  [self startPendingAnimation];
   [self publishScroll:0];
 }
 
@@ -299,9 +302,6 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   _scrollView.alwaysBounceVertical = !horizontal && _bounces;
 }
 
-- (void)setScrollEnabled:(BOOL)value
-{
-  _scrollEnabled = value;
 /** Only a vertical list takes the status-bar tap: UIKit gives it to none when two scroll views ask for it. */
 - (void)setScrollsToTop:(BOOL)value
 {
@@ -311,6 +311,9 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
 }
 
+- (void)setScrollEnabled:(BOOL)value
+{
+  _scrollEnabled = value;
   _scrollView.scrollEnabled = value;
 }
 
@@ -564,11 +567,11 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
   _offsetSeq = value[1].integerValue;
   _coreOffsetApplied = YES;
+  _pendingAnimation = nil;
+  _scrollingToTop = NO;
   [self stopMomentum];
   // Applied in layoutSubviews, after the rows of the same batch are placed, so both reach the screen together.
   _pendingOffset = value;
-  _pendingAnimation = nil;
-  _scrollingToTop = NO;
   [self setNeedsLayout];
 }
 
@@ -626,6 +629,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
     [_refreshControl addTarget:self action:@selector(refreshPulled) forControlEvents:UIControlEventValueChanged];
     _scrollView.refreshControl = _refreshControl;
     [self applyRefreshStyle];
+    self.loomRefreshing = _loomRefreshing;
   } else if (!value && _refreshControl != nil) {
     _scrollView.refreshControl = nil;
     [_refreshControl removeFromSuperview];
@@ -636,7 +640,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 - (void)setLoomRefreshing:(BOOL)value
 {
   _loomRefreshing = value;
-  if (_refreshControl == nil) {
+  if (_refreshControl == nil || _refreshControl.refreshing == value) {
     return;
   }
   if (value) {
@@ -648,21 +652,11 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
 }
 
-- (void)setLoomRefreshTint:(NSString *)value
+- (void)setRefreshTint:(UIColor *)tint title:(NSString *)title titleColor:(UIColor *)titleColor
 {
-  _loomRefreshTint = [value copy];
-  [self applyRefreshStyle];
-}
-
-- (void)setLoomRefreshTitle:(NSString *)value
-{
-  _loomRefreshTitle = [value copy];
-  [self applyRefreshStyle];
-}
-
-- (void)setLoomRefreshTitleColor:(NSString *)value
-{
-  _loomRefreshTitleColor = [value copy];
+  _refreshTint = tint;
+  _refreshTitle = [title copy];
+  _refreshTitleColor = titleColor;
   [self applyRefreshStyle];
 }
 
@@ -671,45 +665,14 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   if (_refreshControl == nil) {
     return;
   }
-  UIColor *tint = [self colorFromString:_loomRefreshTint];
-  if (tint != nil) {
-    _refreshControl.tintColor = tint;
-  }
-  if (_loomRefreshTitle.length > 0) {
-    UIColor *titleColor = [self colorFromString:_loomRefreshTitleColor] ?: [UIColor grayColor];
+  _refreshControl.tintColor = _refreshTint;
+  if (_refreshTitle.length > 0) {
     _refreshControl.attributedTitle = [[NSAttributedString alloc]
-        initWithString:_loomRefreshTitle
-            attributes:@{NSForegroundColorAttributeName : titleColor}];
+        initWithString:_refreshTitle
+            attributes:@{NSForegroundColorAttributeName : _refreshTitleColor ?: [UIColor grayColor]}];
   } else {
     _refreshControl.attributedTitle = nil;
   }
-}
-
-/** `#RRGGBB`, `#RRGGBBAA` or `#AARRGGBB`; nil when it is not a color the host understands. */
-- (UIColor *)colorFromString:(NSString *)value
-{
-  if (value.length == 0) {
-    return nil;
-  }
-  NSString *hex = [value hasPrefix:@"#"] ? [value substringFromIndex:1] : value;
-  unsigned long long raw = 0;
-  NSScanner *scanner = [NSScanner scannerWithString:hex];
-  if (![scanner scanHexLongLong:&raw] || !scanner.isAtEnd) {
-    return nil;
-  }
-  if (hex.length == 6) {
-    return [UIColor colorWithRed:((raw >> 16) & 0xFF) / 255.0
-                           green:((raw >> 8) & 0xFF) / 255.0
-                            blue:(raw & 0xFF) / 255.0
-                           alpha:1];
-  }
-  if (hex.length == 8) {
-    return [UIColor colorWithRed:((raw >> 16) & 0xFF) / 255.0
-                           green:((raw >> 8) & 0xFF) / 255.0
-                            blue:(raw & 0xFF) / 255.0
-                           alpha:((raw >> 24) & 0xFF) / 255.0];
-  }
-  return nil;
 }
 
 - (void)refreshPulled
@@ -931,7 +894,6 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   }
   CGSize viewport = _scrollView.bounds.size;
   block(@{
-  _scrollingToTop = NO;
     @"contentOffset" : @{@"x" : @(_horizontal ? offset : 0), @"y" : @(_horizontal ? 0 : offset)},
     @"contentSize" : @{@"width" : @(_horizontal ? _contentSize : viewport.width), @"height" : @(_horizontal ? viewport.height : _contentSize)},
     @"layoutMeasurement" : @{@"width" : @(viewport.width), @"height" : @(viewport.height)},
@@ -969,6 +931,7 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
 - (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView
 {
   _dragging = YES;
+  _scrollingToTop = NO;
   [self stopMomentum];
   [self emitScroll:_onScrollBeginDrag];
 }
@@ -979,26 +942,6 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   [self emitScroll:_onScrollEndDrag];
   if (!decelerate) {
     _velocity = 0;
-- (void)animateToTop
-{
-  [_scrollView setContentOffset:CGPointMake(0, -[self mainInset]) animated:YES];
-}
-
-- (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView
-{
-  if (_dragging) {
-    return;
-  }
-  if (_scrollingToTop && [self mainOffset] > 0.5) {
-    [self animateToTop]; // rows measured on the way moved the end
-    return;
-  }
-  _scrollingToTop = NO;
-  _velocity = 0;
-  [self publishScroll:0];
-  [self emitScroll:_onMomentumScrollEnd];
-}
-
     [self publishScroll:0];
   }
 }
@@ -1034,6 +977,26 @@ void RCTLoomListSetPublishers(RCTLoomListPublishers publishers)
   _scrollingToTop = YES;
   [self animateToTop];
   return NO;
+}
+
+- (void)animateToTop
+{
+  [_scrollView setContentOffset:CGPointMake(0, -[self mainInset]) animated:YES];
+}
+
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView
+{
+  if (_dragging) {
+    return;
+  }
+  if (_scrollingToTop && [self mainOffset] > 0.5) {
+    [self animateToTop]; // rows measured on the way moved the end
+    return;
+  }
+  _scrollingToTop = NO;
+  _velocity = 0;
+  [self publishScroll:0];
+  [self emitScroll:_onMomentumScrollEnd];
 }
 
 #pragma mark - Taps and long presses (native rows have no JS responder)

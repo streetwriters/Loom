@@ -84,9 +84,10 @@ class LoomListViewProps final : public ViewProps {
   /** `refreshControl` from JS: the element's props, applied by the host's UIRefreshControl. */
   bool refresh{false};
   bool refreshing{false};
-  std::string refreshTint;
+  bool hasRefreshStyle{false};
+  SharedColor refreshTint;
   std::string refreshTitle;
-  std::string refreshTitleColor;
+  SharedColor refreshTitleColor;
 };
 
 } // namespace facebook::react

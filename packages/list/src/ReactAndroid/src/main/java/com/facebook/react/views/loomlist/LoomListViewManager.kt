@@ -123,7 +123,8 @@ internal class LoomListViewManager : ReactViewManager() {
     list(view)?.setRefreshing(value)
   }
 
-  @ReactProp(name = "loomRefreshTint") fun setRefreshTint(view: ReactViewGroup, value: String?) {
+  @ReactProp(name = "loomRefreshTint", customType = "Color")
+  fun setRefreshTint(view: ReactViewGroup, value: Int?) {
     list(view)?.setRefreshTint(value)
   }
 
