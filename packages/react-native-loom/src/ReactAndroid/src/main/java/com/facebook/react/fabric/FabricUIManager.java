@@ -969,7 +969,7 @@ public class FabricUIManager
   }
 
   private final java.util.HashMap<String, Integer> mResolvedColors = new java.util.HashMap<>();
-  private int mResolvedColorsUiMode = -1;
+  private int mResolvedColorsEnvironment;
 
   public @Nullable Integer getColor(int surfaceId, String[] resourcePaths) {
     ThemedReactContext context =
@@ -979,13 +979,14 @@ public class FabricUIManager
       return null;
     }
 
-    // A resource colour only changes with the configuration (night mode, theme): the resolved ones are kept until it does.
+    // A resource colour only changes with the configuration and the theme: the resolved ones are kept until either does.
     final String key = String.join("\u0000", resourcePaths);
-    final int uiMode = context.getResources().getConfiguration().uiMode;
+    final int environment =
+        31 * context.getResources().getConfiguration().hashCode() + context.getTheme().hashCode();
     synchronized (mResolvedColors) {
-      if (uiMode != mResolvedColorsUiMode) {
+      if (environment != mResolvedColorsEnvironment) {
         mResolvedColors.clear();
-        mResolvedColorsUiMode = uiMode;
+        mResolvedColorsEnvironment = environment;
       }
       if (mResolvedColors.containsKey(key)) {
         return mResolvedColors.get(key);
@@ -1000,7 +1001,9 @@ public class FabricUIManager
       }
     }
     synchronized (mResolvedColors) {
-      mResolvedColors.put(key, resolved);
+      if (environment == mResolvedColorsEnvironment) {
+        mResolvedColors.put(key, resolved);
+      }
     }
     // Null (explicit miss), not 0, so native can tell an unresolved color from
     // one that resolves to transparent black (ARGB 0).
