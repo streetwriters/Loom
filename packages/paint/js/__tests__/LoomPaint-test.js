@@ -94,6 +94,11 @@ describe('Loom paint', () => {
     expect(each.items[0].x).toEqual(['item', 'x']);
   });
 
+  it('reads arc flags written without separators', () => {
+    const spaced = Paint.parsePathData('M0 0 a1 1 0 0 1 .5 .5 A 2 2 0 1 0 4 4');
+    expect(Paint.parsePathData('M0 0a1 1 0 01.5.5A2 2 0 104 4')).toEqual(spaced);
+  });
+
   it('parses SVG path data into segments', () => {
     expect(Paint.parsePathData('M10 10 L20 10 h5 v5 Q 1 2 3 4 C1 2 3 4 5 6 z')).toEqual([
       ['M', 10, 10],

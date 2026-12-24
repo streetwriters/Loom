@@ -490,7 +490,12 @@ function parsePathData(data) {
     const count = COMMAND_ARGS[upper];
     const args = [];
     for (let k = 0; k < count; k++) {
-      const value = Number(tokens[i++]);
+      let token = tokens[i++];
+      if (upper === 'A' && (k === 3 || k === 4) && token !== undefined && token.length > 1) {
+        tokens[--i] = token.slice(1); // a flag is one digit and may be followed directly by the next number
+        token = token[0];
+      }
+      const value = Number(token);
       if (!Number.isFinite(value)) {
         fail('a path string has a missing number', data);
       }
