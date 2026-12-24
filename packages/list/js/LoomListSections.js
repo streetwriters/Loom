@@ -37,7 +37,11 @@ function flattenSections(sections, cache, props) {
       if (hasFooter) {
         sectionRows.push({loomSection: 'footer', section, key: 'f:' + sectionKey});
       }
-      entry = {data: section.data, header: hasHeader, footer: hasFooter, rows: sectionRows};
+      entry = {data: section.data, header: hasHeader, footer: hasFooter, rows: sectionRows, at: s};
+    } else if (section.key == null && entry.at !== s && (hasHeader || hasFooter)) {
+      // The section moved: its header and footer are keyed by its place, which another section has now.
+      const sectionRows = entry.rows.map(row => (row.key === null ? row : {...row, key: row.key.slice(0, 2) + 's' + String(s)}));
+      entry = {...entry, rows: sectionRows, at: s};
     }
     next.set(section, entry);
     for (let r = 0; r < entry.rows.length; r++) {

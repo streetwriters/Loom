@@ -28,4 +28,13 @@ describe('flattenSections', () => {
     expect(second[1]).toBe(first[1]);
     expect(second[2]).toBe(first[2]);
   });
+
+  it('keeps header keys apart when a section without a key moves', () => {
+    const cache = {current: null};
+    const a = {data: [1]};
+    const first = flattenSections([a], cache, props).rows;
+    const rows = flattenSections([{data: [2]}, a], cache, props).rows;
+    expect(rows.filter(row => row.key !== null).map(row => row.key)).toEqual(['h:s0', 'h:s1']);
+    expect(rows[3]).toBe(first[1]);
+  });
 });
