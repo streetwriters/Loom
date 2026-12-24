@@ -8,6 +8,7 @@
 package com.facebook.react.runtime
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -52,7 +53,7 @@ import java.util.concurrent.TimeUnit
  * SoLoader loads each library once however many threads ask, so a library still loading when another thread needs it
  * is waited for, not loaded twice.
  *
- * In a release build, the app's `ReactHost` is started right after `Application.onCreate`, ahead of the launch
+ * In a release build, a process started for an activity starts the app's `ReactHost` right after `Application.onCreate`, ahead of the launch
  * activity (`ReactHost.start`, which preloads the instance on React Native's background executor): the runtime,
  * TurboModules and the bundle are ready when the activity starts its surface, instead of starting then. With
  * JavaScript on the main thread the bundle runs after the activity's first frame (`LoomFirstFrame`).
@@ -66,8 +67,13 @@ public class LoomNativePreload : ContentProvider() {
     // it; the rest of SoLoader's init is serialized by SoLoader itself.
     NativeLoader.initIfUninitialized(NativeLoaderToSoLoaderDelegate())
     loadsDefaults = true
+    val startsHost = startsHostEarly(context)
     Thread(
             {
+              if (startsHost) {
+                // A call into the system server: asked ahead, off both this thread and the main one.
+                Thread { if (isForeground()) startedForActivity = true }.start()
+              }
               LoomPropApplier.attach(context)
               // First: the first surface's view pool prewarm reads these, and may start any moment.
               readLaunchViews(context)
@@ -89,14 +95,16 @@ public class LoomNativePreload : ContentProvider() {
             "LoomNativePreload",
         )
         .start()
-    if (startsHostEarly(context)) {
+    if (startsHost) {
       if (jsOnMain(context)) {
         LoomFirstFrame.arm(context)
       }
       // Runs after `bindApplication` (so after `Application.onCreate`) and before the launch activity's transaction.
       Handler(Looper.getMainLooper()).postAtFrontOfQueue {
         try {
-          (context.applicationContext as? ReactApplication)?.reactHost?.start()
+          if (startedForActivity || isForeground()) {
+            (context.applicationContext as? ReactApplication)?.reactHost?.start()
+          }
         } catch (ignored: Throwable) {}
       }
     }
@@ -122,6 +130,15 @@ public class LoomNativePreload : ContentProvider() {
   /** A debuggable app loads its bundle from the dev server and shows its loading UI in the activity: it keeps the stock start. */
   private fun startsHostEarly(context: Context): Boolean =
       context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0
+
+  @Volatile private var startedForActivity = false
+
+  /** False for a process started for a broadcast, a service or a job: the app decides there whether it needs JavaScript. */
+  private fun isForeground(): Boolean {
+    val process = ActivityManager.RunningAppProcessInfo()
+    ActivityManager.getMyMemoryState(process)
+    return process.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+  }
 
   private fun jsOnMain(context: Context): Boolean = context.resources.getBoolean(R.bool.loom_js_on_main)
 
