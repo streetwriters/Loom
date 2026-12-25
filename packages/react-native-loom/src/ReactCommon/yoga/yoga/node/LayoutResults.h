@@ -8,6 +8,8 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 
 #include <yoga/debug/AssertFatal.h>
@@ -65,6 +67,14 @@ class MeasurementCache {
   std::unique_ptr<Overflow> overflow_;
 };
 
+// Aligned to 4 bytes, as the rest of `LayoutResults`.
+#pragma pack(push, 4)
+struct RoundedOrigin {
+  double left = YGUndefined;
+  double top = YGUndefined;
+};
+#pragma pack(pop)
+
 struct LayoutResults {
   // This value was chosen based on empirical data:
   // 98% of analyzed layouts require less than 8 entries.
@@ -93,27 +103,37 @@ struct LayoutResults {
   // Instead of recomputing the entire layout every single time, we cache some
   // information to break early when nothing changed
   uint32_t generationCount = 0;
+  uint32_t configVersion = 0;
+  Direction lastOwnerDirection = Direction::Inherit;
 
-  // The absolute origin the layout was last rounded at, to skip a subtree that did not move.
-  std::array<double, 2> roundedOrigin = {{YGUndefined, YGUndefined}};
+  uint32_t nextCachedMeasurementsIndex = 0;
 
-  // The unrounded left, top, width and height the layout was last rounded from, and whether Yoga computed this node (rather
-  // than restoring it from its cache) since: a node it restored with the same values is not rounded again.
-  std::array<float, 4> roundedInputs = {{YGUndefined, YGUndefined, YGUndefined, YGUndefined}};
-  std::array<float, 4> roundedOutputs = {};
+  // From here to `cachedLayout` the fields take the place of React Native's eight inline measurements: libraries built
+  // against React Native's headers hold a `yoga::Node` and read the fields after it, so its layout must not change.
+
+  // Left and top as layout set them, before pixel-grid rounding: a live tree rounds a node it did not visit from these.
+  std::array<float, 2> rawPosition = {};
+
+  // Whether Yoga computed this node (rather than restoring it from its cache) since it was last rounded.
   bool recomputed = false;
 
   // Layout was written to this node or one below it since the pixel grid last rounded it. A live-tree rounding pass skips
   // the children of a restored node that have none.
   bool touched = false;
 
-  // Left and top as layout set them, before pixel-grid rounding: a live tree rounds a node it did not visit from these.
-  std::array<float, 2> rawPosition = {};
-  uint32_t configVersion = 0;
-  Direction lastOwnerDirection = Direction::Inherit;
+  // The absolute origin the layout was last rounded at, to skip a subtree that did not move.
+  RoundedOrigin roundedOrigin;
 
-  uint32_t nextCachedMeasurementsIndex = 0;
-  MeasurementCache<MaxCachedMeasurements, 3> cachedMeasurements;
+  // The unrounded left, top, width and height the layout was last rounded from, and what it was rounded to: a node Yoga
+  // restored with the same values is not rounded again.
+  std::array<float, 4> roundedInputs = {{YGUndefined, YGUndefined, YGUndefined, YGUndefined}};
+  std::array<float, 4> roundedOutputs = {};
+
+  // Entries past `InlineCachedMeasurements` are allocated, for the nodes of a live tree only: a library's own nodes are
+  // destroyed by code that does not know of the allocation.
+  static constexpr int32_t InlineCachedMeasurements = 5;
+  MeasurementCache<MaxCachedMeasurements, InlineCachedMeasurements> cachedMeasurements;
+  std::array<uint8_t, 36 - sizeof(void*)> reserved = {};
 
   CachedMeasurement cachedLayout{};
 
@@ -212,5 +232,8 @@ struct LayoutResults {
   std::array<float, 4> border_ = {};
   std::array<float, 4> padding_ = {};
 };
+
+// React Native's size; Node.cpp checks the offsets.
+static_assert(sizeof(LayoutResults) == 432);
 
 } // namespace facebook::yoga

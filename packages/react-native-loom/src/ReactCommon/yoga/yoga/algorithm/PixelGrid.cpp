@@ -96,8 +96,8 @@ float roundValueToPixelGrid(
 void verifyRestored(yoga::Node* const node, const double parentLeft, const double parentTop) {
   const auto& layout = node->getLayout();
   const auto same = [](double x, double y) { return x == y || (std::isnan(x) && std::isnan(y)); };
-  const bool fine = !layout.recomputed && same(layout.roundedOrigin[0], parentLeft) &&
-      same(layout.roundedOrigin[1], parentTop) && same(layout.roundedInputs[0], layout.rawPosition[0]) &&
+  const bool fine = !layout.recomputed && same(layout.roundedOrigin.left, parentLeft) &&
+      same(layout.roundedOrigin.top, parentTop) && same(layout.roundedInputs[0], layout.rawPosition[0]) &&
       same(layout.roundedInputs[1], layout.rawPosition[1]) &&
       same(layout.roundedInputs[2], layout.rawDimension(Dimension::Width)) &&
       same(layout.roundedInputs[3], layout.rawDimension(Dimension::Height)) &&
@@ -109,7 +109,7 @@ void verifyRestored(yoga::Node* const node, const double parentLeft, const doubl
     std::fprintf(
         stderr,
         "pixel grid skipped a stale subtree: recomputed=%d origin=(%g,%g) want=(%g,%g) raw=(%g,%g %gx%g) pos=(%g,%g %gx%g) out=(%g,%g %gx%g)\n",
-        layout.recomputed, layout.roundedOrigin[0], layout.roundedOrigin[1], parentLeft, parentTop, layout.rawPosition[0],
+        layout.recomputed, layout.roundedOrigin.left, layout.roundedOrigin.top, parentLeft, parentTop, layout.rawPosition[0],
         layout.rawPosition[1], layout.rawDimension(Dimension::Width), layout.rawDimension(Dimension::Height),
         layout.position(PhysicalEdge::Left), layout.position(PhysicalEdge::Top), layout.dimension(Dimension::Width),
         layout.dimension(Dimension::Height), layout.roundedOutputs[0], layout.roundedOutputs[1], layout.roundedOutputs[2],
@@ -140,8 +140,8 @@ bool roundLayoutResultsToPixelGrid(
   const bool liveTree = node->getConfig()->liveTree();
   auto& layout = node->getLayout();
   const bool watchRounded = liveTree && !node->getHasNewLayout();
-  if (liveTree && !layout.recomputed && layout.roundedOrigin[0] == absoluteLeft &&
-      layout.roundedOrigin[1] == absoluteTop &&
+  if (liveTree && !layout.recomputed && layout.roundedOrigin.left == absoluteLeft &&
+      layout.roundedOrigin.top == absoluteTop &&
       layout.roundedInputs[0] == layout.rawPosition[0] &&
       layout.roundedInputs[1] == layout.rawPosition[1] &&
       layout.roundedInputs[2] == layout.rawDimension(Dimension::Width) &&
@@ -179,7 +179,7 @@ bool roundLayoutResultsToPixelGrid(
   ++gRoundedNodes;
 #endif
   if (liveTree) {
-    layout.roundedOrigin = {{absoluteLeft, absoluteTop}};
+    layout.roundedOrigin = {absoluteLeft, absoluteTop};
   }
   const std::array<float, 4> roundedBefore = watchRounded
       ? std::array<float, 4>{

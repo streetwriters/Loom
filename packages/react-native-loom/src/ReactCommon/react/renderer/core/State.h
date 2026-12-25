@@ -81,20 +81,6 @@ class State {
   // ShadowNode the way UIManager::updateState does (LoomCompat.cpp).
   friend class LoomCompatAccess;
 
- public:
-  /**
-   * Loom: where a native `updateState` goes when the state has no live shadow node family, as for the core views the
-   * Loom renderer mounts (it has no shadow tree). The new data, or nothing when the update was cancelled.
-   */
-  using LoomSink = std::function<void(StateData::Shared)>;
-
-  void loomSetSink(LoomSink sink) const {
-    loomSink_ = std::make_shared<LoomSink>(std::move(sink));
-  }
-
- protected:
-  mutable std::shared_ptr<LoomSink> loomSink_;
-
   /*
    * Returns a shared pointer to data.
    * To be used by `UIManager` only.
@@ -130,5 +116,8 @@ class State {
    */
   size_t revision_;
 };
+
+// Loom: React Native's layout, which libraries built against its headers read.
+static_assert(sizeof(State) == 7 * sizeof(void *));
 
 } // namespace facebook::react

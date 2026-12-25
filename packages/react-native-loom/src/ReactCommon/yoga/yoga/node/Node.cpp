@@ -49,6 +49,15 @@ Node::Node(Node&& node) noexcept
       children_(std::move(node.children_)),
       config_(node.config_),
       processedDimensions_(node.processedDimensions_) {
+  // React Native's layout: the shadow nodes of libraries built against its headers hold a Node.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
+  static_assert(offsetof(LayoutResults, configVersion) == 40);
+  static_assert(offsetof(LayoutResults, cachedLayout) == 308);
+  static_assert(offsetof(Node, lineIndex_) == offsetof(Node, layout_) + sizeof(LayoutResults));
+  static_assert(offsetof(Node, owner_) == offsetof(Node, lineIndex_) + 2 * sizeof(size_t));
+  static_assert(sizeof(void*) != 8 || (offsetof(Node, layout_) == 216 && sizeof(Node) == 720));
+#pragma clang diagnostic pop
   for (auto c : children_) {
     c->setOwner(this);
   }

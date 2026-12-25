@@ -2902,7 +2902,9 @@ bool calculateLayoutInternal(
           layout->nextCachedMeasurementsIndex + 1u);
 
       if (layout->nextCachedMeasurementsIndex ==
-          LayoutResults::MaxCachedMeasurements) {
+          (node->getConfig()->liveTree()
+               ? LayoutResults::MaxCachedMeasurements
+               : LayoutResults::InlineCachedMeasurements)) {
         layout->nextCachedMeasurementsIndex = 0;
       }
 
