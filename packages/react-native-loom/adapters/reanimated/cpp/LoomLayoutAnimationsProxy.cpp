@@ -2,6 +2,7 @@
 
 #include "LoomLayoutAnimationsProxy.h"
 #include "LoomReanimatedAdapter.h"
+#include "LoomSharedValues.h"
 
 #include <react/renderer/core/PropsParserContext.h>
 #include <react/renderer/core/RawProps.h>
@@ -75,6 +76,7 @@ folly::dynamic rawPropsOf([[maybe_unused]] const Props::Shared &props) {
 
 std::shared_ptr<LayoutAnimationsProxyRegistry> createLayoutAnimationsProxyRegistry(
     const LayoutAnimationsProxyDependencies &dependencies) {
+  connectSharedValues(dependencies.uiRuntime, dependencies.uiScheduler);
 #if defined(LOOM_REANIMATED_GE_4_9)
   // The adapter's LayoutAnimationsProxyRegistry.cpp makes the proxies.
   auto registry = std::make_shared<LayoutAnimationsProxyRegistry>(dependencies);

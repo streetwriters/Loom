@@ -35,6 +35,8 @@
     "inert.js",
     "signals.d.ts",
     "signals.js",
+    "reanimated.d.ts",
+    "reanimated.js",
     "host.d.ts",
     "host.js",
     "js-adapters.js",
@@ -70,7 +72,9 @@
   "peerDependencies": {
     "expo": ">=58.0.0",
     "react": ">=19.3.0 <19.4.0",
-    "react-native": ">=0.88.2 <0.89.0"
+    "react-native": ">=0.88.2 <0.89.0",
+    "react-native-reanimated": "*",
+    "react-native-worklets": "*"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
@@ -88,6 +92,12 @@
   },
   "peerDependenciesMeta": {
     "expo": {
+      "optional": true
+    },
+    "react-native-reanimated": {
+      "optional": true
+    },
+    "react-native-worklets": {
       "optional": true
     }
   },

@@ -431,8 +431,14 @@ uint64_t LoomSources::addDemandHook(uint32_t sourceId, LoomFunction<void(bool)> 
 
 void LoomSources::removeDemandHook(uint64_t token) {
   std::lock_guard lock(mutex_);
-  for (auto& [id, hooks] : demandHooks_) {
-    hooks.erase(std::remove_if(hooks.begin(), hooks.end(), [token](const auto& entry) { return entry.token == token; }), hooks.end());
+  for (auto it = demandHooks_.begin(); it != demandHooks_.end(); ++it) {
+    auto& hooks = it->second;
+    if (std::erase_if(hooks, [token](const auto& entry) { return entry.token == token; }) != 0) {
+      if (hooks.empty()) {
+        demandHooks_.erase(it);
+      }
+      return;
+    }
   }
 }
 
@@ -1332,6 +1338,53 @@ void LoomSources::publishBatch(
   if (!keys.empty() && used()) {
     update(keys, 0, onUIThread);
   }
+}
+
+thread_local LoomSources::Batch* LoomSources::batch_ = nullptr;
+
+LoomSources::Batch::Batch() : outermost_(batch_ == nullptr) {
+  if (outermost_) {
+    batch_ = this;
+  }
+}
+
+LoomSources::Batch::~Batch() {
+  if (!outermost_) {
+    return;
+  }
+  batch_ = nullptr;
+  if (values_.empty()) {
+    return;
+  }
+  auto& sources = shared();
+  std::vector<uint64_t> keys;
+  keys.reserve(values_.size());
+  {
+    std::lock_guard lock(sources.mutex_);
+    for (const auto& [key, value] : values_) {
+      const auto [found, inserted] = sources.values_.try_emplace(key, value);
+      if (inserted || found->second != value) {
+        found->second = value;
+        keys.push_back(key);
+      }
+    }
+  }
+  if (!keys.empty()) {
+    sources.update(keys, 0, true);
+  }
+}
+
+void LoomSources::publishCollected(uint32_t sourceId, double value, bool onUIThread) {
+  if (onUIThread && batch_ != nullptr) {
+    batch_->values_.emplace_back(keyOf(sourceId, 0), value);
+    return;
+  }
+  publishBatch(sourceId, {{0, value}}, onUIThread, true);
+}
+
+void LoomSources::forget(uint32_t sourceId) {
+  std::lock_guard lock(mutex_);
+  values_.erase(keyOf(sourceId, 0));
 }
 
 void LoomSources::signalSet(uint32_t signalId, double value) {

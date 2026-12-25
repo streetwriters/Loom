@@ -208,6 +208,26 @@ class LoomSources {
   void publishBatch(uint32_t sourceId, std::initializer_list<std::pair<uint8_t, double>> values, bool onUIThread, bool markUsed) {
     publishBatch(sourceId, values.begin(), values.size(), onUIThread, markUsed);
   }
+  /**
+   * While one is alive on the UI thread, values given to `publishCollected` there wait; its end applies them together,
+   * so a view that follows several is written once. One inside another adds to the outer one.
+   */
+  class Batch {
+   public:
+    Batch();
+    ~Batch();
+    Batch(const Batch&) = delete;
+    Batch& operator=(const Batch&) = delete;
+
+   private:
+    friend class LoomSources;
+    std::vector<std::pair<uint64_t, double>> values_;
+    bool outermost_;
+  };
+  /** Channel 0 of a source another library owns: collected by a `Batch` of this thread, else applied now. */
+  void publishCollected(uint32_t sourceId, double value, bool onUIThread);
+  /** Drops the value of a source nothing will read again. */
+  void forget(uint32_t sourceId);
   /** Two channels' values under one lock. */
   void read2(uint32_t sourceId, uint8_t first, uint8_t second, double& a, double& b);
   /**
@@ -399,6 +419,7 @@ class LoomSources {
 
   /** The values `Op::Ext` leaves read (`['ext', index]`), set by the feature that evaluates around an evaluation. */
   static thread_local const double* ext_;
+  static thread_local Batch* batch_;
   static std::atomic<const LoomFunction<void(uint64_t)>*> changeListener_;
   static std::atomic<bool> used_;
   mutable std::mutex mutex_;
