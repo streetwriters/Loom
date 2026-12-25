@@ -4,6 +4,8 @@
 
 #include <reanimated/LayoutAnimations/LayoutAnimationsProxyRegistry.h>
 
+#include <LoomSharedValues.h>
+
 #include <memory>
 
 namespace reanimated::loom {

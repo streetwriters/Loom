@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string>
 
 #include <jsi/jsi.h>
 
@@ -52,5 +53,28 @@ void loomSetSourceConnector(LoomSourceLink::Connector connector);
  * source. Null when no library takes the value.
  */
 jsi::Value loomLinkSource(jsi::Runtime& runtime, uint32_t sourceId, const jsi::Value& value);
+
+/**
+ * A native value another library reads: an expression over sources (core/LoomSources.h). The sources it reads count as
+ * wanted for as long as it lives.
+ */
+class LoomSourceReader {
+ public:
+  virtual ~LoomSourceReader() = default;
+  /** The value now; a `timing` or `spring` gives its target. Any thread. */
+  virtual double value() const = 0;
+  /**
+   * Calls `changed` with each new value on the UI thread, `timing` and `spring` included, until `stop`. A source the UI
+   * thread changed calls it at once, another in the next frame.
+   */
+  virtual void follow(std::function<void(double)> changed) = 0;
+  virtual void stop() = 0;
+
+  /** From `changed`: runs `task` once every reader has heard of the same change. */
+  static void afterChanges(std::function<void()> task);
+};
+
+/** A reader of the expression in `spec` (JSON of JavaScript's `toSpec`), or null when it is not one. */
+std::shared_ptr<LoomSourceReader> loomReadSource(const std::string& spec);
 
 } // namespace facebook::react

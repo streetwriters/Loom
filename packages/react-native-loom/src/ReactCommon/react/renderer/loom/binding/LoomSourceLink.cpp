@@ -7,6 +7,8 @@
 #include <string>
 #include <utility>
 
+#include <folly/json.h>
+
 #include "../core/LoomSources.h"
 #include "../host/LoomPlatformTraits.h"
 
@@ -109,7 +111,44 @@ class LinkHandle final : public jsi::HostObject {
   std::shared_ptr<SourceLink> link_;
 };
 
+class SourceReader final : public LoomSourceReader {
+ public:
+  explicit SourceReader(std::shared_ptr<LoomSources::Compiled> compiled) : compiled_(std::move(compiled)) {}
+  ~SourceReader() override {
+    stop();
+  }
+
+  double value() const override {
+    return LoomSources::shared().valueOf(compiled_);
+  }
+
+  void follow(std::function<void(double)> changed) override {
+    stop();
+    observer_ = LoomSources::shared().observe(
+        compiled_, [changed = std::move(changed)](double value) { changed(value); }, /*onUIThread=*/true, /*follow=*/true);
+  }
+
+  void stop() override {
+    if (observer_ != 0) {
+      LoomSources::shared().unobserve(std::exchange(observer_, 0));
+    }
+  }
+
+ private:
+  const std::shared_ptr<LoomSources::Compiled> compiled_;
+  uint32_t observer_{0};
+};
+
 } // namespace
+
+void LoomSourceReader::afterChanges(std::function<void()> task) {
+  LoomSources::afterObservers([task = std::move(task)] { task(); });
+}
+
+std::shared_ptr<LoomSourceReader> loomReadSource(const std::string& spec) {
+  auto compiled = LoomSources::compile(folly::parseJson(spec));
+  return compiled == nullptr ? nullptr : std::make_shared<SourceReader>(std::move(compiled));
+}
 
 void loomSetSourceConnector(LoomSourceLink::Connector connector) {
   auto& slot = connectorSlot();

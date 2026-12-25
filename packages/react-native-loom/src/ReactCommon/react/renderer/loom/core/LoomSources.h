@@ -16,6 +16,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -160,9 +161,15 @@ class LoomSources {
   void postToUI(LoomFunction<void()> task);
   /**
    * Native observers: `callback` runs with the expression's value whenever it changes, on the thread that changed
-   * it. Returns an id for `unobserve`.
+   * it. Returns an id for `unobserve`. `follow`: a `timing` or `spring` reports each value it passes, else its target.
    */
-  uint32_t observe(const std::shared_ptr<Compiled>& compiled, LoomFunction<void(double)> callback, bool onUIThread = false);
+  uint32_t observe(
+      const std::shared_ptr<Compiled>& compiled,
+      LoomFunction<void(double)> callback,
+      bool onUIThread = false,
+      bool follow = false);
+  /** Runs `task` once the change this thread is reporting has reached every observer; at once outside one. */
+  static void afterObservers(LoomFunction<void()> task);
   void unobserve(uint32_t id);
   /**
    * Binds `tag`'s props to expressions: `{props: {opacity: expr, height: expr, progress: expr}, transform:
@@ -362,7 +369,25 @@ class LoomSources {
     /** Set for a native observer; JavaScript's watches are queued instead. */
     LoomFunction<void(double)> callback;
     bool onUIThread{false};
+    /** `timing` and `spring` are followed, not read as their target. */
+    bool follow{false};
   };
+  using Observed = std::vector<std::tuple<LoomFunction<void(double)>, double, bool>>;
+  /** Holds the tasks of `afterObservers` on this thread until the outermost one ends. */
+  class ObserverScope {
+   public:
+    ObserverScope();
+    ~ObserverScope();
+    ObserverScope(const ObserverScope&) = delete;
+    ObserverScope& operator=(const ObserverScope&) = delete;
+
+   private:
+    friend class LoomSources;
+    std::vector<LoomFunction<void()>> tasks_;
+    bool outermost_;
+  };
+  static thread_local ObserverScope* observerScope_;
+  void notifyObservers(const Observed& observed, bool onUIThread);
   struct KindInfo {
     std::string name;
     uint8_t channels{0};
@@ -459,6 +484,8 @@ class LoomSources {
   /** Bindings whose followers still move: stepped by `stepSprings` every frame. */
   std::unordered_set<Tag> following_;
   std::unordered_map<uint32_t, Watch> watches_;
+  /** Observers whose followers still move. */
+  std::unordered_set<uint32_t> followingWatches_;
   std::unordered_map<uint64_t, std::unordered_set<uint32_t>> watchDependents_;
   std::vector<std::pair<uint32_t, double>> watchChanges_;
   bool watchNotified_{false};
