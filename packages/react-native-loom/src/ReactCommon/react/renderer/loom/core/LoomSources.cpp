@@ -803,6 +803,7 @@ void LoomSources::unwatchLocked(uint32_t watchId, DemandChanges& changes) {
     }
   }
   releaseLocked(found->second.sources, changes);
+  followingWatches_.erase(watchId);
   watches_.erase(found);
 }
 
@@ -1145,8 +1146,9 @@ void LoomSources::update(const std::vector<uint64_t>& keys, Tag scrollTag, bool 
   }
   std::unordered_set<Tag> tags;
   std::vector<std::pair<Tag, bool>> stuckChanges;
-  std::vector<std::tuple<LoomFunction<void(double)>, double, bool>> observed;
+  Observed observed;
   bool notify = false;
+  bool startFollowing = false;
   {
     std::lock_guard lock(mutex_);
     std::unordered_set<uint32_t> watched;
@@ -1164,7 +1166,11 @@ void LoomSources::update(const std::vector<uint64_t>& keys, Tag scrollTag, bool 
         continue;
       }
       auto& watch = found->second;
-      const double value = evaluate(watch.nodes, watch.root, false);
+      const double value = evaluate(watch.nodes, watch.root, watch.follow);
+      if (watch.follow &&
+          std::any_of(watch.nodes.begin(), watch.nodes.end(), [](const Expr& node) { return node.follow.moving; })) {
+        startFollowing = followingWatches_.insert(id).second || startFollowing;
+      }
       if (value != watch.last) {
         watch.last = value;
         if (watch.callback) {
@@ -1211,6 +1217,43 @@ void LoomSources::update(const std::vector<uint64_t>& keys, Tag scrollTag, bool 
       notifier();
     }
   }
+  notifyObservers(observed, onUIThread);
+  if (startFollowing && springDriver()) {
+    springDriver()();
+  }
+}
+
+thread_local LoomSources::ObserverScope* LoomSources::observerScope_ = nullptr;
+
+LoomSources::ObserverScope::ObserverScope() : outermost_(observerScope_ == nullptr) {
+  if (outermost_) {
+    observerScope_ = this;
+  }
+}
+
+LoomSources::ObserverScope::~ObserverScope() {
+  if (!outermost_) {
+    return;
+  }
+  observerScope_ = nullptr;
+  for (const auto& task : tasks_) {
+    task();
+  }
+}
+
+void LoomSources::afterObservers(LoomFunction<void()> task) {
+  if (observerScope_ != nullptr) {
+    observerScope_->tasks_.push_back(std::move(task));
+  } else {
+    task();
+  }
+}
+
+void LoomSources::notifyObservers(const Observed& observed, bool onUIThread) {
+  if (observed.empty()) {
+    return;
+  }
+  const ObserverScope scope;
   for (const auto& [callback, value, ui] : observed) {
     if (ui && !onUIThread) {
       postToUI([callback, value] { callback(value); });
@@ -1420,6 +1463,7 @@ void LoomSources::endInstance() {
     dependents_.clear();
     following_.clear();
     watches_.clear();
+    followingWatches_.clear();
     // Nothing of the instance reads anything any more, whoever still holds a compiled expression: a sensor that was
     // running for it hears that it is not wanted.
     for (const auto& [id, count] : demand_) {
@@ -1500,7 +1544,7 @@ const std::vector<uint64_t>& LoomSources::sourceKeysOf(const std::shared_ptr<Com
   return compiled->sources;
 }
 
-uint32_t LoomSources::observe(const std::shared_ptr<Compiled>& compiled, LoomFunction<void(double)> callback, bool onUIThread) {
+uint32_t LoomSources::observe(const std::shared_ptr<Compiled>& compiled, LoomFunction<void(double)> callback, bool onUIThread, bool follow) {
   used_.store(true, std::memory_order_relaxed);
   Watch watch;
   watch.nodes = compiled->nodes;
@@ -1508,12 +1552,13 @@ uint32_t LoomSources::observe(const std::shared_ptr<Compiled>& compiled, LoomFun
   watch.sources = compiled->sources;
   watch.callback = std::move(callback);
   watch.onUIThread = onUIThread;
+  watch.follow = follow;
   DemandChanges changes;
   uint32_t id = 0;
   {
     std::lock_guard lock(mutex_);
     id = nextObserver_++;
-    watch.last = evaluate(watch.nodes, watch.root, false);
+    watch.last = evaluate(watch.nodes, watch.root, follow);
     for (const auto source : watch.sources) {
       watchDependents_[source].insert(id);
     }
@@ -1607,10 +1652,14 @@ bool LoomSources::stepSprings(double dt) {
     std::lock_guard lock(mutex_);
     tasks.swap(uiTasks_);
   }
-  for (const auto& task : tasks) {
-    task();
+  if (!tasks.empty()) {
+    const ObserverScope scope;
+    for (const auto& task : tasks) {
+      task();
+    }
   }
   std::vector<uint64_t> keys;
+  Observed observed;
   bool running = false;
   {
     std::lock_guard lock(mutex_);
@@ -1656,15 +1705,28 @@ bool LoomSources::stepSprings(double dt) {
         it = following_.erase(it);
       }
     }
+    for (auto it = followingWatches_.begin(); it != followingWatches_.end();) {
+      auto& watch = watches_.at(*it);
+      const bool moving = stepFollowers(watch.nodes, dt);
+      if (const double value = evaluate(watch.nodes, watch.root, true); value != watch.last) {
+        watch.last = value;
+        observed.emplace_back(watch.callback, value, watch.onUIThread);
+      }
+      it = moving ? std::next(it) : followingWatches_.erase(it);
+    }
   }
-  if (!keys.empty()) {
-    update(keys, 0, true);
-  }
-  if (!stepped.empty()) {
-    apply(stepped, true);
+  {
+    const ObserverScope scope;
+    if (!keys.empty()) {
+      update(keys, 0, true);
+    }
+    if (!stepped.empty()) {
+      apply(stepped, true);
+    }
+    notifyObservers(observed, true);
   }
   std::lock_guard lock(mutex_);
-  return running || !following_.empty() || !uiTasks_.empty();
+  return running || !following_.empty() || !followingWatches_.empty() || !uiTasks_.empty();
 }
 
 namespace loom_sources {

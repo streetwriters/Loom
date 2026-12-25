@@ -1340,6 +1340,17 @@ void ReanimatedModuleProxy::initializeLayoutAnimationsProxyRegistry() {
   // Loom adapter: Loom surfaces have no shadow-tree mutation stream for the
   // stock proxies to rewrite, so they get the Loom layout-animations proxy.
   layoutAnimationsProxyRegistry_ = loom::createLayoutAnimationsProxyRegistry(dependencies);
+  // Loom adapter: a change of Loom's native values reaches the shared values made from them, and the styles that read
+  // those, the way an event does.
+  loom::connectNativeValues(
+      dependencies.uiRuntime, dependencies.uiScheduler, [weakThis = weak_from_this()](const std::function<void()> &change) {
+        if (const auto strongThis = weakThis.lock()) {
+          strongThis->getAnimationBackend()->pushAnimationMutations([&](AnimationTimestamp timestamp) {
+            change();
+            return strongThis->runGrandCallback(timestamp, GrandCallbackSource::Event);
+          });
+        }
+      });
 }
 
 #ifdef ANDROID

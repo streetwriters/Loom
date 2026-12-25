@@ -96,10 +96,53 @@ views, a [drawing](/docs/motion/paint-interaction#with-reanimated-and-gesture-ha
 - Paint follows in the same frame as Reanimated's animated styles. A layout length (`height`, `padding`...) follows one frame
   later, like every native value, so to keep two views' sizes level, drive both the same way.
 - Loom only reads the shared value. To change it, write to the shared value.
+- To move between states (open and closed, pressed), let Loom run the motion: `fromShared(open).spring()` or `.timing()` takes
+  one write to the shared value, and no worklet runs while it moves.
 - When an animated style and a native value set the same prop of a view, the native value wins.
 
 It needs one of the Reanimated versions above. With another one the views keep their first value, and development logs an
 error.
+
+## Loom values in worklets
+
+`toShared` gives a [native value](/docs/motion/native-values) as a read-only shared value, so animated styles, derived values
+and gesture callbacks can use a scroll offset, a pan, the keyboard or anything computed from them.
+
+```tsx
+import {ScrollView} from 'react-native';
+import Animated, {useAnimatedStyle} from 'react-native-reanimated';
+import {useScrollSource} from 'react-native-loom';
+import {toShared} from 'react-native-loom/reanimated';
+
+function Screen() {
+  const scroll = useScrollSource();
+  const y = toShared(scroll.y);
+  const header = useAnimatedStyle(() => ({
+    opacity: y.value > 100 ? 1 : 0,
+  }));
+  return (
+    <>
+      <Animated.View style={[{height: 60}, header]} />
+      <ScrollView onScroll={scroll}>{/* ... */}</ScrollView>
+    </>
+  );
+}
+```
+
+The animated style changes in the same frame as the scroll. A condition such as `scroll.y.isAbove(100)` gives a boolean, a
+color gives a color string, and `spring` and `timing` give each value they pass.
+
+- Prefer the native value where it can go in the style itself: `opacity: scroll.y.isAbove(100)` runs no JavaScript. With
+  `toShared`, the worklets that read the value run on the UI thread each time it changes. `toShared(scroll.y.isAbove(100))`
+  runs them only when the condition flips.
+- `toShared` is a plain function. Call it in every render: the same native value gives the same shared value.
+- The shared value is read-only. Writing to it throws.
+- A worklet that reads it once, such as a gesture callback, gets the current value. For a `spring` or `timing` nothing
+  follows, that is the value it moves to.
+- The native value's source (a sensor, the keyboard) stays on for as long as the shared value exists.
+
+It needs one of the Reanimated versions above. With another one the shared value stays still in worklets, and development logs
+an error.
 
 ## Animated text
 

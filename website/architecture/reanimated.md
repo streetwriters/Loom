@@ -75,7 +75,8 @@ The adapter is automatic:
   files' place in `libreanimated`.
 
 `node_modules` is never modified. The copies are Reanimated's own files with small changes: the
-adapter creates the layout-animations handler, and the CSS loop works with Loom's commits as described above. Another Reanimated version
+adapter creates the layout-animations handler, the CSS loop works with Loom's commits as described above, and a change of
+Loom's native values can write animated styles in its frame. Another Reanimated version
 builds unmodified, with a build warning; its layout animations mount without animating.
 
 ## Shared values as native values
@@ -92,6 +93,18 @@ the adapter is the library's side of it.
   written once, right after Reanimated's animated styles. A value a gesture changes between frames is applied at once.
 - A view about to mount takes the value from the shared value, stored natively before the view is bound, so its first frame
   is right.
+
+## Native values as shared values
+
+`toShared` makes a shared value and gives it, on the UI runtime, a reader of the native value's expression (`LoomSourceReader`).
+Reading the shared value evaluates the expression in C++. While something listens to it (an animated style, a derived value),
+Loom also reports each change.
+
+- All the values one scroll or gesture event changes go to the UI runtime in one call. It sets the shared values and runs the
+  animated styles that read them, once.
+- The adapter makes that call inside a mutation of the animation backend, the way Reanimated handles its own events, so the
+  styles are written before the event ends and not in the next frame.
+- With no listener, a change of the native value costs no call to the UI runtime.
 
 ## Android build note
 

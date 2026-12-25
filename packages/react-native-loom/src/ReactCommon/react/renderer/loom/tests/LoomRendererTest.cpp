@@ -27,6 +27,7 @@
 #include <thread>
 #include "../core/LoomInput.h"
 #include "../../../loom/Loom.h"
+#include <react/renderer/loom/binding/LoomSourceLink.h>
 #include <react/renderer/loom/binding/LoomCommitApply.h>
 #include <react/renderer/loom/core/LoomSources.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
@@ -6548,6 +6549,53 @@ struct ApiInstance {
     loom::internal::Instance::in(*container)->end();
   }
 };
+
+TEST(LoomSourceReader, FollowsASpringAndHearsOneChangeOnce) {
+  auto& sources = LoomSources::shared();
+  constexpr uint32_t kSource = 99411;
+  const std::string source = "[\"source\"," + std::to_string(kSource) + ",";
+  const auto first = loomReadSource("{\"v\":1,\"e\":" + source + "0]}");
+  const auto second = loomReadSource("{\"v\":1,\"e\":" + source + "1]}");
+  const auto spring = loomReadSource("{\"v\":1,\"e\":[\"spring\"," + source + "2],170,26,1]}");
+  EXPECT_EQ(loomReadSource("{\"v\":1,\"e\":[\"unknown\",1]}"), nullptr);
+  int heard = 0;
+  int changes = 0;
+  const auto hear = [&](double) {
+    if (heard++ == 0) {
+      LoomSourceReader::afterChanges([&] {
+        changes++;
+        EXPECT_EQ(heard, 2);
+        heard = 0;
+      });
+    }
+  };
+  first->follow(hear);
+  second->follow(hear);
+  sources.publishBatch(kSource, {{0, 4}, {1, 5}}, true, true);
+  EXPECT_EQ(changes, 1);
+  EXPECT_EQ(first->value(), 4);
+  first->stop();
+  second->stop();
+  sources.publishBatch(kSource, {{0, 6}}, true, true);
+  EXPECT_EQ(heard, 0);
+  EXPECT_EQ(first->value(), 6);
+
+  std::vector<double> seen;
+  spring->follow([&](double value) { seen.push_back(value); });
+  sources.publishBatch(kSource, {{2, 100}}, true, true);
+  EXPECT_TRUE(seen.empty());
+  int frames = 0;
+  while (sources.stepSprings(1.0 / 60) && frames < 600) {
+    frames++;
+  }
+  EXPECT_LT(frames, 600);
+  ASSERT_GT(seen.size(), 10u);
+  EXPECT_LT(seen.front(), 50);
+  EXPECT_EQ(seen.back(), 100);
+  spring->stop();
+  sources.publishBatch(kSource, {{2, 0}}, true, true);
+  EXPECT_FALSE(sources.stepSprings(1.0 / 60));
+}
 
 TEST(LoomSourcesBatch, AViewThatFollowsSeveralValuesIsWrittenOnceAtTheEnd) {
   auto& sources = LoomSources::shared();

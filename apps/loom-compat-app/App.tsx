@@ -19,6 +19,7 @@ import Reanimated from './screens/Reanimated';
 import LayoutAnimations from './screens/LayoutAnimations';
 import SharedTransitions from './screens/SharedTransitions';
 import SharedValues from './screens/SharedValues';
+import NativeShared from './screens/NativeShared';
 import AnimationDemo from './screens/AnimationDemo';
 import LayoutFuzz from './screens/LayoutFuzz';
 // eslint-disable-next-line import/no-unresolved
@@ -34,6 +35,7 @@ const screens: Record<string, React.ComponentType> = {
   'react-native-reanimated layout animations': LayoutAnimations,
   'react-native-reanimated shared transitions': SharedTransitions,
   'react-native-loom fromShared': SharedValues,
+  'react-native-loom toShared': NativeShared,
   'react-native-svg': B.SvgScreen,
   'react-native-pager-view': B.PagerScreen,
   '@shopify/flash-list': B.FlashListScreen,
