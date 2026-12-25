@@ -196,13 +196,18 @@ internal object LoomViewPool {
 
   private fun prewarmSaved(surfaceId: Int, manager: SurfaceMountingManager, saved: Map<String, Int>) {
     val context = manager.context ?: return
-    val others = HashMap<String, Pair<LoomPrebuiltViews, Int>>()
-    for ((name, count) in saved) {
-      if (name != PLAIN && name != TEXT && count > 0) {
-        manager.prebuiltViews(name)?.let { others[name] = it to count }
+    // On the builder's thread: looking up a manager creates its package's view managers, and JavaScript cannot render
+    // until the surface has started.
+    builder.execute {
+      if (!pools.containsKey(surfaceId)) return@execute
+      val others = HashMap<String, Pair<LoomPrebuiltViews, Int>>()
+      for ((name, count) in saved) {
+        if (name != PLAIN && name != TEXT && count > 0) {
+          manager.prebuiltViews(name)?.let { others[name] = it to count }
+        }
       }
+      prewarm(surfaceId, context, saved[PLAIN] ?: 0, saved[TEXT] ?: 0, others)
     }
-    prewarm(surfaceId, context, saved[PLAIN] ?: 0, saved[TEXT] ?: 0, others)
   }
 
   /** UI thread, per view the batch creates: the launch surface's counts, until `launchRecord` is taken. */
