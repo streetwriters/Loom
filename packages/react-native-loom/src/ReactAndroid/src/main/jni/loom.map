@@ -1265,6 +1265,7 @@
     _ZN8facebook3jni14j[jm]ethod_traitsIF[lx]iEE11kDescriptorE;
     _ZN8facebook3jni14j[jm]ethod_traitsIF[lx]iP8_jstringPNS0_6detai[lx]8JTypeForINS_5react11Readab[lx]eMapENS0_7JObjectEvE11_javaobjectESB_SB_ffffEE11kDescriptorE;
     _ZN8facebook3jni14j[jm]ethod_traitsIF[lx]vEE11kDescriptorE;
+    _ZN8facebook4yoga4Node14isNodeFlexibleEv;
     _ZN8facebook4yoga4Node8setDirtyEb;
     _ZN8facebook5react10b[lx]ackCo[lx]orEv;
     _ZN8facebook5react10c[lx]earCo[lx]orEv;
