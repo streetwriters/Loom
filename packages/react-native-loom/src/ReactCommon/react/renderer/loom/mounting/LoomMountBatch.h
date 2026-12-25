@@ -75,6 +75,12 @@ struct DirectUpdatePropsOperation {
   /** The merged props, or only the changed keys for a component that takes diffs (`sendsPropDiffs`). */
   LoomProps props;
   std::shared_ptr<const Props> parsedProps{};
+  /**
+   * What a layout animation shows (a frame, or a view it hides and shows again), not React's props: `parsedProps` is
+   * then set for every component and is all the view shows, until the next update without this flag. `props` may leave
+   * out what `parsedProps` changed. Unlike `LoomMountBatch::animationFrame`, it can be in a commit's batch.
+   */
+  bool animationFrame{false};
 };
 
 struct DirectInsertOperation {

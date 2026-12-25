@@ -193,9 +193,13 @@ class LoomHost {
    *      componentName, props, optional parsedProps) and
    *      `DirectUpdatePropsOperation` (tag, props, optional parsedProps).
    *      `props` is the full prop set on create and the changed keys on
-   *      update. `parsedProps` is set only for components with their own
-   *      ComponentDescriptor; a host that builds `Props` objects uses it
-   *      instead of re-parsing `props`.
+   *      update. `parsedProps` is set for components with their own
+   *      ComponentDescriptor, and for any component in an update with
+   *      `animationFrame` set and in the create of a shared transition's
+   *      copy; a host that builds `Props` objects uses it instead of
+   *      re-parsing `props`. An `animationFrame` update is what a layout
+   *      animation shows, not React's props: draw `parsedProps`, and keep the
+   *      last props without it for the next update.
    *   2. Removes: `DirectRemoveOperation` (parentTag, tag, index): detach
    *      `tag` from `parentTag`; the view stays alive until a Delete.
    *   3. Inserts: `DirectInsertOperation` (parentTag, tag, index).

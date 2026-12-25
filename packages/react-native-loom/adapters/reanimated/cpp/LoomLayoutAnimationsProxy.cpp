@@ -202,7 +202,7 @@ void LoomLayoutAnimationsProxy::startEntering(const Tag tag, const FollowedView 
   auto hiddenProps = componentDescriptorRegistry_->at(shadowView.componentHandle)
                          .cloneProps(context, shadowView.props, RawProps(folly::dynamic(hidden)));
   out.append(DirectUpdatePropsOperation{
-      .tag = tag, .props = LoomProps::fromDynamic(hidden), .parsedProps = std::move(hiddenProps)});
+      .tag = tag, .props = LoomProps::fromDynamic(hidden), .parsedProps = std::move(hiddenProps), .animationFrame = true});
 }
 
 bool LoomLayoutAnimationsProxy::startExiting(const Tag tag, const FollowedView &view, const Tag parentTag) {
@@ -890,7 +890,7 @@ void LoomLayoutAnimationsProxy::frame(
 
     if (view.props != animation.currentView.props) {
       batch.append(DirectUpdatePropsOperation{
-          .tag = tag, .props = LoomProps::fromDynamic(rawPropsOf(view.props)), .parsedProps = view.props});
+          .tag = tag, .props = LoomProps::fromDynamic(rawPropsOf(view.props)), .parsedProps = view.props, .animationFrame = true});
     }
     const auto followedIt = followed_.find(tag);
     if (followedIt != followed_.end() && followedIt->second.hasLayout &&
@@ -1206,7 +1206,7 @@ void LoomLayoutAnimationsProxy::setOpacity(const Tag tag, const std::optional<do
   auto parsed = componentDescriptorRegistry_->at(shadowView.componentHandle)
                     .cloneProps(context, shadowView.props, RawProps(folly::dynamic(raw)));
   out.append(DirectUpdatePropsOperation{
-      .tag = tag, .props = LoomProps::fromDynamic(raw), .parsedProps = std::move(parsed)});
+      .tag = tag, .props = LoomProps::fromDynamic(raw), .parsedProps = std::move(parsed), .animationFrame = true});
 }
 
 void LoomLayoutAnimationsProxy::hide(const Tag tag, LoomMountBatch &out) {
