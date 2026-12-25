@@ -24,6 +24,7 @@ module.exports = {
   // The compiled blocks of a `*-test.jsx` file load the block runtime of the test's current module registry.
   transform: {
     '/node_modules/react-native/(src|Libraries)/.*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
+    '/src/Libraries/Text/.*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
     '/list/js/LoomList\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
     '/src/Libraries/Components/.*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',
     '/src/Libraries/ReactNative/.*\\.js$': '<rootDir>/tests/helpers/rn-transform.js',

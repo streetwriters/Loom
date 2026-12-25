@@ -255,6 +255,16 @@ foreach(mode main background)
   set_tests_properties(loom-core-headless-tests-${mode} PROPERTIES ENVIRONMENT LOOM_TEST_JS_THREAD=${mode})
 endforeach()
 
+# A platform with view rules of its own: its HostPlatformViewTraitsInitializer comes before the cxx one, for the
+# test and for the classification, which is compiled into the test in place of the core's.
+add_executable(loom-platform-tests
+    tests/LoomPlatformTraitsTest.cpp
+    "${REACT_COMMON_DIR}/react/renderer/loom/core/LoomRendererProps.cpp")
+target_include_directories(loom-platform-tests BEFORE PRIVATE tests/platform)
+target_compile_reactnative_options(loom-platform-tests PRIVATE)
+target_link_libraries(loom-platform-tests PRIVATE loom-core GTest::gtest_main)
+add_test(NAME loom-platform-tests COMMAND loom-platform-tests)
+
 # The LoomList core is platform-free (no React Native, no Yoga): its tests build from the core alone.
 set(LOOM_LIST_DIR "${LOOM_PACKAGES_DIR}/list/src/ReactCommon")
 add_executable(loom-list-tests
