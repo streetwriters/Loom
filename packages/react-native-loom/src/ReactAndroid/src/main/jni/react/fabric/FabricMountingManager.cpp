@@ -418,15 +418,14 @@ void FabricMountingManager::directUpdateState(
   if (kind == LoomTextStateKind::TextInput) {
     const auto& attributedString = *update.attributedString;
     const auto eventCount = update.mostRecentEventCount;
-    auto inputState = std::make_shared<const ConcreteState<AndroidTextInputState>>(
+    // The field reports its own typing through the state wrapper; the renderer measures what it now holds.
+    state = std::make_shared<const LoomSinkState<ConcreteState<AndroidTextInputState>>>(
         std::make_shared<const AndroidTextInputState>(
             AttributedStringBox(attributedString),
             attributedString,
             paragraphAttributes,
             eventCount),
-        ShadowNodeFamily::Weak{});
-    // The field reports its own typing through the state wrapper; the renderer measures what it now holds.
-    inputState->loomSetSink([surfaceId, tag](StateData::Shared next) {
+        [surfaceId, tag](StateData::Shared next) {
       const auto& data = *static_cast<const AndroidTextInputState*>(next.get());
       // The view refreshes its cached text after this callback returns; measure once it has.
       const auto contentId = data.cachedAttributedStringId;
@@ -437,7 +436,6 @@ void FabricMountingManager::directUpdateState(
           jni::JNativeRunnable::newObjectCxxArgs(
               [surfaceId, tag, contentId] { LoomBinding::recordNativeTextInput(surfaceId, tag, contentId, nullptr); }));
     });
-    state = std::move(inputState);
   } else if (isParagraph) {
     ParagraphState paragraphState{
         *update.attributedString,
@@ -457,12 +455,9 @@ void FabricMountingManager::directUpdateState(
           .measurement = std::move(measurement),
           .preparedTextLayout = *layout};
     }
-    auto paragraphStateWrapper = std::make_shared<const ConcreteState<ParagraphState>>(
-        std::make_shared<const ParagraphState>(std::move(paragraphState)),
-        ShadowNodeFamily::Weak{});
     // A paragraph's view never updates its state.
-    paragraphStateWrapper->loomSetSink([](StateData::Shared) {});
-    state = std::move(paragraphStateWrapper);
+    state = std::make_shared<const LoomSinkState<ConcreteState<ParagraphState>>>(
+        std::make_shared<const ParagraphState>(std::move(paragraphState)));
   } else {
     // Managers such as ScrollView, SafeAreaView, and Modal only need a live
     // StateWrapper so their native callbacks can publish later updates. The
@@ -497,12 +492,9 @@ void FabricMountingManager::directUpdateState(
       LoomBinding::recordMeasuredSize(surfaceId, tag, size);
       LoomBinding::reportModalSize(surfaceId, tag, *size.width, *size.height);
     };
-    auto genericState = std::make_shared<const ConcreteState<DirectGenericStateData>>(
-        std::make_shared<const DirectGenericStateData>(std::move(report)),
-        ShadowNodeFamily::Weak{});
     // The report above already received the update; there is nothing to publish.
-    genericState->loomSetSink([](StateData::Shared) {});
-    state = std::move(genericState);
+    state = std::make_shared<const LoomSinkState<ConcreteState<DirectGenericStateData>>>(
+        std::make_shared<const DirectGenericStateData>(std::move(report)));
   }
 
   std::lock_guard lock(allocatedViewsMutex_);

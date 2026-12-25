@@ -34,6 +34,30 @@ concept StateDataWithJNIReference = requires(StateDataT stateData) {
 };
 #endif
 
+/**
+ * Loom: where a native `updateState` goes when the state has no live shadow node family, as for the core views the Loom
+ * renderer mounts (it has no shadow tree). It receives the new data, unless the update was cancelled.
+ */
+class LoomStateSink {
+ public:
+  using Sink = std::function<void(StateData::Shared)>;
+
+  explicit LoomStateSink(Sink sink) : sink_(std::move(sink)) {}
+
+  void loomPublish(StateData::Shared data) const
+  {
+    if (sink_) {
+      sink_(std::move(data));
+    }
+  }
+
+ protected:
+  ~LoomStateSink() = default;
+
+ private:
+  Sink sink_;
+};
+
 /*
  * Concrete and only template implementation of State interface.
  * State wraps an arbitrary data type and provides an interface to initiate a
@@ -98,10 +122,10 @@ class ConcreteState : public State {
     auto family = family_.lock();
 
     if (!family) {
-      if (loomSink_) {
+      if (const auto *sink = dynamic_cast<const LoomStateSink *>(static_cast<const State *>(this))) {
         // Loom: a core view's state reports to the renderer through its sink.
         if (auto next = callback(getData())) {
-          (*loomSink_)(std::move(next));
+          sink->loomPublish(std::move(next));
         }
         return;
       }
@@ -151,6 +175,16 @@ class ConcreteState : public State {
     }
   }
 #endif
+};
+
+/** Loom: a `ConcreteState` with no shadow node family that publishes its updates to `sink` (dropped when empty). */
+template <typename StateT>
+class LoomSinkState final : public StateT, public LoomStateSink {
+ public:
+  explicit LoomSinkState(typename StateT::SharedData data, Sink sink = nullptr)
+      : StateT(std::move(data), ShadowNodeFamily::Weak{}), LoomStateSink(std::move(sink))
+  {
+  }
 };
 
 } // namespace facebook::react

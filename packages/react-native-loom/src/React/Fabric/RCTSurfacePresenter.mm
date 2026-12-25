@@ -2601,9 +2601,7 @@ static void RCTLoomNoteFirstMount()
           imageSource, surfaceId, requestParams, tag),
       requestParams};
   auto stateData = std::make_shared<const ImageState>(std::move(imageState));
-  auto state = std::make_shared<const ImageShadowNode::ConcreteState>(
-      std::move(stateData), ShadowNodeFamily::Weak{});
-  state->loomSetSink([](StateData::Shared) {});
+  auto state = std::make_shared<const LoomSinkState<ImageShadowNode::ConcreteState>>(std::move(stateData));
   [view updateState:state oldState:nullptr];
   [self directDeferFinalize:view mask:RNComponentViewUpdateMaskState];
   _directImageStates[tag] = std::move(state);
@@ -2892,11 +2890,10 @@ static void RCTLoomNoteFirstMount()
         *update.attributedString,
         update.paragraphAttributes,
         update.mostRecentEventCount);
-    auto concreteInputState =
-        std::make_shared<const TextInputShadowNode::ConcreteState>(std::move(inputData), ShadowNodeFamily::Weak{});
     // The field reports its own typing through its state; the renderer measures what it now holds.
     const SurfaceId inputSurface = update.surfaceId;
-    concreteInputState->loomSetSink([inputSurface, inputTag](StateData::Shared next) {
+    State::Shared inputState = std::make_shared<const LoomSinkState<TextInputShadowNode::ConcreteState>>(
+        std::move(inputData), [inputSurface, inputTag](StateData::Shared next) {
       const auto &data = *static_cast<const TextInputState *>(next.get());
       LoomBinding::recordNativeTextInput(
           inputSurface,
@@ -2904,7 +2901,6 @@ static void RCTLoomNoteFirstMount()
           1,
           std::make_shared<const AttributedStringBox>(data.attributedStringBox));
     });
-    State::Shared inputState = std::move(concreteInputState);
     _directCompatStates[inputTag] = inputState;
     if (auto *view = [self directAwaitsInsert:inputTag] ? nil : [_mountingManager.componentViewRegistry findComponentViewWithTag:inputTag]) {
       [view updateState:inputState oldState:oldInputState];
@@ -2943,9 +2939,7 @@ static void RCTLoomNoteFirstMount()
         .paragraphAttributes = update.paragraphAttributes,
         .layoutManager = _directTextLayoutManager};
     auto sharedData = std::make_shared<const ParagraphState>(std::move(data));
-    auto paragraphState = std::make_shared<const ParagraphShadowNode::ConcreteState>(sharedData, ShadowNodeFamily::Weak{});
-    paragraphState->loomSetSink([](StateData::Shared) {});
-    state = std::move(paragraphState);
+    state = std::make_shared<const LoomSinkState<ParagraphShadowNode::ConcreteState>>(sharedData);
     last.attributedString = update.attributedString;
     last.paragraphAttributes = update.paragraphAttributes;
     last.layoutSize = layoutSize;
@@ -3002,10 +2996,8 @@ static void RCTLoomNoteFirstMount()
   }
   ScrollViewState data{contentOffset, bounds, 0};
   auto stateData = std::make_shared<const ScrollViewState>(std::move(data));
-  auto state = std::make_shared<const ScrollViewShadowNode::ConcreteState>(
-      std::move(stateData), ShadowNodeFamily::Weak{});
   // Loom reads the live scroll offset from the view, so the state the view reports has no one to go to.
-  state->loomSetSink([](StateData::Shared) {});
+  auto state = std::make_shared<const LoomSinkState<ScrollViewShadowNode::ConcreteState>>(std::move(stateData));
   auto oldState = _directScrollStates.find(tag);
   if (auto *view = [self directAwaitsInsert:tag] ? nil : [_mountingManager.componentViewRegistry findComponentViewWithTag:tag]) {
     [view updateState:state
