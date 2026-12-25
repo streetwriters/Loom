@@ -60,6 +60,47 @@ The first release bundle after a clean build needs nothing extra.
 
 Animated styles, `measure`, `scrollTo` and layout animations work with no setting in the app. Loom's build integration sets Reanimated's two feature flags for its native build on both platforms and adds the layout-animations adapter when a supported Reanimated is installed. How they work is in [Reanimated on Loom](/architecture/reanimated).
 
+## Shared values in Loom styles
+
+`fromShared` gives a shared value as a [native value](/docs/motion/native-values), so a plain view can follow it, with no
+animated style and no `Animated.View`:
+
+```tsx
+import {View} from 'react-native';
+import {useSharedValue, withSpring} from 'react-native-reanimated';
+import {fromShared} from 'react-native-loom/reanimated';
+
+function Card() {
+  const progress = useSharedValue(0);
+  const p = fromShared(progress);
+  return (
+    <View
+      onTouchEnd={() => {
+        progress.value = withSpring(1);
+      }}
+      style={{
+        opacity: p.interpolate([0, 1], [0.4, 1]),
+        transform: [{translateY: p.interpolate([0, 1], [40, 0])}],
+      }}
+    />
+  );
+}
+```
+
+The shared value stays Reanimated's: animate it with `withTiming`, `withSpring` or a gesture as usual. Loom listens to it
+once on the UI thread, however many views follow it, and computes their styles natively. It suits one value that moves many
+views, a [drawing](/docs/motion/paint-interaction#with-reanimated-and-gesture-handler), or a prop of a library's view.
+
+- The shared value holds a number or a boolean, which is 0 or 1. For a color, use `interpolate` with color outputs.
+- `fromShared` is a plain function. Call it in every render: the same shared value gives the same native value.
+- Paint follows in the same frame as Reanimated's animated styles. A layout length (`height`, `padding`...) follows one frame
+  later, like every native value, so to keep two views' sizes level, drive both the same way.
+- Loom only reads the shared value. To change it, write to the shared value.
+- When an animated style and a native value set the same prop of a view, the native value wins.
+
+It needs one of the Reanimated versions above. With another one the views keep their first value, and development logs an
+error.
+
 ## Animated text
 
 `<Animated.Text>{sharedValue}</Animated.Text>` and `animatedProps` with `text` on an animated

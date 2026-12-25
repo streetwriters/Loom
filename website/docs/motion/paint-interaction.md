@@ -178,6 +178,12 @@ A view with `paint` is a normal view, so it can be an `Animated.View` and sit in
 Reanimated's size, opacity and transform animations move the drawing with the view, and `taps`, `trail` and pressed shapes
 keep working while a gesture runs.
 
-A Reanimated shared value cannot go inside a drawing. To use one, copy it into a Loom signal with
-`useAnimatedReaction` and `scheduleOnRN`, or drive the drawing with `clock`, `timing`, `spring` and the
-gesture sources, which need no copying.
+A Reanimated shared value goes in a drawing through [`fromShared`](/docs/motion/reanimated#shared-values-in-loom-styles):
+
+```tsx
+import {fromShared} from 'react-native-loom/reanimated';
+
+const progress = useSharedValue(0); // moved by a gesture, withSpring...
+const p = fromShared(progress);
+const dial = paint(({w, h}) => [circle({x: w.div(2), y: h.div(2), radius: p.mul(40), fill: '#ef476f'})]);
+```

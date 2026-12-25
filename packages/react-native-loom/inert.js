@@ -122,6 +122,7 @@ module.exports = {
   useSource: (name, channels) => require('react').useState(() => createSource(name, channels))[0],
   isNativeValue: () => false,
   asProp: value => value,
+  linkSource: (value, read) => inertValue(read()),
   toSpec: value => {
     throw new TypeError(`Loom: toSpec() needs the Loom renderer; without it ${String(value)} is not a native value.`);
   },

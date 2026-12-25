@@ -485,7 +485,7 @@ function evaluate(tree, read) {
   const arg = i => evaluate(tree[i], read);
   switch (tree[0]) {
     case 'source':
-      return read(tree[1], tree[2]);
+      return tree.link === undefined ? read(tree[1], tree[2]) : tree.link.read();
     case 'above':
       return arg(1) > arg(2) ? 1 : 0;
     case 'below':
@@ -777,6 +777,41 @@ function createSource(name, channels) {
     made[names[i]] = nativeValue(['source', id, i]);
   }
   return made;
+}
+
+/**
+ * A native value for a value another library owns (binding/LoomSourceLink.h). `value` is what the library's native side
+ * follows it by, `read()` gives the number in JavaScript. While nothing follows it natively, a read stores the number
+ * for the views about to be bound to it. `onUnlinked` is called when no library follows `value`: what reads it keeps its
+ * first value.
+ */
+function linkSource(value, read, onUnlinked) {
+  used = true;
+  const ui = manager();
+  const native = ui != null && typeof ui.loomSourceLink === 'function';
+  const id = ++nextSourceId;
+  const handle = native ? ui.loomSourceLink(id, value) : null;
+  if (handle === null) {
+    onUnlinked();
+  }
+  const tree = ['source', id, 0];
+  // On the tree, so every expression made from the value keeps the handle, and with it the link. JSON leaves it out.
+  tree.link = {
+    handle,
+    read() {
+      const followed = handle !== null ? handle.value : undefined;
+      if (followed !== undefined) {
+        return followed;
+      }
+      const now = read();
+      if (native) {
+        ui.loomSourceSet(id, 0, now);
+      }
+      return now;
+    },
+  };
+  tree.link.read();
+  return nativeValue(tree);
 }
 
 /**
@@ -1085,6 +1120,7 @@ module.exports = {
   defineSourceKind,
   getSourceProps,
   toSpec,
+  linkSource,
   asProp,
   IS_SOURCE,
   KIND_SCROLL,

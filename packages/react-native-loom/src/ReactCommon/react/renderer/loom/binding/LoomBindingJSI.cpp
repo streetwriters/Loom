@@ -12,6 +12,7 @@
 #include <react/renderer/loom/core/LoomFunction.h>
 #include "LoomBindingInternals.h"
 #include "LoomCommitFormat.h"
+#include "LoomSourceLink.h"
 
 #include "../core/LoomMarks.h"
 #include "../core/LoomSnapshot.h"
@@ -479,6 +480,15 @@ jsi::Value LoomBinding::get(
                 rt, "loomSourceRegister: '" + sourceName + "' already exists with another channel count; name yours vendor.library.thing");
           }
           return static_cast<double>(named->id);
+        });
+  }
+  if (method == "loomSourceLink") {
+    return loomHostFunction(
+        runtime, name, 2, [](jsi::Runtime& rt, const jsi::Value&, const jsi::Value* args, size_t count) -> jsi::Value {
+          if (count < 2 || !args[0].isNumber()) {
+            throw jsi::JSError(rt, "loomSourceLink: expected (sourceId, value)");
+          }
+          return loomLinkSource(rt, static_cast<uint32_t>(args[0].asNumber()), args[1]);
         });
   }
   if (method == "loomSourceSet") {

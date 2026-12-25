@@ -2003,6 +2003,18 @@
     },
     {
       "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomSourceLink.cpp",
+      "area": "signals",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
+      "file": "ReactCommon/react/renderer/loom/binding/LoomSourceLink.h",
+      "area": "signals",
+      "layer": "core"
+    },
+    {
+      "type": "platform",
       "file": "ReactCommon/react/renderer/loom/binding/LoomTemplateProps.h",
       "area": "js-renderer",
       "layer": "core"

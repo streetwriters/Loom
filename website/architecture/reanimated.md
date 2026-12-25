@@ -78,6 +78,21 @@ The adapter is automatic:
 adapter creates the layout-animations handler, and the CSS loop works with Loom's commits as described above. Another Reanimated version
 builds unmodified, with a build warning; its layout animations mount without animating.
 
+## Shared values as native values
+
+`fromShared` (`react-native-loom/reanimated`) links a shared value to a native source, which expressions read like a scroll
+offset. The renderer has no knowledge of Reanimated: it offers a link (`LoomSourceLink`) to any library that owns values, and
+the adapter is the library's side of it.
+
+- The link knows whether anything reads the source: a bound view, a drawing, a listener. The adapter adds one listener to the
+  shared value on the UI runtime when that starts, and removes it when it stops.
+- The listener is a native function that takes the number, so a change costs one call from the UI runtime and no worklet of
+  the app.
+- Values that change during an animation frame wait for its end. Then each view that follows some of them is computed and
+  written once, right after Reanimated's animated styles. A value a gesture changes between frames is applied at once.
+- A view about to mount takes the value from the shared value, stored natively before the view is bound, so its first frame
+  is right.
+
 ## Android build note
 
 This applies to Reanimated 4.7.x on a React Native release newer than the ones it declares. There, the Android build compiles

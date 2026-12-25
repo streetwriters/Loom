@@ -166,6 +166,7 @@ module.exports = {
   isNativeValue: Sources.isNativeValue,
   toSpec: Sources.toSpec,
   asProp: Sources.asProp,
+  linkSource: Sources.linkSource,
   createScrollSource: Sources.createScrollSource,
   createPanSource: Sources.createPanSource,
   createGestureSource: Sources.createGestureSource,

@@ -94,3 +94,37 @@ describe('createSource', () => {
     expect(() => Sources.defineSourceKind('acme.y', {channels: ['a']})).toThrow(/prop/);
   });
 });
+
+describe('linkSource', () => {
+  afterEach(() => {
+    delete global.nativeFabricUIManager;
+  });
+
+  it('reads the followed value, else stores the current one for the views about to be bound', () => {
+    const handle = {value: undefined};
+    const set = jest.fn();
+    global.nativeFabricUIManager = {loomSourceLink: jest.fn(() => handle), loomSourceSet: set, loomSourceRead: () => 0};
+    let now = 0.25;
+    const unlinked = jest.fn();
+    const value = Sources.linkSource('shared', () => now, unlinked);
+    const half = value.mul(2);
+    const id = Sources.toSpec(value).e[1];
+    expect(Sources.initialOf(half.tree)).toBe(0.5);
+    now = 0.5;
+    expect(half.get()).toBe(1);
+    expect(set).toHaveBeenLastCalledWith(id, 0, 0.5);
+    const stored = set.mock.calls.length;
+    handle.value = 3;
+    expect(half.get()).toBe(6);
+    expect(set).toHaveBeenCalledTimes(stored);
+    expect(Sources.toSpec(half)).toEqual({v: 1, e: ['mul', ['source', id, 0], 2]});
+    expect(unlinked).not.toHaveBeenCalled();
+  });
+
+  it('keeps the first value when no library follows it', () => {
+    global.nativeFabricUIManager = {loomSourceLink: () => null, loomSourceSet: jest.fn(), loomSourceRead: () => 0};
+    const unlinked = jest.fn();
+    expect(Sources.linkSource('shared', () => 4, unlinked).get()).toBe(4);
+    expect(unlinked).toHaveBeenCalledTimes(1);
+  });
+});

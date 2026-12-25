@@ -21,6 +21,7 @@ Reanimated has no public way for a renderer to provide that per-surface handler.
 - `patched/<version>/LayoutAnimationsProxyRegistry.cpp`, from 4.9.0: the registry makes `LoomLayoutAnimationsProxy` objects, and calls the methods they replace on them.
 - `cpp/LoomLayoutAnimationsBase.*`: the base class of the adapter's proxy. Before 4.9.0 it is Reanimated's `LayoutAnimationsProxyCommon`. From 4.9.0 Reanimated has one `LayoutAnimationsProxy` class with private state and no virtual methods, so this one gives a subclass that state and those methods; its light tree stays empty.
 - `cpp/LoomLayoutAnimationsProxy.*`: a `LayoutAnimationsProxyCommon` subclass, so Reanimated's own code still starts animations, collects their frames and ends them. It replaces the light tree with Loom's batches (`LoomLayoutAnimationDriver`, in Loom's renderer) and mounts each frame as Loom operations.
+- `cpp/LoomSharedValues.*`: the native side of `react-native-loom/reanimated`. It registers with Loom's `loomSetSourceConnector`, and follows a shared value with a listener on the UI runtime while Loom reads it.
 
 `node_modules` is never modified:
 

@@ -14,6 +14,9 @@
 #include <react/featureflags/ReactNativeFeatureFlags.h>
 #include <react/renderer/animationbackend/AnimatedPropsSerializer.h>
 #include <react/renderer/graphics/Color.h>
+#if LOOM_RENDERER
+#include <react/renderer/loom/core/LoomSources.h>
+#endif
 #include <algorithm>
 #include <chrono>
 #include <optional>
@@ -323,6 +326,10 @@ void AnimationBackend::onAnimationFrame(AnimationTimestamp timestamp) {
     }
   } frameEnd{callbacksCopy, reuse};
 
+#if LOOM_RENDERER
+  // Shared values that Loom's native values follow: written once each frame, after the animated styles.
+  const LoomSources::Batch sources;
+#endif
   // Sized up front rather than grown: MSVC's std::set move isn't noexcept, so
   // growing a vector of AnimationMutations would try to copy move-only props.
   std::vector<AnimationMutations> batches(callbacksCopy.size());

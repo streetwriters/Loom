@@ -6549,6 +6549,52 @@ struct ApiInstance {
   }
 };
 
+TEST(LoomSourcesBatch, AViewThatFollowsSeveralValuesIsWrittenOnceAtTheEnd) {
+  auto& sources = LoomSources::shared();
+  constexpr uint32_t kFirst = 99401;
+  constexpr uint32_t kSecond = 99402;
+  constexpr Tag kTag = 99403;
+  std::vector<double> shown;
+  sources.bind(
+      kTag,
+      folly::dynamic::object(
+          "props",
+          folly::dynamic::object(
+              "opacity",
+              folly::dynamic::array(
+                  "add", folly::dynamic::array("source", kFirst, 0), folly::dynamic::array("source", kSecond, 0))))(
+          "transform", folly::dynamic::array()));
+  LoomSources::setApplier([&shown](LoomSources::Frame frame, bool) {
+    for (const auto& [tag, props] : frame) {
+      shown.push_back(props.get(LoomKey::Opacity)->asDouble());
+    }
+  });
+  {
+    const LoomSources::Batch outer;
+    sources.publishCollected(kFirst, 0.1, true);
+    {
+      const LoomSources::Batch inner;
+      sources.publishCollected(kSecond, 0.25, true);
+    }
+    sources.publishCollected(kFirst, 0.5, true);
+    EXPECT_TRUE(shown.empty());
+  }
+  EXPECT_EQ(shown, (std::vector<double>{0.75}));
+  {
+    // Another thread's value does not wait for this one's frame.
+    const LoomSources::Batch batch;
+    sources.publishCollected(kSecond, 0, false);
+    EXPECT_EQ(shown.size(), 2u);
+  }
+  sources.publishCollected(kFirst, 1, true);
+  EXPECT_EQ(shown, (std::vector<double>{0.75, 0.5, 1}));
+  LoomSources::setApplier(nullptr);
+  sources.dropTag(kTag);
+  EXPECT_FALSE(sources.demanded(kFirst));
+  sources.forget(kFirst);
+  EXPECT_EQ(sources.read(kFirst, 0), 0);
+}
+
 TEST(LoomSourcesNamed, AnyThreadPublishesAndAnExpressionReadsIt) {
   auto& sources = LoomSources::shared();
   const auto made = namedSource(sources, "test.scene", 2);
