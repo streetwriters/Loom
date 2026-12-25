@@ -300,9 +300,10 @@ test('a nested capitalized function folds only when every use of it is a JSX ele
   assert.equal(folds(`export function A() { const Tree = () => ${tree}; return <Button render={Tree} />; }`), false);
 });
 
+// How many Views stay elements.
+const unfolded = source => (compile(RN + "import {Input} from './Input';\n" + source).match(/jsxs?\)?\(View/g) || []).length;
+
 test('a component at the same position of two trees that replace each other keeps its state', () => {
-  const app = RN + "import {Input} from './Input';\n";
-  const unfolded = source => (compile(app + source).match(/jsxs?\)?\(View/g) || []).length;
   assert.strictEqual(unfolded('export const A = ({on}) => on ? <View a={1}><Input /></View> : <View a={2}><Input /></View>;'), 2);
   assert.strictEqual(unfolded('export function A({on}) { if (on) { return <View><Text>a</Text><Input /></View>; } return <View><Text>b</Text><Input /></View>; }'), 2);
   assert.strictEqual(unfolded('export const A = ({on, children}) => on ? <View a={1}>{children}</View> : <View a={2}>{children}</View>;'), 2);
@@ -312,10 +313,18 @@ test('a component at the same position of two trees that replace each other keep
   assert.strictEqual(unfolded('export const A = ({on}) => on ? <View><Text>a</Text></View> : <View><Text>b</Text></View>;'), 0);
 });
 
-test('a function that renders itself compiles', () => {
-  assert.ok(compile(RN + 'const Tree = ({items}) => { const row = item => item.items ? item.items.map(row) : <View key={item.id} />; return <View>{items.map(row)}</View>; };'));
+test('a function that renders itself compiles, and keeps the state of what it renders', () => {
+  const rows = body => `export const T = ({items}) => { const row = item => ${body}; return <View>{items.map(row)}</View>; };`;
+  assert.ok(compile(RN + rows('item.items ? item.items.map(row) : <View key={item.id} />')));
+  const plain = unfolded(rows('item.open ? <View><Text>a</Text>{item.kids.map(row)}</View> : <View><Text>b</Text>{item.kids.map(row)}</View>'));
+  const stateful = unfolded(rows('item.open ? <View a={1}><View>{item.kids.map(row)}</View><Input /></View> : <View a={2}><View>{item.kids.map(row)}</View><Input /></View>'));
+  assert.deepStrictEqual([plain, stateful], [1, 4]);
+  assert.ok(compile(RN + `const T = ({items}) => {
+    const a = item => item.open ? <View>{item.kids.map(b)}</View> : <View>{item.kids.map(b)}</View>;
+    const b = item => item.open ? <View>{item.kids.map(a)}</View> : <View>{item.kids.map(a)}</View>;
+    return <View>{items.map(a)}</View>;
+  };`));
 });
-
 test('a variable that can hold an element is a hole of its Text, not a text slot', () => {
   const slots = source => /_loom\.x\(/.test(compile(RN + source));
   assert.ok(!slots('export function A({on, s}) { const label = on ? s : <Text>b</Text>; return <View><Text>{label}</Text></View>; }'));

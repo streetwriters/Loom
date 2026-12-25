@@ -140,6 +140,20 @@ module.exports = function switches(t) {
     return {name, plain: PLAIN.has(native), text: native === 'Text'};
   }
 
+  // The pairs of elements known to keep a component, and those the current pass has met: a tree that renders itself
+  // comes back to a pair it is still reading, which adds nothing in that pass.
+  const kept = new WeakMap();
+  let met = new WeakMap();
+  let progress = false;
+  let repeated = false;
+  const has = (pairs, a, b) => pairs.has(a.node) && pairs.get(a.node).has(b.node);
+  const add = (pairs, a, b) => {
+    if (!pairs.has(a.node)) {
+      pairs.set(a.node, new WeakSet());
+    }
+    pairs.get(a.node).add(b.node);
+  };
+
   /** Whether React keeps a component when one leaf replaces the other; marks the elements around it. */
   function keeps(a, b, inText) {
     if (!isElement(a) || !isElement(b)) {
@@ -152,30 +166,46 @@ module.exports = function switches(t) {
     if (type.name !== typeOf(b).name) {
       return false;
     }
-    let kept = !type.plain;
+    if (has(kept, a, b)) {
+      return true;
+    }
+    if (has(met, a, b)) {
+      repeated = true;
+      return false;
+    }
+    add(met, a, b);
+    let keeping = !type.plain;
     const others = contents(b, type.plain);
     for (const [at, leaf] of contents(a, type.plain)) {
       for (const [otherAt, other] of others) {
         if (at === otherAt && keeps(leaf, other, type.text)) {
-          kept = true;
+          keeping = true;
         }
       }
     }
-    if (kept && a.node !== b.node) {
-      mark(a.node, 'loomUnfolded');
-      mark(b.node, 'loomUnfolded');
+    if (keeping) {
+      add(kept, a, b);
+      progress = true;
+      if (a.node !== b.node) {
+        mark(a.node, 'loomUnfolded');
+        mark(b.node, 'loomUnfolded');
+      }
     }
-    return kept;
+    return keeping;
   }
 
   function compare(alternatives) {
-    for (let i = 0; i < alternatives.length; i++) {
-      for (let j = i + 1; j < alternatives.length; j++) {
-        if (place(alternatives[i], 0) === place(alternatives[j], 0)) {
-          keeps(alternatives[i], alternatives[j], false);
+    do {
+      met = new WeakMap();
+      progress = repeated = false;
+      for (let i = 0; i < alternatives.length; i++) {
+        for (let j = i + 1; j < alternatives.length; j++) {
+          if (place(alternatives[i], 0) === place(alternatives[j], 0)) {
+            keeps(alternatives[i], alternatives[j], false);
+          }
         }
       }
-    }
+    } while (progress && repeated); // a pair met before it was known to keep a component
   }
 
   /** Whether a child of a Text is a variable that can hold an element. */
