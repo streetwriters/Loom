@@ -10,6 +10,7 @@
     _ZN8facebook3jsi16dynamicFromValue*;
     _ZN8facebook3jsi16valueFromDynamic*;
     _ZN8facebook5react15LoomTransitions*;
+    _ZN8facebook5react16LoomSourceReader*;
     _Z*8facebook5react4loom[0-9]*;
     _Z*8facebook5react[0-9]loom[A-Z]*;
     _Z*8facebook5react[0-9][0-9]loom[A-Z]*;
