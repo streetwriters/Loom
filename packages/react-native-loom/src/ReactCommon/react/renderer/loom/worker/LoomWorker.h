@@ -1645,7 +1645,7 @@ class LoomWorker final {
                 active.workerThreadName != nullptr) {
               active.setCurrentThreadName(active.workerThreadName);
             }
-            static_cast<LoomWorker*>(context)->run();
+            static_cast<LoomWorker*>(context)->runThread();
             return nullptr;
           },
           this);
@@ -1660,7 +1660,7 @@ class LoomWorker final {
 #if defined(__APPLE__)
       pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
 #endif
-      run();
+      runThread();
     });
   }
 
@@ -1681,6 +1681,15 @@ class LoomWorker final {
       ++acknowledged_;
     }
     wake_.notify_all();
+  }
+
+  /** The whole thread runs in the host's scope: attaching to its runtime costs as much as a small job. */
+  void runThread() {
+    if (const auto scope = LoomPlatformTraits::current().withWorkerScope; scope != nullptr) {
+      scope([this] { run(); });
+    } else {
+      run();
+    }
   }
 
   void run() {
