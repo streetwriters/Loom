@@ -32,6 +32,8 @@ import java.util.concurrent.ConcurrentHashMap
  *   content_drawn id=<id> t=<ms>        the draw pass that includes it
  *   frame_committed id=<id> t=<ms>      the end of the frame that holds that draw (FrameMetrics:
  *                                       intended vsync + total duration), i.e. handed to the display
+ *   first_content t=<ms>                the end of the first frame with a row of `bench-list` and without the JS splash, the
+ *                                       same point as `committed` of the Nucleus bench app
  *   down t=<ms>                         every ACTION_DOWN (event time)
  *   frames label=.. n=.. p50=.. ..      frame statistics of a window
  *   cpu label=.. mainMs=.. jsMs=..      per-thread CPU time of a window (schedstat)
@@ -207,6 +209,7 @@ object BenchProbe {
   @Volatile private var framesSinceContent = -1
   private var listAttached = false
   private var listFirstRow = false
+  private var firstContent = false
   private var listFilled = false
 
   private var listView: java.lang.ref.WeakReference<ViewGroup>? = null
@@ -231,6 +234,10 @@ object BenchProbe {
     }
     if (list.height <= 0) return
     val blank = BlankSampler.blankPx(list)
+    if (!firstContent && android.os.Build.VERSION.SDK_INT >= 29 && blank < list.height && ReactFindViewUtil.findView(root, "bench-splash") == null) {
+      firstContent = true
+      root.viewTreeObserver.registerFrameCommitCallback { line("first_content t=${since()}") }
+    }
     if (!listFirstRow && blank < list.height) {
       listFirstRow = true
       line("list_first_row t=${since()}")
@@ -246,7 +253,7 @@ object BenchProbe {
   private var readySearchFrames = 0
 
   private fun onPreDraw(root: View) {
-    if (!listFilled) markListMount(root)
+    if (!listFilled || !firstContent) markListMount(root)
     if (armed.isEmpty()) {
       readySearchFrames = 0
       return

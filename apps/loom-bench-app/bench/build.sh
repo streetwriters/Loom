@@ -3,6 +3,7 @@
 # (repo root, not committed):
 #   stock  stock React Native (Fabric) from Maven, no Loom
 #   js     Loom renderer + worker, JavaScript on React Native's own JS thread (shipping defaults)
+#   match  the screens of the Nucleus bench app with only the libraries they need (index.match.js), as `js` otherwise
 #   on     Loom renderer + worker, JavaScript on the main thread
 # Each variant has its own application id (com.loombenchapp.<variant>) so all stay installed side by
 # side. The unstripped native libraries of each build go to sym-<variant>/ for simpleperf/Perfetto.
@@ -37,6 +38,7 @@ for variant in ${@:-stock js on}; do
       js) ./gradlew :app:assembleRelease -PbenchVariant=js -Ploom.js=background -Ploom.renderer=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
       jsprof) ./gradlew :app:assembleRelease -PbenchVariant=jsprof -Ploom.js=background -Ploom.renderer=true -Ploom.profile=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
       jsold) ./gradlew :app:assembleRelease -PbenchVariant=jsold -Ploom.js=background -Ploom.renderer=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
+      match) env LOOM_BENCH_MATCH=1 ./gradlew :app:assembleRelease -PbenchVariant=match -Ploom.js=background -Ploom.renderer=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
       on) ./gradlew :app:assembleRelease -PbenchVariant=on -Ploom.js=main -Ploom.renderer=true -Ploom.compileFromSource=true "${COMMON[@]}" ;;
       *) echo "unknown variant $variant" >&2; exit 1 ;;
     esac

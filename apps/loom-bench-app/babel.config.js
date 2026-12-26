@@ -3,5 +3,5 @@ const stock = process.env.LOOM_BENCH_STOCK === '1';
 
 module.exports = {
   presets: ['module:@react-native/babel-preset'],
-  plugins: [...(stock ? [] : [['react-native-loom/babel', {fold: true, signals: true}]]), ['react-native-worklets/plugin', {bundleMode: true}]],
+  plugins: [...(stock ? [] : [['react-native-loom/babel', {fold: true, signals: true}]]), ...(process.env.LOOM_BENCH_MATCH === '1' ? [] : [['react-native-worklets/plugin', {bundleMode: true}]])],
 };

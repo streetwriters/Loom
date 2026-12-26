@@ -39,6 +39,7 @@ running the headless tests (they read `node_modules/.loom/react-native`).
 | `stock` | stock React Native (Fabric), `LOOM_BENCH_STOCK=1` |
 | `js` | Loom renderer + worker, JS on React Native's own JS thread (shipping defaults) |
 | `on` | Loom renderer + worker, JS on the main thread |
+| `match` | the chat, settings, home and feed screens of the Nucleus bench app (`index.match.js`, `src/match`) with only the libraries they need: platform tabs and stack, LoomList, no splash, network or query cache. Android only; it reports `first_content`, the same point as `committed` there |
 
 Extra variants (one setting changed) are not built unless asked.
 

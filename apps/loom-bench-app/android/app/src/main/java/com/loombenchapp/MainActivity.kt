@@ -140,7 +140,7 @@ class MainActivity : ReactActivity() {
     android.os.Trace.beginSection("lb.activity.onCreate")
     // Keep the native splash up until JS hides it (BootSplash.hide in the store's hideSplash, which
     // runs at the same moment for a replayed screen and for a normal one).
-    com.zoontek.rnbootsplash.RNBootSplash.init(this, R.style.BootTheme)
+    if (BuildConfig.BENCH_MATCH) setTheme(R.style.AppTheme) else com.zoontek.rnbootsplash.RNBootSplash.init(this, R.style.BootTheme)
     // The launch request (deep link or extras) must be known before JS reads its config.
     BenchProbe.intent = intent
     BenchProbe.variant = BuildConfig.BENCH_VARIANT

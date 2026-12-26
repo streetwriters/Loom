@@ -30,4 +30,5 @@ const merged = mergeConfig(getDefaultConfig(__dirname), linked, stock
 // Worklets Bundle Mode: worklet code ships as Hermes bytecode in the bundle instead of source text the UI runtime
 // compiles on first use.
 const withWorklets = getBundleModeMetroConfig(merged);
-module.exports = stock ? withWorklets : withLoom(withWorklets, __dirname);
+// The `match` variant has no Worklets.
+module.exports = stock ? withWorklets : withLoom(process.env.LOOM_BENCH_MATCH === '1' ? merged : withWorklets, __dirname);

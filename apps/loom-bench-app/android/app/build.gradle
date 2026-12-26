@@ -42,6 +42,9 @@ react {
     //
     //   The entry file for bundle generation. Default is 'index.android.js' or 'index.js'
     // entryFile = file("../js/MyApplication.android.js")
+    if (System.getenv("LOOM_BENCH_MATCH") == "1") {
+        entryFile = file("../../index.match.js")
+    }
     //
     //   A list of extra flags to pass to the 'bundle' commands.
     //   See https://github.com/react-native-community/cli/blob/main/docs/commands.md#bundle
@@ -100,6 +103,7 @@ android {
             }
         }
         buildConfigField "String", "BENCH_VARIANT", "\"${project.findProperty("benchVariant") ?: "dev"}\""
+        buildConfigField "boolean", "BENCH_MATCH", String.valueOf(System.getenv("LOOM_BENCH_MATCH") == "1")
         // Reported to JS so every result line records the configuration that produced it.
         buildConfigField "boolean", "BENCH_LOOM", String.valueOf(System.getenv("LOOM_BENCH_STOCK") != "1" && project.findProperty("loom.renderer") != "false")
         buildConfigField "boolean", "BENCH_JS_ON_MAIN", String.valueOf(System.getenv("LOOM_BENCH_STOCK") != "1" && project.findProperty("loom.js") == "main")
