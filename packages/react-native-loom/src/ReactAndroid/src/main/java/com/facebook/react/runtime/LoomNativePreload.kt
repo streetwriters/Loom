@@ -22,6 +22,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.system.Os
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.view.Choreographer
@@ -36,6 +38,8 @@ import com.facebook.soloader.NativeLoaderToSoLoaderDelegate
 import com.facebook.soloader.SoLoader
 import com.facebook.soloader.nativeloader.NativeLoader
 import java.io.File
+import java.io.FileInputStream
+import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -68,6 +72,7 @@ public class LoomNativePreload : ContentProvider() {
     NativeLoader.initIfUninitialized(NativeLoaderToSoLoaderDelegate())
     loadsDefaults = true
     val startsHost = startsHostEarly(context)
+    Thread { growFileTable() }.start()
     Thread(
             {
               if (startsHost) {
@@ -109,6 +114,22 @@ public class LoomNativePreload : ContentProvider() {
       }
     }
     return true
+  }
+
+  /**
+   * The kernel grows a process's file table when a file descriptor does not fit, and the thread that opened it waits for
+   * an RCU grace period, 16-58 ms on a low-end phone. In a launch that is the render thread in the first content frame, or
+   * the image decoders. Taking a high descriptor once grows the table here instead.
+   */
+  private fun growFileTable() {
+    try {
+      // Open already, so the table is large enough; `dup2` below would close it.
+      ParcelFileDescriptor.fromFd(FILE_TABLE_SIZE - 1).close()
+      return
+    } catch (ignored: IOException) {}
+    try {
+      FileInputStream("/dev/null").use { Os.close(Os.dup2(it.fd, FILE_TABLE_SIZE - 1)) }
+    } catch (ignored: Exception) {}
   }
 
   override fun query(
@@ -259,6 +280,7 @@ public class LoomNativePreload : ContentProvider() {
 
     private val LIBRARIES =
         arrayOf("react_featureflagsjni", "react_newarchdefaults", "appmodules", "hermesinstancejni")
+    private const val FILE_TABLE_SIZE = 512
     private const val TEXT_SAMPLE = "Aa 0123 😂"
     private const val FILE_PREFIX = "loom-launch-libraries-"
     private const val IMAGES_FILE_PREFIX = "loom-launch-images-"
