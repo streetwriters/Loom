@@ -349,8 +349,8 @@ struct LoomPlatformTraits {
   const char* workerThreadName{nullptr};
   void (*setCurrentThreadName)(const char*){nullptr};
   /**
-   * Wraps one job's computation on the worker thread, for hosts that must
-   * attach the thread to a managed runtime. Null: the job runs as is.
+   * Wraps the worker thread's whole life, and in it each job's computation, for
+   * hosts that must attach the thread to a managed runtime. Null: runs as is.
    */
   void (*withWorkerScope)(const LoomFunction<void()>&){nullptr};
 
