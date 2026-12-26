@@ -11,7 +11,7 @@ export function Splash() {
     return null;
   }
   return (
-    <View style={styles.splash} pointerEvents="auto">
+    <View nativeID="bench-splash" style={styles.splash} pointerEvents="auto">
       <LoomMark size={96} />
     </View>
   );

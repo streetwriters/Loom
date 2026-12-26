@@ -76,7 +76,7 @@ export function Settings() {
   useEffect(() => emit(`theme:${theme}`), [theme]);
   return (
     <Screen>
-      <ScrollView testID="settings-scroll" contentInsetAdjustmentBehavior="automatic">
+      <ScrollView testID="settings-scroll" nativeID="bench-list" contentInsetAdjustmentBehavior="automatic">
         <View onLayout={hit} style={[styles.row, {backgroundColor: colors.card}]}>
           <Text style={{color: colors.text, fontSize: 16, fontWeight: '600'}}>Dark mode</Text>
           <Switch testID="dark-switch" value={theme === 'dark'} onValueChange={v => setTheme(v ? 'dark' : 'light')} />

@@ -226,6 +226,7 @@ export function ChatThread() {
       <FlatList
         ref={listRef}
         testID="message-list"
+        nativeID="bench-list"
         inverted
         data={data}
         keyExtractor={m => m.id}

@@ -14,7 +14,17 @@ const withoutLoomPackages = Object.fromEntries(
   ['list', 'motion', 'paint', 'startup', 'transitions'].map(name => [`@react-native-loom/${name}`, {platforms: {android: null, ios: null}}]),
 );
 
+// LOOM_BENCH_MATCH=1: the `match` variant (index.match.js) links only the libraries its screens use. bootsplash is there for its theme.
+const matched = ['@react-native-community/slider', '@react-native-loom/list', 'react-native-bootsplash', 'react-native-screens'];
+const {dependencies, devDependencies} = require('./package.json');
+const withoutUnmatched = Object.fromEntries(
+  Object.keys({...dependencies, ...devDependencies})
+    .filter(name => !matched.includes(name))
+    .map(name => [name, {platforms: {android: null, ios: null}}]),
+);
+const match = process.env.LOOM_BENCH_MATCH === '1';
+
 module.exports = {
   ...(stock ? {} : {reactNativePath: './node_modules/.loom/react-native'}),
-  dependencies: {...exampleLibrary, ...(stock ? withoutLoomPackages : {})},
+  dependencies: match ? withoutUnmatched : {...exampleLibrary, ...(stock ? withoutLoomPackages : {})},
 };
