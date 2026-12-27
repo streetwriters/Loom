@@ -60,6 +60,18 @@ bool LoomRenderer::hiddenForCreate(const Node& node) const {
   return hidden;
 }
 
+bool LoomRenderer::layoutHiddenByAncestor(const Node& node) const {
+  if (node.layoutVisitStamp == commitStamp_) {
+    return false;
+  }
+  for (const auto* ancestor = find(node.parent); ancestor != nullptr; ancestor = find(ancestor->parent)) {
+    if (ancestor->displayNone) {
+      return true;
+    }
+  }
+  return false;
+}
+
 Tag LoomRenderer::nearestHider(const Node& node) const {
   for (const Node* current = &node; current != nullptr;
        current = current->parent == 0 ? nullptr : find(current->parent)) {
@@ -517,6 +529,11 @@ void LoomRenderer::emitLayout(
       node.hasMountedLayout = true;
     }
     return;
+  }
+
+  if (node.needsState && node.textRoot) {
+    // Held back by `flush` while the text was hidden.
+    stateUpdates_.push_back(node.tag);
   }
 
   const bool changed = frameChanged || nativePositionChanged;

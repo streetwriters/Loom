@@ -1330,6 +1330,12 @@ void LoomRenderer::flush() {
                           : (node->virtualNode || node->layoutOnlyNode)) {
       continue;
     }
+    // Yoga zeroes a hidden subtree, but a mounted text in it keeps its frame: a layout prepared now would be for the
+    // zeroed box, and nothing would replace it when the text is shown again at that same frame. As in Fabric, whose
+    // `ParagraphShadowNode::layout` does not run there, the state waits (`needsState` stays set) for `emitLayout`.
+    if (node->textRoot && !node->roleIsTextInput && node->hasMountedLayout && layoutHiddenByAncestor(*node)) {
+      continue;
+    }
     hasPendingState = true;
     node->needsState = false;
     if (node->compatNode() != nullptr) {
