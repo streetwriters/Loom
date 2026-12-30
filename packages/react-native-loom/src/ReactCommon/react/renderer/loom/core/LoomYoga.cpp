@@ -34,6 +34,10 @@ void LoomRenderer::syncYogaNode(Node& node) {
     // insets as padding, for instance). Yoga only re-lays the node out when
     // the copy actually differs.
     YGNodeCopyStyle(node.yogaNode, compatYoga);
+    // Offscreen visibility is separate from the component's props.
+    if (node.offscreenHidden) {
+      YGNodeStyleSetDisplay(node.yogaNode, YGDisplayNone);
+    }
     node.styleDirty = false;
     // Fabric dirties a measurable node's Yoga node when a new revision (props,
     // state, or `adopt` calling `dirtyLayout`) invalidates its measurement,
