@@ -422,6 +422,16 @@ class MeasuredSelfShadowNode final
 using MeasuredSelfDescriptor =
     ConcreteComponentDescriptor<MeasuredSelfShadowNode>;
 
+float lastLayoutY(const LoomMountBatch& batch, Tag tag) {
+  float y = -1;
+  for (const auto& operation : batch.operations) {
+    if (const auto* layout = std::get_if<DirectLayoutOperation>(&operation); layout != nullptr && layout->tag == tag) {
+      y = layout->y;
+    }
+  }
+  return y;
+}
+
 float lastLayoutWidth(const LoomMountBatch& batch, Tag tag) {
   float width = -1;
   for (const auto& operation : batch.operations) {
@@ -7253,6 +7263,28 @@ struct ViewLog {
 };
 
 } // namespace
+
+TEST(LoomRendererTest, OffscreenHidingACompatViewTakesItOutOfLayout) {
+  std::shared_ptr<const ComponentDescriptorRegistry> registry;
+  LoomMountBatch batch;
+  auto operations = testOperations();
+  operations.applyBatch = [&batch](SurfaceId, LoomMountBatch next) { batch = std::move(next); };
+  LoomRenderer renderer(1, std::move(operations));
+  renderer.setCompat(traitsFromPropsCompat(registry));
+  makeRoot(renderer);
+  renderer.createNode(2, kTraitsFromPropsName, sizedProps(100));
+  renderer.createNode(3, "View", sizedProps(100));
+  renderer.completeRoot(1, {2, 3});
+  ASSERT_EQ(lastLayoutY(batch, 3), 20);
+
+  renderer.setOffscreenHidden(2, true);
+  renderer.completeRoot(1, {2, 3});
+  EXPECT_EQ(lastLayoutY(batch, 3), 0);
+
+  renderer.setOffscreenHidden(2, false);
+  renderer.completeRoot(1, {2, 3});
+  EXPECT_EQ(lastLayoutY(batch, 3), 20);
+}
 
 TEST(LoomRendererTest, ChildrenKeepTheirViewsWhileTheComponentsShadowNodeFormsTheirStackingContext) {
   std::shared_ptr<const ComponentDescriptorRegistry> registry;

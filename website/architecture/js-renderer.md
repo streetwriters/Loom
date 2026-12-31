@@ -302,6 +302,9 @@ a key was removed, or when a later layer sets the changed key.
    | `HIDE`, `UNHIDE` | `setOffscreenHidden` |
    | `ADOPT` | `setInstanceHandle` |
 
+   `HIDE` takes the node out of layout, even when a native component supplies its own Yoga
+   style. `UNHIDE` restores the component's current display value.
+
    Then `completeRoot` lays out and builds the mount batch for the main thread.
 5. **Validate (native debug builds only).** Before applying, every tag an op names must exist or be
    created earlier in the commit, and every ID must be defined. A failure aborts the commit with the
