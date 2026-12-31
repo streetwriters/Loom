@@ -2263,6 +2263,8 @@ class LoomRenderer final {
   void unmountHiddenSubtree(Node& root);
   /** Whether a not-yet-created node is hidden by itself or an ancestor, in the sense `defersHidden` uses. */
   bool hiddenForCreate(const Node& node) const;
+  /** Whether a `display: none` ancestor of the node kept this commit's layout walk from reaching it. */
+  bool layoutHiddenByAncestor(const Node& node) const;
   /** Whether `node` itself hides its subtree from the mounted tree. */
   bool hidesItsSubtree(const Node& node) const;
   /** `deferHiddenViews`: the nearest node, itself or an ancestor, that hides it (0: none). */

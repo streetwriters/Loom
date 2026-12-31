@@ -2326,6 +2326,70 @@ TEST(
   EXPECT_EQ(publishedColors.back(), colorFromRGBA(0, 0, 255, 255));
 }
 
+// Yoga zeroes a hidden subtree, while the views in it keep the frame they were mounted with: shown again at that same
+// frame, a text must not be left with a layout made for the zeroed box.
+TEST(LoomRendererTest, TextChangedWhileHiddenIsPreparedForItsShownBox) {
+  int published = 0;
+  SharedColor publishedColor;
+  float publishedWidth = -1;
+  auto operations = testOperations();
+  operations.parseTextAttributes = [](SurfaceId,
+                                      const std::string&,
+                                      const LoomProps& typedProps,
+                                      const TextAttributes& inherited,
+                                      ParagraphAttributes*) {
+    auto attributes = inherited;
+    attributes.foregroundColor = typedProps.toDynamic().getDefault("color", "red").asString() == "blue"
+        ? colorFromRGBA(0, 0, 255, 255)
+        : colorFromRGBA(255, 0, 0, 255);
+    return attributes;
+  };
+  const auto prepare = [](SurfaceId,
+                          const AttributedString&,
+                          const ParagraphAttributes&,
+                          const Size& minimum,
+                          const Size& maximum) {
+    LoomTextMeasurement measurement;
+    measurement.size = {100, 20};
+    measurement.minimumSize = minimum;
+    measurement.maximumSize = maximum;
+    measurement.valid = true;
+    measurement.preparedLayout = std::make_shared<int>(0);
+    return measurement;
+  };
+  operations.prepareText = prepare;
+  operations.prepareTextForMount = prepare;
+  operations.updateState = [&](LoomTextStateUpdate update) {
+    ++published;
+    publishedWidth = update.prepared.size.width;
+    publishedColor = update.attributedString->getFragments().front().textAttributes.foregroundColor;
+  };
+
+  LoomRenderer renderer(1, std::move(operations));
+  makeRoot(renderer);
+  renderer.createNode(2, "RCTView", folly::dynamic::object("collapsable", false));
+  renderer.createNode(3, "RCTView", folly::dynamic::object("collapsable", false));
+  renderer.createNode(4, "RCTText", folly::dynamic::object("width", 100.0)("color", "red"));
+  renderer.createNode(5, "RCTRawText", folly::dynamic::object("text", "hello"));
+  renderer.setChildren(4, {5});
+  renderer.setChildren(3, {4});
+  renderer.setChildren(2, {3});
+  renderer.completeRoot(1, {2});
+  ASSERT_EQ(publishedWidth, 100);
+
+  renderer.setOffscreenHidden(2, true);
+  renderer.completeRoot(1, {2});
+  renderer.cloneNodeWithNewProps(4, folly::dynamic::object("color", "blue"));
+  renderer.completeRoot(1, {2});
+  EXPECT_EQ(published, 1);
+
+  renderer.setOffscreenHidden(2, false);
+  renderer.completeRoot(1, {2});
+  EXPECT_EQ(published, 2);
+  EXPECT_EQ(publishedWidth, 100);
+  EXPECT_EQ(publishedColor, colorFromRGBA(0, 0, 255, 255));
+}
+
 TEST(
     LoomRendererTest,
     SkipsMountReprepareWhenMeasurementHasNoRenderableLayout) {
