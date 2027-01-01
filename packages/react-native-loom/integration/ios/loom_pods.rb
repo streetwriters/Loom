@@ -75,6 +75,8 @@ module Loom
 
     return :stock if !renderer && !compile
     ENV['RCT_USE_PREBUILT_RNCORE'] = compile ? '0' : '1'
+    # The prebuilt core loads ReactNativeDependencies.framework: dependencies built from source are not embedded.
+    ENV['RCT_USE_RN_DEP'] = '1' unless compile
     compile ? :source : :prebuilt
   end
 
