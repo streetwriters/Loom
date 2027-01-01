@@ -1192,3 +1192,4 @@ __ZN8facebook5react8toStringEdc
 __ZN8facebook5react9accessor_E
 __ZN8facebook6hermes7IHermes4uuidE
 __ZNSt3__119piecewise_constructE
+__ZN8facebook5react23TurboModuleConvertUtils*
