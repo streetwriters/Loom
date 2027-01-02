@@ -101,21 +101,34 @@ def loomFromSource = loomCompileFromSource || loomDiagnostics
 // into the app (`file:`, a workspace) has no published prebuilt, and a version that was not published yet would make
 // Gradle search every other repository and fail late. Both build from source instead.
 def loomLinked = !loomBin.canonicalPath.contains(File.separator + "node_modules" + File.separator)
+// The prebuilt is an asset of Loom's GitHub release: an archive laid out as a Maven repository, downloaded once per
+// version. LOOM_MAVEN_REPOSITORY names a Maven repository to use instead (a local build, a mirror).
 def loomRepoOverride = System.getenv("LOOM_MAVEN_REPOSITORY")
-def loomRepo = loomRepoOverride ?: "https://repo1.maven.org/maven2"
+def loomReleases = (System.getenv("LOOM_RELEASES_URL") ?: "https://github.com/streetwriters/Loom/releases/download")
+    .replaceAll(/\/+$/, "")
+def loomVersion = new groovy.json.JsonSlurper().parse(new File(loomReactNativeDir, ".loom-stamp.json")).loomVersion
+def loomCache = new File(gradle.gradleUserHomeDir, "caches/loom/${loomVersion}")
+def loomRepo = loomRepoOverride ?: loomCache.toURI().toString()
+def loomPom = { String artifact -> "io/github/ammarahm-ed/${artifact}/${loomVersion}/${artifact}-${loomVersion}.pom" }
+def loomOpen = { String url ->
+  def connection = new URL(url).openConnection()
+  connection.connectTimeout = 10000
+  connection.readTimeout = 60000
+  return connection
+}
 if (!loomFromSource && loomRendererOn && loomProp("loom.compileFromSource") == null) {
-  def stamp = new groovy.json.JsonSlurper().parse(new File(loomReactNativeDir, ".loom-stamp.json"))
-  def pom = "${loomRepo}/io/github/ammarahm-ed/react-android/${stamp.loomVersion}/react-android-${stamp.loomVersion}.pom"
+  def probe = loomRepoOverride
+      ? "${loomRepo}/${loomPom("react-android")}"
+      : "${loomReleases}/v${loomVersion}/SHASUMS256.txt"
   def published = { ->
+    if (!loomRepoOverride && new File(loomCache, loomPom("react-android")).exists()) return true
     try {
-      if (pom.startsWith("file:")) return new File(new URI(pom)).exists()
-      def connection = (HttpURLConnection) new URL(pom).openConnection()
+      if (probe.startsWith("file:")) return new File(new URI(probe)).exists()
+      def connection = (HttpURLConnection) loomOpen(probe)
       connection.requestMethod = "HEAD"
-      connection.connectTimeout = 5000
-      connection.readTimeout = 5000
       return connection.responseCode != 404
     } catch (IOException ignored) {
-      return true // offline: Gradle may still find it in its cache
+      return true // offline: a repository Gradle has cached from may still do
     }
   }
   if (loomLinked) {
@@ -124,9 +137,53 @@ if (!loomFromSource && loomRendererOn && loomProp("loom.compileFromSource") == n
         "(set loom.compileFromSource=false to use a prebuilt).")
   } else if (!published()) {
     loomFromSource = true
-    logger.lifecycle("Loom: no prebuilt ${stamp.loomVersion} at ${loomRepo}, so Loom builds from source " +
+    logger.lifecycle("Loom: no prebuilt ${loomVersion} at ${loomRepoOverride ?: loomReleases}, so Loom builds from source " +
         "(set loom.compileFromSource=false to require the prebuilt).")
   }
+}
+
+// Downloads and unpacks one archive of the release into the cache, checked against the release's SHASUMS256.txt.
+def loomFetch = { String artifact, String archive ->
+  if (new File(loomCache, loomPom(artifact)).exists()) return
+  def release = "${loomReleases}/v${loomVersion}"
+  loomCache.mkdirs()
+  def work = java.nio.file.Files.createTempDirectory(loomCache.toPath(), "download-").toFile()
+  try {
+    logger.lifecycle("Loom: downloading ${release}/${archive}")
+    def sums = loomOpen("${release}/SHASUMS256.txt").inputStream.getText("UTF-8")
+    def expected = sums.readLines().collect { it.trim().split(/\s+/) }.find { it.length == 2 && it[1] == archive }?.getAt(0)
+    if (expected == null) throw new IOException("SHASUMS256.txt does not list ${archive}")
+    def file = new File(work, archive)
+    def digest = java.security.MessageDigest.getInstance("SHA-256")
+    loomOpen("${release}/${archive}").inputStream.withCloseable { input ->
+      new java.security.DigestInputStream(input, digest).withCloseable { hashed -> file.withOutputStream { it << hashed } }
+    }
+    def actual = digest.digest().encodeHex().toString()
+    if (actual != expected) throw new IOException("${archive} has SHA-256 ${actual}, expected ${expected}")
+    def unpacked = new File(work, "repository")
+    unpacked.mkdirs()
+    def tar = ["tar", "-xzf", "../${archive}".toString()].execute(null, unpacked)
+    def output = new StringBuilder()
+    tar.waitForProcessOutput(output, output)
+    if (tar.exitValue() != 0) throw new IOException("tar failed: ${output}")
+    def from = new File(unpacked, loomPom(artifact)).parentFile
+    def to = new File(loomCache, loomPom(artifact)).parentFile
+    to.parentFile.mkdirs()
+    to.deleteDir() // what an interrupted run left behind
+    // Another build may have put it there meanwhile.
+    if (!from.renameTo(to) && !new File(loomCache, loomPom(artifact)).exists()) {
+      throw new IOException("cannot move ${from} to ${to}")
+    }
+  } catch (IOException e) {
+    throw new GradleException("Loom: cannot download the prebuilt ${artifact} ${loomVersion} from ${release}: " +
+        "${e.message}. Set loom.compileFromSource=true to build Loom from source.", e)
+  } finally {
+    work.deleteDir()
+  }
+}
+if (!loomFromSource && loomRendererOn && !loomRepoOverride) {
+  loomFetch("react-android", "loom-android-${loomVersion}.tar.gz")
+  if (loomReleaseProfiling) loomFetch("react-android-profiling", "loom-android-profiling-${loomVersion}.tar.gz")
 }
 
 // Native libraries (Reanimated, Worklets, gesture-handler, screens, svg, ...) compile against
@@ -157,7 +214,6 @@ if (!loomFromSource && !loomRendererOn) {
   // Hermes and everything else keep React Native's coordinates: nothing but Loom's core is republished.
   // Loom's prebuilts carry Loom's own version (package.json of react-native-loom, recorded by materialize),
   // not React Native's: only 0.<minor> is shared.
-  def loomVersion = new groovy.json.JsonSlurper().parse(new File(loomReactNativeDir, ".loom-stamp.json")).loomVersion
   def loomArtifact = "react-android"
   // loom.releaseProfiling: the release-profiling build (DevTools and tracing kept) replaces the release
   // variant; it is published as its own artifact with that one variant, so only release configurations use it.
@@ -168,7 +224,7 @@ if (!loomFromSource && !loomRendererOn) {
   logger.lifecycle("Loom: using prebuilt io.github.ammarahm-ed:${loomArtifact}:${loomVersion}.")
   if (loomRepoOverride) {
     // Said out loud: a value left in a shell profile silently changes which binaries an app ships.
-    logger.warn("Loom: LOOM_MAVEN_REPOSITORY=${loomRepoOverride} replaces Maven Central for Loom's artifacts.")
+    logger.warn("Loom: LOOM_MAVEN_REPOSITORY=${loomRepoOverride} replaces Loom's GitHub release downloads.")
   }
   // Settings-level repository: works under dependencyResolutionManagement with any repositoriesMode,
   // including FAIL_ON_PROJECT_REPOS (the default of new templates), where a project repository fails

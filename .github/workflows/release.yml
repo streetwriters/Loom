@@ -1,20 +1,15 @@
 # Release Loom: build every prebuilt variant, then publish them.
 #
-#   - Maven Central: io.github.ammarahm-ed:{react-android, react-android-profiling,
-#     react-native-artifacts}, one Central Portal deployment per artifact.
-#   - GitHub release v<version>: every AAR, symbols zip and iOS tarball, plus SHASUMS256.txt.
+#   - GitHub release v<version>: the Android archives apps download (each laid out as a Maven repository), the
+#     symbols zips, the iOS tarballs and SHASUMS256.txt.
 #   - npm: react-native-loom, as a STAGED publish (approve it on npmjs.com with 2FA).
 #
 # Manual only. The version is packages/react-native-loom/package.json's; bump it before running.
-# dry_run builds and verifies everything, validates the Maven bundles on the Central Portal (then drops them),
-# and runs `npm publish --dry-run`, without publishing anything.
+# dry_run builds and verifies everything and runs `npm publish --dry-run`, without publishing anything.
 #
-# Order: Maven Central (every bundle validated before any is published), then npm (it resolves its
-# prebuilt binaries from Maven Central), then the GitHub release and tag last, so a failure never leaves a
-# tag for a version that is not fully out.
+# Order: the GitHub release (and its tag) first, then npm, so a published package never misses its binaries.
 #
-# A run that failed part-way is resumed with `resume: true`: artifacts already on Maven Central are skipped
-# (Central is immutable), and only what is missing is published.
+# A run that failed part-way is resumed with `resume: true`: an existing release gets the assets uploaded again.
 name: release
 
 on:
@@ -29,7 +24,7 @@ on:
         type: string
         default: ''
       resume:
-        description: Continue a release that failed part-way (skip what is already published)
+        description: Continue a release that failed part-way (re-upload its assets)
         type: boolean
         default: false
 
@@ -105,15 +100,12 @@ jobs:
           RESUME: ${{ inputs.resume }}
         run: |
           problems=()
-          # npm is published before the tag, so npm having the version means the release went through.
+          # npm is published last, so npm having the version means the release went through.
           npm view "react-native-loom@$VERSION" version >/dev/null 2>&1 \
             && problems+=("react-native-loom@$VERSION is already on npm")
           if [ "$RESUME" != true ]; then
             git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1 \
-              && problems+=("git tag v$VERSION already exists")
-            code=$(curl -s -o /dev/null -w '%{http_code}' \
-              "https://repo1.maven.org/maven2/io/github/ammarahm-ed/react-android/$VERSION/react-android-$VERSION.pom")
-            [ "$code" = 200 ] && problems+=("io.github.ammarahm-ed:react-android:$VERSION is already on Maven Central (use resume: true to finish a partial release)")
+              && problems+=("git tag v$VERSION already exists (use resume: true to finish a partial release)")
           fi
           for p in "${problems[@]}"; do
             if [ "$DRY_RUN" = true ]; then echo "::warning::$p"; else echo "::error::$p"; fi
@@ -311,12 +303,12 @@ jobs:
           retention-days: 7
 
   assemble:
-    name: Assemble, sign and checksum
+    name: Assemble and checksum
     needs: [meta, android, ios]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.meta.outputs.version }}
-      # /mnt has the room: the repository, its bundles and the release assets are each the full payload.
+      # /mnt has the room: the repository and the release assets are each the full payload.
       REPO: /mnt/loom/repo
       OUT: /mnt/loom/out
     steps:
@@ -367,148 +359,24 @@ jobs:
             done
           done
           exit $missing
-      - name: Javadoc and sources jars for jar/aar publications
-        # Central requires -javadoc.jar and -sources.jar next to jar/aar artifacts. React Native publishes
-        # sources but no javadoc; an empty javadoc jar is what Central accepts for that.
+      - name: Release assets
         run: |
-          cd "$REPO/io/github/ammarahm-ed"
-          mkdir -p /tmp/empty-javadoc && echo "See https://github.com/streetwriters/Loom" > /tmp/empty-javadoc/README
-          for a in react-android react-android-profiling; do
-            d="$a/$VERSION"
-            [ -f "$d/$a-$VERSION-javadoc.jar" ] || (cd /tmp/empty-javadoc && zip -q "$OLDPWD/$d/$a-$VERSION-javadoc.jar" README)
-            ls "$d"/*-sources.jar >/dev/null 2>&1 || { echo "::error::$a has no sources jar"; exit 1; }
-          done
-      - name: Checksums and signatures
-        env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: |
-          printf '%s' "$SIGNING_KEY" | gpg --batch --import
-          cd "$REPO"
-          # Local-repository metadata is not part of a Central deployment.
-          find . -name 'maven-metadata*' -delete
-          find . -type f ! -name '*.md5' ! -name '*.sha1' ! -name '*.sha256' ! -name '*.sha512' ! -name '*.asc' |
-            while IFS= read -r f; do
-              [ -f "$f.md5" ] || md5sum "$f" | cut -d' ' -f1 > "$f.md5"
-              [ -f "$f.sha1" ] || sha1sum "$f" | cut -d' ' -f1 > "$f.sha1"
-              gpg --batch --yes --pinentry-mode loopback --passphrase "$SIGNING_PASSWORD" --armor --detach-sign "$f"
-            done
-          gpg --batch --verify "$(find . -name '*.pom' | head -1).asc" "$(find . -name '*.pom' | head -1)"
-      - name: Central bundles and release assets
-        run: |
-          mkdir -p "$OUT/bundles" "$OUT/assets"
-          cd "$REPO"
-          for d in io/github/ammarahm-ed/*/; do
-            a=$(basename "$d")
-            zip -q -r -0 "$OUT/bundles/$a-$VERSION.zip" "io/github/ammarahm-ed/$a/$VERSION"
-          done
-          # Hard links: the assets are the same files as the repository's, not a third copy on disk.
-          find io -type f \( -name '*.aar' -o -name '*.zip' -o -name '*.tar.gz' \) -exec ln {} "$OUT/assets/" \;
-          (cd "$OUT/assets" && sha256sum -- * > SHASUMS256.txt)
+          tools/prebuild/release-assets.sh "$REPO" "$VERSION" "$OUT/assets"
           {
-            echo "### Artifacts"
+            echo "### Release assets"
             echo '```'
             (cd "$OUT/assets" && find . -type f -printf '%s %f\n' | sort -k2 | awk '{printf "%10.1f MB  %s\n", $1/1048576, $2}')
             echo '```'
-            echo "### Central bundles"
-            echo '```'
-            (cd "$OUT/bundles" && find . -type f -printf '%s %f\n' | sort -k2 | awk '{printf "%10.1f MB  %s\n", $1/1048576, $2}')
-            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: central-bundles-${{ needs.meta.outputs.version }}-${{ github.sha }}
-          path: /mnt/loom/out/bundles/
-          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: release-assets-${{ needs.meta.outputs.version }}-${{ github.sha }}
           path: /mnt/loom/out/assets/
           retention-days: 7
 
-  maven:
-    name: Maven Central${{ inputs.dry_run && ' (validate only)' || '' }}
-    needs: [meta, assemble]
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: central-bundles-${{ needs.meta.outputs.version }}-${{ github.sha }}
-          path: bundles
-      - name: Validate every bundle, then publish them together
-        # Central is immutable, so nothing is published until every bundle has validated: all bundles are
-        # uploaded as USER_MANAGED deployments, and only when all are VALIDATED is each one published. A
-        # bundle whose POM is already on Central (a resumed release) is skipped.
-        env:
-          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          VERSION: ${{ needs.meta.outputs.version }}
-        run: |
-          set -uo pipefail
-          API=https://central.sonatype.com/api/v1/publisher
-          AUTH="Authorization: Bearer $(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 -w0)"
-          CURL=(curl -fsS --retry 5 --retry-all-errors --retry-delay 10 --connect-timeout 30)
-          declare -A ids
-          drop_all() { for n in "${!ids[@]}"; do "${CURL[@]}" -X DELETE -H "$AUTH" "$API/deployment/${ids[$n]}" >/dev/null || true; done; }
-          # wait_for <name> <id> <wanted state> <minutes>: echoes the final state
-          wait_for() {
-            local deadline=$(( $(date +%s) + $4 * 60 )) state
-            while :; do
-              state=$("${CURL[@]}" -X POST -H "$AUTH" "$API/status?id=$2" | jq -r .deploymentState) || state=UNKNOWN
-              case "$state" in
-                "$3"|FAILED) echo "$state"; return ;;
-              esac
-              [ "$(date +%s)" -lt "$deadline" ] || { echo TIMEOUT; return; }
-              sleep 20
-            done
-          }
-
-          for b in bundles/*.zip; do
-            name=$(basename "$b" .zip); artifact=${name%-"$VERSION"}
-            code=$(curl -s -o /dev/null -w '%{http_code}' \
-              "https://repo1.maven.org/maven2/io/github/ammarahm-ed/$artifact/$VERSION/$artifact-$VERSION.pom")
-            if [ "$code" = 200 ]; then
-              echo "$name: already on Maven Central, skipped"; echo "- $name: already published" >> "$GITHUB_STEP_SUMMARY"
-              continue
-            fi
-            id=$("${CURL[@]}" --max-time 3600 -X POST -H "$AUTH" -F "bundle=@$b" \
-              "$API/upload?name=$name&publishingType=USER_MANAGED") || { echo "::error::$name: upload failed"; drop_all; exit 1; }
-            ids[$name]=$id; echo "$name: deployment $id"
-          done
-
-          failed=0
-          for name in "${!ids[@]}"; do
-            state=$(wait_for "$name" "${ids[$name]}" VALIDATED 60)
-            echo "- $name: $state" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$state" != VALIDATED ]; then
-              echo "::error::$name: $state $("${CURL[@]}" -X POST -H "$AUTH" "$API/status?id=${ids[$name]}" | jq -c .errors 2>/dev/null)"
-              failed=1
-            fi
-          done
-          if [ "$failed" = 1 ] || [ "$DRY_RUN" = true ]; then
-            [ "$DRY_RUN" = true ] && [ "$failed" = 0 ] && echo "Dry run: every bundle validated; dropping the deployments."
-            drop_all
-            exit $failed
-          fi
-
-          # Every bundle validated: publish them all.
-          for name in "${!ids[@]}"; do
-            "${CURL[@]}" -X POST -H "$AUTH" "$API/deployment/${ids[$name]}" >/dev/null \
-              || { echo "::error::$name: publish request failed (re-run with resume: true)"; failed=1; }
-          done
-          for name in "${!ids[@]}"; do
-            state=$(wait_for "$name" "${ids[$name]}" PUBLISHED 120)
-            echo "- $name: $state" >> "$GITHUB_STEP_SUMMARY"
-            [ "$state" = PUBLISHED ] || { echo "::error::$name: $state (re-run with resume: true)"; failed=1; }
-          done
-          exit $failed
-
   github-release:
     name: GitHub release${{ inputs.dry_run && ' (dry run)' || '' }}
-    # Last: the tag exists only once Maven Central and npm have the version.
-    needs: [meta, maven, npm]
+    needs: [meta, assemble]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -540,7 +408,7 @@ jobs:
 
   npm:
     name: npm (staged)${{ inputs.dry_run && ' (dry run)' || '' }}
-    needs: [meta, maven]
+    needs: [meta, github-release]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

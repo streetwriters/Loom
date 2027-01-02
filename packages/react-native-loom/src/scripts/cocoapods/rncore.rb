@@ -85,8 +85,7 @@ class ReactNativeCoreUtils
     # file names. CocoaPods does not re-evaluate React-Core-prebuilt when nothing in the Podfile changed,
     # so its cached spec (pinned by :sha256) and Pods/React-Core-prebuilt keep the previous core. When the
     # published debug tarball differs from the copy in Pods, drop the pod's installed state so this install
-    # resolves, downloads and extracts the new core. Maven Central versions are immutable; this never fires
-    # for them.
+    # resolves, downloads and extracts the new core. It only fires for a file:// repository.
     def self.invalidate_stale_local_prebuilt()
         changed = [:debug, release_configuration()].any? do |configuration|
             url = stable_tarball_url(@@react_native_version, configuration)
@@ -396,22 +395,24 @@ class ReactNativeCoreUtils
         return candidates.find { |url| artifact_exists(url) } || candidates.first
     end
 
-    # Loom: React Native Core is Loom's own build, published to Maven under Loom's group. Only this
-    # artifact comes from there: ReactNativeDependencies and Hermes keep React Native's coordinates
-    # (rndependencies.rb, the hermes-engine pod), they are not republished.
+    # Loom: React Native Core is Loom's own build, an asset of Loom's GitHub release. Only this artifact comes
+    # from there: ReactNativeDependencies and Hermes keep React Native's coordinates (rndependencies.rb, the
+    # hermes-engine pod), they are not republished.
     #
     # One published flavor per build type, reactnative-core-{debug,release}: where JavaScript runs is chosen at
     # app startup (loom.js), so the same binaries serve both modes.
-    # LOOM_MAVEN_REPOSITORY overrides the repository (default: Maven Central), e.g. a local mirror.
+    # LOOM_MAVEN_REPOSITORY names a Maven repository to use instead (a local build, a mirror);
+    # LOOM_RELEASES_URL replaces the address the releases are downloaded from.
     def self.stable_tarball_urls(version, build_type, dsyms = false)
         version = loom_version(version)
-        group = "io/github/ammarahm-ed"
+        name = "react-native-artifacts-#{version}-reactnative-core-#{dsyms ? "dSYM-" : ""}#{build_type.to_s}.tar.gz"
         repo = ENV["LOOM_MAVEN_REPOSITORY"]
-        repos = (repo != nil && repo != "") ? [repo.sub(/\/+$/, "")] : [ReactNativePodsUtils::MAVEN_CENTRAL_REPOSITORY]
-        return repos.map { |maven_repo_url|
-            # https://repo1.maven.org/maven2/io/github/ammarahm-ed/react-native-artifacts/0.89.0-rc.4/react-native-artifacts-0.89.0-rc.4-reactnative-core-debug.tar.gz
-            "#{maven_repo_url}/#{group}/react-native-artifacts/#{version}/react-native-artifacts-#{version}-reactnative-core-#{dsyms ? "dSYM-" : ""}#{build_type.to_s}.tar.gz"
-        }
+        if repo != nil && repo != ""
+            return ["#{repo.sub(/\/+$/, "")}/io/github/ammarahm-ed/react-native-artifacts/#{version}/#{name}"]
+        end
+        releases = ENV["LOOM_RELEASES_URL"]
+        releases = "https://github.com/streetwriters/Loom/releases/download" if releases == nil || releases == ""
+        return ["#{releases.sub(/\/+$/, "")}/v#{version}/#{name}"]
     end
 
     def self.nightly_tarball_url(version, configuration, dsyms = false)

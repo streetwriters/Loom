@@ -27,8 +27,8 @@
 # Hermes: HERMES_TARBALL seeds a cached Hermes download. GRADLE_ARGS adds Gradle arguments (e.g. --offline once the downloads are cached; a slow GitHub tarball
 # download of Hermes can otherwise stall a build).
 #
-# Loom is compiled from source by default (loom.compileFromSource=true) because a prebuilt exists on
-# Maven Central only for released Loom versions.
+# Loom is compiled from source by default (loom.compileFromSource=true) because a prebuilt exists only
+# for released Loom versions.
 #
 # Exit status 0 only if every requested build passed. Results: $WORK/results.txt, logs in $WORK/logs.
 set -uo pipefail

@@ -5,12 +5,13 @@
 
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
 const https = require('https');
 const {pipeline} = require('stream');
 const {spawnSync} = require('child_process');
 
 const GROUP_PATH = 'io/github/ammarahm-ed/react-native-artifacts';
-const MAVEN_CENTRAL = 'https://repo1.maven.org/maven2';
+const RELEASES = 'https://github.com/streetwriters/Loom/releases/download';
 const RUNTIME_MODULE = 'LoomRuntimeConfig';
 // ios/Podfile.properties.json, written by the config plugin.
 const SWIFT_PACKAGES = 'loom.swiftPackages';
@@ -82,7 +83,7 @@ function flavorClassifier(root, flavor) {
 function download(url, dest) {
   return new Promise((resolve, reject) => {
     const get = (u, hops) => {
-      https
+      (u.startsWith('http:') ? http : https)
         .get(u, res => {
           if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && hops < 5) {
             res.resume();
@@ -113,7 +114,7 @@ function extract(tarball, dir) {
 
 /**
  * Loom's core tarball of a flavor: `LOOM_SPM_FROM` (a folder holding the maven-named tarballs or ios.sh's
- * ReactCore<Flavor>.xcframework.tar.gz), else LOOM_MAVEN_REPOSITORY or Maven Central, cached by version.
+ * ReactCore<Flavor>.xcframework.tar.gz), else LOOM_MAVEN_REPOSITORY or Loom's GitHub release, cached by version.
  */
 async function coreTarball({loomVersion, classifier, from, cacheDir, log}) {
   const named = `react-native-artifacts-${loomVersion}-reactnative-core-${classifier}.tar.gz`;
@@ -127,8 +128,10 @@ async function coreTarball({loomVersion, classifier, from, cacheDir, log}) {
   }
   const dest = path.join(cacheDir, named);
   if (fs.existsSync(dest)) return dest;
-  const repo = (process.env.LOOM_MAVEN_REPOSITORY || MAVEN_CENTRAL).replace(/\/+$/, '');
-  const url = `${repo}/${GROUP_PATH}/${loomVersion}/${named}`;
+  const repo = process.env.LOOM_MAVEN_REPOSITORY;
+  const url = repo
+    ? `${repo.replace(/\/+$/, '')}/${GROUP_PATH}/${loomVersion}/${named}`
+    : `${(process.env.LOOM_RELEASES_URL || RELEASES).replace(/\/+$/, '')}/v${loomVersion}/${named}`;
   fs.mkdirSync(cacheDir, {recursive: true});
   log(`Downloading ${url}`);
   try {
