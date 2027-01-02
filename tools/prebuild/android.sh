@@ -9,6 +9,7 @@
 # Every flavor compiles Fabric's renderer out and keeps every export of React Native's library of the same
 # flavor: two passes per flavor (gen-export-stubs.py). Release (not profiling) is also lean: no inspector,
 # DevTools or tracing code. Disk: one variant at a time, objects dropped after each.
+# LOOM_EXPORT_LIST=1 exports only the names of loom.map from libreactnative.so (smaller; see loom.exportList).
 # LOOM_SKIP_PASS1=1 reuses the pass-1 libraries of an earlier run for the variants that have them.
 # A local build for one device can be trimmed: LOOM_VARIANTS="release debug" and LOOM_ABIS="armeabi-v7a"
 # (space-separated). The release workflow sets neither.
@@ -48,6 +49,7 @@ if [ -n "${LOOM_ABIS:-}" ]; then
   export LOOM_ABIS
 fi
 GRADLE+=("-Ploom.exportStubsDir=$STUBS")
+[ "${LOOM_EXPORT_LIST:-0}" = 1 ] && GRADLE+=(-Ploom.exportList=true)
 CXX="$SRC/packages/react-native/ReactAndroid/.cxx"
 cap() { echo "$(echo "${1:0:1}" | tr a-z A-Z)${1:1}"; }
 

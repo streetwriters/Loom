@@ -8,6 +8,7 @@
 # com.facebook.react:react-native-artifacts and com.facebook.hermes:hermes-ios): Loom does not change them.
 # Flavors: Debug, Release (lean), ReleaseProfiling (Release with DevTools/tracing). Every flavor compiles Fabric's
 # renderer out and keeps all of RN's exports of the same flavor (two passes, export stubs).
+# LOOM_EXPORT_LIST=1 exports only the C++ names of loom-exports.txt from the Release binaries (smaller).
 # Usage: ios.sh [Debug] [Release] [ReleaseProfiling]   (default: all three)
 # A local build for one device can be trimmed to some slices: LOOM_IOS_SLICES="ios" (space-separated, of
 # ios, ios-simulator, mac-catalyst). The release workflow does not set it.

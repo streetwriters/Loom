@@ -1,4 +1,4 @@
-# What a Release React.framework of Loom exports: every C, Objective-C and Swift name, Loom's public API
+# What a Release React.framework of Loom exports with LOOM_EXPORT_LIST=1 (by default it exports everything): every C, Objective-C and Swift name, Loom's public API
 # (facebook::react::loom) and the C++ classes libraries use (the classes of ReactAndroid/src/main/jni/loom.map, plus
 # those only iOS libraries use). The rest of the C++ is internal, so the linker can drop what nothing uses.
 _[A-Za-z]*
