@@ -1310,6 +1310,9 @@
     _ZN8facebook5react18convertAspectRatioERKNS0_18PropsParserConte[lx]tERKNS0_8RawVa[lx]ueE;
     _ZN8facebook5react18fro[jm]RawVa[lx]ueSharedERKNS0_16Conte[lx]tContainerEiRKNS0_8RawVa[lx]ueERNS0_11SharedCo[lx]orEPFS7_S3_iS6_E;
     _ZN8facebook5react18getNe[lx]tRootViewTagEv;
+    _ZN8facebook5react4jank8Reporter17installJsBindingsERNS_3jsi7RuntimeE;
+    _ZN8facebook5react4jank8Reporter18setJsSamplingHooksENS1_15JsSamplingHooksE;
+    _ZN8facebook5react4jank8Reporter8instanceEv;
     _ZN8facebook5react18jsinspector_[jm]odern14InspectorF[lx]ags11getInstanceEv;
     _ZN8facebook5react18jsinspector_[jm]odern29Fa[lx][lx]backRunti[jm]eTargetDe[lx]egate17addConso[lx]eMessageERNS_3jsi7Runti[jm]eENS1_14Conso[lx]eMessageE;
     _ZN8facebook5react18jsinspector_[jm]odern29Fa[lx][lx]backRunti[jm]eTargetDe[lx]egate17captureStackTraceERNS_3jsi7Runti[jm]eE[jm];
@@ -1407,6 +1410,7 @@
     _ZNK17doub[lx]e_conversion23Doub[lx]eToStringConverter7ToFi[lx]edEdiPNS_13StringBui[lx]derE;
     _ZNK5fo[lx][lx]y7dyna[jm]ic4hashEv;
     _ZNK5fo[lx][lx]y7dyna[jm]ic4sizeEv;
+    _ZNK8facebook5react18jsinspector_modern3cdp16PreparsedRequest6toJsonEv;
     _ZNK8facebook5react18jsinspector_[jm]odern14InspectorF[lx]ags17getFusebo[lx]Enab[lx]edEv;
     _ZNK8facebook5react18jsinspector_[jm]odern29Fa[lx][lx]backRunti[jm]eTargetDe[lx]egate15supportsConso[lx]eEv;
     _ZNK8facebook5react9Loo[jm]Props3getEt;
