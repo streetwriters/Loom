@@ -10,10 +10,12 @@ export LC_ALL=C
 NM="$(ls "$ANDROID_NDK"/toolchains/llvm/prebuilt/*/bin/llvm-nm | head -1)"
 ours="$1"; base="$2"; t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
 # Compiler instantiations are not API: whether such a symbol is emitted at all depends on inlining, so
-# they may differ between two builds of the same source. ONLY these two families are ignored:
+# they may differ between two builds of the same source. ONLY these families are ignored:
 #   typeinfo for libc++ std::__ndk1::__shared_ptr_emplace<...>   (_ZTINSt6__ndk120__shared_ptr_emplace...)
 #   fbjni jmethod_traits<...>::kDescriptor static members          (_ZN8facebook3jni14jmethod_traits...kDescriptorE)
-ARTIFACTS='^(_ZTINSt6__ndk120__shared_ptr_emplace|_ZN8facebook3jni14jmethod_traits.*11kDescriptorE$)'
+#   fbjni's JNI registration helpers, header templates              (facebook::jni::detail::{makeDescriptor,
+#                                                                    exceptionWrapJNIMethod,SimpleFixedString})
+ARTIFACTS='^(_ZTINSt6__ndk120__shared_ptr_emplace|_ZN8facebook3jni14jmethod_traits.*11kDescriptorE$|_ZNK?8facebook3jni6detail(14makeDescriptor|22exceptionWrapJNIMethod|17SimpleFixedString))'
 
 mkdir "$t/o" "$t/b"; bad=0
 unzip -q "$ours" 'jni/*' -d "$t/o"; unzip -q "$base" 'jni/*' -d "$t/b"
