@@ -185,7 +185,7 @@ Install `react-native-loom` and every `@react-native-loom/*` package in the app'
 
 ## Continuous integration
 
-Run `npx loom doctor` in CI: it exits 1 when the app and Loom do not match. Android builds download Loom's prebuilt from Maven Central; set `LOOM_MAVEN_REPOSITORY` to a directory or URL to use a mirror. `node_modules/.loom` is rebuilt from `node_modules` by `loom materialize`, so it needs no caching of its own.
+Run `npx loom doctor` in CI: it exits 1 when the app and Loom do not match. Builds download Loom's prebuilt from the GitHub release of your Loom version, and Android keeps it in the Gradle user home (`caches/loom`), so caching that directory covers it. Set `LOOM_RELEASES_URL` to download from a mirror of the releases, or `LOOM_MAVEN_REPOSITORY` to use a Maven repository instead. `node_modules/.loom` is rebuilt from `node_modules` by `loom materialize`, so it needs no caching of its own.
 
 ## Check it
 

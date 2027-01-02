@@ -38,7 +38,9 @@ loom.js=main
 `loom.settings.gradle` (see [Getting started](/docs/start/getting-started)) reads them. The prebuilt is
 `io.github.ammarahm-ed:react-android` (plus `-profiling` for
 `loom.releaseProfiling`), and Hermes keeps React Native's own `com.facebook` coordinates. The
-repository comes from the `LOOM_MAVEN_REPOSITORY` environment variable (a local directory works).
+build comes from the GitHub release of your Loom version. `LOOM_RELEASES_URL` names a mirror of
+the releases, and `LOOM_MAVEN_REPOSITORY` a Maven repository to use instead (a local directory
+works).
 
 `loom.profile` (C++ and mount timers) and `loom.cppTests` exist only in a build of Loom from source, which is for developing Loom itself.
 

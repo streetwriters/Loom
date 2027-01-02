@@ -40,7 +40,11 @@ A folder with locally built core tarballs, instead of downloading Loom's publish
 
 ### `LOOM_MAVEN_REPOSITORY`
 
-A Maven repository to download Loom's core from instead of Maven Central, for a mirror.
+A Maven repository to download Loom's core from instead of Loom's GitHub release.
+
+### `LOOM_RELEASES_URL`
+
+The address to download Loom's releases from, for a mirror. The default is `https://github.com/streetwriters/Loom/releases/download`.
 
 ## Libraries
 
