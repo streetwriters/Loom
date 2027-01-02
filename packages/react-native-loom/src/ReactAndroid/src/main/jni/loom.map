@@ -1,4 +1,4 @@
-# What libreactnative.so exports: Loom's public API (facebook::react::loom), JNI entry points, the classes libraries
+# What libreactnative.so exports with loom.exportList=true (by default it exports everything): Loom's public API (facebook::react::loom), JNI entry points, the classes libraries
 # use, and the data and type information that must be one object across libraries. Everything else is internal, so the
 # linker can drop what nothing uses. tools/prebuild/library-symbols.txt lists the names seen in libraries; a library
 # that needs another one fails to link when it is built with the app.

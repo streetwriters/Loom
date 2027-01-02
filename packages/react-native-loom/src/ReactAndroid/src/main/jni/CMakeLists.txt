@@ -432,7 +432,7 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
   target_link_options(reactnative PRIVATE -Wl,--pack-dyn-relocs=android -Wl,--icf=safe -Wl,-Bsymbolic-functions)
 endif()
 # Pass 1 of the stubs looks for names that have no code, so it exports everything.
-if(LOOM_RENDERER AND NOT (LOOM_STUBS AND LOOM_STUBS_MODE STREQUAL "pass1"))
+if(LOOM_RENDERER AND LOOM_EXPORT_LIST AND NOT (LOOM_STUBS AND LOOM_STUBS_MODE STREQUAL "pass1"))
   target_link_options(reactnative PRIVATE -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/loom.map -Wl,--undefined-version)
   set_property(TARGET reactnative APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/loom.map)
 endif()

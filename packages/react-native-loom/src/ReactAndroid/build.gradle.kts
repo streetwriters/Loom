@@ -64,6 +64,9 @@ extra["cmake_version"] = cmakeVersion
  *   loom.releaseProfiling = true | false  React Native's profiling build mode for release: DevTools and
  *                                    tracing kept (REACT_NATIVE_DEBUGGER_MODE_PROD), so a release build can
  *                                    be profiled. Mutually exclusive with loom.leanRelease (default: false)
+ *   loom.exportList = true | false  libreactnative.so exports only the names of src/main/jni/loom.map instead of
+ *                                    every one, which is smaller; a library that needs another name does not link
+ *                                    or load (default: false)
  *
  * With none set the build is stock upstream React Native: the switched-on behaviour and the upstream
  * behaviour stay side by side in the source and are selected at build time.
@@ -108,6 +111,7 @@ val loomReleaseProfiling = loomFlag("loom.releaseProfiling")
 if (loomLeanRelease && loomReleaseProfiling) {
   throw GradleException("loom.leanRelease=true and loom.releaseProfiling=true exclude each other.")
 }
+val loomExportList = loomFlag("loom.exportList")
 val loomExportStubsDir = loomProperty("loom.exportStubsDir") ?: ""
 if (loomLeanRelease && loomExportStubsDir.isEmpty()) {
   throw GradleException("loom.leanRelease=true requires loom.exportStubsDir (see tools/prebuild/gen-export-stubs.py).")
@@ -126,6 +130,7 @@ val loomCmakeArguments =
         "-DLOOM_LEAN_RELEASE=${loomCmakeSwitch(loomLeanRelease)}",
         "-DLOOM_RELEASE_PROFILING=${loomCmakeSwitch(loomReleaseProfiling)}",
         "-DLOOM_EXPORT_STUBS_DIR=$loomExportStubsDir",
+        "-DLOOM_EXPORT_LIST=${loomCmakeSwitch(loomExportList)}",
         "-DLOOM_BUILD_CPP_TESTS=${loomCmakeSwitch(loomBuildCppTests)}",
     )
 

@@ -38,6 +38,8 @@ let LOOM_PROFILING = ProcessInfo.processInfo.environment["RCT_LOOM_PROFILING_IOS
 // Release flavors only (set by tools/prebuild/ios.sh): `.when(configuration:)` is not honored for linker
 // unsafeFlags of a package product, which stripped the Debug core's local symbols too.
 let LOOM_STRIP_LOCALS = ProcessInfo.processInfo.environment["RCT_LOOM_STRIP_LOCALS_IOS"] == "1"
+// Opt-in (LOOM_EXPORT_LIST=1): smaller, but a library that needs a name outside the list does not link or load.
+let LOOM_EXPORT_LIST = ProcessInfo.processInfo.environment["LOOM_EXPORT_LIST"] == "1"
 let LOOM_EXPORTS = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
   .appendingPathComponent("scripts/ios-prebuild/loom-exports.txt").path
 let LOOM_STUBS_PATH = "loom-stubs"  // written by tools/prebuild/ios.sh: loom_export_stubs.S, stub.c, include/
@@ -825,9 +827,9 @@ let loomStubTargets: [Target] =
         (LOOM_STUBS_PASS1 ? [.unsafeFlags(["-Xlinker", "-undefined", "-Xlinker", "dynamic_lookup"])] : [])
         // Size, no behaviour: drop the local (non-exported) symbols of a Release binary.
         + (LOOM_STRIP_LOCALS ? [.unsafeFlags(["-Xlinker", "-x"])] : [])
-        // Release: only the C++ classes libraries use are exported (every C, Objective-C and Swift name is), so what
-        // nothing uses is dropped. Pass 1 looks for exports without code, so it exports everything.
-        + (LOOM_STRIP_LOCALS && !LOOM_STUBS_PASS1
+        // Release with LOOM_EXPORT_LIST: only the C++ classes libraries use are exported (every C, Objective-C and Swift
+        // name is), so what nothing uses is dropped. Pass 1 looks for exports without code, so it exports everything.
+        + (LOOM_EXPORT_LIST && LOOM_STRIP_LOCALS && !LOOM_STUBS_PASS1
           ? [.unsafeFlags(["-Xlinker", "-exported_symbols_list", "-Xlinker", LOOM_EXPORTS])] : [])
     )
   ]
