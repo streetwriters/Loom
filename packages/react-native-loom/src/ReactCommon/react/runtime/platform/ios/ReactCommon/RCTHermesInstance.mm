@@ -7,6 +7,7 @@
 
 #import "RCTHermesInstance.h"
 
+#import <Foundation/Foundation.h>
 #import <react/runtime/hermes/HermesInstance.h>
 
 namespace facebook::react {
